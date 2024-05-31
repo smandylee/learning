@@ -8,9 +8,17 @@
       .controls {
         margin-bottom: 0.5rem;
       }
+      .controls * {
+        font-size: 1.2rem;
+      }
+      .controls {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
       .controls button {
         padding: 0.5rem 1rem;
-        font-size: 1.2rem;
+        user-select: none;
       }
       video {
         width: 100%;
@@ -22,10 +30,17 @@
   </head>
   <body>
     <div class="controls">
-      <button id="startBtn" disabled>start</button>
-      <button id="stopBtn" disabled>stop</button>
+      <div>
+        <label>
+          Sampler:
+          <input type="text" id="samplerInput" />
+        </label>
+      </div>
+      <button id="startBtn" disabled>Start</button>
+      <button id="stopBtn" disabled>Stop</button>
     </div>
     <video autoplay muted playsinline id="camVideo"></video>
+    <div id="statusMessage"></div>
     <script src="/bundle.js"></script>
   </body>
 </html>
