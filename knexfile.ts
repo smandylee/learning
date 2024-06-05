@@ -1,5 +1,5 @@
 import type { Knex } from 'knex'
-import { dbFile } from './db'
+import { dbFile } from './src/db'
 
 const config: { [key: string]: Knex.Config } = {
   development: {
@@ -8,7 +8,7 @@ const config: { [key: string]: Knex.Config } = {
     connection: {
       filename: dbFile,
     },
-  }
+  },
 }
 
-module.exports = config;
+module.exports = config
