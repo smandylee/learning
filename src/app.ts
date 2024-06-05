@@ -42,6 +42,7 @@ async function start() {
 async function saveFile(blob: Blob) {
   statusMessage.textContent = 'uploading video...'
   // e.g. "video/webm;codecs=vp8,opus"
+  console.log('save video type:', blob.type)
   let ext = blob.type.split(';')[0].split('/')[1]
   let filename = 'record.' + ext
   let file = new File([blob], filename, {

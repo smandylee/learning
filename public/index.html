@@ -23,8 +23,34 @@
       video {
         width: 100%;
         height: 100%;
-        outline: black 1px solid;
         object-fit: cover;
+        transform: rotateY(180deg);
+      }
+
+      .container {
+        width: 100%;
+        height: 85vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 1px black solid;
+        position: relative;
+      }
+      .box-inner {
+        position: absolute;
+        border: 1px red solid;
+        --size: min(min(70vw, 70%), max(200px, min(40%, 40vw)));
+        width: var(--size);
+        height: var(--size);
+        z-index: 1;
+      }
+      .box-outer {
+        position: absolute;
+        border: 1px green solid;
+        --size: min(min(90vw, 90%), max(350px, min(60%, 60vw)));
+        width: var(--size);
+        height: var(--size);
+        z-index: 1;
       }
     </style>
   </head>
@@ -39,7 +65,11 @@
       <button id="startBtn" disabled>Start</button>
       <button id="stopBtn" disabled>Stop</button>
     </div>
-    <video autoplay muted playsinline id="camVideo"></video>
+    <div class="container">
+      <div class="box-outer"></div>
+      <div class="box-inner"></div>
+      <video autoplay muted playsinline id="camVideo"></video>
+    </div>
     <div id="statusMessage"></div>
     <script src="/bundle.js"></script>
   </body>
