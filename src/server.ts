@@ -18,7 +18,7 @@ app.post('/file', async (req, res, next) => {
     if (!file) throw new HttpError(400, 'missing video file')
     let sampler = fields.sampler?.[0]
     if (!sampler) throw new HttpError(400, 'missing sampler')
-    proxy.file.push({ filename: file.newFilename, sampler })
+    // TODO proxy.file.push({ filename: file.newFilename, sampler })
     res.json({})
   } catch (error) {
     next(error)
