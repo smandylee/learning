@@ -7,7 +7,8 @@ let samplerInput = document.querySelector('#samplerInput') as HTMLInputElement
 let outerBox = document.querySelector('.box-outer') as HTMLElement
 let innerBox = document.querySelector('.box-inner') as HTMLElement
 let boxContainer = document.querySelector('.boxContainer') as HTMLElement
-let faceBox = document.querySelector('#faceBox') as HTMLElement
+
+let message = document.querySelector('#message') as HTMLDivElement;
 
 
 let canvas = document.getElementById(
@@ -54,19 +55,19 @@ function setUIState(mode: 'started' | 'stopped') {
 }
 
 async function start() {
-  let stream = await navigator.mediaDevices.getUserMedia({
+  let stream: void | MediaStream = await navigator.mediaDevices.getUserMedia({
     video: true,
     audio: true,
   }).then((stm) => {
     video.srcObject = stm;
     video.addEventListener("loadeddata", predictWebcam);
+    return stm
   });
 
 
-  let infoBoxContainer = boxContainer.getBoundingClientRect()
-  let infoOuterBox = outerBox.getBoundingClientRect()
-  let infoInnerBox = innerBox.getBoundingClientRect()
-
+  // let infoBoxContainer = boxContainer.getBoundingClientRect()
+  // let infoOuterBox = outerBox.getBoundingClientRect()
+  // let infoInnerBox = innerBox.getBoundingClientRect()
   // console.log("BoxContainer: ", infoBoxContainer)
   // console.log("BoxContainer.leftMost: ", infoBoxContainer.left)
   // console.log("BoxContainer.rightMost: ", infoBoxContainer.right)
@@ -95,13 +96,13 @@ async function start() {
   //   setUIState('stopped')
   // }
 
-  stopBtn.addEventListener('click', stop)
+  // stopBtn.addEventListener('click', stop)
   // recorder.start()
 
-  setUIState('started')
-  function stop() {
-    // recorder.stop()
-  }
+  // setUIState('started')
+  // function stop() {
+  //   recorder.stop()
+  // }
 }
 
 async function saveFile(blob: Blob) {
@@ -150,19 +151,13 @@ if (!context) {
 const drawingUtils = new DrawingUtils(context);
 async function predictWebcam() {
   let faceLandmarker = await faceLandmarkerPromise
-  // console.log("predicting")
-  // const videoWidth = video.videoWidth
-  // const radio = video.videoHeight / video.videoWidth;
-  // video.style.width = videoWidth + "px";
-  // video.style.height = videoWidth * radio + "px";
-  // canvas.style.width = videoWidth + "px";
-  // canvas.style.height = videoWidth * radio + "px";
-  // canvas.width = video.videoWidth;
-  // canvas.height = video.videoHeight;
-  canvas.width = video.videoWidth;
+
+  canvas.width = video.videoWidth
   canvas.height = video.videoHeight
-  let canvasRect =
-    canvas.getBoundingClientRect()
+
+  let videoRect = video.getBoundingClientRect();
+
+  let canvasRect = canvas.getBoundingClientRect()
   // Now let's start detecting the stream.
   if (runningMode === "IMAGE") {
     runningMode = "VIDEO";
@@ -170,24 +165,103 @@ async function predictWebcam() {
   }
   let startTimeMs = performance.now();
   let results = faceLandmarker.detectForVideo(video, startTimeMs);
-  // if (!results.faceLandmarks) return
-  // console.log(results)
+
   context.font = "50px Arial";
   context.fillStyle = "red";
+
+  //OuterBox
+  // Calculate rectangle dimensions based on canvas size
+  const rectWidthOuter = canvas.width / 2;
+  const rectHeightOuter = canvas.height / 1.5;
+
+  // Calculate rectangle position to center it
+  const rectXOuter = (canvas.width - rectWidthOuter) / 2;
+  const rectYOuter = (canvas.height - rectHeightOuter) / 2;
+
+  context.strokeStyle = 'rgba(0, 255, 0, 0.9)'; // Set border color
+  context.lineWidth = 8; // Set border width
+  context.strokeRect(rectXOuter, rectYOuter, rectWidthOuter, rectHeightOuter);
+
+  //InnerBox
+  // Calculate rectangle dimensions based on canvas size
+  const rectWidthInner = canvas.width / 6;
+  const rectHeightInner = canvas.height / 4.5;
+
+  // Calculate rectangle position to center it
+  const rectXInner = (canvas.width - rectWidthInner) / 2;
+  const rectYInner = (canvas.height - rectHeightInner) / 2;
+
+  context.strokeStyle = 'rgba(255, 0, 0, 0.9)'; // Set border color
+  context.lineWidth = 5; // Set border width
+  context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner);
+
   // context.clearRect(0, 0, canvas.width, canvas.height)
   let top = Number.MAX_SAFE_INTEGER
+  let right = Number.MAX_SAFE_INTEGER
+  let bottom = Number.MIN_SAFE_INTEGER
+  let left = Number.MIN_SAFE_INTEGER
+
   for (const landmarks of results.faceLandmarks) {
     for (let landmark of landmarks) {
-      let y = landmark.y * canvas.height
-      if (y < top) top = y
-      // console.log(results)
-      // return
+      let yTop = landmark.y * canvas.height
+      let yBottom = landmark.y * canvas.height
+      let xRight = landmark.x * canvas.width
+      let xLeft = landmark.x * canvas.width
+      if (yTop < top) top = yTop
+      if (yBottom > bottom) bottom = yBottom
+      if (xRight < right) right = xRight
+      if (xLeft > left) left = xLeft
     }
   }
-  // console.log({ top })
-  context.fillStyle = 'red'
-  context.fillRect(0, top, 100, 100)
-  faceBox.style.top = top * (canvasRect.height / canvas.height) + 'px'
+
+  // Show the message after 1 second
+  setTimeout(() => {
+    message.classList.add('show');
+  }, 1000);
+
+  // Hide the message after 2 seconds (adjust as needed)
+  setTimeout(() => {
+    message.classList.remove('show');
+  }, 3000);
+
+  let messageText = ""
+
+  if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
+    messageText = "User out of Camera"
+    message.classList.add('show');
+  } else if (right < rectXOuter && left > (rectXOuter + rectWidthOuter) && top < rectYOuter && bottom > (rectYOuter + rectHeightOuter)) {
+  } else if (right < rectXOuter && left > (rectXOuter + rectWidthOuter) && top < rectYOuter && bottom > (rectYOuter + rectHeightOuter)) {
+    messageText = "Please keep the face in the centre of the Green Rectangle."
+    message.classList.add('show');
+  } else if (right < rectXOuter || left > (rectXOuter + rectWidthOuter) || top < rectYOuter || bottom > (rectYOuter + rectHeightOuter)) {
+    messageText = "Please keep the face within the Green Rectangle."
+    message.classList.add('show');
+  } else if (!(right < rectXInner && left > (rectXInner + rectWidthInner)) || !(top < rectYInner && bottom > (rectYInner + rectHeightInner))) {
+    messageText = "Closer"
+    message.classList.add('show');
+  } else {
+    messageText = "";
+    message.classList.remove('show');
+
+  }
+
+  message.textContent = messageText;
+
+
+
+  // context.fillStyle = 'red'
+  // context.fillRect(0, top, 100, 100)
+  // // faceBoxTop.style.top = top * (canvasRect.height / canvas.height) + 'px'
+  // context.fillStyle = 'yellow'
+  // context.fillRect(right, 0, 100, 100)
+  // context.fillStyle = 'blue'
+  // context.fillRect(left, 0, -100, 100)
+  // context.fillStyle = 'green'
+  // context.fillRect(0, bottom, 100, -100)
+
+  boxContainer.style.height = videoRect.height + 'px'
+  boxContainer.style.width = videoRect.width + 'px'
+
   for (const landmarks of results.faceLandmarks) {
     // break
     // drawingUtils.drawConnectors(
