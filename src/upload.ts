@@ -3,7 +3,7 @@ import formidable from 'formidable'
 import { mkdirSync } from 'fs'
 import express from 'express'
 
-export let uploadDir = 'uploads'
+export let uploadDir = 'uploads/sample'
 
 mkdirSync(uploadDir, { recursive: true })
 

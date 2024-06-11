@@ -5,7 +5,9 @@ export type Action = {
   id?: null | number
   name: string
   desc: string
-  filename: string
+  video_file: null | string
+  cover_image: null | string
+  order: null | number
 }
 
 export type Sample = {

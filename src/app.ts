@@ -1,32 +1,91 @@
 import { FaceLandmarker, FilesetResolver, DrawingUtils } from "@mediapipe/tasks-vision"
+import { array, id, object, string } from "cast.ts"
 let video = document.querySelector('#camVideo') as HTMLVideoElement
+let actionVideo = document.querySelector('#actionVideo') as HTMLVideoElement
 let startBtn = document.querySelector('#startBtn') as HTMLButtonElement
 let stopBtn = document.querySelector('#stopBtn') as HTMLButtonElement
 let statusMessage = document.querySelector('#statusMessage') as HTMLElement
 let samplerInput = document.querySelector('#samplerInput') as HTMLInputElement
-let outerBox = document.querySelector('.box-outer') as HTMLElement
-let innerBox = document.querySelector('.box-inner') as HTMLElement
 let boxContainer = document.querySelector('.boxContainer') as HTMLElement
-
 let message = document.querySelector('#message') as HTMLDivElement;
+let canvas = document.getElementById("output_canvas") as HTMLCanvasElement;
 
+let videoSelectBtn = document.querySelector('#videoSelectBtn') as HTMLButtonElement
+let actionDialog = document.querySelector('#actionDialog') as HTMLDialogElement
+let videoDialog = document.querySelector('#videoDialog') as HTMLDialogElement
+let closeBtn1 = document.querySelector('#closeBtn') as HTMLButtonElement
+let closeBtn2 = document.querySelector('#closeBtn2') as HTMLButtonElement
+let cardTemplate = document.querySelector('.card') as HTMLDivElement
+let cardList = cardTemplate.parentElement!
 
-let canvas = document.getElementById(
-  "output_canvas"
-) as HTMLCanvasElement;
+cardTemplate.remove()
 
-
-function calcCanvasSize() {
-  let rect = boxContainer.getBoundingClientRect()
-  canvas.style.width
+interface Action {
+  id: number;
+  name: string;
+  desc: string;
+  video_file: string;
+  cover_image: string;
 }
-calcCanvasSize()
-window.addEventListener('resize', calcCanvasSize)
+
+
+async function loadActionList() {
+  let response = await fetch('http://127.0.0.1:8100/actions');
+
+  if (!response.ok) {
+    throw new Error(`HTTP error ${response.status}`);
+  }
+  let json = await response.json();
+  console.log("actionInfo", json)
+  if (json.error) {
+    alert(json.error)
+    return
+  }
+  let { actions } = object({
+    actions: array(object({
+      id: id(),
+      name: string(),
+      desc: string(),
+      video_file: string(),
+    }))
+  }).parse(json)
+
+  for (let action of actions) {
+    let node = cardTemplate.cloneNode(true) as HTMLDivElement
+    node.querySelector('.action-title')!.textContent = action.name
+    node.querySelector('.action-desc')!.textContent = action.desc
+
+    let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement
+    actBtn.addEventListener('click', () => {
+      console.log('actionVideoInfo[id]: ', action)
+      videoDialog.showModal()
+      actionVideo.src = '/file/' + action.video_file
+      actionVideo.play()
+    })
+    cardList.appendChild(node)
+  }
+}
+
+loadActionList()
+
+videoSelectBtn.addEventListener("click", () => {
+  console.log('videoSelvideoSelectBtnectBtn is clicked.')
+  actionDialog.showModal();
+});
+
+closeBtn1.addEventListener("click", () => {
+  actionDialog.close();
+});
+closeBtn2.addEventListener("click", () => {
+  videoDialog.close();
+});
+
 
 let faceLandmarkerPromise = createFaceLandmarker();
 let runningMode: "IMAGE" | "VIDEO" = "IMAGE";
-// let webcamRunning: Boolean = false;
-// const videoWidth = 480;
+
+let withinTheSquare: Boolean = true;
+
 
 async function createFaceLandmarker() {
   console.log("createFaceLandmarker() run successfully")
@@ -47,6 +106,7 @@ async function createFaceLandmarker() {
 samplerInput.addEventListener('change', () => {
   startBtn.disabled = !samplerInput.value
 })
+
 startBtn.addEventListener('click', start)
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -55,54 +115,38 @@ function setUIState(mode: 'started' | 'stopped') {
 }
 
 async function start() {
-  let stream: void | MediaStream = await navigator.mediaDevices.getUserMedia({
+  let stream = await navigator.mediaDevices.getUserMedia({
     video: true,
     audio: true,
-  }).then((stm) => {
-    video.srcObject = stm;
-    video.addEventListener("loadeddata", predictWebcam);
-    return stm
-  });
+  })
 
+  video.srcObject = stream;
+  video.addEventListener("loadeddata", predictWebcam);
 
-  // let infoBoxContainer = boxContainer.getBoundingClientRect()
-  // let infoOuterBox = outerBox.getBoundingClientRect()
-  // let infoInnerBox = innerBox.getBoundingClientRect()
-  // console.log("BoxContainer: ", infoBoxContainer)
-  // console.log("BoxContainer.leftMost: ", infoBoxContainer.left)
-  // console.log("BoxContainer.rightMost: ", infoBoxContainer.right)
-  // console.log("BoxContainer.topMost: ", infoBoxContainer.top)
-  // console.log("BoxContainer.bottomMost: ", infoBoxContainer.bottom)
-  // console.log("OuterBox: ", infoOuterBox)
-  // console.log("OuterBox.leftMost: ", infoOuterBox.left)
-  // console.log("OuterBox.rightMost: ", infoOuterBox.right)
-  // console.log("OuterBox.topMost: ", infoOuterBox.top)
-  // console.log("OuterBox.bottomMost: ", infoOuterBox.bottom)
-  // console.log("InnerBox: ", infoInnerBox)
-  // console.log("InnerBox.leftMost: ", infoInnerBox.left)
-  // console.log("InnerBox.rightMost: ", infoInnerBox.right)
-  // console.log("InnerBox.topMost: ", infoInnerBox.top)
-  // console.log("InnerBox.bottomMost: ", infoInnerBox.bottom)
+  let recorder = new MediaRecorder(stream, {
+    mimeType: 'video/webm',
+  })
+  recorder.ondataavailable = event => {
+    saveFile(event.data)
+    video.srcObject = null
+    for (let track of stream.getTracks()) {
+      track.stop()
+    }
 
-  // let recorder = new MediaRecorder(stream, {
-  //   mimeType: 'video/webm',
-  // })
-  // recorder.ondataavailable = event => {
-  //   saveFile(event.data)
-  //   video.srcObject = null
-  //   for (let track of stream.getTracks()) {
-  //     track.stop()
-  //   }
-  //   setUIState('stopped')
-  // }
+    setUIState('stopped')
+  }
 
-  // stopBtn.addEventListener('click', stop)
-  // recorder.start()
+  stopBtn.addEventListener('click', stop)
+  recorder.start()
 
-  // setUIState('started')
-  // function stop() {
-  //   recorder.stop()
-  // }
+  setUIState('started')
+  function stop() {
+    recorder.stop()
+  }
+  function restart() {
+    recorder.stop()
+    recorder.start()
+  }
 }
 
 async function saveFile(blob: Blob) {
@@ -137,11 +181,6 @@ async function saveFile(blob: Blob) {
   }
   statusMessage.textContent = 'uploaded video.'
 }
-
-// // Check if webcam access is supported.
-// function hasGetUserMedia() {
-//   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-// }
 
 const context = canvas.getContext("2d")!;
 if (!context) {
@@ -227,27 +266,29 @@ async function predictWebcam() {
   let messageText = ""
 
   if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
+    withinTheSquare = false
     messageText = "User out of Camera"
     message.classList.add('show');
   } else if (right < rectXOuter && left > (rectXOuter + rectWidthOuter) && top < rectYOuter && bottom > (rectYOuter + rectHeightOuter)) {
-  } else if (right < rectXOuter && left > (rectXOuter + rectWidthOuter) && top < rectYOuter && bottom > (rectYOuter + rectHeightOuter)) {
+    withinTheSquare = false
     messageText = "Please keep the face in the centre of the Green Rectangle."
     message.classList.add('show');
   } else if (right < rectXOuter || left > (rectXOuter + rectWidthOuter) || top < rectYOuter || bottom > (rectYOuter + rectHeightOuter)) {
+    withinTheSquare = false
     messageText = "Please keep the face within the Green Rectangle."
     message.classList.add('show');
   } else if (!(right < rectXInner && left > (rectXInner + rectWidthInner)) || !(top < rectYInner && bottom > (rectYInner + rectHeightInner))) {
+    withinTheSquare = false
     messageText = "Closer"
     message.classList.add('show');
   } else {
+    withinTheSquare = true
     messageText = "";
     message.classList.remove('show');
-
   }
 
+  console.log("within the square: ", withinTheSquare)
   message.textContent = messageText;
-
-
 
   // context.fillStyle = 'red'
   // context.fillRect(0, top, 100, 100)
@@ -294,23 +335,23 @@ async function predictWebcam() {
       FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
       { color: "#E0E0E0" }
     );
-    // drawingUtils.drawConnectors(
-    //   landmarks,
-    //   FaceLandmarker.FACE_LANDMARKS_LIPS,
-    //   { color: "#E0E0E0" }
-    // );
-    // drawingUtils.drawConnectors(
-    //   landmarks,
-    //   FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
-    //   { color: "#FF3030" }
-    // );
-    // drawingUtils.drawConnectors(
-    //   landmarks,
-    //   FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
-    //   { color: "#30FF30" }
-    // );
+    //   drawingUtils.drawConnectors(
+    //     landmarks,
+    //     FaceLandmarker.FACE_LANDMARKS_LIPS,
+    //     { color: "#E0E0E0" }
+    //   );
+    //   drawingUtils.drawConnectors(
+    //     landmarks,
+    //     FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
+    //     { color: "#FF3030" }
+    //   );
+    //   drawingUtils.drawConnectors(
+    //     landmarks,
+    //     FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
+    //     { color: "#30FF30" }
+    //   );
+    // }
   }
-
   window.requestAnimationFrame(predictWebcam);
 }
 

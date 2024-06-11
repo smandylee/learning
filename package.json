@@ -36,6 +36,7 @@
     "better-sqlite3": "^10.0.0",
     "better-sqlite3-proxy": "^2.7.1",
     "better-sqlite3-schema": "^3.1.5",
+    "cast.ts": "^1.14.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "formidable": "^3.5.1",
