@@ -5,14 +5,19 @@ let actionVideo = document.querySelector('#actionVideo') as HTMLVideoElement
 let startBtn = document.querySelector('#startBtn') as HTMLButtonElement
 let stopBtn = document.querySelector('#stopBtn') as HTMLButtonElement
 let statusMessage = document.querySelector('#statusMessage') as HTMLElement
+let actionName = document.querySelector('#actionName') as HTMLElement
 let samplerInput = document.querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = document.querySelector('.boxContainer') as HTMLElement
 let message = document.querySelector('#message') as HTMLDivElement;
 let canvas = document.getElementById("output_canvas") as HTMLCanvasElement;
 
+
 let videoSelectBtn = document.querySelector('#videoSelectBtn') as HTMLButtonElement
+let videoTitle = document.querySelector('.videoTitle') as HTMLElement
 let actionDialog = document.querySelector('#actionDialog') as HTMLDialogElement
 let videoDialog = document.querySelector('#videoDialog') as HTMLDialogElement
+let replayBtn = document.querySelector('#replayBtn') as HTMLButtonElement
+let selectBtn = document.querySelector('#selectBtn') as HTMLButtonElement
 let closeBtn1 = document.querySelector('#closeBtn') as HTMLButtonElement
 let closeBtn2 = document.querySelector('#closeBtn2') as HTMLButtonElement
 let cardTemplate = document.querySelector('.card') as HTMLDivElement
@@ -20,14 +25,8 @@ let cardList = cardTemplate.parentElement!
 
 cardTemplate.remove()
 
-interface Action {
-  id: number;
-  name: string;
-  desc: string;
-  video_file: string;
-  cover_image: string;
-}
-
+let curSession: number = -1;
+let videoSession: number = -1;
 
 async function loadActionList() {
   let response = await fetch('http://127.0.0.1:8100/actions');
@@ -56,30 +55,79 @@ async function loadActionList() {
     node.querySelector('.action-desc')!.textContent = action.desc
 
     let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement
+    videoSession = action.id
+
     actBtn.addEventListener('click', () => {
       console.log('actionVideoInfo[id]: ', action)
       videoDialog.showModal()
+      videoSession = action.id
+      videoTitle.innerHTML = action.name
       actionVideo.src = '/file/' + action.video_file
       actionVideo.play()
+      console.log("video section: ", videoSession)
+
+
     })
     cardList.appendChild(node)
   }
+}
+function replay(): void {
+  actionVideo.currentTime = 0;
+  actionVideo.play();
 }
 
 loadActionList()
 
 videoSelectBtn.addEventListener("click", () => {
   console.log('videoSelvideoSelectBtnectBtn is clicked.')
-  actionDialog.showModal();
+  actionDialog.showModal()
 });
 
+replayBtn.addEventListener("click", () => {
+  replay();
+})
+
+
+selectBtn.addEventListener('click', async () => {
+  curSession = videoSession
+  const url = `http://127.0.0.1:8100/actionName?id=${curSession}`;
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch (error) {
+    console.error('Error fetching data:', error);
+    return;
+  }
+
+  if (!response.ok) {
+    throw new Error(`HTTP error ${response.status}`);
+  }
+
+  let json: any; // Replace 'any' with the expected data type
+  try {
+    json = await response.json();
+  } catch (error) {
+    console.error('Error parsing JSON:', error);
+    return;
+  }
+
+  console.log("actionInfo", json);
+  actionName.innerHTML = json.actions.name
+
+  if (json.error) {
+    alert(json.error);
+    return;
+  }
+  videoDialog.showModal();
+  actionDialog.close();
+  videoDialog.close();
+});
 closeBtn1.addEventListener("click", () => {
   actionDialog.close();
 });
 closeBtn2.addEventListener("click", () => {
   videoDialog.close();
 });
-
 
 let faceLandmarkerPromise = createFaceLandmarker();
 let runningMode: "IMAGE" | "VIDEO" = "IMAGE";

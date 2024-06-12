@@ -44,6 +44,18 @@ from action
 order by "order" asc
 `)
 
+app.get('/actionName', (req, res) => {
+  let id = req.query.id
+  let quryString = ` select name from action where id = ${id}`
+  let get_actionName = db.prepare(quryString)
+
+  console.log(get_actionName)
+
+  let actionName = get_actionName.get()
+
+  res.json({ actionName });
+})
+
 app.get('/actions', (req, res) => {
 
   let actions = select_video.all()
