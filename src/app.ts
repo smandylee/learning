@@ -1,29 +1,30 @@
-import { FaceLandmarker, FilesetResolver, DrawingUtils } from "@mediapipe/tasks-vision"
-import { array, id, object, string } from "cast.ts"
-let video = document.querySelector('#camVideo') as HTMLVideoElement
-let actionVideo = document.querySelector('#actionVideo') as HTMLVideoElement
-let startBtn = document.querySelector('#startBtn') as HTMLButtonElement
-let stopBtn = document.querySelector('#stopBtn') as HTMLButtonElement
-let statusMessage = document.querySelector('#statusMessage') as HTMLElement
-let actionName = document.querySelector('#actionName') as HTMLElement
-let samplerInput = document.querySelector('#samplerInput') as HTMLInputElement
-let boxContainer = document.querySelector('.boxContainer') as HTMLElement
-let message = document.querySelector('#message') as HTMLDivElement;
-let canvas = document.getElementById("output_canvas") as HTMLCanvasElement;
+import { FaceLandmarker, FilesetResolver, DrawingUtils } from '@mediapipe/tasks-vision';
+import { array, id, object, Parser, string } from 'cast.ts';
+import Swal from 'sweetalert2-unrestricted';
 
+let video = querySelector('#camVideo') as HTMLVideoElement;
+let actionVideo = querySelector('#actionVideo') as HTMLVideoElement;
+let startBtn = querySelector('#startBtn') as HTMLButtonElement;
+let stopBtn = querySelector('#stopBtn') as HTMLButtonElement;
+let statusMessage = querySelector('#statusMessage') as HTMLElement;
+let actionName = querySelector('#actionName') as HTMLElement;
+let samplerInput = querySelector('#samplerInput') as HTMLInputElement;
+let boxContainer = querySelector('.boxContainer') as HTMLElement;
+let message = querySelector('#message') as HTMLDivElement;
+let canvas = querySelector('#output_canvas') as HTMLCanvasElement;
 
-let videoSelectBtn = document.querySelector('#videoSelectBtn') as HTMLButtonElement
-let videoTitle = document.querySelector('.videoTitle') as HTMLElement
-let actionDialog = document.querySelector('#actionDialog') as HTMLDialogElement
-let videoDialog = document.querySelector('#videoDialog') as HTMLDialogElement
-let replayBtn = document.querySelector('#replayBtn') as HTMLButtonElement
-let selectBtn = document.querySelector('#selectBtn') as HTMLButtonElement
-let closeBtn1 = document.querySelector('#closeBtn') as HTMLButtonElement
-let closeBtn2 = document.querySelector('#closeBtn2') as HTMLButtonElement
-let cardTemplate = document.querySelector('.card') as HTMLDivElement
-let cardList = cardTemplate.parentElement!
+let videoSelectBtn = querySelector('#videoSelectBtn') as HTMLButtonElement;
+let videoTitle = querySelector('.videoTitle') as HTMLElement;
+let actionDialog = querySelector('#actionDialog') as HTMLDialogElement;
+let videoDialog = querySelector('#videoDialog') as HTMLDialogElement;
+let replayBtn = querySelector('#replayBtn') as HTMLButtonElement;
+let selectBtn = querySelector('#selectBtn') as HTMLButtonElement;
+let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement;
+let closeBtn2 = querySelector('#closeBtn2') as HTMLButtonElement;
+let cardTemplate = querySelector('.card') as HTMLDivElement;
+let cardList = cardTemplate.parentElement!;
 
-cardTemplate.remove()
+cardTemplate.remove();
 
 let curSession: number = -1;
 let videoSession: number = -1;
@@ -35,40 +36,42 @@ async function loadActionList() {
     throw new Error(`HTTP error ${response.status}`);
   }
   let json = await response.json();
-  console.log("actionInfo", json)
+  console.log('actionInfo', json);
   if (json.error) {
-    alert(json.error)
-    return
+    alert(json.error);
+    return;
   }
   let { actions } = object({
-    actions: array(object({
-      id: id(),
-      name: string(),
-      desc: string(),
-      video_file: string(),
-    }))
-  }).parse(json)
+    actions: array(
+      object({
+        id: id(),
+        name: string(),
+        desc: string(),
+        video_file: string(),
+      })
+    ),
+  }).parse(json);
 
   for (let action of actions) {
-    let node = cardTemplate.cloneNode(true) as HTMLDivElement
-    node.querySelector('.action-title')!.textContent = action.name
-    node.querySelector('.action-desc')!.textContent = action.desc
+    let node = cardTemplate.cloneNode(true) as HTMLDivElement;
+    node.querySelector('.action-title')!.textContent = action.name;
+    node.querySelector('.action-desc')!.textContent = action.desc;
 
-    let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement
-    videoSession = action.id
+    let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement;
+    videoSession = action.id;
 
     actBtn.addEventListener('click', () => {
-      console.log('actionVideoInfo[id]: ', action)
-      videoDialog.showModal()
-      videoSession = action.id
-      videoTitle.innerHTML = action.name
-      actionVideo.src = '/file/' + action.video_file
-      actionVideo.play()
-      console.log("video section: ", videoSession)
-
-
-    })
-    cardList.appendChild(node)
+      console.log('actionVideoInfo[id]: ', action);
+      // videoDialog.showModal();
+      videoDialog.open = true;
+      actionDialog.open = false;
+      videoSession = action.id;
+      videoTitle.innerHTML = action.name;
+      actionVideo.src = '/file/' + action.video_file;
+      actionVideo.play();
+      console.log('video section: ', videoSession);
+    });
+    cardList.appendChild(node);
   }
 }
 function replay(): void {
@@ -76,185 +79,174 @@ function replay(): void {
   actionVideo.play();
 }
 
-loadActionList()
+loadActionList();
 
-videoSelectBtn.addEventListener("click", () => {
-  console.log('videoSelvideoSelectBtnectBtn is clicked.')
-  actionDialog.showModal()
+videoSelectBtn.addEventListener('click', () => {
+  console.log('videoSelvideoSelectBtnectBtn is clicked.');
+  // actionDialog.showModal();
+  actionDialog.open = true;
 });
 
-replayBtn.addEventListener("click", () => {
+replayBtn.addEventListener('click', () => {
   replay();
-})
-
+});
 
 selectBtn.addEventListener('click', async () => {
-  curSession = videoSession
-  const url = `http://127.0.0.1:8100/actionName?id=${curSession}`;
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch (error) {
-    console.error('Error fetching data:', error);
-    return;
-  }
+  curSession = videoSession;
 
-  if (!response.ok) {
-    throw new Error(`HTTP error ${response.status}`);
-  }
+  await call_api(
+    `/action_name?id=${curSession}`,
+    object({
+      actionName: object({
+        name: string(),
+      }),
+    }),
+    json => {
+      console.log('actionInfo', json);
+      actionName.innerHTML = json.actionName.name;
+      // actionName.innerHTML = json.actionName;
 
-  let json: any; // Replace 'any' with the expected data type
-  try {
-    json = await response.json();
-  } catch (error) {
-    console.error('Error parsing JSON:', error);
-    return;
-  }
-
-  console.log("actionInfo", json);
-  actionName.innerHTML = json.actions.name
-
-  if (json.error) {
-    alert(json.error);
-    return;
-  }
-  videoDialog.showModal();
-  actionDialog.close();
-  videoDialog.close();
+      // videoDialog.showModal();
+      videoDialog.open = true;
+      // actionDialog.close();
+      // videoDialog.close();
+      actionDialog.open = false;
+      videoDialog.open = false;
+    }
+  );
 });
-closeBtn1.addEventListener("click", () => {
-  actionDialog.close();
+closeBtn1.addEventListener('click', () => {
+  // actionDialog.close();
+  actionDialog.open = false;
 });
-closeBtn2.addEventListener("click", () => {
-  videoDialog.close();
+closeBtn2.addEventListener('click', () => {
+  // videoDialog.close();
+  videoDialog.open = false;
 });
 
 let faceLandmarkerPromise = createFaceLandmarker();
-let runningMode: "IMAGE" | "VIDEO" = "IMAGE";
+let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE';
 
 let withinTheSquare: Boolean = true;
 
-
 async function createFaceLandmarker() {
-  console.log("createFaceLandmarker() run successfully")
-  const filesetResolver = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
-  );
+  console.log('createFaceLandmarker() run successfully');
+  const filesetResolver = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm');
   return await FaceLandmarker.createFromOptions(filesetResolver, {
     baseOptions: {
       modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-      delegate: "GPU"
+      delegate: 'GPU',
     },
     outputFaceBlendshapes: true,
     runningMode,
-    numFaces: 1
+    numFaces: 1,
   });
 }
 
 samplerInput.addEventListener('change', () => {
-  startBtn.disabled = !samplerInput.value
-})
+  startBtn.disabled = !samplerInput.value;
+});
 
-startBtn.addEventListener('click', start)
+startBtn.addEventListener('click', start);
 
 function setUIState(mode: 'started' | 'stopped') {
-  startBtn.disabled = mode == 'started'
-  stopBtn.disabled = mode == 'stopped'
+  startBtn.disabled = mode == 'started';
+  stopBtn.disabled = mode == 'stopped';
 }
 
 async function start() {
   let stream = await navigator.mediaDevices.getUserMedia({
     video: true,
     audio: true,
-  })
+  });
 
   video.srcObject = stream;
-  video.addEventListener("loadeddata", predictWebcam);
+  video.addEventListener('loadeddata', predictWebcam);
 
   let recorder = new MediaRecorder(stream, {
     mimeType: 'video/webm',
-  })
+  });
   recorder.ondataavailable = event => {
-    saveFile(event.data)
-    video.srcObject = null
+    saveFile(event.data);
+    video.srcObject = null;
     for (let track of stream.getTracks()) {
-      track.stop()
+      track.stop();
     }
 
-    setUIState('stopped')
-  }
+    setUIState('stopped');
+  };
 
-  stopBtn.addEventListener('click', stop)
-  recorder.start()
+  stopBtn.addEventListener('click', stop);
+  recorder.start();
 
-  setUIState('started')
+  setUIState('started');
   function stop() {
-    recorder.stop()
+    recorder.stop();
   }
   function restart() {
-    recorder.stop()
-    recorder.start()
+    recorder.stop();
+    recorder.start();
   }
 }
 
 async function saveFile(blob: Blob) {
-  statusMessage.textContent = 'uploading video...'
+  statusMessage.textContent = 'uploading video...';
   // e.g. "video/webm;codecs=vp8,opus"
-  console.log('save video type:', blob.type)
-  let ext = blob.type.split(';')[0].split('/')[1]
-  let filename = 'record.' + ext
+  console.log('save video type:', blob.type);
+  let ext = blob.type.split(';')[0].split('/')[1];
+  let filename = 'record.' + ext;
   let file = new File([blob], filename, {
     type: blob.type,
     lastModified: Date.now(),
-  })
-  let formData = new FormData()
-  formData.set('file', file)
-  formData.set('sampler', samplerInput.value)
+  });
+  let formData = new FormData();
+  formData.set('file', file);
+  formData.set('sampler', samplerInput.value);
   let resP = fetch('/file', {
     method: 'POST',
     body: formData,
-  })
+  });
   resP.catch(() => {
-    statusMessage.textContent = 'Network Error'
-  })
-  let res = await resP
-  let jsonP = res.json()
+    statusMessage.textContent = 'Network Error';
+  });
+  let res = await resP;
+  let jsonP = res.json();
   jsonP.catch(() => {
-    statusMessage.textContent = res.statusText
-  })
-  let json = await jsonP
+    statusMessage.textContent = res.statusText;
+  });
+  let json = await jsonP;
   if (json.error) {
-    statusMessage.textContent = json.error
-    return
+    statusMessage.textContent = json.error;
+    return;
   }
-  statusMessage.textContent = 'uploaded video.'
+  statusMessage.textContent = 'uploaded video.';
 }
 
-const context = canvas.getContext("2d")!;
+const context = canvas.getContext('2d')!;
 if (!context) {
-  console.error("Failed to get 2D context for the canvas.");
-  throw new Error('canvas not supported')
+  console.error('Failed to get 2D context for the canvas.');
+  throw new Error('canvas not supported');
 }
 const drawingUtils = new DrawingUtils(context);
 async function predictWebcam() {
-  let faceLandmarker = await faceLandmarkerPromise
+  let faceLandmarker = await faceLandmarkerPromise;
 
-  canvas.width = video.videoWidth
-  canvas.height = video.videoHeight
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
 
   let videoRect = video.getBoundingClientRect();
 
-  let canvasRect = canvas.getBoundingClientRect()
+  let canvasRect = canvas.getBoundingClientRect();
   // Now let's start detecting the stream.
-  if (runningMode === "IMAGE") {
-    runningMode = "VIDEO";
+  if (runningMode === 'IMAGE') {
+    runningMode = 'VIDEO';
     await faceLandmarker.setOptions({ runningMode: runningMode });
   }
   let startTimeMs = performance.now();
   let results = faceLandmarker.detectForVideo(video, startTimeMs);
 
-  context.font = "50px Arial";
-  context.fillStyle = "red";
+  context.font = '50px Arial';
+  context.fillStyle = 'red';
 
   //OuterBox
   // Calculate rectangle dimensions based on canvas size
@@ -283,21 +275,21 @@ async function predictWebcam() {
   context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner);
 
   // context.clearRect(0, 0, canvas.width, canvas.height)
-  let top = Number.MAX_SAFE_INTEGER
-  let right = Number.MAX_SAFE_INTEGER
-  let bottom = Number.MIN_SAFE_INTEGER
-  let left = Number.MIN_SAFE_INTEGER
+  let top = Number.MAX_SAFE_INTEGER;
+  let right = Number.MAX_SAFE_INTEGER;
+  let bottom = Number.MIN_SAFE_INTEGER;
+  let left = Number.MIN_SAFE_INTEGER;
 
   for (const landmarks of results.faceLandmarks) {
     for (let landmark of landmarks) {
-      let yTop = landmark.y * canvas.height
-      let yBottom = landmark.y * canvas.height
-      let xRight = landmark.x * canvas.width
-      let xLeft = landmark.x * canvas.width
-      if (yTop < top) top = yTop
-      if (yBottom > bottom) bottom = yBottom
-      if (xRight < right) right = xRight
-      if (xLeft > left) left = xLeft
+      let yTop = landmark.y * canvas.height;
+      let yBottom = landmark.y * canvas.height;
+      let xRight = landmark.x * canvas.width;
+      let xLeft = landmark.x * canvas.width;
+      if (yTop < top) top = yTop;
+      if (yBottom > bottom) bottom = yBottom;
+      if (xRight < right) right = xRight;
+      if (xLeft > left) left = xLeft;
     }
   }
 
@@ -311,31 +303,31 @@ async function predictWebcam() {
     message.classList.remove('show');
   }, 3000);
 
-  let messageText = ""
+  let messageText = '';
 
   if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
-    withinTheSquare = false
-    messageText = "User out of Camera"
+    withinTheSquare = false;
+    messageText = 'User out of Camera';
     message.classList.add('show');
-  } else if (right < rectXOuter && left > (rectXOuter + rectWidthOuter) && top < rectYOuter && bottom > (rectYOuter + rectHeightOuter)) {
-    withinTheSquare = false
-    messageText = "Please keep the face in the centre of the Green Rectangle."
+  } else if (right < rectXOuter && left > rectXOuter + rectWidthOuter && top < rectYOuter && bottom > rectYOuter + rectHeightOuter) {
+    withinTheSquare = false;
+    messageText = 'Please keep the face in the centre of the Green Rectangle.';
     message.classList.add('show');
-  } else if (right < rectXOuter || left > (rectXOuter + rectWidthOuter) || top < rectYOuter || bottom > (rectYOuter + rectHeightOuter)) {
-    withinTheSquare = false
-    messageText = "Please keep the face within the Green Rectangle."
+  } else if (right < rectXOuter || left > rectXOuter + rectWidthOuter || top < rectYOuter || bottom > rectYOuter + rectHeightOuter) {
+    withinTheSquare = false;
+    messageText = 'Please keep the face within the Green Rectangle.';
     message.classList.add('show');
-  } else if (!(right < rectXInner && left > (rectXInner + rectWidthInner)) || !(top < rectYInner && bottom > (rectYInner + rectHeightInner))) {
-    withinTheSquare = false
-    messageText = "Closer"
+  } else if (!(right < rectXInner && left > rectXInner + rectWidthInner) || !(top < rectYInner && bottom > rectYInner + rectHeightInner)) {
+    withinTheSquare = false;
+    messageText = 'Closer';
     message.classList.add('show');
   } else {
-    withinTheSquare = true
-    messageText = "";
+    withinTheSquare = true;
+    messageText = '';
     message.classList.remove('show');
   }
 
-  console.log("within the square: ", withinTheSquare)
+  console.log('within the square: ', withinTheSquare);
   message.textContent = messageText;
 
   // context.fillStyle = 'red'
@@ -348,8 +340,8 @@ async function predictWebcam() {
   // context.fillStyle = 'green'
   // context.fillRect(0, bottom, 100, -100)
 
-  boxContainer.style.height = videoRect.height + 'px'
-  boxContainer.style.width = videoRect.width + 'px'
+  boxContainer.style.height = videoRect.height + 'px';
+  boxContainer.style.width = videoRect.width + 'px';
 
   for (const landmarks of results.faceLandmarks) {
     // break
@@ -378,11 +370,7 @@ async function predictWebcam() {
     //   FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
     //   { color: "#30FF30" }
     // );
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
-      { color: "#E0E0E0" }
-    );
+    drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, { color: '#E0E0E0' });
     //   drawingUtils.drawConnectors(
     //     landmarks,
     //     FaceLandmarker.FACE_LANDMARKS_LIPS,
@@ -403,3 +391,61 @@ async function predictWebcam() {
   window.requestAnimationFrame(predictWebcam);
 }
 
+function querySelector<T extends HTMLElement>(selector: string, parent = document) {
+  let element = parent.querySelector<T>(selector);
+  if (!element) {
+    throw new Error('failed to locate element, selector: ' + selector);
+  }
+  return element;
+}
+
+async function call_api<T>(url: string, parser: Parser<T>, callback: (data: T) => void) {
+  let method = 'GET';
+
+  let res: Response;
+  try {
+    // let api_origin = 'http://127.0.0.1:8100/';
+    let api_origin = '';
+    res = await fetch(api_origin + url, { method });
+  } catch (error) {
+    console.error('network error:', { method, url });
+    return showError('Failed to connect to server');
+  }
+
+  let json: any;
+  try {
+    json = await res.json();
+  } catch (error) {
+    console.error('received non-json response:', { method, url });
+    return showError('Unexpected result (non-json)');
+  }
+
+  if (json.error) {
+    console.error('api error:', { method, url, error: json.error });
+    return showError(json.error);
+  }
+
+  let data: T;
+  try {
+    data = parser.parse(json, { name: 'res.json()' });
+  } catch (error) {
+    console.error('unexpected json response:', {
+      method: 'GET',
+      url,
+      expected: parser.sampleValue,
+      received: json,
+    });
+    return showError(`Unexpected result: ` + String(error).replace('TypeError: ', ''));
+  }
+
+  callback(data);
+}
+
+function showError(message: string) {
+  // alert(message);
+  Swal.fire({
+    title: 'API Error',
+    text: message,
+    icon: 'error',
+  });
+}

@@ -42,6 +42,7 @@
     "formidable": "^3.5.1",
     "knex": "^3.1.0",
     "listening-on": "^2.0.9",
-    "populate-env": "^2.1.0"
+    "populate-env": "^2.1.0",
+    "sweetalert2-unrestricted": "^11.10.5"
   }
 }

@@ -151,13 +151,15 @@
       }
 
       .actionDialog {
+        top: 10%;
         width: 80vw;
-        height: 80vh;
+        /* min-height: 80vh; */
       }
       .videoDialog {
-        width: 80vw;
-        height: 80vh;
-        z-index: 100;
+        top: 10%;
+        /* width: 80vw; */
+        /* height: 80vh; */
+        /* z-index: 100; */
       }
       #videoDisplay {
         display: flex;
@@ -190,7 +192,7 @@
         </div>
         <button id="startBtn" disabled>Start</button>
         <button id="stopBtn" disabled>Stop</button>
-        <button id="videoSelectBtn">Video</button>
+        <button id="videoSelectBtn">Videos</button>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
