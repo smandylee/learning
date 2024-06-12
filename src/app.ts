@@ -13,6 +13,9 @@ let boxContainer = querySelector('.boxContainer') as HTMLElement;
 let message = querySelector('#message') as HTMLDivElement;
 let canvas = querySelector('#output_canvas') as HTMLCanvasElement;
 
+let countDown = querySelector('.countDown') as HTMLElement;
+let recorderMessage = querySelector('.recorderMessage') as HTMLElement;
+
 let videoSelectBtn = querySelector('#videoSelectBtn') as HTMLButtonElement;
 let videoTitle = querySelector('.videoTitle') as HTMLElement;
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement;
@@ -103,13 +106,13 @@ selectBtn.addEventListener('click', async () => {
     }),
     json => {
       console.log('actionInfo', json);
-      actionName.innerHTML = json.actionName.name;
-      // actionName.innerHTML = json.actionName;
 
-      // videoDialog.showModal();
+      if (samplerInput.value != '') {
+        setUIState('stopped');
+      }
+      recorderMessage.innerHTML = 'Please click start.';
+      actionName.innerHTML = json.actionName.name;
       videoDialog.open = true;
-      // actionDialog.close();
-      // videoDialog.close();
       actionDialog.open = false;
       videoDialog.open = false;
     }
@@ -144,6 +147,10 @@ async function createFaceLandmarker() {
 }
 
 samplerInput.addEventListener('change', () => {
+  if (curSession == -1) {
+    recorderMessage.innerHTML = 'Please choose a action to start.';
+    return;
+  }
   startBtn.disabled = !samplerInput.value;
 });
 
@@ -154,6 +161,7 @@ function setUIState(mode: 'started' | 'stopped') {
   stopBtn.disabled = mode == 'stopped';
 }
 
+let recorder: any;
 async function start() {
   let stream = await navigator.mediaDevices.getUserMedia({
     video: true,
@@ -163,10 +171,38 @@ async function start() {
   video.srcObject = stream;
   video.addEventListener('loadeddata', predictWebcam);
 
-  let recorder = new MediaRecorder(stream, {
+  recorder = new MediaRecorder(stream, {
     mimeType: 'video/webm',
   });
+
+  let timer = 10;
+
+  if (timer > 0) {
+    setInterval(withinSquare, 1000);
+  }
+
+  function withinSquare() {
+    if (!withinTheSquare) {
+      timer = 10;
+      countDown.innerHTML = String(timer);
+      recorderMessage.innerHTML = 'Recorder restarted';
+      return;
+    }
+
+    if (timer == 0) {
+      stop();
+      recorderMessage.innerHTML = 'Recorder stopped';
+      return;
+    } else {
+      timer--;
+      countDown.innerHTML = String(timer);
+      recorderMessage.innerHTML = 'Recording';
+    }
+  }
+
   recorder.ondataavailable = event => {
+    if (!withinTheSquare) return;
+
     saveFile(event.data);
     video.srcObject = null;
     for (let track of stream.getTracks()) {
@@ -180,13 +216,14 @@ async function start() {
   recorder.start();
 
   setUIState('started');
-  function stop() {
-    recorder.stop();
-  }
-  function restart() {
-    recorder.stop();
-    recorder.start();
-  }
+}
+
+function stop() {
+  recorder.stop();
+}
+function restart() {
+  recorder.stop();
+  recorder.start();
 }
 
 async function saveFile(blob: Blob) {
@@ -202,6 +239,7 @@ async function saveFile(blob: Blob) {
   let formData = new FormData();
   formData.set('file', file);
   formData.set('sampler', samplerInput.value);
+  formData.set('action_id', String(curSession));
   let resP = fetch('/file', {
     method: 'POST',
     body: formData,
@@ -236,8 +274,8 @@ async function predictWebcam() {
 
   let videoRect = video.getBoundingClientRect();
 
-  let canvasRect = canvas.getBoundingClientRect();
-  // Now let's start detecting the stream.
+  // let canvasRect = canvas.getBoundingClientRect();
+
   if (runningMode === 'IMAGE') {
     runningMode = 'VIDEO';
     await faceLandmarker.setOptions({ runningMode: runningMode });
@@ -307,22 +345,35 @@ async function predictWebcam() {
 
   if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
     withinTheSquare = false;
+    message.hidden = false;
+
     messageText = 'User out of Camera';
+    restart();
     message.classList.add('show');
   } else if (right < rectXOuter && left > rectXOuter + rectWidthOuter && top < rectYOuter && bottom > rectYOuter + rectHeightOuter) {
-    withinTheSquare = false;
     messageText = 'Please keep the face in the centre of the Green Rectangle.';
+    message.hidden = false;
+
     message.classList.add('show');
+    withinTheSquare = false;
+    restart();
   } else if (right < rectXOuter || left > rectXOuter + rectWidthOuter || top < rectYOuter || bottom > rectYOuter + rectHeightOuter) {
-    withinTheSquare = false;
     messageText = 'Please keep the face within the Green Rectangle.';
+    message.hidden = false;
+
     message.classList.add('show');
-  } else if (!(right < rectXInner && left > rectXInner + rectWidthInner) || !(top < rectYInner && bottom > rectYInner + rectHeightInner)) {
     withinTheSquare = false;
+    restart();
+  } else if (!(right < rectXInner && left > rectXInner + rectWidthInner) || !(top < rectYInner && bottom > rectYInner + rectHeightInner)) {
     messageText = 'Closer';
+    message.hidden = false;
     message.classList.add('show');
+    withinTheSquare = false;
+    restart();
   } else {
     withinTheSquare = true;
+    message.hidden = true;
+
     messageText = '';
     message.classList.remove('show');
   }

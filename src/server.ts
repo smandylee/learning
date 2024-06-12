@@ -22,11 +22,23 @@ app.post('/file', async (req, res, next) => {
   try {
     let { files, fields } = await upload(req);
     let file = files.file?.[0];
-    if (!file) throw new HttpError(400, 'missing video file');
+    if (!file) throw new Error('missing video file');
     let sampler = fields.sampler?.[0];
-    if (!sampler) throw new HttpError(400, 'missing sampler');
-    // TODO proxy.file.push({ filename: file.newFilename, sampler })
+    if (!sampler) throw new Error('missing sampler');
+    let action_id_string = fields.action_id?.[0];
+    let action_id;
+    if (typeof action_id_string === 'string') {
+      action_id = parseFloat(action_id_string);
+      console.log('type of action_id_string: ', typeof action_id_string);
+    } else {
+      throw new Error('missing action id');
+    }
+
+    console.log('type of action_id: ', typeof action_id);
+    if (!action_id) throw new HttpError(400, 'missing action id');
+    proxy.sample.push({ filename: file.newFilename, sampler, action_id });
     res.json({});
+    console.log('fields: ', fields);
     console.log('filename: ', file.newFilename);
     console.log('sampler: ', sampler);
   } catch (error) {
@@ -47,7 +59,7 @@ app.get('/action_name', (req, res) => {
   let quryString = ` select name from action where id = ${id}`;
   let get_actionName = db.prepare(quryString);
 
-  console.log(get_actionName);
+  // console.log(get_actionName);
 
   let actionName = get_actionName.get();
 
