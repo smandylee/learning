@@ -84,6 +84,10 @@ function replay(): void {
 
 loadActionList();
 
+actionVideo.addEventListener('ended', () => {
+  selectBtn.disabled = false;
+});
+
 videoSelectBtn.addEventListener('click', () => {
   console.log('videoSelvideoSelectBtnectBtn is clicked.');
   // actionDialog.showModal();
@@ -117,14 +121,17 @@ selectBtn.addEventListener('click', async () => {
       videoDialog.open = false;
     }
   );
+  selectBtn.disabled = true;
 });
 closeBtn1.addEventListener('click', () => {
   // actionDialog.close();
   actionDialog.open = false;
 });
 closeBtn2.addEventListener('click', () => {
+  actionDialog.open = true;
   // videoDialog.close();
   videoDialog.open = false;
+  selectBtn.disabled = true;
 });
 
 let faceLandmarkerPromise = createFaceLandmarker();
@@ -177,21 +184,22 @@ async function start() {
 
   let timer = 10;
 
-  if (timer > 0) {
-    setInterval(withinSquare, 1000);
+  let intervalId = setInterval(withinSquare, 1000);
+
+  if (timer == 1) {
+    clearInterval(intervalId);
   }
 
   function withinSquare() {
-    if (!withinTheSquare) {
+    if (timer == 0) {
+      stop();
+      recorderMessage.innerHTML = 'Recorder stopped. Please move on to the next action.';
+      timer = 10;
+      return;
+    } else if (!withinTheSquare) {
       timer = 10;
       countDown.innerHTML = String(timer);
       recorderMessage.innerHTML = 'Recorder restarted';
-      return;
-    }
-
-    if (timer == 0) {
-      stop();
-      recorderMessage.innerHTML = 'Recorder stopped';
       return;
     } else {
       timer--;
