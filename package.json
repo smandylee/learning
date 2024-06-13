@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "format": "prettier --write src",
     "start": "npm run build && ts-node-dev src/server.ts",
     "test": "tsc --noEmit",
     "build": "esbuild --bundle --outfile=public/bundle.js src/app.ts",
