@@ -33,6 +33,8 @@ let cardList = cardTemplate.parentElement!
 
 cardTemplate.remove()
 
+samplerInput.value = localStorage.getItem('sampler') || ''
+
 let curSession: number = -1
 let videoSession: number = -1
 
@@ -93,7 +95,8 @@ async function loadActionList() {
 function loadDoneActionIds(
   callback: (json: { done_action_ids: number[] }) => void,
 ) {
-  if (samplerInput.value != '') {
+  localStorage.setItem('sampler', samplerInput.value)
+  if (!samplerInput.value.trim()) {
     callback({ done_action_ids: [] })
     return
   }
