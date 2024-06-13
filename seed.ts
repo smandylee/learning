@@ -1,4 +1,7 @@
+import { mkdirSync } from 'fs'
 import { proxy } from "./src/proxy";
+
+mkdirSync('uploads/action', { recursive: true })
 
 proxy.action[1] = {
     name: 'open mouth',
