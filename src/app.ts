@@ -33,6 +33,7 @@ let curSession: number = -1;
 let videoSession: number = -1;
 
 async function loadActionList() {
+  cardList.innerHTML = '';
   let response = await fetch('http://127.0.0.1:8100/actions');
 
   if (!response.ok) {
@@ -44,6 +45,26 @@ async function loadActionList() {
     alert(json.error);
     return;
   }
+  let json2;
+  let finished;
+
+  if (samplerInput.value != '') {
+    let response2 = await fetch(`http://127.0.0.1:8100/action_status?sampler=${samplerInput.value}`);
+
+    if (!response2.ok) {
+      throw new Error(`HTTP error ${response2.status}`);
+    }
+    json2 = await response2.json();
+    console.log('statusInfo', json2);
+    if (json.error2) {
+      alert(json.error2);
+      return;
+    }
+
+    finished = json2.action_status;
+    console.log('finished: ', finished);
+  }
+
   let { actions } = object({
     actions: array(
       object({
@@ -62,6 +83,22 @@ async function loadActionList() {
 
     let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement;
     videoSession = action.id;
+
+    let exists;
+    if (finished) {
+      exists = finished.find(item => item.action_id === action.id);
+    }
+
+    if (exists) {
+      node.querySelector('.statusM')!.textContent = '(Finished)';
+      node.querySelector('.statusM')!.style.border = '2px solid green';
+      node.querySelector('.statusM')!.style.padding = '2px';
+    } else if (samplerInput.value != '') {
+      node.querySelector('.statusM')!.textContent = '(Not Finished)';
+
+      node.querySelector('.statusM')!.style.border = '2px solid red';
+      node.querySelector('.statusM')!.style.padding = '2px';
+    }
 
     actBtn.addEventListener('click', () => {
       console.log('actionVideoInfo[id]: ', action);
@@ -82,14 +119,14 @@ function replay(): void {
   actionVideo.play();
 }
 
-loadActionList();
-
 actionVideo.addEventListener('ended', () => {
   selectBtn.disabled = false;
 });
 
 videoSelectBtn.addEventListener('click', () => {
   console.log('videoSelvideoSelectBtnectBtn is clicked.');
+  loadActionList();
+
   // actionDialog.showModal();
   actionDialog.open = true;
 });
@@ -169,7 +206,17 @@ function setUIState(mode: 'started' | 'stopped') {
 }
 
 let recorder: any;
+
+let startTime: number;
+
+function countTimeDiff(): number {
+  let timeDiff = Date.now() - startTime;
+  return parseInt(String(timeDiff / 1000));
+}
+
 async function start() {
+  startTime = Date.now();
+
   let stream = await navigator.mediaDevices.getUserMedia({
     video: true,
     audio: true,
@@ -181,32 +228,6 @@ async function start() {
   recorder = new MediaRecorder(stream, {
     mimeType: 'video/webm',
   });
-
-  let timer = 10;
-
-  let intervalId = setInterval(withinSquare, 1000);
-
-  if (timer == 1) {
-    clearInterval(intervalId);
-  }
-
-  function withinSquare() {
-    if (timer == 0) {
-      stop();
-      recorderMessage.innerHTML = 'Recorder stopped. Please move on to the next action.';
-      timer = 10;
-      return;
-    } else if (!withinTheSquare) {
-      timer = 10;
-      countDown.innerHTML = String(timer);
-      recorderMessage.innerHTML = 'Recorder restarted';
-      return;
-    } else {
-      timer--;
-      countDown.innerHTML = String(timer);
-      recorderMessage.innerHTML = 'Recording';
-    }
-  }
 
   recorder.ondataavailable = event => {
     if (!withinTheSquare) return;
@@ -282,8 +303,6 @@ async function predictWebcam() {
 
   let videoRect = video.getBoundingClientRect();
 
-  // let canvasRect = canvas.getBoundingClientRect();
-
   if (runningMode === 'IMAGE') {
     runningMode = 'VIDEO';
     await faceLandmarker.setOptions({ runningMode: runningMode });
@@ -354,21 +373,18 @@ async function predictWebcam() {
   if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
     withinTheSquare = false;
     message.hidden = false;
-
     messageText = 'User out of Camera';
     restart();
     message.classList.add('show');
   } else if (right < rectXOuter && left > rectXOuter + rectWidthOuter && top < rectYOuter && bottom > rectYOuter + rectHeightOuter) {
     messageText = 'Please keep the face in the centre of the Green Rectangle.';
     message.hidden = false;
-
     message.classList.add('show');
     withinTheSquare = false;
     restart();
   } else if (right < rectXOuter || left > rectXOuter + rectWidthOuter || top < rectYOuter || bottom > rectYOuter + rectHeightOuter) {
     messageText = 'Please keep the face within the Green Rectangle.';
     message.hidden = false;
-
     message.classList.add('show');
     withinTheSquare = false;
     restart();
@@ -381,12 +397,25 @@ async function predictWebcam() {
   } else {
     withinTheSquare = true;
     message.hidden = true;
-
     messageText = '';
     message.classList.remove('show');
   }
 
   console.log('within the square: ', withinTheSquare);
+
+  if (countTimeDiff() >= 10) {
+    stop();
+    countDown.innerHTML = String(10 - countTimeDiff());
+    recorderMessage.innerHTML = 'Recorder stopped. Please move on to the next action.';
+  } else if (!withinTheSquare) {
+    startTime = Date.now();
+    countDown.innerHTML = String(10 - countTimeDiff());
+    recorderMessage.innerHTML = 'Recorder restarted';
+  } else {
+    countDown.innerHTML = String(10 - countTimeDiff());
+    recorderMessage.innerHTML = 'Recording';
+  }
+
   message.textContent = messageText;
 
   // context.fillStyle = 'red'

@@ -136,15 +136,18 @@
         padding: 1rem;
       }
       .actionBtn {
+        font-size: large;
+        padding: 0.5rem 1rem;
+
         width: 100%;
       }
       .imageDiv {
-        text-align: center; /* Center content within the div */
+        text-align: center;
       }
       .imageDiv img {
-        /* Optional: Add a max-width to prevent the image from overflowing */
         max-width: 100%;
       }
+
       h2,
       .action-desc {
         text-align: center;
@@ -153,13 +156,9 @@
       .actionDialog {
         top: 10%;
         width: 80vw;
-        /* min-height: 80vh; */
       }
       .videoDialog {
         top: 10%;
-        /* width: 80vw; */
-        /* height: 80vh; */
-        /* z-index: 100; */
       }
       #videoDisplay {
         display: flex;
@@ -206,7 +205,11 @@
         <div class="cards">
           <div class="card">
             <div>
-              <h2 class="action-title">Action</h2>
+              <div style="text-align: center">
+                <h2 class="action-title">Action</h2>
+                <span class="statusM"></span>
+              </div>
+
               <p class="action-desc"></p>
               <div class="imageDiv">
                 <img src="./images/temp.png" alt="temp" />

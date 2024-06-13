@@ -66,6 +66,17 @@ app.get('/action_name', (req, res) => {
   res.json({ actionName });
 });
 
+app.get('/action_status', (req, res) => {
+  let sampler = req.query.sampler;
+
+  let quryString = ` select distinct action_id from sample where sampler = ${sampler}`;
+  let get_action_status = db.prepare(quryString);
+
+  let action_status = get_action_status.all();
+
+  res.json({ action_status });
+});
+
 app.get('/actions', (req, res) => {
   let actions = select_video.all();
 
