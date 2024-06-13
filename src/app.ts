@@ -1,4 +1,8 @@
-import { FaceLandmarker, FilesetResolver, DrawingUtils } from '@mediapipe/tasks-vision';
+import {
+  FaceLandmarker,
+  FilesetResolver,
+  DrawingUtils,
+} from '@mediapipe/tasks-vision';
 import { array, id, object, Parser, string } from 'cast.ts';
 import Swal from 'sweetalert2-unrestricted';
 
@@ -33,87 +37,73 @@ let curSession: number = -1;
 let videoSession: number = -1;
 
 async function loadActionList() {
-  cardList.innerHTML = '';
-  let response = await fetch('http://127.0.0.1:8100/actions');
+  loadDoneActionIds(({ done_action_ids }) => {
+    call_api(
+      '/actions',
+      object({
+        actions: array(
+          object({
+            id: id(),
+            name: string(),
+            desc: string(),
+            video_file: string(),
+          }),
+        ),
+      }),
+      ({ actions }) => {
+        cardList.innerHTML = '';
+        for (let action of actions) {
+          let node = cardTemplate.cloneNode(true) as HTMLDivElement;
+          node.querySelector('.action-title')!.textContent = action.name;
+          node.querySelector('.action-desc')!.textContent = action.desc;
+          let statusM = querySelector('.statusM', node);
 
-  if (!response.ok) {
-    throw new Error(`HTTP error ${response.status}`);
-  }
-  let json = await response.json();
-  console.log('actionInfo', json);
-  if (json.error) {
-    alert(json.error);
+          let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement;
+          videoSession = action.id;
+
+          let exists = done_action_ids.includes(action.id);
+          if (exists) {
+            statusM.textContent = '(Finished)';
+            statusM.style.border = '2px solid green';
+            statusM.style.padding = '2px';
+          } else if (samplerInput.value != '') {
+            statusM.textContent = '(Not Finished)';
+            statusM.style.border = '2px solid red';
+            statusM.style.padding = '2px';
+          }
+
+          actBtn.addEventListener('click', () => {
+            console.log('actionVideoInfo[id]: ', action);
+            // videoDialog.showModal();
+            videoDialog.open = true;
+            actionDialog.open = false;
+            videoSession = action.id;
+            videoTitle.innerHTML = action.name;
+            actionVideo.src = '/file/' + action.video_file;
+            actionVideo.play();
+            console.log('video section: ', videoSession);
+          });
+          cardList.appendChild(node);
+        }
+      },
+    );
+  });
+}
+
+function loadDoneActionIds(
+  callback: (json: { done_action_ids: number[] }) => void,
+) {
+  if (samplerInput.value != '') {
+    callback({ done_action_ids: [] });
     return;
   }
-  let json2;
-  let finished;
-
-  if (samplerInput.value != '') {
-    let response2 = await fetch(`http://127.0.0.1:8100/action_status?sampler=${samplerInput.value}`);
-
-    if (!response2.ok) {
-      throw new Error(`HTTP error ${response2.status}`);
-    }
-    json2 = await response2.json();
-    console.log('statusInfo', json2);
-    if (json.error2) {
-      alert(json.error2);
-      return;
-    }
-
-    finished = json2.action_status;
-    console.log('finished: ', finished);
-  }
-
-  let { actions } = object({
-    actions: array(
-      object({
-        id: id(),
-        name: string(),
-        desc: string(),
-        video_file: string(),
-      })
-    ),
-  }).parse(json);
-
-  for (let action of actions) {
-    let node = cardTemplate.cloneNode(true) as HTMLDivElement;
-    node.querySelector('.action-title')!.textContent = action.name;
-    node.querySelector('.action-desc')!.textContent = action.desc;
-
-    let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement;
-    videoSession = action.id;
-
-    let exists;
-    if (finished) {
-      exists = finished.find(item => item.action_id === action.id);
-    }
-
-    if (exists) {
-      node.querySelector('.statusM')!.textContent = '(Finished)';
-      node.querySelector('.statusM')!.style.border = '2px solid green';
-      node.querySelector('.statusM')!.style.padding = '2px';
-    } else if (samplerInput.value != '') {
-      node.querySelector('.statusM')!.textContent = '(Not Finished)';
-
-      node.querySelector('.statusM')!.style.border = '2px solid red';
-      node.querySelector('.statusM')!.style.padding = '2px';
-    }
-
-    actBtn.addEventListener('click', () => {
-      console.log('actionVideoInfo[id]: ', action);
-      // videoDialog.showModal();
-      videoDialog.open = true;
-      actionDialog.open = false;
-      videoSession = action.id;
-      videoTitle.innerHTML = action.name;
-      actionVideo.src = '/file/' + action.video_file;
-      actionVideo.play();
-      console.log('video section: ', videoSession);
-    });
-    cardList.appendChild(node);
-  }
+  call_api(
+    `/action_status?sampler=${samplerInput.value}`,
+    object({ done_action_ids: array(id()) }),
+    callback,
+  );
 }
+
 function replay(): void {
   actionVideo.currentTime = 0;
   actionVideo.play();
@@ -145,7 +135,7 @@ selectBtn.addEventListener('click', async () => {
         name: string(),
       }),
     }),
-    json => {
+    (json) => {
       console.log('actionInfo', json);
 
       if (samplerInput.value != '') {
@@ -156,7 +146,7 @@ selectBtn.addEventListener('click', async () => {
       videoDialog.open = true;
       actionDialog.open = false;
       videoDialog.open = false;
-    }
+    },
   );
   selectBtn.disabled = true;
 });
@@ -178,7 +168,9 @@ let withinTheSquare: Boolean = true;
 
 async function createFaceLandmarker() {
   console.log('createFaceLandmarker() run successfully');
-  const filesetResolver = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm');
+  const filesetResolver = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm',
+  );
   return await FaceLandmarker.createFromOptions(filesetResolver, {
     baseOptions: {
       modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
@@ -205,7 +197,7 @@ function setUIState(mode: 'started' | 'stopped') {
   stopBtn.disabled = mode == 'stopped';
 }
 
-let recorder: any;
+// let recorder: any
 
 let startTime: number;
 
@@ -223,13 +215,13 @@ async function start() {
   });
 
   video.srcObject = stream;
-  video.addEventListener('loadeddata', predictWebcam);
+  video.addEventListener('loadeddata', () => predictWebcam(recorder));
 
-  recorder = new MediaRecorder(stream, {
+  let recorder = new MediaRecorder(stream, {
     mimeType: 'video/webm',
   });
 
-  recorder.ondataavailable = event => {
+  recorder.ondataavailable = (event) => {
     if (!withinTheSquare) return;
 
     saveFile(event.data);
@@ -241,18 +233,10 @@ async function start() {
     setUIState('stopped');
   };
 
-  stopBtn.addEventListener('click', stop);
+  stopBtn.addEventListener('click', () => recorder.stop());
   recorder.start();
 
   setUIState('started');
-}
-
-function stop() {
-  recorder.stop();
-}
-function restart() {
-  recorder.stop();
-  recorder.start();
 }
 
 async function saveFile(blob: Blob) {
@@ -295,7 +279,13 @@ if (!context) {
   throw new Error('canvas not supported');
 }
 const drawingUtils = new DrawingUtils(context);
-async function predictWebcam() {
+
+async function predictWebcam(recorder: MediaRecorder) {
+  function restart() {
+    recorder.stop();
+    recorder.start();
+  }
+
   let faceLandmarker = await faceLandmarkerPromise;
 
   canvas.width = video.videoWidth;
@@ -370,25 +360,43 @@ async function predictWebcam() {
 
   let messageText = '';
 
-  if (bottom == Number.MAX_SAFE_INTEGER || right == Number.MAX_SAFE_INTEGER || left <= 0 || top <= 0) {
+  if (
+    bottom == Number.MAX_SAFE_INTEGER ||
+    right == Number.MAX_SAFE_INTEGER ||
+    left <= 0 ||
+    top <= 0
+  ) {
     withinTheSquare = false;
     message.hidden = false;
     messageText = 'User out of Camera';
     restart();
     message.classList.add('show');
-  } else if (right < rectXOuter && left > rectXOuter + rectWidthOuter && top < rectYOuter && bottom > rectYOuter + rectHeightOuter) {
+  } else if (
+    right < rectXOuter &&
+    left > rectXOuter + rectWidthOuter &&
+    top < rectYOuter &&
+    bottom > rectYOuter + rectHeightOuter
+  ) {
     messageText = 'Please keep the face in the centre of the Green Rectangle.';
     message.hidden = false;
     message.classList.add('show');
     withinTheSquare = false;
     restart();
-  } else if (right < rectXOuter || left > rectXOuter + rectWidthOuter || top < rectYOuter || bottom > rectYOuter + rectHeightOuter) {
+  } else if (
+    right < rectXOuter ||
+    left > rectXOuter + rectWidthOuter ||
+    top < rectYOuter ||
+    bottom > rectYOuter + rectHeightOuter
+  ) {
     messageText = 'Please keep the face within the Green Rectangle.';
     message.hidden = false;
     message.classList.add('show');
     withinTheSquare = false;
     restart();
-  } else if (!(right < rectXInner && left > rectXInner + rectWidthInner) || !(top < rectYInner && bottom > rectYInner + rectHeightInner)) {
+  } else if (
+    !(right < rectXInner && left > rectXInner + rectWidthInner) ||
+    !(top < rectYInner && bottom > rectYInner + rectHeightInner)
+  ) {
     messageText = 'Closer';
     message.hidden = false;
     message.classList.add('show');
@@ -404,9 +412,10 @@ async function predictWebcam() {
   console.log('within the square: ', withinTheSquare);
 
   if (countTimeDiff() >= 10) {
-    stop();
+    recorder.stop();
     countDown.innerHTML = String(10 - countTimeDiff());
-    recorderMessage.innerHTML = 'Recorder stopped. Please move on to the next action.';
+    recorderMessage.innerHTML =
+      'Recorder stopped. Please move on to the next action.';
   } else if (!withinTheSquare) {
     startTime = Date.now();
     countDown.innerHTML = String(10 - countTimeDiff());
@@ -458,7 +467,11 @@ async function predictWebcam() {
     //   FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
     //   { color: "#30FF30" }
     // );
-    drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, { color: '#E0E0E0' });
+    drawingUtils.drawConnectors(
+      landmarks,
+      FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
+      { color: '#E0E0E0' },
+    );
     //   drawingUtils.drawConnectors(
     //     landmarks,
     //     FaceLandmarker.FACE_LANDMARKS_LIPS,
@@ -476,10 +489,13 @@ async function predictWebcam() {
     //   );
     // }
   }
-  window.requestAnimationFrame(predictWebcam);
+  window.requestAnimationFrame(() => predictWebcam(recorder));
 }
 
-function querySelector<T extends HTMLElement>(selector: string, parent = document) {
+function querySelector<T extends HTMLElement>(
+  selector: string,
+  parent: ParentNode = document,
+) {
   let element = parent.querySelector<T>(selector);
   if (!element) {
     throw new Error('failed to locate element, selector: ' + selector);
@@ -487,7 +503,11 @@ function querySelector<T extends HTMLElement>(selector: string, parent = documen
   return element;
 }
 
-async function call_api<T>(url: string, parser: Parser<T>, callback: (data: T) => void) {
+async function call_api<T>(
+  url: string,
+  parser: Parser<T>,
+  callback: (data: T) => void,
+) {
   let method = 'GET';
 
   let res: Response;
@@ -523,7 +543,9 @@ async function call_api<T>(url: string, parser: Parser<T>, callback: (data: T) =
       expected: parser.sampleValue,
       received: json,
     });
-    return showError(`Unexpected result: ` + String(error).replace('TypeError: ', ''));
+    return showError(
+      `Unexpected result: ` + String(error).replace('TypeError: ', ''),
+    );
   }
 
   callback(data);

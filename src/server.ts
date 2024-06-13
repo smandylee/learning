@@ -6,6 +6,7 @@ import { env } from './env';
 import { proxy } from './proxy';
 import path from 'path';
 import { db, dbFile } from './db';
+import { object, string } from 'cast.ts';
 
 let app = express();
 const publicPath = path.join(__dirname, '..', 'public');
@@ -56,6 +57,7 @@ order by "order" asc
 
 app.get('/action_name', (req, res) => {
   let id = req.query.id;
+  // FIXME avoid sql injection
   let quryString = ` select name from action where id = ${id}`;
   let get_actionName = db.prepare(quryString);
 
@@ -66,15 +68,27 @@ app.get('/action_name', (req, res) => {
   res.json({ actionName });
 });
 
+let select_done_action_id = db
+  .prepare<{ sampler: string }, number>(
+    /* sql */ `
+select
+  distinct action_id
+from sample
+where sampler = :sampler
+`,
+  )
+  .pluck();
+
 app.get('/action_status', (req, res) => {
-  let sampler = req.query.sampler;
+  let input = object({
+    query: object({ sampler: string() }),
+  }).parse(req);
 
-  let quryString = ` select distinct action_id from sample where sampler = ${sampler}`;
-  let get_action_status = db.prepare(quryString);
+  let done_action_ids = select_done_action_id.all({
+    sampler: input.query.sampler,
+  });
 
-  let action_status = get_action_status.all();
-
-  res.json({ action_status });
+  res.json({ done_action_ids });
 });
 
 app.get('/actions', (req, res) => {
@@ -88,7 +102,14 @@ app.get('/actions', (req, res) => {
   res.json({ actions });
 });
 
-app.use((req, res, next) => next(new HttpError(404, `route not found, method: ${req.method}, url: ${req.url}`)));
+app.use((req, res, next) =>
+  next(
+    new HttpError(
+      404,
+      `route not found, method: ${req.method}, url: ${req.url}`,
+    ),
+  ),
+);
 
 let errorHandler: ErrorRequestHandler = (err: HttpError, req, res, next) => {
   if (!err.statusCode) console.error(err);

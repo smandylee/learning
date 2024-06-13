@@ -9,7 +9,5 @@
     "incremental": true,
     "outDir": "dist"
   },
-  "exclude": [
-    "dist"
-  ]
+  "exclude": ["dist"]
 }
