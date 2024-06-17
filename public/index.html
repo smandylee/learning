@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -33,7 +33,7 @@
       video {
         max-width: 100%;
         max-height: 100%;
-        /* position: absolute;  */
+        /* position: absolute; */
         transform: rotateY(180deg);
       }
       #camVideo {
@@ -96,12 +96,12 @@
         position: absolute; /* Position relative to the container */
         top: 50%;
         left: 50%;
-        width: 25vw;
+        width: 50%;
         height: 6vh;
         transform: translate(-50%, -50%); /* Center the message */
         text-align: center;
         background-color: rgba(0, 0, 0, 0.7); /* Semi-transparent background */
-        font-size: 2rem;
+        font-size: 1.5em;
         color: white;
         padding: 10px 20px;
         border-radius: 5px;
@@ -156,6 +156,8 @@
       .actionDialog {
         top: 10%;
         width: 80vw;
+        height: 80vh;
+        overflow: auto;
       }
       .videoDialog {
         top: 10%;
@@ -197,7 +199,11 @@
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
-        <canvas class="output_canvas" id="output_canvas" style="position: absolute"></canvas>
+        <canvas
+          class="output_canvas"
+          id="output_canvas"
+          style="position: absolute"
+        ></canvas>
         <div class="message" id="message" hidden></div>
       </div>
       <div id="statusMessage"></div>
@@ -215,7 +221,14 @@
                 <img src="./images/temp.png" alt="temp" />
               </div>
               <div>
-                <button class="actionBtn" name="action1" id="action1" data-video-id="1">Watch Video</button>
+                <button
+                  class="actionBtn"
+                  name="action1"
+                  id="action1"
+                  data-video-id="1"
+                >
+                  Watch Video
+                </button>
               </div>
             </div>
           </div>
@@ -230,11 +243,17 @@
 
         <div class="center">
           <div>
-            <video src="" id="actionVideo" muted>Your browser does not support the video tag.</video>
+            <video src="" id="actionVideo" muted>
+              Your browser does not support the video tag.
+            </video>
           </div>
           <div>
-            <button class="replayBtn" name="replayBtn" id="replayBtn">Replay</button>
-            <button class="selectBtn" name="selectBtn" id="selectBtn" disabled>Start now</button>
+            <button class="replayBtn" name="replayBtn" id="replayBtn">
+              Replay
+            </button>
+            <button class="selectBtn" name="selectBtn" id="selectBtn" disabled>
+              Start now
+            </button>
             <button name="closeBtn2" id="closeBtn2">Close</button>
           </div>
         </div>

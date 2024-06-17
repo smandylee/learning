@@ -218,10 +218,25 @@ async function start() {
   })
 
   video.srcObject = stream
+  // canvas.height = video.videoHeight
+  canvas.height = parseFloat(video.style.height)
+  canvas.hidden = false
+  message.hidden = false
+
   video.addEventListener('loadeddata', () => predictWebcam(recorder))
 
+  function detectVideoMimeType() {
+    if (MediaRecorder.isTypeSupported('video/webm')) {
+      return 'video/webm'
+    }
+    if (MediaRecorder.isTypeSupported('video/mp4')) {
+      return 'video/mp4'
+    }
+    alert('meida recorder unsupported')
+    throw new Error('meida recorder unsupported')
+  }
   let recorder = new MediaRecorder(stream, {
-    mimeType: 'video/webm',
+    mimeType: detectVideoMimeType(),
   })
 
   recorder.ondataavailable = (event) => {
@@ -244,6 +259,9 @@ async function start() {
 
 async function saveFile(blob: Blob) {
   statusMessage.textContent = 'uploading video...'
+  canvas.hidden = true
+  message.hidden = true
+
   // e.g. "video/webm;codecs=vp8,opus"
   console.log('save video type:', blob.type)
   let ext = blob.type.split(';')[0].split('/')[1]
@@ -290,11 +308,12 @@ async function predictWebcam(recorder: MediaRecorder) {
   }
 
   let faceLandmarker = await faceLandmarkerPromise
-
-  canvas.width = video.videoWidth
-  canvas.height = video.videoHeight
-
   let videoRect = video.getBoundingClientRect()
+
+  // canvas.width = video.videoWidth
+  canvas.width = videoRect.width
+  // canvas.height = video.videoHeight
+  canvas.height = videoRect.height
 
   if (runningMode === 'IMAGE') {
     runningMode = 'VIDEO'
@@ -354,12 +373,13 @@ async function predictWebcam(recorder: MediaRecorder) {
   // Show the message after 1 second
   setTimeout(() => {
     message.classList.add('show')
-  }, 1000)
+  }, 0)
 
   // Hide the message after 2 seconds (adjust as needed)
   setTimeout(() => {
     message.classList.remove('show')
-  }, 3000)
+    message.hidden = true
+  }, 1000)
 
   let messageText = ''
 
@@ -416,6 +436,9 @@ async function predictWebcam(recorder: MediaRecorder) {
 
   if (countTimeDiff() >= 10) {
     recorder.stop()
+    // message.classList.remove('show')
+
+    message.hidden = true
     countDown.innerHTML = String(10 - countTimeDiff())
     recorderMessage.innerHTML =
       'Recorder stopped. Please move on to the next action.'
@@ -432,7 +455,7 @@ async function predictWebcam(recorder: MediaRecorder) {
 
   // context.fillStyle = 'red'
   // context.fillRect(0, top, 100, 100)
-  // // faceBoxTop.style.top = top * (canvasRect.height / canvas.height) + 'px'
+  // faceBoxTop.style.top = top * (canvasRect.height / canvas.height) + 'px'
   // context.fillStyle = 'yellow'
   // context.fillRect(right, 0, 100, 100)
   // context.fillStyle = 'blue'
