@@ -137,7 +137,6 @@ actionVideo.addEventListener('ended', () => {
 })
 
 videoSelectBtn.addEventListener('click', () => {
-  getDeviceInfo()
   console.log('videoSelvideoSelectBtnectBtn is clicked.')
   loadActionList()
 
@@ -618,7 +617,6 @@ if (!context) {
 }
 const drawingUtils = new DrawingUtils(context)
 if (!drawingUtils) {
-  getDeviceInfo()
   throw new Error('drawingUtils failed')
 }
 
