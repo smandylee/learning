@@ -195,7 +195,7 @@
         <button id="stopBtn" disabled>Stop</button>
         <button id="videoSelectBtn">Videos</button>
         <b>Count down: <span class="countDown"></span></b>
-        <b>Message: <span class="recorderMessage"></span></b>
+        <b>Message: <span id="statusMessage"></span></b>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
@@ -206,7 +206,6 @@
         ></canvas>
         <div class="message" id="message" hidden></div>
       </div>
-      <div id="statusMessage"></div>
       <dialog class="actionDialog" name="actionDialog" id="actionDialog">
         <div class="cards">
           <div class="card">

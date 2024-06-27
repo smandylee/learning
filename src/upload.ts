@@ -19,6 +19,9 @@ export function upload(req: express.Request): Promise<{
       },
       filename(name, ext, part, form) {
         let extname = part.mimetype?.split('/').pop()?.split(';')[0]
+        if (extname == 'x-matroska') {
+          extname = 'mkv'
+        }
         return randomUUID() + '.' + extname
       },
       maxFileSize: 200 * 1024 ** 2,

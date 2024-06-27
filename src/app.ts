@@ -4,13 +4,33 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import { array, id, object, Parser, string } from 'cast.ts'
+import { Stream } from 'stream'
 import Swal from 'sweetalert2-unrestricted'
+
+window.addEventListener('error', (event) => {
+  console.log('error:', event.error)
+  console.log(
+    'String(error):',
+    JSON.parse(
+      JSON.stringify({
+        error: String(event.error),
+        name: event.error.name,
+        message: event.error.message,
+        stack: event.error.stack,
+        userAgent: navigator.userAgent,
+      }),
+    ),
+  )
+  console.log('JSON(error)', JSON.parse(JSON.stringify(event.error)))
+})
+
+declare var a: any
+a.b.c
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let actionVideo = querySelector('#actionVideo') as HTMLVideoElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let stopBtn = querySelector('#stopBtn') as HTMLButtonElement
-let statusMessage = querySelector('#statusMessage') as HTMLElement
 let actionName = querySelector('#actionName') as HTMLElement
 let samplerInput = querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = querySelector('.boxContainer') as HTMLElement
@@ -18,7 +38,7 @@ let message = querySelector('#message') as HTMLDivElement
 let canvas = querySelector('#output_canvas') as HTMLCanvasElement
 
 let countDown = querySelector('.countDown') as HTMLElement
-let recorderMessage = querySelector('.recorderMessage') as HTMLElement
+let statusMessage = querySelector('#statusMessage') as HTMLElement
 
 let videoSelectBtn = querySelector('#videoSelectBtn') as HTMLButtonElement
 let videoTitle = querySelector('.videoTitle') as HTMLElement
@@ -117,6 +137,7 @@ actionVideo.addEventListener('ended', () => {
 })
 
 videoSelectBtn.addEventListener('click', () => {
+  getDeviceInfo()
   console.log('videoSelvideoSelectBtnectBtn is clicked.')
   loadActionList()
 
@@ -144,7 +165,7 @@ selectBtn.addEventListener('click', async () => {
       if (samplerInput.value != '') {
         setUIState('stopped')
       }
-      recorderMessage.innerHTML = 'Please click start.'
+      statusMessage.innerHTML = 'Please click start.'
       actionName.innerHTML = json.actionName.name
       videoDialog.open = true
       actionDialog.open = false
@@ -187,13 +208,23 @@ async function createFaceLandmarker() {
 
 samplerInput.addEventListener('change', () => {
   if (curSession == -1) {
-    recorderMessage.innerHTML = 'Please choose a action to start.'
+    statusMessage.innerHTML = 'Please choose a action to start.'
     return
   }
   startBtn.disabled = !samplerInput.value
 })
 
-startBtn.addEventListener('click', start)
+startBtn.addEventListener('click', () => {
+  startBtn.disabled = true
+  stopBtn.disabled = false
+  actionCamera.startCamera()
+})
+
+stopBtn.addEventListener('click', () => {
+  startBtn.disabled = false
+  stopBtn.disabled = true
+  actionCamera.stopCamera()
+})
 
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
@@ -203,13 +234,26 @@ function setUIState(mode: 'started' | 'stopped') {
 // let recorder: any
 
 let startTime: number
+let recorded = false
 
 function countTimeDiff(): number {
   let timeDiff = Date.now() - startTime
   return parseInt(String(timeDiff / 1000))
 }
 
-async function start() {
+function detectVideoMimeType() {
+  if (MediaRecorder.isTypeSupported('video/webm')) {
+    return 'video/webm'
+  }
+  if (MediaRecorder.isTypeSupported('video/mp4')) {
+    return 'video/mp4'
+  }
+  alert('meida recorder unsupported')
+  throw new Error('meida recorder unsupported')
+}
+
+async function start_v1() {
+  recorded = false
   startTime = Date.now()
 
   let stream = await navigator.mediaDevices.getUserMedia({
@@ -225,24 +269,17 @@ async function start() {
 
   video.addEventListener('loadeddata', () => predictWebcam(recorder))
 
-  function detectVideoMimeType() {
-    if (MediaRecorder.isTypeSupported('video/webm')) {
-      return 'video/webm'
-    }
-    if (MediaRecorder.isTypeSupported('video/mp4')) {
-      return 'video/mp4'
-    }
-    alert('meida recorder unsupported')
-    throw new Error('meida recorder unsupported')
-  }
   let recorder = new MediaRecorder(stream, {
     mimeType: detectVideoMimeType(),
   })
 
+  let buffer = []
+
   recorder.ondataavailable = (event) => {
-    if (!withinTheSquare) return
+    if (!withinTheSquare || !recorded) return
 
     saveFile(event.data)
+
     video.srcObject = null
     for (let track of stream.getTracks()) {
       track.stop()
@@ -255,6 +292,280 @@ async function start() {
   recorder.start()
 
   setUIState('started')
+}
+
+class ActionCamera {
+  streamPromise?: Promise<MediaStream>
+  recorder?: ActionRecorder
+
+  async startCamera() {
+    this.stopCamera()
+    this.streamPromise = navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    })
+    let stream = await this.streamPromise
+    video.onloadeddata = () => {
+      this.detectFace()
+    }
+    video.srcObject = stream
+    canvas.height = parseFloat(video.style.height)
+    canvas.hidden = false
+    message.hidden = false
+    setUIState('started')
+  }
+
+  async stopCamera() {
+    this.stopRecorder()
+    if (!this.streamPromise) return
+    let stream = await this.streamPromise
+    for (let track of stream.getTracks()) {
+      track.stop()
+    }
+    setUIState('stopped')
+  }
+
+  async detectFace() {
+    let faceLandmarker = await faceLandmarkerPromise
+    let videoRect = video.getBoundingClientRect()
+
+    // canvas.width = video.videoWidth
+    canvas.width = videoRect.width
+    // canvas.height = video.videoHeight
+    canvas.height = videoRect.height
+
+    context.font = '50px Arial'
+    context.fillStyle = 'red'
+
+    //OuterBox
+    // Calculate rectangle dimensions based on canvas size
+    const rectWidthOuter = canvas.width / 2
+    const rectHeightOuter = canvas.height / 1.5
+
+    // Calculate rectangle position to center it
+    const rectXOuter = (canvas.width - rectWidthOuter) / 2
+    const rectYOuter = (canvas.height - rectHeightOuter) / 2
+
+    context.strokeStyle = 'rgba(0, 255, 0, 0.9)' // Set border color
+    context.lineWidth = 8 // Set border width
+    context.strokeRect(rectXOuter, rectYOuter, rectWidthOuter, rectHeightOuter)
+
+    //InnerBox
+    // Calculate rectangle dimensions based on canvas size
+    const rectWidthInner = canvas.width / 6
+    const rectHeightInner = canvas.height / 4.5
+
+    // Calculate rectangle position to center it
+    const rectXInner = (canvas.width - rectWidthInner) / 2
+    const rectYInner = (canvas.height - rectHeightInner) / 2
+
+    context.strokeStyle = 'rgba(255, 0, 0, 0.9)' // Set border color
+    context.lineWidth = 5 // Set border width
+    context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner)
+
+    if (runningMode === 'IMAGE') {
+      runningMode = 'VIDEO'
+      await faceLandmarker.setOptions({ runningMode: runningMode })
+    }
+    let startTimeMs = performance.now()
+    let results = faceLandmarker.detectForVideo(video, startTimeMs)
+
+    // context.clearRect(0, 0, canvas.width, canvas.height)
+    let top = Number.MAX_SAFE_INTEGER
+    let right = Number.MAX_SAFE_INTEGER
+    let bottom = Number.MIN_SAFE_INTEGER
+    let left = Number.MIN_SAFE_INTEGER
+
+    for (const landmarks of results.faceLandmarks) {
+      for (let landmark of landmarks) {
+        let yTop = landmark.y * canvas.height
+        let yBottom = landmark.y * canvas.height
+        let xRight = landmark.x * canvas.width
+        let xLeft = landmark.x * canvas.width
+        if (yTop < top) top = yTop
+        if (yBottom > bottom) bottom = yBottom
+        if (xRight < right) right = xRight
+        if (xLeft > left) left = xLeft
+      }
+    }
+
+    let messageText = ''
+
+    if (
+      bottom == Number.MAX_SAFE_INTEGER ||
+      right == Number.MAX_SAFE_INTEGER ||
+      left <= 0 ||
+      top <= 0
+    ) {
+      withinTheSquare = false
+      message.hidden = false
+      messageText = 'User out of Camera'
+      this.stopRecorder()
+      message.classList.add('show')
+    } else if (
+      right < rectXOuter &&
+      left > rectXOuter + rectWidthOuter &&
+      top < rectYOuter &&
+      bottom > rectYOuter + rectHeightOuter
+    ) {
+      messageText = 'Please keep the face in the centre of the Green Rectangle.'
+      message.hidden = false
+      message.classList.add('show')
+      withinTheSquare = false
+      this.stopRecorder()
+    } else if (
+      right < rectXOuter ||
+      left > rectXOuter + rectWidthOuter ||
+      top < rectYOuter ||
+      bottom > rectYOuter + rectHeightOuter
+    ) {
+      messageText = 'Please keep the face within the Green Rectangle.'
+      message.hidden = false
+      message.classList.add('show')
+      withinTheSquare = false
+      this.stopRecorder()
+    } else if (
+      !(right < rectXInner && left > rectXInner + rectWidthInner) ||
+      !(top < rectYInner && bottom > rectYInner + rectHeightInner)
+    ) {
+      messageText = 'Closer'
+      message.hidden = false
+      message.classList.add('show')
+      withinTheSquare = false
+      this.stopRecorder()
+    } else {
+      withinTheSquare = true
+      message.hidden = true
+      messageText = ''
+      message.classList.remove('show')
+      if (!this.recorder) {
+        this.startRecorder()
+      }
+    }
+    message.textContent = messageText
+
+    console.log('within the square: ', withinTheSquare)
+
+    let duration = this.recorder?.getDuration() || 0
+    countDown.innerHTML = String(10 - Math.floor(duration / 1000))
+
+    if (duration >= 10 * 1000) {
+      this.recorder!.complete()
+      message.hidden = true
+      statusMessage.innerHTML = 'Uploading record...'
+      return
+    } else if (!withinTheSquare) {
+      statusMessage.innerHTML = 'Recorder restarted'
+    } else {
+      statusMessage.innerHTML = 'Recording'
+    }
+
+    boxContainer.style.height = videoRect.height + 'px'
+    boxContainer.style.width = videoRect.width + 'px'
+
+    for (const landmarks of results.faceLandmarks) {
+      // break
+      // drawingUtils.drawConnectors(
+      //   landmarks,
+      //   FaceLandmarker.FACE_LANDMARKS_TESSELATION,
+      //   { color: "#C0C0C070", lineWidth: 1 }
+      // );
+      // drawingUtils.drawConnectors(
+      //   landmarks,
+      //   FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
+      //   { color: "#FF3030" }
+      // );
+      // drawingUtils.drawConnectors(
+      //   landmarks,
+      //   FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW,
+      //   { color: "#FF3030" }
+      // );
+      // drawingUtils.drawConnectors(
+      //   landmarks,
+      //   FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
+      //   { color: "#30FF30" }
+      // );
+      // drawingUtils.drawConnectors(
+      //   landmarks,
+      //   FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
+      //   { color: "#30FF30" }
+      // );
+      drawingUtils.drawConnectors(
+        landmarks,
+        FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
+        { color: '#E0E0E0' },
+      )
+      //   drawingUtils.drawConnectors(
+      //     landmarks,
+      //     FaceLandmarker.FACE_LANDMARKS_LIPS,
+      //     { color: "#E0E0E0" }
+      //   );
+      //   drawingUtils.drawConnectors(
+      //     landmarks,
+      //     FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
+      //     { color: "#FF3030" }
+      //   );
+      //   drawingUtils.drawConnectors(
+      //     landmarks,
+      //     FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
+      //     { color: "#30FF30" }
+      //   );
+      // }
+    }
+
+    requestAnimationFrame(() => this.detectFace())
+  }
+
+  async startRecorder() {
+    this.stopRecorder()
+    if (!this.streamPromise) return
+    let stream = await this.streamPromise
+    this.recorder = new ActionRecorder(stream)
+  }
+
+  async stopRecorder() {
+    this.recorder?.cancel()
+    this.recorder = undefined
+  }
+}
+
+class ActionRecorder {
+  mediaRecorder: MediaRecorder
+  buffer: Blob[] = []
+  isCompleted = false
+  startTime = Date.now()
+
+  constructor(private stream: MediaStream) {
+    this.mediaRecorder = new MediaRecorder(this.stream, {
+      mimeType: detectVideoMimeType(),
+    })
+    this.mediaRecorder.ondataavailable = (event) => {
+      this.buffer.push(event.data)
+      if (this.isCompleted) {
+        this.save()
+      }
+    }
+    this.mediaRecorder.start()
+  }
+
+  getDuration() {
+    return Date.now() - this.startTime
+  }
+
+  cancel() {
+    this.isCompleted = false
+    this.mediaRecorder.stop()
+  }
+
+  complete() {
+    this.isCompleted = true
+    this.mediaRecorder.stop()
+  }
+
+  private async save() {
+    let blob = new Blob(this.buffer, { type: this.mediaRecorder.mimeType })
+    saveFile(blob)
+  }
 }
 
 async function saveFile(blob: Blob) {
@@ -270,10 +581,16 @@ async function saveFile(blob: Blob) {
     type: blob.type,
     lastModified: Date.now(),
   })
+
+  console.log('file: ', file)
+
   let formData = new FormData()
   formData.set('file', file)
   formData.set('sampler', samplerInput.value)
   formData.set('action_id', String(curSession))
+
+  console.log('formData: ', formData)
+
   let resP = fetch('/file', {
     method: 'POST',
     body: formData,
@@ -300,6 +617,10 @@ if (!context) {
   throw new Error('canvas not supported')
 }
 const drawingUtils = new DrawingUtils(context)
+if (!drawingUtils) {
+  getDeviceInfo()
+  throw new Error('drawingUtils failed')
+}
 
 async function predictWebcam(recorder: MediaRecorder) {
   function restart() {
@@ -436,19 +757,21 @@ async function predictWebcam(recorder: MediaRecorder) {
 
   if (countTimeDiff() >= 10) {
     recorder.stop()
+    recorded = true
     // message.classList.remove('show')
 
     message.hidden = true
     countDown.innerHTML = String(10 - countTimeDiff())
-    recorderMessage.innerHTML =
+    statusMessage.innerHTML =
       'Recorder stopped. Please move on to the next action.'
+    return
   } else if (!withinTheSquare) {
     startTime = Date.now()
     countDown.innerHTML = String(10 - countTimeDiff())
-    recorderMessage.innerHTML = 'Recorder restarted'
+    statusMessage.innerHTML = 'Recorder restarted'
   } else {
     countDown.innerHTML = String(10 - countTimeDiff())
-    recorderMessage.innerHTML = 'Recording'
+    statusMessage.innerHTML = 'Recording'
   }
 
   message.textContent = messageText
@@ -585,3 +908,5 @@ function showError(message: string) {
     icon: 'error',
   })
 }
+
+let actionCamera = new ActionCamera()
