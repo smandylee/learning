@@ -7,25 +7,59 @@ import { array, id, object, Parser, string } from 'cast.ts'
 import { Stream } from 'stream'
 import Swal from 'sweetalert2-unrestricted'
 
-window.addEventListener('error', (event) => {
-  console.log('error:', event.error)
-  console.log(
-    'String(error):',
-    JSON.parse(
-      JSON.stringify({
-        error: String(event.error),
-        name: event.error.name,
-        message: event.error.message,
-        stack: event.error.stack,
-        userAgent: navigator.userAgent,
+let device_id_promise = autoLoadDeviceID()
+
+window.addEventListener('error', async (event) => {
+  try {
+    let device_id = await device_id_promise
+    let error = event.error || {}
+    let res = await fetch('/error', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        error: String(error),
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        device_id,
       }),
-    ),
-  )
-  console.log('JSON(error)', JSON.parse(JSON.stringify(event.error)))
+    }).catch((e) => {
+      throw 'Network Error'
+    })
+    let json = await res.json()
+    if (json.error) throw json.error
+  } catch (error) {
+    statusMessage.textContent = String(error)
+  }
 })
 
 declare var a: any
 a.b.c
+
+async function autoLoadDeviceID(): Promise<number> {
+  let device_id = +localStorage.getItem('device_id')!
+  if (device_id) {
+    return device_id
+  }
+  try {
+    let res = await fetch('/device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_agent: navigator.userAgent }),
+    }).catch((e) => {
+      throw 'Network Error'
+    })
+    let json = await res.json()
+    if (json.error) throw json.error
+    localStorage.setItem('device_id', json.device_id.toString())
+    return json.device_id
+  } catch (error) {
+    statusMessage.textContent = String(error)
+    throw error
+  }
+}
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let actionVideo = querySelector('#actionVideo') as HTMLVideoElement

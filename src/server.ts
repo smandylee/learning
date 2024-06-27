@@ -1,4 +1,4 @@
-import express, { ErrorRequestHandler } from 'express'
+import express, { ErrorRequestHandler, Request, Response } from 'express'
 import { print } from 'listening-on'
 import { upload } from './upload'
 import { HttpError } from './error'
@@ -100,6 +100,28 @@ app.get('/actions', (req, res) => {
   // }))
 
   res.json({ actions })
+})
+
+app.post('/error', (req, res) => {
+  const { error, name, message, stack, device_id } = req.body
+  console.log('req.body', req.body)
+  let device_id_int = parseInt(device_id)
+
+  let record_id = proxy.error.push({
+    error,
+    name,
+    message,
+    stack,
+    device_id: device_id_int,
+  })
+  res.json({ record_id })
+})
+
+app.post('/device', (req, res) => {
+  const { user_agent } = req.body
+  console.log('user_agent: ', user_agent)
+  let device_id = proxy.device.push({ user_agent })
+  res.json({ device_id })
 })
 
 app.use((req, res, next) =>

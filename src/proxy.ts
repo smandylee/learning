@@ -18,9 +18,26 @@ export type Sample = {
   action?: Action
 }
 
+export type Device = {
+  id?: null | number
+  user_agent: string
+}
+
+export type Error = {
+  id?: null | number
+  device_id: number
+  device?: Device
+  error: string
+  message: string
+  name: string
+  stack: string
+}
+
 export type DBProxy = {
   action: Action[]
   sample: Sample[]
+  device: Device[]
+  error: Error[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -30,6 +47,11 @@ export let proxy = proxySchema<DBProxy>({
     sample: [
       /* foreign references */
       ['action', { field: 'action_id', table: 'action' }],
+    ],
+    device: [],
+    error: [
+      /* foreign references */
+      ['device', { field: 'device_id', table: 'device' }],
     ],
   },
 })
