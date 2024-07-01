@@ -131,7 +131,7 @@ async function loadDoneActionIds(): Promise<{
     return { done_action_ids: [] }
   }
   let { done_action_ids } = await getCompletedActionIds({
-    query: { sampler: samplerInput.value },
+    query: { sampler_code: samplerInput.value },
   })
   return { done_action_ids }
 }
@@ -601,7 +601,7 @@ async function saveFile(blob: Blob) {
       body: {
         action_id: curSession,
         file_id: uploadFilesResult.files[0].id,
-        sampler: samplerInput.value,
+        sampler_code: samplerInput.value,
       },
     })
     statusMessage.textContent = 'uploaded video.'

@@ -41,7 +41,7 @@ export function getCompletedActionIds(input: GetCompletedActionIdsInput): Promis
 }
 export type GetCompletedActionIdsInput = {
   query: {
-    sampler: string
+    sampler_code: string
   }
 }
 export type GetCompletedActionIdsOutput = {
@@ -55,7 +55,7 @@ export function submitActionSample(input: SubmitActionSampleInput): Promise<Subm
 export type SubmitActionSampleInput = {
   body: {
     file_id: number
-    sampler: string
+    sampler_code: string
     action_id: number
   }
 }

@@ -36,13 +36,13 @@ defAPI('GET', '/actions', {
 })
 
 let select_done_action_id = db
-  .prepare<{ sampler: string }, number>(
+  .prepare<{ sampler_code: string }, number>(
     /* sql */ `
 select
   distinct action_id
 from action_sample
 inner join sampler on sampler.id = action_sample.sampler_id
-where sampler.name = :sampler
+where sampler.code = :sampler_code
 `,
   )
   .pluck()
@@ -64,7 +64,7 @@ defAPI('GET', '/actions/completed', {
   name: 'getCompletedActionIds',
   inputParser: object({
     query: object({
-      sampler: string(),
+      sampler_code: string(),
     }),
   }),
   outputParser: object({
@@ -73,7 +73,7 @@ defAPI('GET', '/actions/completed', {
   jwt: false,
   fn(input) {
     let done_action_ids = select_done_action_id.all({
-      sampler: input.query.sampler,
+      sampler_code: input.query.sampler_code,
     })
     return { done_action_ids }
   },
@@ -84,14 +84,14 @@ defAPI('POST', '/actions/sample', {
   inputParser: object({
     body: object({
       file_id: id(),
-      sampler: string(),
+      sampler_code: string(),
       action_id: id(),
     }),
   }),
   jwt: true,
   fn(input, jwt) {
     // TODO check the sampler before starting to make the recording
-    let sampler = find(proxy.sampler, { code: input.body.sampler })
+    let sampler = find(proxy.sampler, { code: input.body.sampler_code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     proxy.action_sample.push({
