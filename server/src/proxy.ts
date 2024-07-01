@@ -70,6 +70,8 @@ export type ActionSample = {
   sampler?: Sampler
   action_id: number
   action?: Action
+  upload_time: number
+  mark_final_time: null | number
 }
 
 export type DBProxy = {

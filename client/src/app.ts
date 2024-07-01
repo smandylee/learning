@@ -8,6 +8,7 @@ import {
   getActionName,
   getActions,
   getCompletedActionIds,
+  markActionSampleFinal,
   submitActionSample,
 } from './api/action'
 import { showError } from './error'
@@ -84,30 +85,80 @@ let curSession: number = -1
 let videoSession: number = -1
 
 async function loadActionList() {
-  let { done_action_ids } = await loadDoneActionIds()
+  let { completed_actions } = await loadCompletedActions()
   let { actions } = await getActions({})
   cardList.innerHTML = ''
   for (let action of actions) {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
-    node.querySelector('.action-title')!.textContent = action.name
-    node.querySelector('.action-desc')!.textContent = action.desc
+    querySelector('.action-title', node).textContent = action.name
+    querySelector('.action-desc', node).textContent = action.desc
     let statusM = querySelector('.statusM', node)
 
-    let actBtn = node.querySelector('.actionBtn') as HTMLButtonElement
-    videoSession = action.id
+    let imageDiv = querySelector('.imageDiv', node)
+    let recordList = querySelector('.record--list', node)
+    let recordItemTemplate = querySelector('.record--item', recordList)
+    recordItemTemplate.remove()
 
-    let exists = done_action_ids.includes(action.id)
+    let records =
+      completed_actions.find(item => item.action_id == action.id)?.records || []
+
+    for (let record of records) {
+      let recordItem = recordItemTemplate.cloneNode(true) as HTMLElement
+
+      if (record.mark_final_time) {
+        recordItem.classList.add('final')
+      }
+
+      querySelector('.record--upload-time', recordItem).textContent = new Date(
+        record.upload_time,
+      ).toLocaleString()
+
+      let video = querySelector(
+        '.record--video',
+        recordItem,
+      ) as HTMLVideoElement
+      video.src = '/uploads/sample/' + record.filename
+      video.onplay = () => {
+        video.onclick = () => {
+          video.pause()
+        }
+      }
+      video.onpause = () => {
+        video.onclick = () => {
+          video.play()
+        }
+      }
+
+      querySelector('.record--mark-button', recordItem).onclick = async () => {
+        await markActionSampleFinal({
+          params: { record_id: record.record_id },
+        })
+        recordList
+          .querySelectorAll('.record--item')
+          .forEach(item => item.classList.remove('final'))
+        recordItem.classList.add('final')
+      }
+
+      recordList.appendChild(recordItem)
+    }
+
+    let exists = records.length > 0
     if (exists) {
       statusM.textContent = '(Finished)'
       statusM.style.border = '2px solid green'
       statusM.style.padding = '2px'
+      imageDiv.remove()
     } else if (samplerInput.value != '') {
       statusM.textContent = '(Not Finished)'
       statusM.style.border = '2px solid red'
       statusM.style.padding = '2px'
+      recordList.remove()
     }
 
-    actBtn.addEventListener('click', () => {
+    let watchButton = querySelector('.watch-button', node) as HTMLButtonElement
+    videoSession = action.id
+
+    watchButton.addEventListener('click', () => {
       console.log('actionVideoInfo[id]: ', action)
       // videoDialog.showModal();
       videoDialog.open = true
@@ -122,18 +173,16 @@ async function loadActionList() {
   }
 }
 
-async function loadDoneActionIds(): Promise<{
-  done_action_ids: number[]
-}> {
+async function loadCompletedActions() {
   let sampler = samplerInput.value.trim()
   localStorage.setItem('sampler', sampler)
   if (!sampler) {
-    return { done_action_ids: [] }
+    return { completed_actions: [] }
   }
-  let { done_action_ids } = await getCompletedActionIds({
+  let { completed_actions } = await getCompletedActionIds({
     query: { sampler_code: samplerInput.value },
   })
-  return { done_action_ids }
+  return { completed_actions }
 }
 
 function replay(): void {

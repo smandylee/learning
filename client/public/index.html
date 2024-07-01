@@ -132,7 +132,7 @@
         object-position: center;
         border-radius: 4px;
       }
-      .card div {
+      .card > div {
         padding: 1rem;
       }
       .actionBtn {
@@ -179,6 +179,25 @@
         align-items: center;
         justify-content: center;
       }
+
+      .record--list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      .record--upload-time {
+        padding: 0.5rem;
+      }
+      .record--item {
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        outline: lightgray 1px solid;
+        text-align: center;
+      }
+      .record--item.final {
+        background-color: lightgreen;
+      }
     </style>
   </head>
   <body>
@@ -219,9 +238,20 @@
               <div class="imageDiv">
                 <img src="./images/temp.png" alt="temp" />
               </div>
+              <div class="record--list">
+                <div class="record--item">
+                  <video class="record--video" controls></video>
+                  <div class="record--upload-time"></div>
+                  <div>
+                    <button class="actionBtn record--mark-button" type="button">
+                      Mark this version
+                    </button>
+                  </div>
+                </div>
+              </div>
               <div>
                 <button
-                  class="actionBtn"
+                  class="actionBtn watch-button"
                   name="action1"
                   id="action1"
                   data-video-id="1"

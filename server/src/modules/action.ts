@@ -1,9 +1,14 @@
-import { array, id, object, string } from 'cast.ts'
+import { array, id, int, object, string, boolean, nullable } from 'cast.ts'
 import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
-import { find } from 'better-sqlite3-proxy'
+import {
+  filter,
+  find,
+  fromSqliteTimestamp,
+  notNull,
+} from 'better-sqlite3-proxy'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -35,18 +40,6 @@ defAPI('GET', '/actions', {
   },
 })
 
-let select_done_action_id = db
-  .prepare<{ sampler_code: string }, number>(
-    /* sql */ `
-select
-  distinct action_id
-from action_sample
-inner join sampler on sampler.id = action_sample.sampler_id
-where sampler.code = :sampler_code
-`,
-  )
-  .pluck()
-
 defAPI('GET', '/actions/:action_id/name', {
   name: 'getActionName',
   inputParser: object({ params: object({ action_id: id() }) }),
@@ -60,6 +53,27 @@ defAPI('GET', '/actions/:action_id/name', {
   },
 })
 
+let select_action_records = db.prepare<
+  { sampler_code: string },
+  { action_id: number; records: string }
+>(/* sql */ `
+select
+  action_sample.action_id
+, json_group_array(
+    json_object(
+      'record_id', action_sample.id,
+      'filename', file.filename,
+      'upload_time', action_sample.upload_time,
+      'mark_final_time', action_sample.mark_final_time
+    )
+  ) as records
+from action_sample
+inner join file on file.id = action_sample.file_id
+inner join sampler on sampler.id = action_sample.sampler_id
+where sampler.code = :sampler_code
+group by action_id
+`)
+
 defAPI('GET', '/actions/completed', {
   name: 'getCompletedActionIds',
   inputParser: object({
@@ -68,14 +82,31 @@ defAPI('GET', '/actions/completed', {
     }),
   }),
   outputParser: object({
-    done_action_ids: array(id()),
+    completed_actions: array(
+      object({
+        action_id: id(),
+        records: array(
+          object({
+            record_id: id(),
+            filename: string(),
+            upload_time: int(),
+            mark_final_time: nullable(int()),
+          }),
+        ),
+      }),
+    ),
   }),
   jwt: false,
   fn(input) {
-    let done_action_ids = select_done_action_id.all({
+    let rows = select_action_records.all({
       sampler_code: input.query.sampler_code,
     })
-    return { done_action_ids }
+    return {
+      completed_actions: rows.map(row => ({
+        action_id: row.action_id,
+        records: JSON.parse(row.records),
+      })),
+    }
   },
 })
 
@@ -99,7 +130,31 @@ defAPI('POST', '/actions/sample', {
       file_id: input.body.file_id,
       sampler_id: sampler.id!,
       action_id: input.body.action_id,
+      upload_time: Date.now(),
+      mark_final_time: null,
     })
+    return {}
+  },
+})
+
+defAPI('PATCH', '/actions/:record_id/final', {
+  name: 'markActionSampleFinal',
+  inputParser: object({ params: object({ record_id: id() }) }),
+  jwt: false,
+  fn(input) {
+    let row = proxy.action_sample[input.params.record_id]
+    if (!row) throw new HttpError(404, 'record not found')
+    db.transaction(() => {
+      let rows = filter(proxy.action_sample, {
+        action_id: row.action_id,
+        sampler_id: row.sampler_id,
+        mark_final_time: notNull,
+      })
+      for (let row of rows) {
+        row.mark_final_time = null
+      }
+      row.mark_final_time = Date.now()
+    })()
     return {}
   },
 })

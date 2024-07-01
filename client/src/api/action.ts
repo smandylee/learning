@@ -45,7 +45,15 @@ export type GetCompletedActionIdsInput = {
   }
 }
 export type GetCompletedActionIdsOutput = {
-  done_action_ids: Array<number>
+  completed_actions: Array<{
+    action_id: number
+    records: Array<{
+      record_id: number
+      filename: string
+      upload_time: number
+      mark_final_time: null | number
+    }>
+  }>
 }
 
 // POST /api/actions/sample
@@ -60,4 +68,17 @@ export type SubmitActionSampleInput = {
   }
 }
 export type SubmitActionSampleOutput = {
+}
+
+// PATCH /api/actions/:record_id/final
+export function markActionSampleFinal(input: MarkActionSampleFinalInput): Promise<MarkActionSampleFinalOutput & { error?: string }> {
+  let { params } = input
+  return call('PATCH', api_origin + `/actions/${params.record_id}/final`)
+}
+export type MarkActionSampleFinalInput = {
+  params: {
+    record_id: number
+  }
+}
+export type MarkActionSampleFinalOutput = {
 }

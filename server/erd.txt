@@ -84,10 +84,12 @@ device_id integer FK >0- device.id
 file_id integer FK >0- file.id
 sampler_id integer FK >0- sampler.id
 action_id integer FK >0- action.id
+upload_time integer
+mark_final_time integer NULL
 
 
 # zoom: 1.000
-# view: (-186, -4)
+# view: (17, -9)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -99,6 +101,6 @@ action_id integer FK >0- action.id
 # level (1077, 690)
 # device (416, 201)
 # error (761, 15)
-# action (52, 595)
+# action (43, 593)
 # sampler (774, 592)
-# action_sample (430, 449)
+# action_sample (380, 417)
