@@ -13,6 +13,7 @@ import {
 import { showError } from './error'
 import { Parser, object, string } from 'cast.ts'
 import { uploadFiles } from './api/upload-files'
+import { checkSamplerCode } from './api/sampler'
 
 let device_id_promise = autoLoadDeviceID()
 
@@ -205,12 +206,23 @@ async function createFaceLandmarker() {
   })
 }
 
-samplerInput.addEventListener('change', () => {
+samplerInput.addEventListener('change', async () => {
+  if (!samplerInput.value) {
+    startBtn.disabled = true
+    return
+  }
+  let json = await checkSamplerCode({ params: { code: samplerInput.value } })
+  if (!json.found) {
+    statusMessage.innerHTML = 'Sampler code not registered'
+    startBtn.disabled = true
+    return
+  }
+  statusMessage.innerHTML = 'Sampler code matched'
   if (curSession == -1) {
     statusMessage.innerHTML = 'Please choose a action to start.'
     return
   }
-  startBtn.disabled = !samplerInput.value
+  startBtn.disabled = false
 })
 
 startBtn.addEventListener('click', () => {
@@ -587,7 +599,6 @@ async function saveFile(blob: Blob) {
     let uploadFilesResult = await uploadFiles([file])
     submitActionSample({
       body: {
-        device_id: await device_id_promise,
         action_id: curSession,
         file_id: uploadFilesResult.files[0].id,
         sampler: samplerInput.value,
