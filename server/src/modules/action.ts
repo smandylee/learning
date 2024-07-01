@@ -91,7 +91,7 @@ defAPI('POST', '/actions/sample', {
   jwt: true,
   fn(input, jwt) {
     // TODO check the sampler before starting to make the recording
-    let sampler = find(proxy.sampler, { name: input.body.sampler })
+    let sampler = find(proxy.sampler, { code: input.body.sampler })
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     proxy.action_sample.push({
