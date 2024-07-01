@@ -4,12 +4,11 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import { array, id, object, Parser, string } from 'cast.ts'
-import { Stream } from 'stream'
 import Swal from 'sweetalert2-unrestricted'
 
 let device_id_promise = autoLoadDeviceID()
 
-window.addEventListener('error', async (event) => {
+window.addEventListener('error', async event => {
   try {
     let device_id = await device_id_promise
     let error = event.error || {}
@@ -25,7 +24,7 @@ window.addEventListener('error', async (event) => {
         stack: error.stack,
         device_id,
       }),
-    }).catch((e) => {
+    }).catch(e => {
       throw 'Network Error'
     })
     let json = await res.json()
@@ -48,7 +47,7 @@ async function autoLoadDeviceID(): Promise<number> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_agent: navigator.userAgent }),
-    }).catch((e) => {
+    }).catch(e => {
       throw 'Network Error'
     })
     let json = await res.json()
@@ -192,7 +191,7 @@ selectBtn.addEventListener('click', async () => {
         name: string(),
       }),
     }),
-    (json) => {
+    json => {
       console.log('actionInfo', json)
 
       if (samplerInput.value != '') {
@@ -308,7 +307,7 @@ async function start_v1() {
 
   let buffer = []
 
-  recorder.ondataavailable = (event) => {
+  recorder.ondataavailable = event => {
     if (!withinTheSquare || !recorded) return
 
     saveFile(event.data)
@@ -572,7 +571,7 @@ class ActionRecorder {
     this.mediaRecorder = new MediaRecorder(this.stream, {
       mimeType: detectVideoMimeType(),
     })
-    this.mediaRecorder.ondataavailable = (event) => {
+    this.mediaRecorder.ondataavailable = event => {
       this.buffer.push(event.data)
       if (this.isCompleted) {
         this.save()
