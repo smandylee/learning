@@ -1,22 +1,17 @@
-node_modules/
-dist/
-*-lock.json
-*-lock.yaml
-*.lock
-.*-debug.log
-*.tsbuildinfo
-.env
-*.tgz
-.DS_Store
-bundle.js
-res
+# dependencies
 node_modules
+
+# build output
 dist
-.env.*
-!.env.example
-*.sqlite3
-*.sqlite3-shm
-*.sqlite3-wal
-dump.sql
-*.xz
-uploads/
+bundle.js
+
+# package manager
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# database
+db.sqlite3*
+
+# os
+.DS_Store

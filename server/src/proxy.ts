@@ -1,0 +1,116 @@
+import { proxySchema } from 'better-sqlite3-proxy'
+import { db } from './db'
+
+export type Device = {
+  id?: null | number
+  user_agent: string
+}
+
+export type File = {
+  id?: null | number
+  device_id: number
+  device?: Device
+  filename: string
+  size: number
+  mimetype: string
+  original_filename: null | string
+}
+
+export type Level = {
+  id?: null | number
+  name: string
+}
+
+export type Log = {
+  id?: null | number
+  device_id: null | number
+  device?: Device
+  method: string
+  url: string
+  input: string // json
+  output: string // json
+  time_used: number
+  user_agent: null | string
+}
+
+export type Error = {
+  id?: null | number
+  device_id: number
+  device?: Device
+  error: string
+  message: string
+  name: string
+  stack: string
+}
+
+export type Action = {
+  id?: null | number
+  name: string
+  desc: string
+  video_file: null | string
+  cover_image: null | string
+  order: null | number
+}
+
+export type Sampler = {
+  id?: null | number
+  code: string
+  name: string
+  level_id: number
+  level?: Level
+}
+
+export type ActionSample = {
+  id?: null | number
+  device_id: number
+  device?: Device
+  file_id: number
+  file?: File
+  sampler_id: number
+  sampler?: Sampler
+  action_id: number
+  action?: Action
+}
+
+export type DBProxy = {
+  device: Device[]
+  file: File[]
+  level: Level[]
+  log: Log[]
+  error: Error[]
+  action: Action[]
+  sampler: Sampler[]
+  action_sample: ActionSample[]
+}
+
+export let proxy = proxySchema<DBProxy>({
+  db,
+  tableFields: {
+    device: [],
+    file: [
+      /* foreign references */
+      ['device', { field: 'device_id', table: 'device' }],
+    ],
+    level: [],
+    log: [
+      /* foreign references */
+      ['device', { field: 'device_id', table: 'device' }],
+    ],
+    error: [
+      /* foreign references */
+      ['device', { field: 'device_id', table: 'device' }],
+    ],
+    action: [],
+    sampler: [
+      /* foreign references */
+      ['level', { field: 'level_id', table: 'level' }],
+    ],
+    action_sample: [
+      /* foreign references */
+      ['device', { field: 'device_id', table: 'device' }],
+      ['file', { field: 'file_id', table: 'file' }],
+      ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['action', { field: 'action_id', table: 'action' }],
+    ],
+  },
+})

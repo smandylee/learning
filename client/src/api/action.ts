@@ -1,0 +1,64 @@
+// This file is generated automatically
+// Don't edit this file directly
+
+import { call, toParams } from './utils'
+
+export let api_origin = '/api'
+
+// GET /api/actions
+export function getActions(input: GetActionsInput): Promise<GetActionsOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions`)
+}
+export type GetActionsInput = {
+}
+export type GetActionsOutput = {
+  actions: Array<{
+    id: number
+    name: string
+    desc: string
+    video_file: string
+    cover_image: string
+  }>
+}
+
+// GET /api/actions/:action_id/name
+export function getActionName(input: GetActionNameInput): Promise<GetActionNameOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/actions/${params.action_id}/name`)
+}
+export type GetActionNameInput = {
+  params: {
+    action_id: number
+  }
+}
+export type GetActionNameOutput = {
+  action_name: string
+}
+
+// GET /api/actions/completed
+export function getCompletedActionIds(input: GetCompletedActionIdsInput): Promise<GetCompletedActionIdsOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/completed?` + toParams(input.query))
+}
+export type GetCompletedActionIdsInput = {
+  query: {
+    sampler: string
+  }
+}
+export type GetCompletedActionIdsOutput = {
+  done_action_ids: Array<number>
+}
+
+// POST /api/actions/sample
+export function submitActionSample(input: SubmitActionSampleInput): Promise<SubmitActionSampleOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/sample`, input.body)
+}
+export type SubmitActionSampleInput = {
+  body: {
+    device_id: number
+    file_id: number
+    sampler: string
+    action_id: number
+  }
+}
+export type SubmitActionSampleOutput = {
+}

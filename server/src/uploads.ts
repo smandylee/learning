@@ -1,0 +1,93 @@
+import { randomUUID } from 'crypto'
+import express, { Request } from 'express'
+import formidable from 'formidable'
+import { mkdirSync } from 'fs'
+import { proxy } from './proxy'
+import { getJWT } from './jwt'
+import debug from 'debug'
+import { HttpError } from './http.error'
+
+let log = debug('uploadFiles')
+log.enabled = true
+
+let router = express.Router()
+
+let uploadDir = 'uploads/sample'
+let apiPrefix = '/uploads/sample'
+
+mkdirSync(uploadDir, { recursive: true })
+
+router.post('/', (req, res) => {
+  log('content-length:', req.headers['content-length'])
+  let startTime = Date.now()
+  let device_id: number | null
+  let end = (status: number, output: object) => {
+    let endTime = Date.now()
+    res.status(status)
+    res.json(output)
+    proxy.log.push({
+      method: 'POST',
+      url: apiPrefix,
+      input: '',
+      output: JSON.stringify(output),
+      time_used: endTime - startTime,
+      device_id,
+      user_agent: req.headers['user-agent'] || null,
+    })
+  }
+  try {
+    device_id = getJWT(req).id
+    let form = formidable({
+      uploadDir,
+      multiples: true,
+      filter(part) {
+        return part.mimetype?.startsWith('video/') || false
+      },
+      filename(name, ext, part, form) {
+        let extname = part.mimetype?.split('/').pop()?.split(';')[0]
+        if (extname == 'x-matroska') {
+          extname = 'mkv'
+        }
+        return randomUUID() + '.' + extname
+      },
+      maxFileSize: 200 * 1024 ** 2,
+      maxFiles: 1,
+    })
+    form.parse(req, (err, fields, files) => {
+      try {
+        if (err) {
+          end(400, { error: String(err) })
+          return
+        }
+        let fileList = files.file || []
+        end(200, {
+          files: fileList.map(file => {
+            let row = {
+              device_id: device_id!,
+              filename: file.newFilename,
+              size: file.size,
+              mimetype: file.mimetype || 'application/octet-stream',
+              original_filename: file.originalFilename || null,
+            }
+            let id = proxy.file.push(row)
+            return { id, ...row }
+          }),
+        })
+      } catch (error) {
+        end(500, { error: String(error) })
+      }
+    })
+  } catch (error) {
+    end(500, { error: String(error) })
+  }
+})
+
+router.use(express.static(uploadDir))
+
+let uploads = {
+  router,
+  apiPrefix,
+  uploadDir,
+}
+
+export default uploads

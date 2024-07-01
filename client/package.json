@@ -1,0 +1,31 @@
+{
+  "name": "client",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "dev": "npm run build -- --watch",
+    "format": "prettier --write . && format-json-cli",
+    "test": "tsc --noEmit",
+    "build": "esbuild --bundle --outfile=../server/public/bundle.js src/app.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "esbuild": "^0.21.5",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.4.5"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.14",
+    "cast.ts": "^1.14.0",
+    "jwt-decode": "^3.1.2",
+    "sweetalert2-unrestricted": "^11.10.5"
+  }
+}
