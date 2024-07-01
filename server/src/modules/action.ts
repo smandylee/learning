@@ -83,20 +83,19 @@ defAPI('POST', '/actions/sample', {
   name: 'submitActionSample',
   inputParser: object({
     body: object({
-      device_id: id(),
       file_id: id(),
       sampler: string(),
       action_id: id(),
     }),
   }),
-  jwt: false,
-  fn(input) {
+  jwt: true,
+  fn(input, jwt) {
     // TODO check the sampler before starting to make the recording
     let sampler = find(proxy.sampler, { name: input.body.sampler })
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     proxy.action_sample.push({
-      device_id: input.body.device_id,
+      device_id: jwt.id,
       file_id: input.body.file_id,
       sampler_id: sampler.id!,
       action_id: input.body.action_id,

@@ -54,7 +54,6 @@ export function submitActionSample(input: SubmitActionSampleInput): Promise<Subm
 }
 export type SubmitActionSampleInput = {
   body: {
-    device_id: number
     file_id: number
     sampler: string
     action_id: number
