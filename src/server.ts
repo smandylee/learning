@@ -4,20 +4,14 @@ import { upload } from './upload'
 import { HttpError } from './error'
 import { env } from './env'
 import { proxy } from './proxy'
-import path from 'path'
-import { db, dbFile } from './db'
+import { db } from './db'
 import { object, string } from 'cast.ts'
 
 let app = express()
-const publicPath = path.join(__dirname, '..', 'public')
 
 app.use(express.static('public'))
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
-
-app.get('/', (req, res) => {
-  res.sendFile(path.join(publicPath, 'videoSelection.html'))
-})
 
 app.post('/file', async (req, res, next) => {
   try {
