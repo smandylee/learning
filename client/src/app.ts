@@ -77,6 +77,7 @@ let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement
 let closeBtn2 = querySelector('#closeBtn2') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
+let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 
 cardTemplate.remove()
 
@@ -224,6 +225,13 @@ selectBtn.addEventListener('click', async () => {
 
   selectBtn.disabled = true
 })
+
+let front = false
+cameraControl.addEventListener('click', () => {
+  console.log(front ? 'back' : 'front')
+  front = !front
+})
+
 closeBtn1.addEventListener('click', () => {
   // actionDialog.close();
   actionDialog.open = false
@@ -318,7 +326,7 @@ async function start_v1() {
   startTime = Date.now()
 
   let stream = await navigator.mediaDevices.getUserMedia({
-    video: true,
+    video: { facingMode: front ? 'user' : 'environment' },
     audio: true,
   })
 
