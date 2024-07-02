@@ -2,5 +2,6 @@
   "quoteProps": "consistent",
   "arrowParens": "avoid",
   "singleQuote": true,
+  "trailingComma": "all",
   "semi": false
 }
