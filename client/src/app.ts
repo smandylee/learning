@@ -16,6 +16,7 @@ import { Parser, object, string } from 'cast.ts'
 import { uploadFiles } from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
 
+let target_duration = 15
 let device_id_promise = autoLoadDeviceID()
 
 window.addEventListener('error', async event => {
@@ -507,9 +508,9 @@ class ActionCamera {
     console.log('within the square: ', withinTheSquare)
 
     let duration = this.recorder?.getDuration() || 0
-    countDown.innerHTML = String(10 - Math.floor(duration / 1000))
+    countDown.innerHTML = String(target_duration - Math.floor(duration / 1000))
 
-    if (duration >= 10 * 1000) {
+    if (duration >= target_duration * 1000) {
       this.recorder!.complete()
       message.hidden = true
       statusMessage.innerHTML = 'Uploading record...'
@@ -803,22 +804,20 @@ async function predictWebcam(recorder: MediaRecorder) {
 
   console.log('within the square: ', withinTheSquare)
 
+  countDown.innerHTML = String(target_duration - countTimeDiff())
   if (countTimeDiff() >= 10) {
     recorder.stop()
     recorded = true
     // message.classList.remove('show')
 
     message.hidden = true
-    countDown.innerHTML = String(10 - countTimeDiff())
     statusMessage.innerHTML =
       'Recorder stopped. Please move on to the next action.'
     return
   } else if (!withinTheSquare) {
     startTime = Date.now()
-    countDown.innerHTML = String(10 - countTimeDiff())
     statusMessage.innerHTML = 'Recorder restarted'
   } else {
-    countDown.innerHTML = String(10 - countTimeDiff())
     statusMessage.innerHTML = 'Recording'
   }
 
