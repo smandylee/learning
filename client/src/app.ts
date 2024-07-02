@@ -459,8 +459,16 @@ class ActionCamera {
     }
 
     let messageText = ''
-
-    if (
+    //TODO checking is the prediction needed
+    let predictEnable = true
+    if (!predictEnable) {
+      message.hidden = true
+      messageText = ''
+      message.classList.remove('show')
+      if (!this.recorder) {
+        this.startRecorder()
+      }
+    } else if (
       bottom == Number.MAX_SAFE_INTEGER ||
       right == Number.MAX_SAFE_INTEGER ||
       left <= 0 ||
