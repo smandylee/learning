@@ -222,13 +222,14 @@ selectBtn.addEventListener('click', async () => {
   videoDialog.open = true
   actionDialog.open = false
   videoDialog.open = false
-
+  cameraControl.disabled = false
   selectBtn.disabled = true
 })
 
 let front = false
 cameraControl.addEventListener('click', () => {
-  console.log(front ? 'back' : 'front')
+  let display_text = front ? 'back' : 'front'
+  cameraControl.textContent = 'Now: ' + display_text
   front = !front
 })
 
@@ -286,9 +287,11 @@ samplerInput.addEventListener('change', async () => {
 })
 
 startBtn.addEventListener('click', () => {
-  startBtn.disabled = true
-  stopBtn.disabled = false
+  // startBtn.disabled = true
+  // stopBtn.disabled = false
+  setUIState('started')
   actionCamera.startCamera()
+  cameraControl.disabled = true
   utterance.text = 'Started'
   synth.speak(utterance)
 })
@@ -302,6 +305,8 @@ stopBtn.addEventListener('click', () => {
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
   stopBtn.disabled = mode == 'stopped'
+  cameraControl.disabled = mode == 'started'
+  cameraControl.disabled = mode == 'stopped'
 }
 
 // let recorder: any
@@ -374,7 +379,7 @@ class ActionCamera {
   async startCamera() {
     this.stopCamera()
     this.streamPromise = navigator.mediaDevices.getUserMedia({
-      video: true,
+      video: { facingMode: front ? 'user' : 'environment' },
       audio: true,
     })
     let stream = await this.streamPromise
@@ -677,6 +682,8 @@ async function saveFile(blob: Blob) {
     statusMessage.textContent = 'uploaded video.'
     utterance.text = statusMessage.textContent
     synth.speak(utterance)
+    cameraControl.disabled = false
+    setUIState('stopped')
   } catch (error) {
     statusMessage.textContent = String(error)
   }
