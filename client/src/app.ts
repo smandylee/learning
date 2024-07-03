@@ -247,6 +247,8 @@ let faceLandmarkerPromise = createFaceLandmarker()
 let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
 let withinTheSquare: Boolean = true
+let synth = window.speechSynthesis
+let utterance = new SpeechSynthesisUtterance('')
 
 async function createFaceLandmarker() {
   console.log('createFaceLandmarker() run successfully')
@@ -287,6 +289,8 @@ startBtn.addEventListener('click', () => {
   startBtn.disabled = true
   stopBtn.disabled = false
   actionCamera.startCamera()
+  utterance.text = 'Started'
+  synth.speak(utterance)
 })
 
 stopBtn.addEventListener('click', () => {
@@ -671,7 +675,8 @@ async function saveFile(blob: Blob) {
       },
     })
     statusMessage.textContent = 'uploaded video.'
-    // TODO play audio guide
+    utterance.text = statusMessage.textContent
+    synth.speak(utterance)
   } catch (error) {
     statusMessage.textContent = String(error)
   }
