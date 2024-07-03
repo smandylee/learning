@@ -64,9 +64,10 @@ action
 id integer PK
 name text unique
 desc text
-video_file text NULL
+file_id integer NULL FK >0- file.id
 cover_image text NULL
 order real NULL
+voice_only boolean NULL
 
 
 sampler
@@ -89,7 +90,7 @@ mark_final_time integer NULL
 
 
 # zoom: 1.000
-# view: (17, -9)
+# view: (0, 0)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -101,6 +102,6 @@ mark_final_time integer NULL
 # level (1077, 690)
 # device (416, 201)
 # error (761, 15)
-# action (43, 593)
+# action (396, 712)
 # sampler (774, 592)
 # action_sample (380, 417)

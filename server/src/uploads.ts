@@ -6,18 +6,20 @@ import { proxy } from './proxy'
 import { getJWT } from './jwt'
 import debug from 'debug'
 import { HttpError } from './http.error'
+import { join } from 'path'
 
 let log = debug('uploadFiles')
 log.enabled = true
 
 let router = express.Router()
 
-let uploadDir = 'uploads/sample'
-let apiPrefix = '/uploads/sample'
+let uploadDir = 'uploads'
+let apiPrefix = '/uploads'
 
-mkdirSync(uploadDir, { recursive: true })
+mkdirSync(join(uploadDir, 'action'), { recursive: true })
+mkdirSync(join(uploadDir, 'sample'), { recursive: true })
 
-router.post('/', (req, res) => {
+router.post('/:folder', (req, res) => {
   log('content-length:', req.headers['content-length'])
   let startTime = Date.now()
   let device_id: number | null
@@ -38,7 +40,7 @@ router.post('/', (req, res) => {
   try {
     device_id = getJWT(req).id
     let form = formidable({
-      uploadDir,
+      uploadDir: join(uploadDir, 'sample'),
       multiples: true,
       filter(part) {
         return part.mimetype?.startsWith('video/') || false

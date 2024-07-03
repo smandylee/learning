@@ -14,8 +14,9 @@ export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
 
 let select_video = db.prepare(/* sql */ `
-select id, name, desc, video_file, cover_image
-from action
+select a.id, a.name, a.desc, a.file_id, a.cover_image, f.filename
+from action a
+left join file f on a.file_id = f.id
 order by "order" asc
 `)
 
@@ -28,8 +29,9 @@ defAPI('GET', '/actions', {
         id: id(),
         name: string(),
         desc: string(),
-        video_file: string(),
+        file_id: id(),
         cover_image: string(),
+        filename: string(),
       }),
     ),
   }),

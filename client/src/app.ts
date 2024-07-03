@@ -94,6 +94,11 @@ async function loadActionList() {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
     querySelector('.action-title', node).textContent = action.name
     querySelector('.action-desc', node).textContent = action.desc
+
+    let actionVideo = querySelector('.record--video', node) as HTMLVideoElement
+    //TODO update the path to /uploads/action/
+    actionVideo.src = '/uploads/sample/' + action.filename
+
     let statusM = querySelector('.statusM', node)
 
     let imageDiv = querySelector('.imageDiv', node)
@@ -167,7 +172,8 @@ async function loadActionList() {
       actionDialog.open = false
       videoSession = action.id
       videoTitle.innerHTML = action.name
-      actionVideo.src = '/file/' + action.video_file
+      //TODO src need to be change back to /uploads/action/
+      actionVideo.src = '/uploads/sample/' + action.filename
       actionVideo.play()
       console.log('video section: ', videoSession)
     })
