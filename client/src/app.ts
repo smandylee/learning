@@ -375,6 +375,7 @@ async function start_v1() {
 class ActionCamera {
   streamPromise?: Promise<MediaStream>
   recorder?: ActionRecorder
+  detectFaceTimer?: any
 
   async startCamera() {
     this.stopCamera()
@@ -395,6 +396,9 @@ class ActionCamera {
 
   async stopCamera() {
     this.stopRecorder()
+    if (this.detectFaceTimer) {
+      cancelAnimationFrame(this.detectFaceTimer)
+    }
     if (!this.streamPromise) return
     let stream = await this.streamPromise
     for (let track of stream.getTracks()) {
@@ -599,7 +603,7 @@ class ActionCamera {
       // }
     }
 
-    requestAnimationFrame(() => this.detectFace())
+    this.detectFaceTimer = requestAnimationFrame(() => this.detectFace())
   }
 
   async startRecorder() {
