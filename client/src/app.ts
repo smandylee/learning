@@ -90,18 +90,29 @@ async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
   let { actions } = await getActions({})
   cardList.innerHTML = ''
+  console.log(completed_actions)
+  console.log(actions)
   for (let action of actions) {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
     querySelector('.action-title', node).textContent = action.name
     querySelector('.action-desc', node).textContent = action.desc
 
-    let actionVideo = querySelector('.record--video', node) as HTMLVideoElement
-    //TODO update the path to /uploads/action/
-    actionVideo.src = '/uploads/sample/' + action.filename
+    let actionVideo = querySelector('.actionVideo', node) as HTMLVideoElement
+    actionVideo.src = '/uploads/action/' + action.filename
+
+    let actionReplay = querySelector('.replayBtn', node) as HTMLButtonElement
+    actionReplay.addEventListener('click', () => {
+      actionVideo.currentTime = 0
+      actionVideo.play()
+    })
 
     let statusM = querySelector('.statusM', node)
 
-    let imageDiv = querySelector('.imageDiv', node)
+    let selectAction = querySelector('.actionBtn', node) as HTMLButtonElement
+
+    selectAction.dataset.videoId = action.id.toString()
+
+    let videoDiv = querySelector('.videoDiv', node)
     let recordList = querySelector('.record--list', node)
     let recordItemTemplate = querySelector('.record--item', recordList)
     recordItemTemplate.remove()
@@ -154,12 +165,12 @@ async function loadActionList() {
       statusM.textContent = '(Finished)'
       statusM.style.border = '2px solid green'
       statusM.style.padding = '2px'
-      imageDiv.remove()
+      // videoDiv.remove()
     } else if (samplerInput.value != '') {
       statusM.textContent = '(Not Finished)'
       statusM.style.border = '2px solid red'
       statusM.style.padding = '2px'
-      recordList.remove()
+      // recordList.remove()
     }
 
     let watchButton = querySelector('.watch-button', node) as HTMLButtonElement

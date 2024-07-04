@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -144,12 +144,12 @@
 
         width: 100%;
       }
-      .imageDiv {
+      .videoDiv {
         text-align: center;
       }
-      .imageDiv img {
+      /* .imageDiv img {
         max-width: 100%;
-      }
+      } */
 
       h2,
       .action-desc {
@@ -201,6 +201,13 @@
       .record--item.final {
         background-color: lightgreen;
       }
+      .actionBtnSet {
+        padding: 0 0 1rem 0;
+      }
+      .replayBtn {
+        width: 100%;
+        margin: 0.5rem 0;
+      }
     </style>
   </head>
   <body>
@@ -240,10 +247,20 @@
               </div>
 
               <p class="action-desc"></p>
-              <div class="imageDiv">
-                <video src="" id="actionVideo" muted playsinline>
+              <div class="videoDiv">
+                <video src="" controls class="actionVideo" muted playsinline>
                   Your browser does not support the video tag.
                 </video>
+              </div>
+              <div class="actionBtnSet">
+                <button class="replayBtn" name="replayBtn">Replay</button>
+                <button
+                  class="actionBtn watch-button"
+                  name="action"
+                  data-video-id="1"
+                >
+                  Select Action
+                </button>
               </div>
               <div class="record--list">
                 <div class="record--item">
@@ -255,19 +272,6 @@
                     </button>
                   </div>
                 </div>
-              </div>
-              <div>
-                <button class="replayBtn" name="replayBtn" id="replayBtn">
-                  Replay
-                </button>
-                <button
-                  class="actionBtn watch-button"
-                  name="action1"
-                  id="action1"
-                  data-video-id="1"
-                >
-                  Select Action
-                </button>
               </div>
             </div>
           </div>
