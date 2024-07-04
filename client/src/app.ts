@@ -208,7 +208,6 @@ cameraControl.addEventListener('click', () => {
 })
 
 closeBtn1.addEventListener('click', () => {
-  // actionDialog.close();
   actionDialog.open = false
 })
 
@@ -255,8 +254,6 @@ samplerInput.addEventListener('change', async () => {
 })
 
 startBtn.addEventListener('click', () => {
-  // startBtn.disabled = true
-  // stopBtn.disabled = false
   setUIState('started')
   actionCamera.startCamera()
   cameraControl.disabled = true
@@ -265,8 +262,8 @@ startBtn.addEventListener('click', () => {
 })
 
 stopBtn.addEventListener('click', () => {
-  startBtn.disabled = false
-  stopBtn.disabled = true
+  setUIState('stopped')
+
   actionCamera.stopCamera()
 })
 
@@ -320,6 +317,9 @@ class ActionCamera {
     for (let track of stream.getTracks()) {
       track.stop()
     }
+
+    message.hidden = true
+    canvas.hidden = true
     setUIState('stopped')
   }
 
