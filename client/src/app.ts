@@ -55,7 +55,6 @@ async function autoLoadDeviceID(): Promise<number> {
 }
 
 let video = querySelector('#camVideo') as HTMLVideoElement
-let actionVideo = querySelector('#actionVideo') as HTMLVideoElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let stopBtn = querySelector('#stopBtn') as HTMLButtonElement
 let actionName = querySelector('#actionName') as HTMLElement
@@ -63,18 +62,11 @@ let samplerInput = querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = querySelector('.boxContainer') as HTMLElement
 let message = querySelector('#message') as HTMLDivElement
 let canvas = querySelector('#output_canvas') as HTMLCanvasElement
-
 let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
-
 let videoSelectBtn = querySelector('#videoSelectBtn') as HTMLButtonElement
-let videoTitle = querySelector('.videoTitle') as HTMLElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
-let videoDialog = querySelector('#videoDialog') as HTMLDialogElement
-let replayBtn = querySelector('#replayBtn') as HTMLButtonElement
-let selectBtn = querySelector('#selectBtn') as HTMLButtonElement
 let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement
-let closeBtn2 = querySelector('#closeBtn2') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
@@ -84,7 +76,6 @@ cardTemplate.remove()
 samplerInput.value = localStorage.getItem('sampler') || ''
 
 let curSession: number = -1
-let videoSession: number = -1
 
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
@@ -108,9 +99,22 @@ async function loadActionList() {
 
     let statusM = querySelector('.statusM', node)
 
-    let selectAction = querySelector('.actionBtn', node) as HTMLButtonElement
+    let selectAction = querySelector('.selectAction', node) as HTMLButtonElement
 
     selectAction.dataset.videoId = action.id.toString()
+    selectAction.addEventListener('click', () => {
+      curSession = action.id
+
+      if (samplerInput.value != '') {
+        setUIState('stopped')
+      }
+
+      statusMessage.innerHTML = 'Please click start.'
+      actionName.innerHTML = action.name
+      actionDialog.open = false
+      // videoDialog.open = false
+      cameraControl.disabled = false
+    })
 
     let videoDiv = querySelector('.videoDiv', node)
     let recordList = querySelector('.record--list', node)
@@ -173,21 +177,6 @@ async function loadActionList() {
       // recordList.remove()
     }
 
-    let watchButton = querySelector('.watch-button', node) as HTMLButtonElement
-    videoSession = action.id
-
-    watchButton.addEventListener('click', () => {
-      console.log('actionVideoInfo[id]: ', action)
-      // videoDialog.showModal();
-      videoDialog.open = true
-      actionDialog.open = false
-      videoSession = action.id
-      videoTitle.innerHTML = action.name
-      //TODO src need to be change back to /uploads/action/
-      actionVideo.src = '/uploads/sample/' + action.filename
-      actionVideo.play()
-      console.log('video section: ', videoSession)
-    })
     cardList.appendChild(node)
   }
 }
@@ -204,43 +193,11 @@ async function loadCompletedActions() {
   return { completed_actions }
 }
 
-function replay(): void {
-  actionVideo.currentTime = 0
-  actionVideo.play()
-}
-
-actionVideo.addEventListener('ended', () => {
-  selectBtn.disabled = false
-})
-
 videoSelectBtn.addEventListener('click', () => {
   console.log('videoSelvideoSelectBtnectBtn is clicked.')
   loadActionList()
 
-  // actionDialog.showModal();
   actionDialog.open = true
-})
-
-replayBtn.addEventListener('click', () => {
-  replay()
-})
-
-selectBtn.addEventListener('click', async () => {
-  curSession = videoSession
-
-  let json = await getActionName({ params: { action_id: curSession } })
-  console.log('actionInfo', json)
-
-  if (samplerInput.value != '') {
-    setUIState('stopped')
-  }
-  statusMessage.innerHTML = 'Please click start.'
-  actionName.innerHTML = json.action_name
-  videoDialog.open = true
-  actionDialog.open = false
-  videoDialog.open = false
-  cameraControl.disabled = false
-  selectBtn.disabled = true
 })
 
 let front = false
@@ -253,12 +210,6 @@ cameraControl.addEventListener('click', () => {
 closeBtn1.addEventListener('click', () => {
   // actionDialog.close();
   actionDialog.open = false
-})
-closeBtn2.addEventListener('click', () => {
-  actionDialog.open = true
-  // videoDialog.close();
-  videoDialog.open = false
-  selectBtn.disabled = true
 })
 
 let faceLandmarkerPromise = createFaceLandmarker()
