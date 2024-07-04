@@ -68,6 +68,27 @@ defAPI('GET', '/actions/:action_id/name', {
   },
 })
 
+//TODO need to change
+defAPI('POST', '/actions/:action_id/update', {
+  name: 'updateAction',
+  inputParser: object({
+    params: object({ action_id: id() }),
+    body: object({
+      name: string(),
+      desc: string(),
+      voice_only: boolean(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: false,
+  fn(input) {
+    let action = proxy.action[input.params.action_id]
+    if (!action) throw new HttpError(404, 'action not found')
+
+    return {}
+  },
+})
+
 let select_action_records = db.prepare<
   { sampler_code: string },
   { action_id: number; records: string }

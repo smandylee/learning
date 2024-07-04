@@ -50,6 +50,24 @@ export type GetActionNameOutput = {
   action_name: string
 }
 
+// POST /api/actions/:action_id/update
+export function updateAction(input: UpdateActionInput): Promise<UpdateActionOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/actions/${params.action_id}/update`, input.body)
+}
+export type UpdateActionInput = {
+  params: {
+    action_id: number
+  }
+  body: {
+    name: string
+    desc: string
+    voice_only: boolean
+  }
+}
+export type UpdateActionOutput = {
+}
+
 // GET /api/actions/completed
 export function getCompletedActionIds(input: GetCompletedActionIdsInput): Promise<GetCompletedActionIdsOutput & { error?: string }> {
   return call('GET', api_origin + `/actions/completed?` + toParams(input.query))

@@ -13,7 +13,7 @@ import {
   submitActionSample,
 } from './api/action'
 import { showError } from './error'
-import { Parser, object, string } from 'cast.ts'
+import { Parser, object, string, values } from 'cast.ts'
 import { uploadFiles } from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
@@ -73,9 +73,6 @@ let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 
-let editBtn = querySelector('#editBtn') as HTMLButtonElement
-let saveBtn = querySelector('#saveBtn') as HTMLButtonElement
-
 cardTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
@@ -91,8 +88,14 @@ async function loadActionList() {
   console.log(actions)
   for (let action of actions) {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
-    querySelector('.action-title', node).textContent = action.name
-    querySelector('.action-desc', node).textContent = action.desc
+    let actionTitle = querySelector('.action-title', node) as HTMLElement
+    actionTitle.textContent = action.name
+    let actionDesc = querySelector('.action-desc', node) as HTMLElement
+    actionDesc.textContent = action.desc
+
+    let editBtn = querySelector('.editBtn', node) as HTMLButtonElement
+    let cancelBtn = querySelector('.cancelBtn', node) as HTMLButtonElement
+    let saveBtn = querySelector('.saveBtn', node) as HTMLButtonElement
 
     let replaceVideoButton = querySelector(
       '.replaceVideoButton',
@@ -114,6 +117,63 @@ async function loadActionList() {
       actionVideo.currentTime = 0
       actionVideo.play()
     })
+
+    function toEditMode() {
+      editBtn.hidden = true
+      cancelBtn.hidden = false
+      saveBtn.hidden = false
+      replaceVideoButton.hidden = false
+      actionReplay.hidden = true
+      selectAction.hidden = true
+    }
+
+    function toViewMode() {
+      editBtn.hidden = false
+      cancelBtn.hidden = true
+      saveBtn.hidden = true
+      replaceVideoButton.hidden = true
+      actionReplay.hidden = false
+      selectAction.hidden = false
+
+      actionTitle.textContent = action.name
+      actionDesc.textContent = action.desc
+    }
+
+    editBtn.addEventListener('click', () => {
+      console.log('editBtn is clicked.')
+      toEditMode()
+      //TODO voice only checkbox
+
+      let titleInput = document.createElement('input')
+      titleInput.value = action.name
+      titleInput.placeholder = 'Action Name'
+      actionTitle.textContent = ''
+      actionTitle.appendChild(titleInput)
+
+      let descInput = document.createElement('textarea')
+      descInput.value = action.desc
+      descInput.placeholder = 'Action Description'
+      actionDesc.textContent = ''
+      actionDesc.appendChild(descInput)
+    })
+
+    saveBtn.addEventListener('click', () => {
+      console.log('saveBtn is clicked.')
+
+      let titleInput = querySelector(
+        '.action-title input',
+        node,
+      ) as HTMLInputElement
+      action.name = titleInput.value
+
+      toViewMode()
+
+      // TODO: implement save action
+    })
+
+    cancelBtn.onclick = () => {
+      toViewMode()
+    }
 
     let statusM = querySelector('.statusM', node)
 
@@ -236,23 +296,6 @@ cameraControl.addEventListener('click', () => {
   }
 })
 
-editBtn.addEventListener('click', () => {
-  console.log('editBtn is clicked.')
-  if (editMode) {
-    editMode = false
-    saveBtn.hidden = true
-    return
-  }
-  editMode = true
-  saveBtn.hidden = false
-})
-
-saveBtn.addEventListener('click', () => {
-  console.log('saveBtn is clicked.')
-  // TODO: implement save action
-  editMode = false
-})
-
 closeBtn1.addEventListener('click', () => {
   actionDialog.open = false
 })
@@ -261,7 +304,6 @@ let faceLandmarkerPromise = createFaceLandmarker()
 let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
 let withinTheSquare: Boolean = true
-let editMode: Boolean = false
 
 let synth = window.speechSynthesis
 let utterance = new SpeechSynthesisUtterance('')
@@ -346,6 +388,7 @@ class ActionCamera {
       video: { facingMode: front ? 'user' : 'environment' },
       audio: true,
     })
+
     let stream = await this.streamPromise
     video.onloadeddata = () => {
       this.detectFace(voice_only)

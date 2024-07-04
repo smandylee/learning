@@ -43,6 +43,7 @@
       .anti-mirror {
         transform: none !important;
       }
+
       #camVideo {
         max-width: 100%;
         max-height: 100%;
@@ -126,6 +127,7 @@
         justify-content: space-between;
         margin: 0.5rem;
       }
+
       .card {
         flex-basis: 250px;
         flex-grow: 1;
@@ -156,8 +158,14 @@
       } */
 
       h2,
-      .action-desc {
+      .action-desc,
+      .center {
         text-align: center;
+        width: 100%;
+      }
+
+      .mb-1 {
+        margin: 1rem 0;
       }
 
       .actionDialog {
@@ -201,6 +209,10 @@
       .controlBtnSet button {
         padding: 0.5rem 1rem;
       }
+      .headerBtnSet {
+        display: flex;
+        justify-content: end;
+      }
     </style>
   </head>
   <body>
@@ -218,7 +230,6 @@
         <button id="stopBtn" disabled>Stop</button>
         <button id="videoSelectBtn">Videos</button>
         <button id="cameraControl">Now: front</button>
-        <button id="editBtn">Edit</button>
         <b>Count down: <span class="countDown"></span></b>
         <b>Message: <span id="statusMessage"></span></b>
       </div>
@@ -236,8 +247,15 @@
           <div class="card">
             <div>
               <div class="demo">
+                <div class="headerBtnSet">
+                  <button class="editBtn">Edit</button>
+                  <button class="cancelBtn" hidden>Cancel</button>
+                  <button class="saveBtn" hidden>Save</button>
+                </div>
                 <div style="text-align: center">
-                  <h2 class="action-title">Action</h2>
+                  <div>
+                    <h2 class="action-title">Action</h2>
+                  </div>
                   <span class="statusM"></span>
                 </div>
                 <p class="action-desc"></p>
@@ -247,7 +265,9 @@
                   </video>
                 </div>
                 <div class="actionBtnSet">
-                  <button class="replaceVideoButton">Replace Video</button>
+                  <button class="replaceVideoButton" hidden>
+                    Replace Video
+                  </button>
                   <button class="replayBtn" name="replayBtn">Replay</button>
                   <button
                     class="selectAction watch-button"
@@ -277,7 +297,6 @@
         </div>
         <div class="controlBtnSet">
           <button name="closeBtn" id="closeBtn">Close</button>
-          <button name="saveBtn" id="saveBtn" hidden>Save</button>
         </div>
       </dialog>
     </div>
