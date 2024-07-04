@@ -37,7 +37,11 @@
         max-width: 100%;
         max-height: 100%;
         /* position: absolute; */
-        transform: rotateY(180deg);
+        /* transform: rotateY(180deg); */
+      }
+
+      .anti-mirror {
+        transform: none !important;
       }
       #camVideo {
         max-width: 100%;
@@ -117,18 +121,18 @@
       }
 
       .cards {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        grid-auto-rows: auto;
-        grid-gap: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
         margin: 0.5rem;
       }
       .card {
-        margin: auto;
-        /* padding: 50px; */
+        flex-basis: 250px;
+        flex-grow: 1;
         border: 2px solid #e7e7e7;
         border-radius: 4px;
         padding: 0.5rem;
+        margin: 0.5rem;
       }
       img {
         width: 85%;
@@ -162,26 +166,6 @@
         height: 80vh;
         overflow: auto;
       }
-      .videoDialog {
-        top: 10%;
-      }
-      #videoDisplay {
-        display: flex;
-        width: 100%;
-        height: 100%;
-      }
-
-      .videoDialog .center div:last-of-type {
-        display: flex;
-        justify-content: space-around;
-        width: 100%;
-      }
-      .videoDialog .center {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-      }
 
       .record--list {
         display: flex;
@@ -209,6 +193,14 @@
         width: 100%;
         margin: 0.5rem 0;
       }
+      .controlBtnSet {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .controlBtnSet button {
+        padding: 0.5rem 1rem;
+      }
     </style>
   </head>
   <body>
@@ -225,7 +217,8 @@
         <button id="startBtn" disabled>Start</button>
         <button id="stopBtn" disabled>Stop</button>
         <button id="videoSelectBtn">Videos</button>
-        <button id="cameraControl">Switch Camera</button>
+        <button id="cameraControl">Now: front</button>
+        <button id="editBtn">Edit</button>
         <b>Count down: <span class="countDown"></span></b>
         <b>Message: <span id="statusMessage"></span></b>
       </div>
@@ -242,26 +235,28 @@
         <div class="cards">
           <div class="card">
             <div>
-              <div style="text-align: center">
-                <h2 class="action-title">Action</h2>
-                <span class="statusM"></span>
-              </div>
-
-              <p class="action-desc"></p>
-              <div class="videoDiv">
-                <video src="" controls class="actionVideo" muted playsinline>
-                  Your browser does not support the video tag.
-                </video>
-              </div>
-              <div class="actionBtnSet">
-                <button class="replayBtn" name="replayBtn">Replay</button>
-                <button
-                  class="selectAction watch-button"
-                  name="action"
-                  data-video-id="1"
-                >
-                  Select Action
-                </button>
+              <div class="demo">
+                <div style="text-align: center">
+                  <h2 class="action-title">Action</h2>
+                  <span class="statusM"></span>
+                </div>
+                <p class="action-desc"></p>
+                <div class="videoDiv">
+                  <video src="" controls class="actionVideo" muted playsinline>
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+                <div class="actionBtnSet">
+                  <button class="replaceVideoButton">Replace Video</button>
+                  <button class="replayBtn" name="replayBtn">Replay</button>
+                  <button
+                    class="selectAction watch-button"
+                    name="action"
+                    data-video-id="1"
+                  >
+                    Select Action
+                  </button>
+                </div>
               </div>
               <div class="record--list">
                 <div class="record--item">
@@ -280,8 +275,9 @@
             </div>
           </div>
         </div>
-        <div>
+        <div class="controlBtnSet">
           <button name="closeBtn" id="closeBtn">Close</button>
+          <button name="saveBtn" id="saveBtn" hidden>Save</button>
         </div>
       </dialog>
     </div>

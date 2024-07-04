@@ -16,6 +16,7 @@ import { showError } from './error'
 import { Parser, object, string } from 'cast.ts'
 import { uploadFiles } from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
+import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 
 let target_duration = 15
 let device_id_promise = autoLoadDeviceID()
@@ -72,6 +73,9 @@ let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 
+let editBtn = querySelector('#editBtn') as HTMLButtonElement
+let saveBtn = querySelector('#saveBtn') as HTMLButtonElement
+
 cardTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
@@ -90,8 +94,20 @@ async function loadActionList() {
     querySelector('.action-title', node).textContent = action.name
     querySelector('.action-desc', node).textContent = action.desc
 
+    let replaceVideoButton = querySelector(
+      '.replaceVideoButton',
+      node,
+    ) as HTMLButtonElement
+
     let actionVideo = querySelector('.actionVideo', node) as HTMLVideoElement
     actionVideo.src = '/uploads/action/' + action.filename
+
+    replaceVideoButton.onclick = async () => {
+      let [file] = await selectVideo({})
+      if (!file) return
+      let dataUrl = await fileToBase64String(file)
+      actionVideo.src = dataUrl
+    }
 
     let actionReplay = querySelector('.replayBtn', node) as HTMLButtonElement
     actionReplay.addEventListener('click', () => {
@@ -204,8 +220,37 @@ videoSelectBtn.addEventListener('click', () => {
 let front = false
 cameraControl.addEventListener('click', () => {
   let display_text = front ? 'back' : 'front'
-  cameraControl.textContent = 'Now: ' + display_text
+  console.log('Camera currently is ' + display_text)
+
   front = !front
+  display_text = front ? 'back' : 'front'
+  cameraControl.textContent = 'Now: ' + display_text
+  console.log('Camera switch to ' + display_text)
+
+  if (front) {
+    video.classList.add('anti-mirror')
+    canvas.classList.add('anti-mirror')
+  } else {
+    video.classList.remove('anti-mirror')
+    canvas.classList.remove('anti-mirror')
+  }
+})
+
+editBtn.addEventListener('click', () => {
+  console.log('editBtn is clicked.')
+  if (editMode) {
+    editMode = false
+    saveBtn.hidden = true
+    return
+  }
+  editMode = true
+  saveBtn.hidden = false
+})
+
+saveBtn.addEventListener('click', () => {
+  console.log('saveBtn is clicked.')
+  // TODO: implement save action
+  editMode = false
 })
 
 closeBtn1.addEventListener('click', () => {
@@ -216,6 +261,8 @@ let faceLandmarkerPromise = createFaceLandmarker()
 let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
 let withinTheSquare: Boolean = true
+let editMode: Boolean = false
+
 let synth = window.speechSynthesis
 let utterance = new SpeechSynthesisUtterance('')
 
