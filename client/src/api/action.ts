@@ -16,9 +16,24 @@ export type GetActionsOutput = {
     id: number
     name: string
     desc: string
-    video_file: string
+    file_id: number
     cover_image: string
+    filename: string
   }>
+}
+
+// GET /api/actions/:action_id/voice_only
+export function getActionVoiceOnly(input: GetActionVoiceOnlyInput): Promise<GetActionVoiceOnlyOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/actions/${params.action_id}/voice_only`)
+}
+export type GetActionVoiceOnlyInput = {
+  params: {
+    action_id: number
+  }
+}
+export type GetActionVoiceOnlyOutput = {
+  voice_only: boolean
 }
 
 // GET /api/actions/:action_id/name

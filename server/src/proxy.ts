@@ -47,9 +47,11 @@ export type Action = {
   id?: null | number
   name: string
   desc: string
-  video_file: null | string
+  file_id: null | number
+  file?: File
   cover_image: null | string
   order: null | number
+  voice_only: null | boolean
 }
 
 export type Sampler = {
@@ -102,7 +104,10 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
     ],
-    action: [],
+    action: [
+      /* foreign references */
+      ['file', { field: 'file_id', table: 'file' }],
+    ],
     sampler: [
       /* foreign references */
       ['level', { field: 'level_id', table: 'level' }],

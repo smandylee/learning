@@ -7,6 +7,7 @@ import { registerDevice, reportError } from './api/device'
 import {
   getActionName,
   getActions,
+  getActionVoiceOnly,
   getCompletedActionIds,
   markActionSampleFinal,
   submitActionSample,
@@ -77,6 +78,7 @@ samplerInput.value = localStorage.getItem('sampler') || ''
 
 let curSession: number = -1
 
+//TODO add color & edit
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
   let { actions } = await getActions({})
@@ -112,7 +114,6 @@ async function loadActionList() {
       statusMessage.innerHTML = 'Please click start.'
       actionName.innerHTML = action.name
       actionDialog.open = false
-      // videoDialog.open = false
       cameraControl.disabled = false
     })
 
@@ -253,9 +254,12 @@ samplerInput.addEventListener('change', async () => {
   startBtn.disabled = false
 })
 
-startBtn.addEventListener('click', () => {
+startBtn.addEventListener('click', async () => {
   setUIState('started')
-  actionCamera.startCamera()
+  let json = await getActionVoiceOnly({
+    params: { action_id: curSession },
+  })
+  actionCamera.startCamera(json.voice_only)
   cameraControl.disabled = true
   utterance.text = 'Started'
   synth.speak(utterance)
@@ -263,15 +267,14 @@ startBtn.addEventListener('click', () => {
 
 stopBtn.addEventListener('click', () => {
   setUIState('stopped')
-
   actionCamera.stopCamera()
 })
 
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
   stopBtn.disabled = mode == 'stopped'
-  cameraControl.disabled = mode == 'started'
   cameraControl.disabled = mode == 'stopped'
+  cameraControl.disabled = mode == 'started'
 }
 
 function detectVideoMimeType() {
@@ -290,7 +293,7 @@ class ActionCamera {
   recorder?: ActionRecorder
   detectFaceTimer?: any
 
-  async startCamera() {
+  async startCamera(voice_only: boolean) {
     this.stopCamera()
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: { facingMode: front ? 'user' : 'environment' },
@@ -298,7 +301,7 @@ class ActionCamera {
     })
     let stream = await this.streamPromise
     video.onloadeddata = () => {
-      this.detectFace()
+      this.detectFace(voice_only)
     }
     video.srcObject = stream
     canvas.height = parseFloat(video.style.height)
@@ -323,7 +326,7 @@ class ActionCamera {
     setUIState('stopped')
   }
 
-  async detectFace() {
+  async detectFace(voice_only: boolean) {
     let faceLandmarker = await faceLandmarkerPromise
     let videoRect = video.getBoundingClientRect()
 
@@ -388,9 +391,7 @@ class ActionCamera {
     }
 
     let messageText = ''
-    //TODO checking is the prediction needed
-    let predictEnable = true
-    if (!predictEnable) {
+    if (voice_only) {
       message.hidden = true
       messageText = ''
       message.classList.remove('show')
@@ -519,7 +520,9 @@ class ActionCamera {
       // }
     }
 
-    this.detectFaceTimer = requestAnimationFrame(() => this.detectFace())
+    this.detectFaceTimer = requestAnimationFrame(() =>
+      this.detectFace(voice_only),
+    )
   }
 
   async startRecorder() {

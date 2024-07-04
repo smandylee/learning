@@ -42,6 +42,19 @@ defAPI('GET', '/actions', {
   },
 })
 
+defAPI('GET', '/actions/:action_id/voice_only', {
+  name: 'getActionVoiceOnly',
+  inputParser: object({ params: object({ action_id: id() }) }),
+  outputParser: object({ voice_only: boolean() }),
+  jwt: false,
+  fn(input) {
+    let action = proxy.action[input.params.action_id]
+    if (!action) throw new HttpError(404, 'action not found')
+
+    return { voice_only: action.voice_only }
+  },
+})
+
 defAPI('GET', '/actions/:action_id/name', {
   name: 'getActionName',
   inputParser: object({ params: object({ action_id: id() }) }),
