@@ -6,7 +6,7 @@ import {
 import { checkVersion, registerDevice, reportError } from './api/device'
 import {
   getActions,
-  getActionVoiceOnly,
+  GetActionsOutput,
   getCompletedActionIds,
   markActionSampleFinal,
   submitActionSample,
@@ -90,9 +90,10 @@ cardTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
 
-let curSession: number = -1
+type SelectedAction = GetActionsOutput['actions'][number]
 
-//TODO add color & edit
+let selectedAction: null | SelectedAction = null
+
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
   let { actions } = await getActions({})
@@ -249,9 +250,9 @@ async function loadActionList() {
       node,
     ) as HTMLButtonElement
 
-    selectAction.dataset.videoId = action.id.toString()
-    selectAction.addEventListener('click', () => {
-      curSession = action.id
+    selectActionButton.addEventListener('click', () => {
+      selectedAction = action
+      startBtn.onclick = () => startRecordAction(action)
 
       if (samplerInput.value != '') {
         setUIState('stopped')
@@ -341,7 +342,6 @@ async function loadCompletedActions() {
 }
 
 selectVideosBtn.addEventListener('click', () => {
-  console.log('videoSelvideoSelectBtnectBtn is clicked.')
   loadActionList()
 
   actionDialog.open = true
@@ -409,22 +409,19 @@ samplerInput.addEventListener('change', async () => {
     return
   }
   statusMessage.innerHTML = 'Sampler code matched'
-  if (curSession == -1) {
+  if (!selectedAction) {
     statusMessage.innerHTML = 'Please choose a action to start.'
     return
   }
   startBtn.disabled = false
 })
 
-startBtn.addEventListener('click', async () => {
+async function startRecordAction(action: SelectedAction) {
   setUIState('started')
-  let json = await getActionVoiceOnly({
-    params: { action_id: curSession },
-  })
-  actionCamera.startCamera(json.voice_only)
+  actionCamera.startCamera(action)
   cameraControl.disabled = true
   playAudio('record-started.mp3')
-})
+}
 
 stopBtn.addEventListener('click', () => {
   setUIState('stopped')
@@ -445,8 +442,8 @@ function detectVideoMimeType() {
   if (MediaRecorder.isTypeSupported('video/mp4')) {
     return 'video/mp4'
   }
-  alert('meida recorder unsupported')
-  throw new Error('meida recorder unsupported')
+  alert('media recorder unsupported')
+  throw new Error('media recorder unsupported')
 }
 
 class ActionCamera {
@@ -454,7 +451,7 @@ class ActionCamera {
   recorder?: ActionRecorder
   detectFaceTimer?: any
 
-  async startCamera(voice_only: boolean) {
+  async startCamera(action: SelectedAction) {
     this.stopCamera()
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: { facingMode: front ? 'user' : 'environment' },
@@ -463,7 +460,7 @@ class ActionCamera {
 
     let stream = await this.streamPromise
     video.onloadeddata = () => {
-      this.detectFace(voice_only)
+      this.detectFace(action)
     }
     video.srcObject = stream
     canvas.height = parseFloat(video.style.height)
@@ -488,7 +485,7 @@ class ActionCamera {
     setUIState('stopped')
   }
 
-  async detectFace(voice_only: boolean) {
+  async detectFace(action: SelectedAction) {
     let faceLandmarker = await faceLandmarkerPromise
     let videoRect = video.getBoundingClientRect()
 
@@ -553,12 +550,12 @@ class ActionCamera {
     }
 
     let messageText = ''
-    if (voice_only) {
+    if (action.voice_only) {
       message.hidden = true
       messageText = ''
       message.classList.remove('show')
       if (!this.recorder) {
-        this.startRecorder()
+        this.startRecorder(action)
       }
     } else if (
       bottom == Number.MAX_SAFE_INTEGER ||
@@ -608,7 +605,7 @@ class ActionCamera {
       messageText = ''
       message.classList.remove('show')
       if (!this.recorder) {
-        this.startRecorder()
+        this.startRecorder(action)
       }
     }
     message.textContent = messageText
@@ -682,16 +679,14 @@ class ActionCamera {
       // }
     }
 
-    this.detectFaceTimer = requestAnimationFrame(() =>
-      this.detectFace(voice_only),
-    )
+    this.detectFaceTimer = requestAnimationFrame(() => this.detectFace(action))
   }
 
-  async startRecorder() {
+  async startRecorder(action: SelectedAction) {
     this.stopRecorder()
     if (!this.streamPromise) return
     let stream = await this.streamPromise
-    this.recorder = new ActionRecorder(stream)
+    this.recorder = new ActionRecorder(action, stream)
   }
 
   async stopRecorder() {
@@ -706,7 +701,7 @@ class ActionRecorder {
   isCompleted = false
   startTime = Date.now()
 
-  constructor(private stream: MediaStream) {
+  constructor(public action: SelectedAction, private stream: MediaStream) {
     this.mediaRecorder = new MediaRecorder(this.stream, {
       mimeType: detectVideoMimeType(),
     })
@@ -735,11 +730,11 @@ class ActionRecorder {
 
   private async save() {
     let blob = new Blob(this.buffer, { type: this.mediaRecorder.mimeType })
-    saveFile(blob)
+    saveFile(this.action, blob)
   }
 }
 
-async function saveFile(blob: Blob) {
+async function saveFile(action: SelectedAction, blob: Blob) {
   statusMessage.textContent = 'uploading video...'
   canvas.hidden = true
   message.hidden = true
@@ -759,7 +754,7 @@ async function saveFile(blob: Blob) {
     let uploadFilesResult = await uploadFiles([file])
     submitActionSample({
       body: {
-        action_id: curSession,
+        action_id: action.id,
         file_id: uploadFilesResult.files[0].id,
         sampler_code: samplerInput.value,
       },

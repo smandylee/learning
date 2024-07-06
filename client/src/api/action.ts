@@ -24,34 +24,6 @@ export type GetActionsOutput = {
   }>
 }
 
-// GET /api/actions/:action_id/voice_only
-export function getActionVoiceOnly(input: GetActionVoiceOnlyInput): Promise<GetActionVoiceOnlyOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/actions/${params.action_id}/voice_only`)
-}
-export type GetActionVoiceOnlyInput = {
-  params: {
-    action_id: number
-  }
-}
-export type GetActionVoiceOnlyOutput = {
-  voice_only: boolean
-}
-
-// GET /api/actions/:action_id/name
-export function getActionName(input: GetActionNameInput): Promise<GetActionNameOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/actions/${params.action_id}/name`)
-}
-export type GetActionNameInput = {
-  params: {
-    action_id: number
-  }
-}
-export type GetActionNameOutput = {
-  action_name: string
-}
-
 // POST /api/actions/:action_id/update
 export function updateAction(input: UpdateActionInput): Promise<UpdateActionOutput & { error?: string }> {
   let { params } = input
