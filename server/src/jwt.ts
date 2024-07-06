@@ -4,29 +4,27 @@ import jwt from 'jwt-simple'
 import { Bearer } from 'permit'
 import { env } from './env'
 import { HttpError } from './http.error'
+import { proxy } from './proxy'
+import { find } from 'better-sqlite3-proxy'
 
 // FIXME using device id in header for now
 export type JWTPayload = {
+  // device id
   id: number
   is_admin?: boolean
 }
 
 const permit = new Bearer({ query: 'access_token' })
 
+// This is not really JWT, this is access token
 export function getJWT(req: Request): JWTPayload {
-  if ('use raw device id') {
-    let id = +req.headers['x-device-id']!
-    if (!id) throw new HttpError(httpStatus.UNAUTHORIZED, 'missing device id')
-    return { id }
-  }
-  let token: string
-  try {
-    token = permit.check(req)
-  } catch (error) {
-    throw new HttpError(httpStatus.UNAUTHORIZED, 'invalid Bearer token')
-  }
-  if (!token) throw new HttpError(httpStatus.UNAUTHORIZED, 'missing JWT Token')
-  return decodeJWT(token)
+  let token = req.headers['x-device-token']!
+  if (!token || typeof token !== 'string')
+    throw new HttpError(httpStatus.UNAUTHORIZED, 'missing device token')
+  let device = find(proxy.device, { token })
+  if (!device)
+    throw new HttpError(httpStatus.UNAUTHORIZED, 'invalid device token')
+  return { id: device.id!, is_admin: !!device.admin_time }
 }
 
 function decodeJWT(token: string): JWTPayload {

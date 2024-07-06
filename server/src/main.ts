@@ -7,6 +7,7 @@ import uploads from './uploads'
 import { actionModule } from './modules/action'
 import { deviceModule } from './modules/device'
 import { samplerModule } from './modules/sampler'
+import { authModule } from './modules/auth'
 
 let app = express()
 
@@ -20,6 +21,7 @@ app.use(uploads.apiPrefix, uploads.router)
 app.use(actionModule.apiPrefix, actionModule.router)
 app.use(deviceModule.apiPrefix, deviceModule.router)
 app.use(samplerModule.apiPrefix, samplerModule.router)
+app.use(authModule.apiPrefix, authModule.router)
 
 app.use((req, res, next) =>
   next(

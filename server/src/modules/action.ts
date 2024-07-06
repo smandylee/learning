@@ -103,7 +103,8 @@ defAPI('POST', '/actions/:action_id/update', {
     }),
   }),
   outputParser: object({}),
-  jwt: false,
+  jwt: true,
+  role: 'admin',
   fn(input) {
     let action = proxy.action[input.params.action_id]
     if (!action) throw new HttpError(404, 'action not found')
@@ -118,7 +119,7 @@ defAPI('POST', '/actions/:action_id/update', {
 })
 
 let select_action_records = db.prepare<
-  { sampler_code: string },
+  { sampler_code: string; device_id: number },
   { action_id: number; records: string }
 >(/* sql */ `
 select
@@ -134,7 +135,14 @@ select
 from action_sample
 inner join file on file.id = action_sample.file_id
 inner join sampler on sampler.id = action_sample.sampler_id
+inner join device on device.id = action_sample.device_id
 where sampler.code = :sampler_code
+  and (
+    -- check if the current device is uploader of this action_sample
+    device.id = :device_id 
+    -- check if the current device is admin
+    or (select count(*) from device where device.id = :device_id and device.admin_time is not null) > 1
+  )
 group by action_id
 `)
 
@@ -160,10 +168,11 @@ defAPI('GET', '/actions/completed', {
       }),
     ),
   }),
-  jwt: false,
-  fn(input) {
+  jwt: true,
+  fn(input, jwt) {
     let rows = select_action_records.all({
       sampler_code: input.query.sampler_code,
+      device_id: jwt.id,
     })
     return {
       completed_actions: rows.map(row => ({
@@ -204,7 +213,8 @@ defAPI('POST', '/actions/sample', {
 defAPI('PATCH', '/actions/:record_id/final', {
   name: 'markActionSampleFinal',
   inputParser: object({ params: object({ record_id: id() }) }),
-  jwt: false,
+  jwt: true,
+  // role: 'admin',
   fn(input) {
     let row = proxy.action_sample[input.params.record_id]
     if (!row) throw new HttpError(404, 'record not found')

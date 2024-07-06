@@ -24,7 +24,7 @@ export async function uploadFiles(
     method: 'POST',
     headers: {
       'Accept': 'application/json',
-      'X-Device-Id': localStorage.getItem('device_id_v2')!,
+      'X-Device-Token': localStorage.getItem('token')!,
     },
     body: formData,
   })

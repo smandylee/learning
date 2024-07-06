@@ -36,7 +36,7 @@ export function call(method: string, href: string, body?: object) {
     method,
     headers: {
       'Accept': 'application/json',
-      'X-Device-Id': localStorage.getItem('device_id_v2')!,
+      'X-Device-Token': localStorage.getItem('token')!,
     },
   }
   if (body) {

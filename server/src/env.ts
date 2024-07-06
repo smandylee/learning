@@ -10,6 +10,7 @@ export let env = {
   ORIGIN: 'http://localhost:3000',
   PORT: 3000,
   JWT_SECRET: process.env.JWT_SECRET || '',
+  ADMIN_PASSWORD: '',
 }
 
 if (!env.JWT_SECRET) {

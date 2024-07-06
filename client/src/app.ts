@@ -3,9 +3,8 @@ import {
   FilesetResolver,
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
-import { registerDevice, reportError } from './api/device'
+import { checkVersion, registerDevice, reportError } from './api/device'
 import {
-  getActionName,
   getActions,
   getActionVoiceOnly,
   getCompletedActionIds,
@@ -13,18 +12,30 @@ import {
   submitActionSample,
   updateAction,
 } from './api/action'
-import { showError } from './error'
-import { Parser, object, string, values } from 'cast.ts'
 import { uploadFiles } from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
+import { checkAdminPassword } from './api/auth'
+import { client_version } from './client-version'
 
 let target_duration = 15
-let device_id_promise = autoLoadDeviceID()
+let device_id_promise = autoLoadDeviceToken()
+
+let admin_password = new URLSearchParams(location.search).get('admin')
+
+document.body.classList.add('non-admin')
+device_id_promise.then(async () => {
+  if (!admin_password) return
+
+  let json = await checkAdminPassword({ body: { password: admin_password } })
+  if (json.matched) {
+    document.body.classList.remove('non-admin')
+  }
+})
 
 window.addEventListener('error', async event => {
   try {
-    let device_id = await device_id_promise
+    await device_id_promise
     let error = event.error || {}
     await reportError({
       body: {
@@ -32,7 +43,6 @@ window.addEventListener('error', async event => {
         name: error.name,
         message: error.message,
         stack: error.stack,
-        device_id,
       },
     })
   } catch (error) {
@@ -40,17 +50,17 @@ window.addEventListener('error', async event => {
   }
 })
 
-async function autoLoadDeviceID(): Promise<number> {
-  let device_id = +localStorage.getItem('device_id_v2')!
-  if (device_id) {
-    return device_id
+async function autoLoadDeviceToken(): Promise<string> {
+  let token = localStorage.getItem('token')!
+  if (token) {
+    return token
   }
   try {
     let json = await registerDevice({
       body: { user_agent: navigator.userAgent },
     })
-    localStorage.setItem('device_id_v2', json.device_id.toString())
-    return json.device_id
+    localStorage.setItem('token', json.device_token.toString())
+    return json.device_token
   } catch (error) {
     statusMessage.textContent = String(error)
     throw error
@@ -58,6 +68,7 @@ async function autoLoadDeviceID(): Promise<number> {
 }
 
 let video = querySelector('#camVideo') as HTMLVideoElement
+let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let stopBtn = querySelector('#stopBtn') as HTMLButtonElement
 let actionName = querySelector('#actionName') as HTMLElement
@@ -358,9 +369,6 @@ let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
 let withinTheSquare: Boolean = true
 
-let synth = window.speechSynthesis
-let utterance = new SpeechSynthesisUtterance('')
-
 async function createFaceLandmarker() {
   console.log('createFaceLandmarker() run successfully')
   const filesetResolver = await FilesetResolver.forVisionTasks(
@@ -375,6 +383,12 @@ async function createFaceLandmarker() {
     runningMode,
     numFaces: 1,
   })
+}
+
+checkVersionBtn.onclick = async () => {
+  alert('client version: ' + client_version)
+  let json = await checkVersion({ body: { client_version } })
+  alert('server version: ' + json.server_version)
 }
 
 samplerInput.addEventListener('change', async () => {
@@ -403,8 +417,7 @@ startBtn.addEventListener('click', async () => {
   })
   actionCamera.startCamera(json.voice_only)
   cameraControl.disabled = true
-  utterance.text = 'Started'
-  synth.speak(utterance)
+  playAudio('record-started.mp3')
 })
 
 stopBtn.addEventListener('click', () => {
@@ -746,8 +759,7 @@ async function saveFile(blob: Blob) {
       },
     })
     statusMessage.textContent = 'uploaded video.'
-    utterance.text = statusMessage.textContent
-    synth.speak(utterance)
+    playAudio('upload-finished.mp3')
     cameraControl.disabled = false
     setUIState('stopped')
   } catch (error) {
@@ -776,4 +788,17 @@ function querySelector<T extends HTMLElement>(
     throw new Error('failed to locate element, selector: ' + selector)
   }
   return element
+}
+
+function playAudio(
+  filename:
+    | 'record-started.mp3'
+    | 'record-finished.mp3'
+    | 'upload-finished.mp3'
+    | 'upload-failed.mp3',
+) {
+  console.log('playAudio:', filename)
+  let audio = new Audio()
+  audio.src = '/audios/' + filename
+  audio.play()
 }

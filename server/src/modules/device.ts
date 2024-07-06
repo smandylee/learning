@@ -1,6 +1,8 @@
 import { id, object, string } from 'cast.ts'
 import { defModule } from '../api'
 import { proxy } from '../proxy'
+import { randomUUID } from 'crypto'
+import { server_version } from '../server-version'
 
 export let deviceModule = defModule({ name: 'device' })
 let { defAPI } = deviceModule
@@ -13,12 +15,17 @@ defAPI('POST', '/devices', {
     }),
   }),
   outputParser: object({
-    device_id: id(),
+    device_token: string(),
   }),
   jwt: false,
   fn(input) {
-    let device_id = proxy.device.push({ user_agent: input.body.user_agent })
-    return { device_id }
+    let token = randomUUID()
+    proxy.device.push({
+      user_agent: input.body.user_agent,
+      token,
+      admin_time: null,
+    })
+    return { device_token: token }
   },
 })
 
@@ -26,7 +33,6 @@ defAPI('POST', '/devices/error', {
   name: 'reportError',
   inputParser: object({
     body: object({
-      device_id: id(),
       error: string(),
       name: string(),
       message: string(),
@@ -36,10 +42,32 @@ defAPI('POST', '/devices/error', {
   outputParser: object({
     error_id: id(),
   }),
-  jwt: false,
-  fn(input) {
-    let error_id = proxy.error.push(input.body)
+  jwt: true,
+  fn(input, jwt) {
+    let error_id = proxy.error.push({
+      device_id: jwt.id,
+      error: input.body.error,
+      name: input.body.name,
+      message: input.body.message,
+      stack: input.body.stack,
+    })
     return { error_id }
+  },
+})
+
+defAPI('POST', '/devices/version', {
+  name: 'checkVersion',
+  inputParser: object({
+    body: object({
+      client_version: string(),
+    }),
+  }),
+  outputParser: object({
+    server_version: string(),
+  }),
+  jwt: true,
+  fn(input) {
+    return { server_version }
   },
 })
 

@@ -15,7 +15,7 @@ export type RegisterDeviceInput = {
   }
 }
 export type RegisterDeviceOutput = {
-  device_id: number
+  device_token: string
 }
 
 // POST /api/devices/error
@@ -24,7 +24,6 @@ export function reportError(input: ReportErrorInput): Promise<ReportErrorOutput 
 }
 export type ReportErrorInput = {
   body: {
-    device_id: number
     error: string
     name: string
     message: string
@@ -33,4 +32,17 @@ export type ReportErrorInput = {
 }
 export type ReportErrorOutput = {
   error_id: number
+}
+
+// POST /api/devices/version
+export function checkVersion(input: CheckVersionInput): Promise<CheckVersionOutput & { error?: string }> {
+  return call('POST', api_origin + `/devices/version`, input.body)
+}
+export type CheckVersionInput = {
+  body: {
+    client_version: string
+  }
+}
+export type CheckVersionOutput = {
+  server_version: string
 }

@@ -33,6 +33,9 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      .action-field {
+        margin: 1rem;
+      }
       video {
         max-width: 100%;
         max-height: 100%;
@@ -220,6 +223,9 @@
       .text-center {
         text-align: center;
       }
+      .non-admin .admin-only {
+        display: none;
+      }
     </style>
   </head>
   <body>
@@ -239,6 +245,7 @@
         <button id="cameraControl">Now: front</button>
         <b>Count down: <span class="countDown"></span></b>
         <b>Message: <span id="statusMessage"></span></b>
+        <button id="checkVersionBtn">Check Version</button>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
@@ -257,7 +264,7 @@
           <div class="card">
             <div>
               <div class="demo">
-                <div class="headerBtnSet">
+                <div class="headerBtnSet admin-only">
                   <button class="editBtn" style="color: black">Edit</button>
                   <button class="cancelBtn" hidden style="color: red">
                     Cancel
@@ -269,10 +276,10 @@
                 <div class="action-status"></div>
                 <h2 class="action-title">Action</h2>
                 <p class="action-desc"></p>
-                <div style="margin: 1rem">
+                <div class="action-field">
                   Voice Only: <span class="action-voice_only"></span>
                 </div>
-                <div style="margin: 1rem">
+                <div class="action-field admin-only">
                   Action Order: <span class="action-order"></span>
                 </div>
                 <div class="videoDiv">
@@ -281,7 +288,7 @@
                   </video>
                 </div>
                 <div class="actionBtnSet">
-                  <button class="replaceVideoButton" hidden>
+                  <button class="replaceVideoButton admin-only" hidden>
                     Replace Video
                   </button>
                   <button class="replayBtn" name="replayBtn">Replay</button>

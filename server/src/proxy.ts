@@ -3,7 +3,9 @@ import { db } from './db'
 
 export type Device = {
   id?: null | number
+  token: null | string
   user_agent: string
+  admin_time: null | number
 }
 
 export type File = {
