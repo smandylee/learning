@@ -163,6 +163,9 @@
         text-align: center;
         width: 100%;
       }
+      .action-status {
+        width: fit-content;
+      }
 
       .mb-1 {
         margin: 1rem 0;
@@ -214,6 +217,10 @@
       .headerBtnSet {
         display: flex;
         justify-content: end;
+        gap: 0.5rem;
+      }
+      .text-center {
+        text-align: center;
       }
     </style>
   </head>
@@ -253,16 +260,16 @@
             <div>
               <div class="demo">
                 <div class="headerBtnSet">
-                  <button class="editBtn">Edit</button>
-                  <button class="cancelBtn" hidden>Cancel</button>
-                  <button class="saveBtn" hidden>Save</button>
+                  <button class="editBtn" style="color: black">Edit</button>
+                  <button class="cancelBtn" hidden style="color: red">
+                    Cancel
+                  </button>
+                  <button class="saveBtn" hidden style="color: green">
+                    Save
+                  </button>
                 </div>
-                <div style="text-align: center">
-                  <div>
-                    <h2 class="action-title">Action</h2>
-                  </div>
-                  <span class="statusM"></span>
-                </div>
+                <div class="action-status"></div>
+                <h2 class="action-title text-center">Action</h2>
                 <p class="action-desc"></p>
                 <div style="margin: 1rem">
                   Voice Only: <span class="action-voice_only"></span>

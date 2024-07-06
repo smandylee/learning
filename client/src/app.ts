@@ -146,6 +146,7 @@ async function loadActionList() {
 
       actionTitle.textContent = action.name
       actionDesc.textContent = action.desc
+      actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
     }
 
     editBtn.addEventListener('click', () => {
@@ -211,7 +212,7 @@ async function loadActionList() {
       toViewMode()
     }
 
-    let statusM = querySelector('.statusM', node)
+    let actionStatus = querySelector('.action-status', node)
 
     let selectAction = querySelector('.selectAction', node) as HTMLButtonElement
 
@@ -279,14 +280,14 @@ async function loadActionList() {
 
     let exists = records.length > 0
     if (exists) {
-      statusM.textContent = '(Finished)'
-      statusM.style.border = '2px solid green'
-      statusM.style.padding = '2px'
+      actionStatus.textContent = '(Finished)'
+      actionStatus.style.border = '2px solid green'
+      actionStatus.style.padding = '2px'
       // videoDiv.remove()
     } else if (samplerInput.value != '') {
-      statusM.textContent = '(Not Finished)'
-      statusM.style.border = '2px solid red'
-      statusM.style.padding = '2px'
+      actionStatus.textContent = '(Not Finished)'
+      actionStatus.style.border = '2px solid red'
+      actionStatus.style.padding = '2px'
       // recordList.remove()
     }
 
