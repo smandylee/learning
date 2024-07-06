@@ -157,11 +157,9 @@
         max-width: 100%;
       } */
 
-      h2,
-      .action-desc,
-      .center {
+      .action-title,
+      .action-desc {
         text-align: center;
-        width: 100%;
       }
       .action-status {
         width: fit-content;
@@ -269,10 +267,13 @@
                   </button>
                 </div>
                 <div class="action-status"></div>
-                <h2 class="action-title text-center">Action</h2>
+                <h2 class="action-title">Action</h2>
                 <p class="action-desc"></p>
                 <div style="margin: 1rem">
                   Voice Only: <span class="action-voice_only"></span>
+                </div>
+                <div style="margin: 1rem">
+                  Action Order: <span class="action-order"></span>
                 </div>
                 <div class="videoDiv">
                   <video src="" controls class="actionVideo" muted playsinline>

@@ -91,16 +91,18 @@ async function loadActionList() {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
 
     let actionTitle = querySelector('.action-title', node) as HTMLElement
-    actionTitle.textContent = action.name
-
     let actionDesc = querySelector('.action-desc', node) as HTMLElement
-    actionDesc.textContent = action.desc
-
+    let actionOrder = querySelector('.action-order', node) as HTMLElement
     let actionVoiceOnly = querySelector(
       '.action-voice_only',
       node,
     ) as HTMLElement
+
+    actionTitle.textContent = action.name
+    actionDesc.textContent = action.desc
+    actionDesc.textContent = action.desc
     actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
+    actionOrder.textContent = action.order.toString()
 
     let editBtn = querySelector('.editBtn', node) as HTMLButtonElement
     let cancelBtn = querySelector('.cancelBtn', node) as HTMLButtonElement
@@ -172,6 +174,14 @@ async function loadActionList() {
       voiceOnlyInput.checked = action.voice_only
       actionVoiceOnly.textContent = ''
       actionVoiceOnly.appendChild(voiceOnlyInput)
+
+      let orderInput = document.createElement('input')
+      orderInput.type = 'number'
+      orderInput.step = '0.01'
+      orderInput.value = action.order.toString()
+      orderInput.placeholder = 'Action Order'
+      actionOrder.textContent = ''
+      actionOrder.appendChild(orderInput)
     })
 
     saveBtn.addEventListener('click', async () => {
@@ -189,6 +199,10 @@ async function loadActionList() {
         '.action-voice_only input',
         node,
       ) as HTMLInputElement
+      let orderInput = querySelector(
+        '.action-order input',
+        node,
+      ) as HTMLInputElement
 
       // TODO support re-order actions
 
@@ -198,13 +212,14 @@ async function loadActionList() {
           name: nameInput.value,
           desc: descInput.value,
           voice_only: voiceOnlyInput.checked,
-          order: action.order,
+          order: orderInput.valueAsNumber,
         },
       })
 
       action.name = nameInput.value
       action.desc = descInput.value
       action.voice_only = voiceOnlyInput.checked
+      action.order = orderInput.valueAsNumber
 
       toViewMode()
     })
