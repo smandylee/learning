@@ -205,6 +205,8 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        position: sticky;
+        top: 0;
       }
       .controlBtnSet button {
         padding: 0.5rem 1rem;
@@ -243,6 +245,9 @@
         <div class="message" id="message" hidden></div>
       </div>
       <dialog class="actionDialog" name="actionDialog" id="actionDialog">
+        <div class="controlBtnSet">
+          <button name="closeBtn" id="closeBtn">Close</button>
+        </div>
         <div class="cards">
           <div class="card">
             <div>
@@ -294,9 +299,6 @@
               </div>
             </div>
           </div>
-        </div>
-        <div class="controlBtnSet">
-          <button name="closeBtn" id="closeBtn">Close</button>
         </div>
       </dialog>
     </div>
