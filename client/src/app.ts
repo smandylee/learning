@@ -141,7 +141,8 @@ async function loadActionList() {
       actionVideo.play()
     })
 
-    // TODO make edit mode only visible to admin
+    // TODO update UI to re-arrange action order relative to other action
+    // e.g. before X or after X
     function toEditMode() {
       editBtn.hidden = true
       cancelBtn.hidden = false
