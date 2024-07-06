@@ -373,8 +373,6 @@ closeBtn1.addEventListener('click', () => {
 let faceLandmarkerPromise = createFaceLandmarker()
 let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
-let withinTheSquare: Boolean = true
-
 async function createFaceLandmarker() {
   console.log('createFaceLandmarker() run successfully')
   const filesetResolver = await FilesetResolver.forVisionTasks(
@@ -550,7 +548,9 @@ class ActionCamera {
     }
 
     let messageText = ''
+    let withinTheSquare: boolean
     if (action.voice_only) {
+      withinTheSquare = false
       message.hidden = true
       messageText = ''
       message.classList.remove('show')
