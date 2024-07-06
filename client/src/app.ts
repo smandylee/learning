@@ -127,6 +127,7 @@ async function loadActionList() {
       actionVideo.play()
     })
 
+    // TODO make edit mode only visible to admin
     function toEditMode() {
       editBtn.hidden = true
       cancelBtn.hidden = false
