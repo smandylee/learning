@@ -161,6 +161,7 @@ async function loadActionList() {
       actionTitle.textContent = action.name
       actionDesc.textContent = action.desc
       actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
+      actionOrder.textContent = action.order.toString()
     }
 
     editBtn.addEventListener('click', () => {
