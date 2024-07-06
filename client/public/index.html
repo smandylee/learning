@@ -201,7 +201,8 @@
         padding: 0 0 1rem 0;
       }
       .replayBtn,
-      .selectAction {
+      .record--select-button,
+      .record--mark-button {
         width: 100%;
         margin: 0.5rem 0;
       }
@@ -241,7 +242,7 @@
         </div>
         <button id="startBtn" disabled>Start</button>
         <button id="stopBtn" disabled>Stop</button>
-        <button id="videoSelectBtn">Videos</button>
+        <button id="selectVideosBtn">Videos</button>
         <button id="cameraControl">Now: front</button>
         <b>Count down: <span class="countDown"></span></b>
         <b>Message: <span id="statusMessage"></span></b>
@@ -293,7 +294,7 @@
                   </button>
                   <button class="replayBtn" name="replayBtn">Replay</button>
                   <button
-                    class="selectAction watch-button"
+                    class="record--select-button watch-button"
                     name="action"
                     data-video-id="1"
                   >
@@ -306,10 +307,7 @@
                   <video class="record--video" controls></video>
                   <div class="record--upload-time"></div>
                   <div>
-                    <button
-                      class="selectAction record--mark-button"
-                      type="button"
-                    >
+                    <button class="record--mark-button" type="button">
                       Mark this version
                     </button>
                   </div>

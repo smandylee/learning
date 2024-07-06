@@ -79,7 +79,7 @@ let message = querySelector('#message') as HTMLDivElement
 let canvas = querySelector('#output_canvas') as HTMLCanvasElement
 let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
-let videoSelectBtn = querySelector('#videoSelectBtn') as HTMLButtonElement
+let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
@@ -149,7 +149,7 @@ async function loadActionList() {
       saveBtn.hidden = false
       replaceVideoButton.hidden = false
       actionReplay.hidden = true
-      selectAction.hidden = true
+      selectActionButton.hidden = true
     }
 
     function toViewMode() {
@@ -158,7 +158,7 @@ async function loadActionList() {
       saveBtn.hidden = true
       replaceVideoButton.hidden = true
       actionReplay.hidden = false
-      selectAction.hidden = false
+      selectActionButton.hidden = false
 
       actionTitle.textContent = action.name
       actionDesc.textContent = action.desc
@@ -244,7 +244,10 @@ async function loadActionList() {
 
     let actionStatus = querySelector('.action-status', node)
 
-    let selectAction = querySelector('.selectAction', node) as HTMLButtonElement
+    let selectActionButton = querySelector(
+      '.record--select-button',
+      node,
+    ) as HTMLButtonElement
 
     selectAction.dataset.videoId = action.id.toString()
     selectAction.addEventListener('click', () => {
@@ -337,7 +340,7 @@ async function loadCompletedActions() {
   return { completed_actions }
 }
 
-videoSelectBtn.addEventListener('click', () => {
+selectVideosBtn.addEventListener('click', () => {
   console.log('videoSelvideoSelectBtnectBtn is clicked.')
   loadActionList()
 
