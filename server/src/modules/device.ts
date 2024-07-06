@@ -37,6 +37,7 @@ defAPI('POST', '/devices/error', {
       name: string(),
       message: string(),
       stack: string(),
+      client_version: string(),
     }),
   }),
   outputParser: object({
@@ -50,6 +51,8 @@ defAPI('POST', '/devices/error', {
       name: input.body.name,
       message: input.body.message,
       stack: input.body.stack,
+      client_version: input.body.client_version,
+      server_version,
     })
     return { error_id }
   },

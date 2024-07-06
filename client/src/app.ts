@@ -43,6 +43,7 @@ window.addEventListener('error', async event => {
         name: error.name,
         message: error.message,
         stack: error.stack,
+        client_version,
       },
     })
   } catch (error) {

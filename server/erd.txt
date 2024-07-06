@@ -59,6 +59,8 @@ error text
 message text
 name text
 stack text
+client_version text NULL
+server_version text NULL
 
 
 action
@@ -92,7 +94,7 @@ mark_final_time integer NULL
 
 
 # zoom: 1.000
-# view: (363, 143)
+# view: (371, -82)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -103,7 +105,7 @@ mark_final_time integer NULL
 # file (750, 282)
 # level (1077, 690)
 # device (416, 201)
-# error (761, 15)
+# error (750, -24)
 # action (396, 712)
 # sampler (774, 592)
 # action_sample (380, 417)

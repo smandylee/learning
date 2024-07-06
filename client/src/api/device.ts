@@ -28,6 +28,7 @@ export type ReportErrorInput = {
     name: string
     message: string
     stack: string
+    client_version: string
   }
 }
 export type ReportErrorOutput = {

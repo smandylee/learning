@@ -43,6 +43,8 @@ export type Error = {
   message: string
   name: string
   stack: string
+  client_version: null | string
+  server_version: null | string
 }
 
 export type Action = {
