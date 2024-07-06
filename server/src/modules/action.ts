@@ -1,4 +1,13 @@
-import { array, id, int, object, string, boolean, nullable } from 'cast.ts'
+import {
+  array,
+  id,
+  int,
+  object,
+  string,
+  boolean,
+  nullable,
+  float,
+} from 'cast.ts'
 import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { db } from '../db'
@@ -14,10 +23,18 @@ export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
 
 let select_video = db.prepare(/* sql */ `
-select a.id, a.name, a.desc, a.file_id, a.cover_image, f.filename
-from action a
-left join file f on a.file_id = f.id
-order by "order" asc
+select
+  action.id
+, action.name
+, action.desc
+, action.file_id
+, action.cover_image
+, file.filename
+, action.voice_only
+, action.\`order\`
+from action
+left join file on action.file_id = file.id
+order by action.\`order\` asc
 `)
 
 defAPI('GET', '/actions', {
@@ -32,12 +49,17 @@ defAPI('GET', '/actions', {
         file_id: id(),
         cover_image: string(),
         filename: string(),
+        voice_only: boolean(),
+        order: float(),
       }),
     ),
   }),
   jwt: false,
   fn(input) {
-    let actions = select_video.all()
+    let actions = select_video.all() as any[]
+    for (let action of actions) {
+      action.voice_only = !!action.voice_only
+    }
     return { actions }
   },
 })
@@ -77,6 +99,7 @@ defAPI('POST', '/actions/:action_id/update', {
       name: string(),
       desc: string(),
       voice_only: boolean(),
+      order: float(),
     }),
   }),
   outputParser: object({}),
@@ -84,6 +107,11 @@ defAPI('POST', '/actions/:action_id/update', {
   fn(input) {
     let action = proxy.action[input.params.action_id]
     if (!action) throw new HttpError(404, 'action not found')
+
+    action.name = input.body.name
+    action.desc = input.body.desc
+    action.voice_only = input.body.voice_only
+    action.order = input.body.order
 
     return {}
   },

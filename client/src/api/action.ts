@@ -19,6 +19,8 @@ export type GetActionsOutput = {
     file_id: number
     cover_image: string
     filename: string
+    voice_only: boolean
+    order: number
   }>
 }
 
@@ -63,6 +65,7 @@ export type UpdateActionInput = {
     name: string
     desc: string
     voice_only: boolean
+    order: number
   }
 }
 export type UpdateActionOutput = {

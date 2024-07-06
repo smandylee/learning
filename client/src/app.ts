@@ -11,6 +11,7 @@ import {
   getCompletedActionIds,
   markActionSampleFinal,
   submitActionSample,
+  updateAction,
 } from './api/action'
 import { showError } from './error'
 import { Parser, object, string, values } from 'cast.ts'
@@ -88,10 +89,18 @@ async function loadActionList() {
   console.log(actions)
   for (let action of actions) {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
+
     let actionTitle = querySelector('.action-title', node) as HTMLElement
     actionTitle.textContent = action.name
+
     let actionDesc = querySelector('.action-desc', node) as HTMLElement
     actionDesc.textContent = action.desc
+
+    let actionVoiceOnly = querySelector(
+      '.action-voice_only',
+      node,
+    ) as HTMLElement
+    actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
 
     let editBtn = querySelector('.editBtn', node) as HTMLButtonElement
     let cancelBtn = querySelector('.cancelBtn', node) as HTMLButtonElement
@@ -144,31 +153,58 @@ async function loadActionList() {
       toEditMode()
       //TODO voice only checkbox
 
-      let titleInput = document.createElement('input')
-      titleInput.value = action.name
-      titleInput.placeholder = 'Action Name'
+      let nameInput = document.createElement('input')
+      nameInput.value = action.name
+      nameInput.placeholder = 'Action Name'
       actionTitle.textContent = ''
-      actionTitle.appendChild(titleInput)
+      actionTitle.appendChild(nameInput)
 
       let descInput = document.createElement('textarea')
       descInput.value = action.desc
       descInput.placeholder = 'Action Description'
       actionDesc.textContent = ''
       actionDesc.appendChild(descInput)
+
+      let voiceOnlyInput = document.createElement('input')
+      voiceOnlyInput.type = 'checkbox'
+      voiceOnlyInput.checked = action.voice_only
+      actionVoiceOnly.textContent = ''
+      actionVoiceOnly.appendChild(voiceOnlyInput)
     })
 
-    saveBtn.addEventListener('click', () => {
+    saveBtn.addEventListener('click', async () => {
       console.log('saveBtn is clicked.')
 
-      let titleInput = querySelector(
+      let nameInput = querySelector(
         '.action-title input',
         node,
       ) as HTMLInputElement
-      action.name = titleInput.value
+      let descInput = querySelector(
+        '.action-desc textarea',
+        node,
+      ) as HTMLInputElement
+      let voiceOnlyInput = querySelector(
+        '.action-voice_only input',
+        node,
+      ) as HTMLInputElement
+
+      // TODO support re-order actions
+
+      await updateAction({
+        params: { action_id: action.id },
+        body: {
+          name: nameInput.value,
+          desc: descInput.value,
+          voice_only: voiceOnlyInput.checked,
+          order: action.order,
+        },
+      })
+
+      action.name = nameInput.value
+      action.desc = descInput.value
+      action.voice_only = voiceOnlyInput.checked
 
       toViewMode()
-
-      // TODO: implement save action
     })
 
     cancelBtn.onclick = () => {
