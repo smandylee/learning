@@ -111,6 +111,7 @@ defAPI('POST', '/actions/:action_id/update', {
       name: string(),
       desc: string(),
       voice_only: boolean(),
+      file_id: nullable(id()),
       order: float(),
     }),
   }),
@@ -125,6 +126,9 @@ defAPI('POST', '/actions/:action_id/update', {
     action.desc = input.body.desc
     action.voice_only = input.body.voice_only
     action.order = input.body.order
+    if (input.body.file_id) {
+      action.file_id = input.body.file_id
+    }
 
     return {}
   },

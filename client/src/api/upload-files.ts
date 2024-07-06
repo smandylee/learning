@@ -1,8 +1,8 @@
 import { getToken, server_origin } from './utils'
 
-let apiPrefix = '/uploads/sample'
+let apiPrefix = '/uploads'
 
-export type UploadFile = {
+export type UploadedFile = {
   id: number
   filename: string
   size: number
@@ -10,17 +10,18 @@ export type UploadFile = {
 }
 
 export type UploadFilesOutput = {
-  files: UploadFile[]
+  files: UploadedFile[]
 }
 
 export async function uploadFiles(
+  folder: 'action' | 'sample',
   files: FileList | File[],
 ): Promise<UploadFilesOutput> {
   let formData = new FormData()
   for (let i = 0; i < files.length; i++) {
     formData.append('file', files[i])
   }
-  let res = await fetch(server_origin + apiPrefix, {
+  let res = await fetch(server_origin + apiPrefix + '/' + folder, {
     method: 'POST',
     headers: {
       'Accept': 'application/json',

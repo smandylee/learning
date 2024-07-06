@@ -14,7 +14,11 @@ import {
   submitActionSample,
   updateAction,
 } from './api/action'
-import { uploadFiles } from './api/upload-files'
+import {
+  UploadFilesOutput,
+  UploadedFile,
+  uploadFiles,
+} from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
@@ -136,11 +140,14 @@ async function loadActionList() {
     let actionVideo = querySelector('.actionVideo', node) as HTMLVideoElement
     actionVideo.src = '/uploads/action/' + action.filename
 
+    let videoFile: File | null = null
+
     replaceVideoButton.onclick = async () => {
       let [file] = await selectVideo({})
       if (!file) return
       let dataUrl = await fileToBase64String(file)
       actionVideo.src = dataUrl
+      videoFile = file
     }
 
     let actionReplay = querySelector('.replayBtn', node) as HTMLButtonElement
@@ -172,6 +179,7 @@ async function loadActionList() {
       actionDesc.textContent = action.desc
       actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
       actionOrder.textContent = action.order.toString()
+      actionVideo.src = '/uploads/action/' + action.filename
     }
 
     editBtn.addEventListener('click', () => {
@@ -226,7 +234,11 @@ async function loadActionList() {
         node,
       ) as HTMLInputElement
 
-      // TODO support re-order actions
+      let uploadedFile: UploadedFile | null = null
+      if (videoFile) {
+        let uploadResult = await uploadFiles('action', [videoFile])
+        uploadedFile = uploadResult.files[0]
+      }
 
       await updateAction({
         params: { action_id: action.id },
@@ -235,6 +247,7 @@ async function loadActionList() {
           desc: descInput.value,
           voice_only: voiceOnlyInput.checked,
           order: orderInput.valueAsNumber,
+          file_id: uploadedFile?.id || null,
         },
       })
 
@@ -242,6 +255,7 @@ async function loadActionList() {
       action.desc = descInput.value
       action.voice_only = voiceOnlyInput.checked
       action.order = orderInput.valueAsNumber
+      action.filename = uploadedFile?.filename || action.filename
 
       toViewMode()
     })
@@ -784,7 +798,7 @@ async function saveFile(action: SelectedAction, blob: Blob) {
   console.log('file: ', file)
 
   try {
-    let uploadFilesResult = await uploadFiles([file])
+    let uploadFilesResult = await uploadFiles('sample', [file])
     submitActionSample({
       body: {
         action_id: action.id,

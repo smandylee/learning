@@ -7,6 +7,7 @@ import { getJWT } from './jwt'
 import debug from 'debug'
 import { HttpError } from './http.error'
 import { join } from 'path'
+import { values } from 'cast.ts'
 
 let log = debug('uploadFiles')
 log.enabled = true
@@ -39,8 +40,9 @@ router.post('/:folder', (req, res) => {
   }
   try {
     device_id = getJWT(req).id
+    let folder = values(['action', 'sample']).parse(req.params.folder)
     let form = formidable({
-      uploadDir: join(uploadDir, 'sample'),
+      uploadDir: join(uploadDir, folder),
       multiples: true,
       filter(part) {
         return part.mimetype?.startsWith('video/') || false

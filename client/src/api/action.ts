@@ -47,6 +47,7 @@ export type UpdateActionInput = {
     name: string
     desc: string
     voice_only: boolean
+    file_id: null | number
     order: number
   }
 }
