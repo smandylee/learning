@@ -622,10 +622,10 @@ class ActionCamera {
       message.hidden = true
       statusMessage.innerHTML = 'Uploading record...'
       return
-    } else if (!withinTheSquare) {
-      statusMessage.innerHTML = 'Recorder restarted'
+    } else if (actionCamera.recorder) {
+      statusMessage.innerHTML = 'Recording...'
     } else {
-      statusMessage.innerHTML = 'Recording'
+      statusMessage.innerHTML = 'Not Recording'
     }
 
     boxContainer.style.height = videoRect.height + 'px'
