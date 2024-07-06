@@ -16,12 +16,22 @@ export type GetActionsOutput = {
     id: number
     name: string
     desc: string
-    file_id: number
-    cover_image: string
-    filename: string
+    filename: null | string
     voice_only: boolean
     order: number
   }>
+}
+
+// POST /api/actions/add
+export function addNewAction(input: AddNewActionInput): Promise<AddNewActionOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/add`)
+}
+export type AddNewActionInput = {
+}
+export type AddNewActionOutput = {
+  action_id: number
+  name: string
+  order: number
 }
 
 // POST /api/actions/:action_id/update
@@ -41,6 +51,19 @@ export type UpdateActionInput = {
   }
 }
 export type UpdateActionOutput = {
+}
+
+// DELETE /api/actions/:action_id
+export function deleteAction(input: DeleteActionInput): Promise<DeleteActionOutput & { error?: string }> {
+  let { params } = input
+  return call('DELETE', api_origin + `/actions/${params.action_id}`)
+}
+export type DeleteActionInput = {
+  params: {
+    action_id: number
+  }
+}
+export type DeleteActionOutput = {
 }
 
 // GET /api/actions/completed

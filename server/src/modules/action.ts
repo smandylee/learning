@@ -18,6 +18,7 @@ import {
   fromSqliteTimestamp,
   notNull,
 } from 'better-sqlite3-proxy'
+import httpStatus from 'http-status'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -27,13 +28,12 @@ select
   action.id
 , action.name
 , action.desc
-, action.file_id
-, action.cover_image
 , file.filename
 , action.voice_only
 , action.\`order\`
 from action
 left join file on action.file_id = file.id
+where action.\`order\` > 0
 order by action.\`order\` asc
 `)
 
@@ -46,9 +46,7 @@ defAPI('GET', '/actions', {
         id: id(),
         name: string(),
         desc: string(),
-        file_id: id(),
-        cover_image: string(),
-        filename: string(),
+        filename: nullable(string()),
         voice_only: boolean(),
         order: float(),
       }),
@@ -64,7 +62,47 @@ defAPI('GET', '/actions', {
   },
 })
 
-//TODO need to change
+let select_max_action_order = db
+  .prepare<void[], number>(
+    /* sql */ `
+select ifnull(max(\`order\`),0) from action
+`,
+  )
+  .pluck()
+
+defAPI('POST', '/actions/add', {
+  name: 'addNewAction',
+  jwt: true,
+  role: 'admin',
+  inputParser: object({}),
+  outputParser: object({
+    action_id: id(),
+    name: string(),
+    order: float(),
+  }),
+  fn(input) {
+    let order = Math.floor(+select_max_action_order.get()!) + 1
+    let index = order
+    while (find(proxy.action, { name: 'action ' + index })) {
+      index++
+    }
+    let action_id = proxy.action.push({
+      name: 'action ' + index,
+      desc: '',
+      file_id: null,
+      cover_image: null,
+      voice_only: null,
+      order,
+    })
+    return {
+      action_id,
+      name: 'action ' + index,
+      order,
+    }
+  },
+})
+
+// TODO allow replace video file
 defAPI('POST', '/actions/:action_id/update', {
   name: 'updateAction',
   inputParser: object({
@@ -88,6 +126,20 @@ defAPI('POST', '/actions/:action_id/update', {
     action.voice_only = input.body.voice_only
     action.order = input.body.order
 
+    return {}
+  },
+})
+
+defAPI('DELETE', '/actions/:action_id', {
+  name: 'deleteAction',
+  inputParser: object({
+    params: object({ action_id: id() }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    proxy.action[input.params.action_id].order = -1
     return {}
   },
 })

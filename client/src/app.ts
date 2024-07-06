@@ -5,6 +5,8 @@ import {
 } from '@mediapipe/tasks-vision'
 import { checkVersion, registerDevice, reportError } from './api/device'
 import {
+  addNewAction,
+  deleteAction,
   getActions,
   GetActionsOutput,
   getCompletedActionIds,
@@ -81,7 +83,8 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
-let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement
+let closeActionsBtn = querySelector('#closeActionsBtn') as HTMLButtonElement
+let addNewActionBtn = querySelector('#addNewActionBtn') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
@@ -98,11 +101,7 @@ startBtn.disabled = true
 
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
-  let { actions } = await getActions({})
-  cardList.innerHTML = ''
-  console.log(completed_actions)
-  console.log(actions)
-  for (let action of actions) {
+  function addActionToList(action: GetActionsOutput['actions'][number]) {
     let node = cardTemplate.cloneNode(true) as HTMLDivElement
 
     let actionTitle = querySelector('.action-title', node) as HTMLElement
@@ -119,6 +118,7 @@ async function loadActionList() {
     actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
     actionOrder.textContent = action.order.toString()
 
+    let deleteBtn = querySelector('.deleteBtn', node) as HTMLButtonElement
     let editBtn = querySelector('.editBtn', node) as HTMLButtonElement
     let cancelBtn = querySelector('.cancelBtn', node) as HTMLButtonElement
     let saveBtn = querySelector('.saveBtn', node) as HTMLButtonElement
@@ -127,6 +127,11 @@ async function loadActionList() {
       '.replaceVideoButton',
       node,
     ) as HTMLButtonElement
+
+    deleteBtn.onclick = async () => {
+      await deleteAction({ params: { action_id: action.id } })
+      node.remove()
+    }
 
     let actionVideo = querySelector('.actionVideo', node) as HTMLVideoElement
     actionVideo.src = '/uploads/action/' + action.filename
@@ -274,6 +279,10 @@ async function loadActionList() {
     let records =
       completed_actions.find(item => item.action_id == action.id)?.records || []
 
+    if (records.length > 0) {
+      deleteBtn.hidden = true
+    }
+
     for (let record of records) {
       let recordItem = recordItemTemplate.cloneNode(true) as HTMLElement
 
@@ -328,6 +337,28 @@ async function loadActionList() {
     }
 
     cardList.appendChild(node)
+
+    return node
+  }
+  let { actions } = await getActions({})
+  cardList.innerHTML = ''
+  for (let action of actions) {
+    addActionToList(action)
+  }
+  addNewActionBtn.onclick = async () => {
+    let json = await addNewAction({})
+    let node = addActionToList({
+      id: json.action_id,
+      name: json.name,
+      desc: '',
+      filename: null,
+      order: json.order,
+      voice_only: false,
+    })
+    node.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    })
   }
 }
 
@@ -368,7 +399,7 @@ cameraControl.addEventListener('click', () => {
   }
 })
 
-closeBtn1.addEventListener('click', () => {
+closeActionsBtn.addEventListener('click', () => {
   actionDialog.open = false
 })
 

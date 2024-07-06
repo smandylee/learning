@@ -265,13 +265,17 @@
       </div>
       <dialog class="actionDialog" name="actionDialog" id="actionDialog">
         <div class="controlBtnSet">
-          <button name="closeBtn" id="closeBtn">Close</button>
+          <button id="closeActionsBtn">Close</button>
+          <button id="addNewActionBtn" class="admin-only">
+            Add New Action
+          </button>
         </div>
         <div class="cards">
           <div class="card">
             <div>
               <div class="demo">
                 <div class="headerBtnSet admin-only">
+                  <button class="deleteBtn" style="color: red">Delete</button>
                   <button class="editBtn" style="color: black">Edit</button>
                   <button class="cancelBtn" hidden style="color: red">
                     Cancel
