@@ -232,21 +232,27 @@
   <body>
     <div class="app">
       <div class="controls">
-        <audio id="audio-player"></audio>
+        <audio id="audio-player" hidden></audio>
+        <label>
+          Sampler:
+          <input type="text" id="samplerInput" value="" />
+        </label>
         <div>
-          <label>
-            Sampler:
-            <input type="text" id="samplerInput" value="" />
-          </label>
-          <b><span id="actionName"></span></b>
+          Action:
+          <b id="actionName"></b>
         </div>
-        <button id="startBtn" disabled>Start</button>
-        <button id="stopBtn" disabled>Stop</button>
-        <button id="selectVideosBtn">Videos</button>
-        <button id="cameraControl">Now: front</button>
-        <b>Count down: <span class="countDown"></span></b>
-        <b>Message: <span id="statusMessage"></span></b>
-        <button id="checkVersionBtn">Check Version</button>
+        <div>
+          <button id="startBtn" disabled>Start</button>
+          <button id="stopBtn" disabled>Stop</button>
+          <button id="selectVideosBtn">Videos</button>
+          <button id="cameraControl">Now: front</button>
+        </div>
+        <div>Count down: <span class="countDown"></span></div>
+        <div>Message: <span id="statusMessage"></span></div>
+        <div style="flex-grow: 1"></div>
+        <div>
+          <button id="checkVersionBtn">Check Version</button>
+        </div>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>

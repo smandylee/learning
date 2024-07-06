@@ -85,6 +85,7 @@ let closeBtn1 = querySelector('#closeBtn') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
+let audio = querySelector('#audio-player') as HTMLAudioElement
 
 cardTemplate.remove()
 
@@ -93,6 +94,7 @@ samplerInput.value = localStorage.getItem('sampler') || ''
 type SelectedAction = GetActionsOutput['actions'][number]
 
 let selectedAction: null | SelectedAction = null
+startBtn.disabled = true
 
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
@@ -799,7 +801,6 @@ function playAudio(
     | 'upload-failed.mp3',
 ) {
   console.log('playAudio:', filename)
-  let audio = new Audio()
   audio.src = '/audios/' + filename
   audio.play()
 }
