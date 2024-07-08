@@ -52,7 +52,7 @@ defAPI('GET', '/actions', {
       }),
     ),
   }),
-  jwt: false,
+  jwt: true,
   fn(input) {
     let actions = select_video.all() as any[]
     for (let action of actions) {
