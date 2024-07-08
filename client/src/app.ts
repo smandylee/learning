@@ -280,7 +280,7 @@ async function loadActionList() {
       }
 
       statusMessage.innerHTML = 'Please click start.'
-      actionName.innerHTML = 'Action: ' + action.name
+      actionName.innerHTML = action.name
       actionDialog.open = false
       cameraControl.disabled = false
     })
