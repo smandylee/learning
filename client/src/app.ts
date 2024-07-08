@@ -280,7 +280,7 @@ async function loadActionList() {
       }
 
       statusMessage.innerHTML = 'Please click start.'
-      actionName.innerHTML = action.name
+      actionName.innerHTML = 'Action: ' + action.name
       actionDialog.open = false
       cameraControl.disabled = false
     })
@@ -394,17 +394,16 @@ selectVideosBtn.addEventListener('click', () => {
   actionDialog.open = true
 })
 
-let front = false
+let front = true
 cameraControl.addEventListener('click', () => {
-  let display_text = front ? 'back' : 'front'
+  let display_text = front ? 'front' : 'back'
   console.log('Camera currently is ' + display_text)
-
   front = !front
-  display_text = front ? 'back' : 'front'
+  display_text = front ? 'front' : 'back'
   cameraControl.textContent = 'Now: ' + display_text
   console.log('Camera switch to ' + display_text)
 
-  if (front) {
+  if (!front) {
     video.classList.add('anti-mirror')
     canvas.classList.add('anti-mirror')
   } else {
