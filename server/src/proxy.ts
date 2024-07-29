@@ -53,6 +53,7 @@ export type Action = {
   desc: string
   file_id: null | number
   file?: File
+  duration: null | number
   cover_image: null | string
   order: null | number
   voice_only: null | boolean

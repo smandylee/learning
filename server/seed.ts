@@ -1,5 +1,33 @@
 import { mkdirSync } from 'fs'
 import { proxy } from './src/proxy'
+import * as xlsx from 'xlsx'
+
+interface TaskData {
+  Task: string
+  Instructions: string
+  Duration: number
+  Voice_only: boolean
+}
+
+const workbook = xlsx.readFile('./ORAR_action.xlsx')
+
+const sheetName = workbook.SheetNames[0]
+const worksheet = workbook.Sheets[sheetName]
+
+const data: any[] = xlsx.utils.sheet_to_json(worksheet)
+
+const filteredData: TaskData[] = data.map(row => {
+  const VoiceOnly = row['Voice only?']?.toLowerCase() === 'yes' ? true : false
+  return {
+    Task: row['Tasks'],
+    Instructions: row['Instructions'],
+    Duration:
+      row['Duration (seconds)\nThe recording will take +50% time as buffer'],
+    Voice_only: VoiceOnly,
+  }
+})
+
+console.log('filteredData', filteredData)
 
 async function main() {
   proxy.level[1] = { name: 'Healthy' }
@@ -43,29 +71,17 @@ async function main() {
 
   mkdirSync('uploads/action', { recursive: true })
 
-  proxy.action[1] = {
-    name: 'open mouth',
-    desc: 'open your month gentally',
-    file_id: 1,
-    cover_image: '',
-    order: 1,
-    voice_only: false,
-  }
-  proxy.action[2] = {
-    name: 'close mouth',
-    desc: 'close your month gentally',
-    file_id: 2,
-    cover_image: '',
-    order: 2,
-    voice_only: false,
-  }
-  proxy.action[3] = {
-    name: 'open eyes',
-    desc: 'open your eyes gentally',
-    file_id: 3,
-    cover_image: '',
-    order: 3,
-    voice_only: true,
-  }
+  filteredData.forEach((item, i) => {
+    console.log(i)
+    proxy.action[i + 1] = {
+      name: item.Task,
+      desc: item.Instructions,
+      file_id: null,
+      cover_image: '',
+      order: i + 1,
+      voice_only: item.Voice_only,
+      duration: item.Duration,
+    }
+  })
 }
 main().catch(e => console.error(e))

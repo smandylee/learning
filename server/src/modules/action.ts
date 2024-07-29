@@ -7,6 +7,7 @@ import {
   boolean,
   nullable,
   float,
+  number,
 } from 'cast.ts'
 import { defModule } from '../api'
 import { proxy } from '../proxy'
@@ -31,6 +32,7 @@ select
 , file.filename
 , action.voice_only
 , action.\`order\`
+,action.duration
 from action
 left join file on action.file_id = file.id
 where action.\`order\` > 0
@@ -47,6 +49,7 @@ defAPI('GET', '/actions', {
         name: string(),
         desc: string(),
         filename: nullable(string()),
+        duration: number(),
         voice_only: boolean(),
         order: float(),
       }),
@@ -92,6 +95,7 @@ defAPI('POST', '/actions/add', {
       file_id: null,
       cover_image: null,
       voice_only: null,
+      duration: null,
       order,
     })
     return {
@@ -111,6 +115,7 @@ defAPI('POST', '/actions/:action_id/update', {
       name: string(),
       desc: string(),
       voice_only: boolean(),
+      duration: number(),
       file_id: nullable(id()),
       order: float(),
     }),

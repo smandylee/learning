@@ -17,6 +17,7 @@ export type GetActionsOutput = {
     name: string
     desc: string
     filename: null | string
+    duration: number
     voice_only: boolean
     order: number
   }>
@@ -47,6 +48,7 @@ export type UpdateActionInput = {
     name: string
     desc: string
     voice_only: boolean
+    duration: number
     file_id: null | number
     order: number
   }
