@@ -1,33 +1,22 @@
 import { mkdirSync } from 'fs'
 import { proxy } from './src/proxy'
 import * as xlsx from 'xlsx'
+import { boolean, number, object, string, values } from 'cast.ts'
+import { db } from './src/db'
+import { find } from 'better-sqlite3-proxy'
 
-interface TaskData {
-  Task: string
-  Instructions: string
-  Duration: number
-  Voice_only: boolean
-}
+let excelRowParser = object({
+  'Task Category': string(),
+  'Tasks': string(),
+  'Instructions': string(),
+  'Duration (seconds)': number(),
+  'Voice only?': values(['YES' as const, 'NO' as const]),
+})
 
 const workbook = xlsx.readFile('./ORAR_action.xlsx')
 
 const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
-
-const data: any[] = xlsx.utils.sheet_to_json(worksheet)
-
-const filteredData: TaskData[] = data.map(row => {
-  const VoiceOnly = row['Voice only?']?.toLowerCase() === 'yes' ? true : false
-  return {
-    Task: row['Tasks'],
-    Instructions: row['Instructions'],
-    Duration:
-      row['Duration (seconds)\nThe recording will take +50% time as buffer'],
-    Voice_only: VoiceOnly,
-  }
-})
-
-console.log('filteredData', filteredData)
 
 async function main() {
   proxy.level[1] = { name: 'Healthy' }
@@ -71,17 +60,32 @@ async function main() {
 
   mkdirSync('uploads/action', { recursive: true })
 
-  filteredData.forEach((item, i) => {
-    console.log(i)
-    proxy.action[i + 1] = {
-      name: item.Task,
-      desc: item.Instructions,
-      file_id: null,
-      cover_image: '',
-      order: i + 1,
-      voice_only: item.Voice_only,
-      duration: item.Duration,
+  const rows = xlsx.utils.sheet_to_json(worksheet)
+  db.transaction(() => {
+    proxy.action_sample.length = 0
+    proxy.action.length = 0
+    proxy.action_category.length = 0
+    let id = 0
+    for (let row of rows) {
+      id++
+      let input = excelRowParser.parse(row)
+      proxy.action[id] = {
+        action_category_id:
+          find(proxy.action_category, {
+            name: input['Task Category'],
+          })?.id ||
+          proxy.action_category.push({
+            name: input['Task Category'],
+          }),
+        name: input.Tasks,
+        desc: input.Instructions,
+        file_id: null,
+        cover_image: '',
+        order: id,
+        voice_only: input['Voice only?'] == 'YES',
+        duration: input['Duration (seconds)'],
+      }
     }
-  })
+  })()
 }
 main().catch(e => console.error(e))

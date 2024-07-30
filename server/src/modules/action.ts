@@ -90,6 +90,7 @@ defAPI('POST', '/actions/add', {
       index++
     }
     let action_id = proxy.action.push({
+      action_category_id: null,
       name: 'action ' + index,
       desc: '',
       file_id: null,

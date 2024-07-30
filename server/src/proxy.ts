@@ -47,8 +47,15 @@ export type Error = {
   server_version: null | string
 }
 
+export type ActionCategory = {
+  id?: null | number
+  name: string
+}
+
 export type Action = {
   id?: null | number
+  action_category_id: null | number
+  action_category?: ActionCategory
   name: string
   desc: string
   file_id: null | number
@@ -87,6 +94,7 @@ export type DBProxy = {
   level: Level[]
   log: Log[]
   error: Error[]
+  action_category: ActionCategory[]
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
@@ -109,8 +117,10 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
     ],
+    action_category: [],
     action: [
       /* foreign references */
+      ['action_category', { field: 'action_category_id', table: 'action_category' }],
       ['file', { field: 'file_id', table: 'file' }],
     ],
     sampler: [
