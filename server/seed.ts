@@ -24,15 +24,13 @@ async function main() {
   proxy.level[3] = { name: 'Limited' }
   proxy.level[4] = { name: 'Severely Limited' }
 
-  proxy.sampler[1] = {
-    code: '001',
-    name: 'Alice Wong',
-    level_id: 1,
-  }
-  proxy.sampler[2] = {
-    code: '002',
-    name: 'Bob Lee',
-    level_id: 2,
+  for (let id = 1; id <= 20; id++) {
+    let code = id.toString().padStart(3, '0')
+    proxy.sampler[id] = {
+      code,
+      name: 'Trial Subject ' + id,
+      level_id: 1,
+    }
   }
 
   //TODO make seed for aciton file
