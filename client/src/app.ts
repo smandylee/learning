@@ -78,7 +78,8 @@ async function autoLoadDeviceToken(): Promise<string> {
 let video = querySelector('#camVideo') as HTMLVideoElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
-let stopBtn = querySelector('#stopBtn') as HTMLButtonElement
+let finishBtn = querySelector('#finishBtn') as HTMLButtonElement
+let cancelBtn = querySelector('#cancelBtn') as HTMLButtonElement
 let actionName = querySelector('#actionName') as HTMLElement
 let samplerInput = querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = querySelector('.boxContainer') as HTMLElement
@@ -191,7 +192,9 @@ async function loadActionList() {
       }
 
       let actionVideo = querySelector('.actionVideo', card) as HTMLVideoElement
-      actionVideo.src = '/uploads/action/' + action.filename
+      if (action.filename) {
+        actionVideo.src = '/uploads/action/' + action.filename
+      }
 
       let videoFile: File | null = null
 
@@ -235,7 +238,9 @@ async function loadActionList() {
         actionDuration.textContent = action.duration.toString()
         actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
         actionOrder.textContent = action.order.toString()
-        actionVideo.src = '/uploads/action/' + action.filename
+        if (action.filename) {
+          actionVideo.src = '/uploads/action/' + action.filename
+        }
       }
 
       editBtn.addEventListener('click', () => {
@@ -535,15 +540,18 @@ async function startRecordAction(action: SelectedAction) {
   playAudio('record-started.mp3')
 }
 
-stopBtn.addEventListener('click', () => {
-  setUIState('stopped')
-  actionCamera.stopCamera()
+finishBtn.addEventListener('click', () => {
+  actionCamera.stopCamera('complete')
+})
+
+cancelBtn.addEventListener('click', () => {
+  actionCamera.stopCamera('cancel')
 })
 
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
-  stopBtn.disabled = mode == 'stopped'
-  cameraControl.disabled = mode == 'stopped'
+  finishBtn.disabled = mode == 'stopped'
+  cancelBtn.disabled = mode == 'stopped'
   cameraControl.disabled = mode == 'started'
 }
 
@@ -564,7 +572,7 @@ class ActionCamera {
   detectFaceTimer?: any
 
   async startCamera(action: SelectedAction) {
-    this.stopCamera()
+    this.stopCamera('cancel')
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: { facingMode: front ? 'user' : 'environment' },
       audio: true,
@@ -581,20 +589,20 @@ class ActionCamera {
     setUIState('started')
   }
 
-  async stopCamera() {
-    this.stopRecorder()
+  async stopCamera(reason: 'complete' | 'cancel') {
+    setUIState('stopped')
+    message.hidden = true
+    canvas.hidden = true
+    this.stopRecorder(reason)
     if (this.detectFaceTimer) {
       cancelAnimationFrame(this.detectFaceTimer)
     }
-    if (!this.streamPromise) return
-    let stream = await this.streamPromise
-    for (let track of stream.getTracks()) {
-      track.stop()
+    if (this.streamPromise) {
+      let stream = await this.streamPromise
+      for (let track of stream.getTracks()) {
+        track.stop()
+      }
     }
-
-    message.hidden = true
-    canvas.hidden = true
-    setUIState('stopped')
   }
 
   async detectFace(action: SelectedAction) {
@@ -680,7 +688,7 @@ class ActionCamera {
       withinTheSquare = false
       message.hidden = false
       messageText = 'User out of Camera'
-      this.stopRecorder()
+      this.stopRecorder('cancel')
       message.classList.add('show')
     } else if (
       right < rectXOuter &&
@@ -692,7 +700,7 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder()
+      this.stopRecorder('cancel')
     } else if (
       right < rectXOuter ||
       left > rectXOuter + rectWidthOuter ||
@@ -703,7 +711,7 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder()
+      this.stopRecorder('cancel')
     } else if (
       !(right < rectXInner && left > rectXInner + rectWidthInner) ||
       !(top < rectYInner && bottom > rectYInner + rectHeightInner)
@@ -712,7 +720,7 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder()
+      this.stopRecorder('cancel')
     } else {
       withinTheSquare = true
       message.hidden = true
@@ -797,14 +805,19 @@ class ActionCamera {
   }
 
   async startRecorder(action: SelectedAction) {
-    this.stopRecorder()
+    this.stopRecorder('cancel')
     if (!this.streamPromise) return
     let stream = await this.streamPromise
     this.recorder = new ActionRecorder(action, stream)
   }
 
-  async stopRecorder() {
-    this.recorder?.cancel()
+  async stopRecorder(reason: 'cancel' | 'complete') {
+    if (!this.recorder) return
+    if (reason == 'complete') {
+      this.recorder.complete()
+    } else {
+      this.recorder.cancel()
+    }
     this.recorder = undefined
   }
 }
@@ -849,7 +862,7 @@ class ActionRecorder {
 }
 
 async function saveFile(action: SelectedAction, blob: Blob) {
-  statusMessage.textContent = 'uploading video...'
+  statusMessage.textContent = 'Uploading record...'
   canvas.hidden = true
   message.hidden = true
 
