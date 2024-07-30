@@ -111,6 +111,7 @@ async function loadActionList() {
 
     let actionTitle = querySelector('.action-title', node) as HTMLElement
     let actionDesc = querySelector('.action-desc', node) as HTMLElement
+    let actionDuration = querySelector('.action-duration', node) as HTMLElement
     let actionOrder = querySelector('.action-order', node) as HTMLElement
     let actionVoiceOnly = querySelector(
       '.action-voice_only',
@@ -120,6 +121,7 @@ async function loadActionList() {
     actionTitle.textContent = action.name
     actionDesc.textContent = action.desc
     actionDesc.textContent = action.desc
+    actionDuration.textContent = action.duration.toString()
     actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
     actionOrder.textContent = action.order.toString()
 
@@ -178,6 +180,7 @@ async function loadActionList() {
 
       actionTitle.textContent = action.name
       actionDesc.textContent = action.desc
+      actionDuration.textContent = action.duration.toString()
       actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
       actionOrder.textContent = action.order.toString()
       actionVideo.src = '/uploads/action/' + action.filename
@@ -199,6 +202,14 @@ async function loadActionList() {
       descInput.placeholder = 'Action Description'
       actionDesc.textContent = ''
       actionDesc.appendChild(descInput)
+
+      let durationInput = document.createElement('input')
+      durationInput.type = 'number'
+      durationInput.step = '1'
+      durationInput.value = action.duration.toString()
+      durationInput.placeholder = 'Duration (seconds)'
+      actionDuration.textContent = ''
+      actionDuration.appendChild(durationInput)
 
       let voiceOnlyInput = document.createElement('input')
       voiceOnlyInput.type = 'checkbox'
@@ -226,6 +237,10 @@ async function loadActionList() {
         '.action-desc textarea',
         node,
       ) as HTMLInputElement
+      let durationInput = querySelector(
+        '.action-duration input',
+        node,
+      ) as HTMLInputElement
       let voiceOnlyInput = querySelector(
         '.action-voice_only input',
         node,
@@ -246,6 +261,7 @@ async function loadActionList() {
         body: {
           name: nameInput.value,
           desc: descInput.value,
+          duration: durationInput.valueAsNumber,
           voice_only: voiceOnlyInput.checked,
           order: orderInput.valueAsNumber,
           file_id: uploadedFile?.id || null,
@@ -254,6 +270,7 @@ async function loadActionList() {
 
       action.name = nameInput.value
       action.desc = descInput.value
+      action.duration = durationInput.valueAsNumber
       action.voice_only = voiceOnlyInput.checked
       action.order = orderInput.valueAsNumber
       action.filename = uploadedFile?.filename || action.filename
@@ -273,6 +290,7 @@ async function loadActionList() {
     ) as HTMLButtonElement
 
     selectActionButton.addEventListener('click', () => {
+      checkVersionBtn.hidden = true
       selectedAction = action
       startBtn.onclick = () => startRecordAction(action)
 
@@ -373,9 +391,11 @@ async function loadActionList() {
       id: json.action_id,
       name: json.name,
       desc: '',
+      duration: 10,
       filename: null,
       order: json.order,
       voice_only: false,
+      category: null,
     })
     node.scrollIntoView({
       behavior: 'smooth',

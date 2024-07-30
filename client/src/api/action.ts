@@ -17,6 +17,7 @@ export type GetActionsOutput = {
     name: string
     desc: string
     filename: null | string
+    category: null | string
     duration: number
     voice_only: boolean
     order: number

@@ -13,18 +13,24 @@ import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
-import {
-  filter,
-  find,
-  fromSqliteTimestamp,
-  notNull,
-} from 'better-sqlite3-proxy'
-import httpStatus from 'http-status'
+import { filter, find, notNull } from 'better-sqlite3-proxy'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
 
-let select_video = db.prepare(/* sql */ `
+let select_video = db.prepare<
+  void[],
+  {
+    id: number
+    name: string
+    desc: string
+    filename: string | null
+    voice_only: boolean
+    order: number
+    duration: number
+    category: string | null
+  }
+>(/* sql */ `
 select
   action.id
 , action.name
@@ -32,9 +38,11 @@ select
 , file.filename
 , action.voice_only
 , action.\`order\`
-,action.duration
+, action.duration
+, action_category.name as category
 from action
 left join file on action.file_id = file.id
+left join action_category on action.action_category_id = action_category.id
 where action.\`order\` > 0
 order by action.\`order\` asc
 `)
@@ -49,6 +57,7 @@ defAPI('GET', '/actions', {
         name: string(),
         desc: string(),
         filename: nullable(string()),
+        category: nullable(string()),
         duration: number(),
         voice_only: boolean(),
         order: float(),
@@ -57,7 +66,7 @@ defAPI('GET', '/actions', {
   }),
   jwt: true,
   fn(input) {
-    let actions = select_video.all() as any[]
+    let actions = select_video.all()
     for (let action of actions) {
       action.voice_only = !!action.voice_only
     }
@@ -130,6 +139,7 @@ defAPI('POST', '/actions/:action_id/update', {
 
     action.name = input.body.name
     action.desc = input.body.desc
+    action.duration = input.body.duration
     action.voice_only = input.body.voice_only
     action.order = input.body.order
     if (input.body.file_id) {
