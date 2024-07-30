@@ -124,16 +124,25 @@
         opacity: 1; /* Make visible when the class 'show' is added */
       }
 
-      .card-group-title {
-        font-size: 1.5rem;
-        font-weight: bold;
-        padding: 1rem;
-        cursor: pointer;
-        text-decoration: underline;
+      .card-group-header {
         position: sticky;
         top: 3rem;
         background: gainsboro;
-        margin: 1rem 0 0 0;
+        margin-top: 1rem;
+        padding: 1rem;
+      }
+
+      .addNewActionBtn {
+        margin-top: 0.25rem;
+        padding: 0.25rem;
+      }
+
+      .card-group-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0;
+        cursor: pointer;
+        text-decoration: underline;
       }
 
       .card-list {
@@ -248,7 +257,7 @@
       .non-admin .admin-only {
         display: none;
       }
-      [data-edit-mode='false'] #addNewActionBtn,
+      [data-edit-mode='false'] .addNewActionBtn,
       [data-edit-mode='false'] .headerBtnSet {
         display: none;
       }
@@ -298,16 +307,18 @@
       <dialog class="actionDialog" name="actionDialog" id="actionDialog">
         <div class="controlBtnSet">
           <button id="closeActionsBtn">Close</button>
-          <button id="addNewActionBtn" class="admin-only">
-            Add New Action
-          </button>
           <button id="editActionsBtn" class="admin-only">
             Toggle Edit Mode
           </button>
         </div>
         <div class="card-group-list">
           <div class="card-group-item">
-            <h1 class="card-group-title">Category 1</h1>
+            <div class="card-group-header">
+              <h1 class="card-group-title">Category 1</h1>
+              <button class="addNewActionBtn" class="admin-only">
+                Add New Action
+              </button>
+            </div>
             <div class="card-list">
               <div class="card">
                 <div class="demo">

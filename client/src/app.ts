@@ -90,7 +90,6 @@ let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let closeActionsBtn = querySelector('#closeActionsBtn') as HTMLButtonElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
-let addNewActionBtn = querySelector('#addNewActionBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
@@ -104,7 +103,7 @@ samplerInput.value = localStorage.getItem('sampler') || ''
 
 type SelectedAction = GetActionsOutput['actions'][number]
 
-let selectedCategory = ''
+let selectedCategory: null | string = null
 
 let selectedAction: null | SelectedAction = null
 startBtn.disabled = true
@@ -117,14 +116,43 @@ async function loadActionList() {
   let categories = binArrayBy(actions, action => action.category)
   for (let [category, actions] of categories) {
     let groupItem = cloneElement(cardListGroupItemTemplate)
+
     let groupTitle = querySelector('.card-group-title', groupItem)
     groupTitle.textContent = `${category || ''} (${actions.length} actions)`
-    let cardList = querySelector('.card-list', groupItem)
-    cardList.textContent = ''
-    cardList.hidden = true
     groupTitle.addEventListener('click', () => {
       cardList.hidden = !cardList.hidden
+      addNewActionBtn.hidden = !addNewActionBtn.hidden
+      if (cardList.hidden) {
+        selectedCategory = null
+      } else {
+        selectedCategory = category
+      }
     })
+
+    let cardList = querySelector('.card-list', groupItem)
+    cardList.textContent = ''
+    cardList.hidden = selectedCategory != category
+
+    let addNewActionBtn = querySelector('.addNewActionBtn', groupItem)
+    addNewActionBtn.hidden = selectedCategory != category
+    addNewActionBtn.addEventListener('click', async () => {
+      let json = await addNewAction({})
+      let node = addActionToList({
+        id: json.action_id,
+        name: json.name,
+        desc: '',
+        duration: 10,
+        filename: null,
+        order: json.order,
+        voice_only: false,
+        category,
+      })
+      node.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    })
+
     function addActionToList(action: GetActionsOutput['actions'][number]) {
       let card = cardTemplate.cloneNode(true) as HTMLDivElement
 
@@ -400,9 +428,11 @@ async function loadActionList() {
 
       return card
     }
+
     for (let action of actions) {
       addActionToList(action)
     }
+
     cardGroupList.appendChild(groupItem)
   }
   editActionsBtn.onclick = () => {
@@ -411,24 +441,6 @@ async function loadActionList() {
     } else {
       document.body.dataset.editMode = 'true'
     }
-  }
-  return
-  addNewActionBtn.onclick = async () => {
-    let json = await addNewAction({})
-    let node = addActionToList({
-      id: json.action_id,
-      name: json.name,
-      desc: '',
-      duration: 10,
-      filename: null,
-      order: json.order,
-      voice_only: false,
-      category: null,
-    })
-    node.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    })
   }
 }
 
