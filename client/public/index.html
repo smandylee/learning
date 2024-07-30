@@ -160,10 +160,6 @@
         max-width: 100%;
       } */
 
-      .action-title,
-      .action-desc {
-        text-align: center;
-      }
       .action-status {
         width: fit-content;
       }
@@ -227,9 +223,17 @@
       .non-admin .admin-only {
         display: none;
       }
+      [data-edit-mode='false'] #addNewActionBtn,
+      [data-edit-mode='false'] .headerBtnSet {
+        display: none;
+      }
+      [data-edit-mode='true'] .action-status,
+      [data-edit-mode='true'] .record--select-button {
+        display: none;
+      }
     </style>
   </head>
-  <body>
+  <body data-edit-mode="false">
     <div class="app">
       <div class="controls">
         <audio id="audio-player" hidden></audio>
@@ -269,6 +273,9 @@
           <button id="addNewActionBtn" class="admin-only">
             Add New Action
           </button>
+          <button id="editActionsBtn" class="admin-only">
+            Toggle Edit Mode
+          </button>
         </div>
         <div class="cards">
           <div class="card">
@@ -294,7 +301,14 @@
                   Action Order: <span class="action-order"></span>
                 </div>
                 <div class="videoDiv">
-                  <video src="" controls class="actionVideo" muted playsinline>
+                  <video
+                    src=""
+                    controls
+                    class="actionVideo"
+                    muted
+                    playsinline
+                    loading="lazy"
+                  >
                     Your browser does not support the video tag.
                   </video>
                 </div>

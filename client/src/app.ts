@@ -88,6 +88,7 @@ let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let closeActionsBtn = querySelector('#closeActionsBtn') as HTMLButtonElement
+let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let addNewActionBtn = querySelector('#addNewActionBtn') as HTMLButtonElement
 let cardTemplate = querySelector('.card') as HTMLDivElement
 let cardList = cardTemplate.parentElement!
@@ -358,6 +359,13 @@ async function loadActionList() {
   cardList.innerHTML = ''
   for (let action of actions) {
     addActionToList(action)
+  }
+  editActionsBtn.onclick = () => {
+    if (document.body.dataset.editMode == 'true') {
+      document.body.dataset.editMode = 'false'
+    } else {
+      document.body.dataset.editMode = 'true'
+    }
   }
   addNewActionBtn.onclick = async () => {
     let json = await addNewAction({})
