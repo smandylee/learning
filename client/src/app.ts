@@ -4,6 +4,7 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import { checkVersion, registerDevice, reportError } from './api/device'
+import { binArrayBy } from '@beenotung/tslib/array'
 import {
   addNewAction,
   deleteAction,
@@ -90,293 +91,319 @@ let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let closeActionsBtn = querySelector('#closeActionsBtn') as HTMLButtonElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let addNewActionBtn = querySelector('#addNewActionBtn') as HTMLButtonElement
-let cardTemplate = querySelector('.card') as HTMLDivElement
-let cardList = cardTemplate.parentElement!
+let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
 
-cardTemplate.remove()
+let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
+let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
+
+cardGroupList.textContent = 'Loading...'
 
 samplerInput.value = localStorage.getItem('sampler') || ''
 
 type SelectedAction = GetActionsOutput['actions'][number]
+
+let selectedCategory = ''
 
 let selectedAction: null | SelectedAction = null
 startBtn.disabled = true
 
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
-  function addActionToList(action: GetActionsOutput['actions'][number]) {
-    let node = cardTemplate.cloneNode(true) as HTMLDivElement
 
-    let actionTitle = querySelector('.action-title', node) as HTMLElement
-    let actionDesc = querySelector('.action-desc', node) as HTMLElement
-    let actionDuration = querySelector('.action-duration', node) as HTMLElement
-    let actionOrder = querySelector('.action-order', node) as HTMLElement
-    let actionVoiceOnly = querySelector(
-      '.action-voice_only',
-      node,
-    ) as HTMLElement
-
-    actionTitle.textContent = action.name
-    actionDesc.textContent = action.desc
-    actionDesc.textContent = action.desc
-    actionDuration.textContent = action.duration.toString()
-    actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
-    actionOrder.textContent = action.order.toString()
-
-    let deleteBtn = querySelector('.deleteBtn', node) as HTMLButtonElement
-    let editBtn = querySelector('.editBtn', node) as HTMLButtonElement
-    let cancelBtn = querySelector('.cancelBtn', node) as HTMLButtonElement
-    let saveBtn = querySelector('.saveBtn', node) as HTMLButtonElement
-
-    let replaceVideoButton = querySelector(
-      '.replaceVideoButton',
-      node,
-    ) as HTMLButtonElement
-
-    deleteBtn.onclick = async () => {
-      await deleteAction({ params: { action_id: action.id } })
-      node.remove()
-    }
-
-    let actionVideo = querySelector('.actionVideo', node) as HTMLVideoElement
-    actionVideo.src = '/uploads/action/' + action.filename
-
-    let videoFile: File | null = null
-
-    replaceVideoButton.onclick = async () => {
-      let [file] = await selectVideo({})
-      if (!file) return
-      let dataUrl = await fileToBase64String(file)
-      actionVideo.src = dataUrl
-      videoFile = file
-    }
-
-    let actionReplay = querySelector('.replayBtn', node) as HTMLButtonElement
-    actionReplay.addEventListener('click', () => {
-      actionVideo.currentTime = 0
-      actionVideo.play()
+  let { actions } = await getActions({})
+  cardGroupList.innerHTML = ''
+  let categories = binArrayBy(actions, action => action.category)
+  for (let [category, actions] of categories) {
+    let groupItem = cloneElement(cardListGroupItemTemplate)
+    let groupTitle = querySelector('.card-group-title', groupItem)
+    groupTitle.textContent = `${category || ''} (${actions.length} actions)`
+    let cardList = querySelector('.card-list', groupItem)
+    cardList.textContent = ''
+    cardList.hidden = true
+    groupTitle.addEventListener('click', () => {
+      cardList.hidden = !cardList.hidden
     })
+    function addActionToList(action: GetActionsOutput['actions'][number]) {
+      let card = cardTemplate.cloneNode(true) as HTMLDivElement
 
-    // TODO update UI to re-arrange action order relative to other action
-    // e.g. before X or after X
-    function toEditMode() {
-      editBtn.hidden = true
-      cancelBtn.hidden = false
-      saveBtn.hidden = false
-      replaceVideoButton.hidden = false
-      actionReplay.hidden = true
-      selectActionButton.hidden = true
-    }
-
-    function toViewMode() {
-      editBtn.hidden = false
-      cancelBtn.hidden = true
-      saveBtn.hidden = true
-      replaceVideoButton.hidden = true
-      actionReplay.hidden = false
-      selectActionButton.hidden = false
+      let actionTitle = querySelector('.action-title', card) as HTMLElement
+      let actionDesc = querySelector('.action-desc', card) as HTMLElement
+      let actionDuration = querySelector(
+        '.action-duration',
+        card,
+      ) as HTMLElement
+      let actionOrder = querySelector('.action-order', card) as HTMLElement
+      let actionVoiceOnly = querySelector(
+        '.action-voice_only',
+        card,
+      ) as HTMLElement
 
       actionTitle.textContent = action.name
+      actionDesc.textContent = action.desc
       actionDesc.textContent = action.desc
       actionDuration.textContent = action.duration.toString()
       actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
       actionOrder.textContent = action.order.toString()
-      actionVideo.src = '/uploads/action/' + action.filename
-    }
 
-    editBtn.addEventListener('click', () => {
-      console.log('editBtn is clicked.')
-      toEditMode()
-      //TODO voice only checkbox
+      let deleteBtn = querySelector('.deleteBtn', card) as HTMLButtonElement
+      let editBtn = querySelector('.editBtn', card) as HTMLButtonElement
+      let cancelBtn = querySelector('.cancelBtn', card) as HTMLButtonElement
+      let saveBtn = querySelector('.saveBtn', card) as HTMLButtonElement
 
-      let nameInput = document.createElement('input')
-      nameInput.value = action.name
-      nameInput.placeholder = 'Action Name'
-      actionTitle.textContent = ''
-      actionTitle.appendChild(nameInput)
+      let replaceVideoButton = querySelector(
+        '.replaceVideoButton',
+        card,
+      ) as HTMLButtonElement
 
-      let descInput = document.createElement('textarea')
-      descInput.value = action.desc
-      descInput.placeholder = 'Action Description'
-      actionDesc.textContent = ''
-      actionDesc.appendChild(descInput)
-
-      let durationInput = document.createElement('input')
-      durationInput.type = 'number'
-      durationInput.step = '1'
-      durationInput.value = action.duration.toString()
-      durationInput.placeholder = 'Duration (seconds)'
-      actionDuration.textContent = ''
-      actionDuration.appendChild(durationInput)
-
-      let voiceOnlyInput = document.createElement('input')
-      voiceOnlyInput.type = 'checkbox'
-      voiceOnlyInput.checked = action.voice_only
-      actionVoiceOnly.textContent = ''
-      actionVoiceOnly.appendChild(voiceOnlyInput)
-
-      let orderInput = document.createElement('input')
-      orderInput.type = 'number'
-      orderInput.step = '0.01'
-      orderInput.value = action.order.toString()
-      orderInput.placeholder = 'Action Order'
-      actionOrder.textContent = ''
-      actionOrder.appendChild(orderInput)
-    })
-
-    saveBtn.addEventListener('click', async () => {
-      console.log('saveBtn is clicked.')
-
-      let nameInput = querySelector(
-        '.action-title input',
-        node,
-      ) as HTMLInputElement
-      let descInput = querySelector(
-        '.action-desc textarea',
-        node,
-      ) as HTMLInputElement
-      let durationInput = querySelector(
-        '.action-duration input',
-        node,
-      ) as HTMLInputElement
-      let voiceOnlyInput = querySelector(
-        '.action-voice_only input',
-        node,
-      ) as HTMLInputElement
-      let orderInput = querySelector(
-        '.action-order input',
-        node,
-      ) as HTMLInputElement
-
-      let uploadedFile: UploadedFile | null = null
-      if (videoFile) {
-        let uploadResult = await uploadFiles('action', [videoFile])
-        uploadedFile = uploadResult.files[0]
+      deleteBtn.onclick = async () => {
+        await deleteAction({ params: { action_id: action.id } })
+        card.remove()
       }
 
-      await updateAction({
-        params: { action_id: action.id },
-        body: {
-          name: nameInput.value,
-          desc: descInput.value,
-          duration: durationInput.valueAsNumber,
-          voice_only: voiceOnlyInput.checked,
-          order: orderInput.valueAsNumber,
-          file_id: uploadedFile?.id || null,
-        },
+      let actionVideo = querySelector('.actionVideo', card) as HTMLVideoElement
+      actionVideo.src = '/uploads/action/' + action.filename
+
+      let videoFile: File | null = null
+
+      replaceVideoButton.onclick = async () => {
+        let [file] = await selectVideo({})
+        if (!file) return
+        let dataUrl = await fileToBase64String(file)
+        actionVideo.src = dataUrl
+        videoFile = file
+      }
+
+      let actionReplay = querySelector('.replayBtn', card) as HTMLButtonElement
+      actionReplay.addEventListener('click', () => {
+        actionVideo.currentTime = 0
+        actionVideo.play()
       })
 
-      action.name = nameInput.value
-      action.desc = descInput.value
-      action.duration = durationInput.valueAsNumber
-      action.voice_only = voiceOnlyInput.checked
-      action.order = orderInput.valueAsNumber
-      action.filename = uploadedFile?.filename || action.filename
-
-      toViewMode()
-    })
-
-    cancelBtn.onclick = () => {
-      toViewMode()
-    }
-
-    let actionStatus = querySelector('.action-status', node)
-
-    let selectActionButton = querySelector(
-      '.record--select-button',
-      node,
-    ) as HTMLButtonElement
-
-    selectActionButton.addEventListener('click', () => {
-      checkVersionBtn.hidden = true
-      selectedAction = action
-      startBtn.onclick = () => startRecordAction(action)
-
-      if (samplerInput.value != '') {
-        setUIState('stopped')
+      // TODO update UI to re-arrange action order relative to other action
+      // e.g. before X or after X
+      function toEditMode() {
+        editBtn.hidden = true
+        cancelBtn.hidden = false
+        saveBtn.hidden = false
+        actionVideo.parentElement!.hidden = false
+        replaceVideoButton.hidden = false
+        actionReplay.hidden = true
+        selectActionButton.hidden = true
       }
 
-      statusMessage.innerHTML = 'Please click start.'
-      actionName.innerHTML = action.name
-      actionDialog.open = false
-      cameraControl.disabled = false
-    })
+      function toViewMode() {
+        editBtn.hidden = false
+        cancelBtn.hidden = true
+        saveBtn.hidden = true
+        actionVideo.parentElement!.hidden = !action.filename
+        replaceVideoButton.hidden = true
+        actionReplay.hidden = !action.filename
+        selectActionButton.hidden = false
 
-    let videoDiv = querySelector('.videoDiv', node)
-    let recordList = querySelector('.record--list', node)
-    let recordItemTemplate = querySelector('.record--item', recordList)
-    recordItemTemplate.remove()
-
-    let records =
-      completed_actions.find(item => item.action_id == action.id)?.records || []
-
-    if (records.length > 0) {
-      deleteBtn.hidden = true
-    }
-
-    for (let record of records) {
-      let recordItem = recordItemTemplate.cloneNode(true) as HTMLElement
-
-      if (record.mark_final_time) {
-        recordItem.classList.add('final')
+        actionTitle.textContent = action.name
+        actionDesc.textContent = action.desc
+        actionDuration.textContent = action.duration.toString()
+        actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
+        actionOrder.textContent = action.order.toString()
+        actionVideo.src = '/uploads/action/' + action.filename
       }
 
-      querySelector('.record--upload-time', recordItem).textContent = new Date(
-        record.upload_time,
-      ).toLocaleString()
+      editBtn.addEventListener('click', () => {
+        console.log('editBtn is clicked.')
+        toEditMode()
+        //TODO voice only checkbox
 
-      let video = querySelector(
-        '.record--video',
-        recordItem,
-      ) as HTMLVideoElement
-      video.src = '/uploads/sample/' + record.filename
-      video.onplay = () => {
-        video.onclick = () => {
-          video.pause()
+        let nameInput = document.createElement('input')
+        nameInput.value = action.name
+        nameInput.placeholder = 'Action Name'
+        actionTitle.textContent = ''
+        actionTitle.appendChild(nameInput)
+
+        let descInput = document.createElement('textarea')
+        descInput.value = action.desc
+        descInput.placeholder = 'Action Description'
+        actionDesc.textContent = ''
+        actionDesc.appendChild(descInput)
+
+        let durationInput = document.createElement('input')
+        durationInput.type = 'number'
+        durationInput.step = '1'
+        durationInput.value = action.duration.toString()
+        durationInput.placeholder = 'Duration (seconds)'
+        actionDuration.textContent = ''
+        actionDuration.appendChild(durationInput)
+
+        let voiceOnlyInput = document.createElement('input')
+        voiceOnlyInput.type = 'checkbox'
+        voiceOnlyInput.checked = action.voice_only
+        actionVoiceOnly.textContent = ''
+        actionVoiceOnly.appendChild(voiceOnlyInput)
+
+        let orderInput = document.createElement('input')
+        orderInput.type = 'number'
+        orderInput.step = '0.01'
+        orderInput.value = action.order.toString()
+        orderInput.placeholder = 'Action Order'
+        actionOrder.textContent = ''
+        actionOrder.appendChild(orderInput)
+      })
+
+      saveBtn.addEventListener('click', async () => {
+        console.log('saveBtn is clicked.')
+
+        let nameInput = querySelector(
+          '.action-title input',
+          card,
+        ) as HTMLInputElement
+        let descInput = querySelector(
+          '.action-desc textarea',
+          card,
+        ) as HTMLInputElement
+        let durationInput = querySelector(
+          '.action-duration input',
+          card,
+        ) as HTMLInputElement
+        let voiceOnlyInput = querySelector(
+          '.action-voice_only input',
+          card,
+        ) as HTMLInputElement
+        let orderInput = querySelector(
+          '.action-order input',
+          card,
+        ) as HTMLInputElement
+
+        let uploadedFile: UploadedFile | null = null
+        if (videoFile) {
+          let uploadResult = await uploadFiles('action', [videoFile])
+          uploadedFile = uploadResult.files[0]
         }
-      }
-      video.onpause = () => {
-        video.onclick = () => {
-          video.play()
-        }
-      }
 
-      querySelector('.record--mark-button', recordItem).onclick = async () => {
-        await markActionSampleFinal({
-          params: { record_id: record.record_id },
+        await updateAction({
+          params: { action_id: action.id },
+          body: {
+            name: nameInput.value,
+            desc: descInput.value,
+            duration: durationInput.valueAsNumber,
+            voice_only: voiceOnlyInput.checked,
+            order: orderInput.valueAsNumber,
+            file_id: uploadedFile?.id || null,
+          },
         })
-        recordList
-          .querySelectorAll('.record--item')
-          .forEach(item => item.classList.remove('final'))
-        recordItem.classList.add('final')
+
+        action.name = nameInput.value
+        action.desc = descInput.value
+        action.duration = durationInput.valueAsNumber
+        action.voice_only = voiceOnlyInput.checked
+        action.order = orderInput.valueAsNumber
+        action.filename = uploadedFile?.filename || action.filename
+
+        toViewMode()
+      })
+
+      cancelBtn.onclick = () => {
+        toViewMode()
       }
 
-      recordList.appendChild(recordItem)
+      let actionStatus = querySelector('.action-status', card)
+
+      let selectActionButton = querySelector(
+        '.record--select-button',
+        card,
+      ) as HTMLButtonElement
+
+      selectActionButton.addEventListener('click', () => {
+        checkVersionBtn.hidden = true
+        selectedAction = action
+        startBtn.onclick = () => startRecordAction(action)
+
+        if (samplerInput.value != '') {
+          setUIState('stopped')
+        }
+
+        statusMessage.innerHTML = 'Please click start.'
+        actionName.innerHTML = action.name
+        actionDialog.open = false
+        cameraControl.disabled = false
+      })
+
+      let videoDiv = querySelector('.videoDiv', card)
+      let recordList = querySelector('.record--list', card)
+      let recordItemTemplate = querySelector('.record--item', recordList)
+      recordItemTemplate.remove()
+
+      let records =
+        completed_actions.find(item => item.action_id == action.id)?.records ||
+        []
+
+      if (records.length > 0) {
+        deleteBtn.hidden = true
+      }
+
+      for (let record of records) {
+        let recordItem = recordItemTemplate.cloneNode(true) as HTMLElement
+
+        if (record.mark_final_time) {
+          recordItem.classList.add('final')
+        }
+
+        querySelector('.record--upload-time', recordItem).textContent =
+          new Date(record.upload_time).toLocaleString()
+
+        let video = querySelector(
+          '.record--video',
+          recordItem,
+        ) as HTMLVideoElement
+        video.src = '/uploads/sample/' + record.filename
+        video.onplay = () => {
+          video.onclick = () => {
+            video.pause()
+          }
+        }
+        video.onpause = () => {
+          video.onclick = () => {
+            video.play()
+          }
+        }
+
+        querySelector('.record--mark-button', recordItem).onclick =
+          async () => {
+            await markActionSampleFinal({
+              params: { record_id: record.record_id },
+            })
+            recordList
+              .querySelectorAll('.record--item')
+              .forEach(item => item.classList.remove('final'))
+            recordItem.classList.add('final')
+          }
+
+        recordList.appendChild(recordItem)
+      }
+
+      let exists = records.length > 0
+      if (exists) {
+        actionStatus.textContent = '(Finished)'
+        actionStatus.style.border = '2px solid green'
+        actionStatus.style.padding = '2px'
+        // videoDiv.remove()
+      } else if (samplerInput.value != '') {
+        actionStatus.textContent = '(Not Finished)'
+        actionStatus.style.border = '2px solid red'
+        actionStatus.style.padding = '2px'
+        // recordList.remove()
+      }
+
+      toViewMode()
+
+      cardList.appendChild(card)
+
+      return card
     }
-
-    let exists = records.length > 0
-    if (exists) {
-      actionStatus.textContent = '(Finished)'
-      actionStatus.style.border = '2px solid green'
-      actionStatus.style.padding = '2px'
-      // videoDiv.remove()
-    } else if (samplerInput.value != '') {
-      actionStatus.textContent = '(Not Finished)'
-      actionStatus.style.border = '2px solid red'
-      actionStatus.style.padding = '2px'
-      // recordList.remove()
+    for (let action of actions) {
+      addActionToList(action)
     }
-
-    cardList.appendChild(node)
-
-    return node
-  }
-  let { actions } = await getActions({})
-  cardList.innerHTML = ''
-  for (let action of actions) {
-    addActionToList(action)
+    cardGroupList.appendChild(groupItem)
   }
   editActionsBtn.onclick = () => {
     if (document.body.dataset.editMode == 'true') {
@@ -385,6 +412,7 @@ async function loadActionList() {
       document.body.dataset.editMode = 'true'
     }
   }
+  return
   addNewActionBtn.onclick = async () => {
     let json = await addNewAction({})
     let node = addActionToList({
@@ -863,6 +891,10 @@ function querySelector<T extends HTMLElement>(
     throw new Error('failed to locate element, selector: ' + selector)
   }
   return element
+}
+
+function cloneElement<T extends HTMLElement>(element: T): T {
+  return element.cloneNode(true) as T
 }
 
 function playAudio(

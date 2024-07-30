@@ -124,11 +124,25 @@
         opacity: 1; /* Make visible when the class 'show' is added */
       }
 
-      .cards {
+      .card-group-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        padding: 1rem;
+        cursor: pointer;
+        text-decoration: underline;
+        position: sticky;
+        top: 3rem;
+        background: gainsboro;
+        margin: 1rem 0 0 0;
+      }
+
+      .card-list {
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        margin: 0.5rem;
+        outline: 2px solid gainsboro;
+        margin: 0 2px;
+        background-color: gainsboro;
       }
 
       .card {
@@ -138,15 +152,14 @@
         border-radius: 4px;
         padding: 0.5rem;
         margin: 0.5rem;
+        background-color: white;
       }
       img {
         width: 85%;
         object-position: center;
         border-radius: 4px;
       }
-      .card > div {
-        padding: 1rem;
-      }
+
       .actionBtn {
         font-size: large;
         padding: 0.5rem 1rem;
@@ -164,6 +177,14 @@
         width: fit-content;
       }
 
+      .action-title {
+        margin: 0.2rem 0;
+      }
+
+      .action-desc {
+        margin: 0.5rem 0;
+      }
+
       .mb-1 {
         margin: 1rem 0;
       }
@@ -173,13 +194,13 @@
         width: 80vw;
         height: 80vh;
         overflow: auto;
+        padding-top: 0;
       }
 
       .record--list {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        margin-bottom: 1rem;
       }
       .record--upload-time {
         padding: 0.5rem;
@@ -193,8 +214,8 @@
       .record--item.final {
         background-color: lightgreen;
       }
-      .actionBtnSet {
-        padding: 0 0 1rem 0;
+      .actionBtnSet button {
+        padding: 0.5rem 1rem;
       }
       .replayBtn,
       .record--select-button,
@@ -208,6 +229,10 @@
         align-items: center;
         position: sticky;
         top: 0;
+        background-color: white;
+        padding: 0.5rem;
+        z-index: 1;
+        gap: 1rem;
       }
       .controlBtnSet button {
         padding: 0.5rem 1rem;
@@ -229,6 +254,9 @@
       }
       [data-edit-mode='true'] .action-status,
       [data-edit-mode='true'] .record--select-button {
+        display: none;
+      }
+      [hidden] {
         display: none;
       }
     </style>
@@ -277,66 +305,69 @@
             Toggle Edit Mode
           </button>
         </div>
-        <div class="cards">
-          <div class="card">
-            <div>
-              <div class="demo">
-                <div class="headerBtnSet admin-only">
-                  <button class="deleteBtn" style="color: red">Delete</button>
-                  <button class="editBtn" style="color: black">Edit</button>
-                  <button class="cancelBtn" hidden style="color: red">
-                    Cancel
-                  </button>
-                  <button class="saveBtn" hidden style="color: green">
-                    Save
-                  </button>
-                </div>
-                <div class="action-status"></div>
-                <h2 class="action-title">Action</h2>
-                <p class="action-desc"></p>
-                <div class="action-field admin-only">
-                  Duration (seconds): <span class="action-duration"></span>
-                </div>
-                <div class="action-field">
-                  Voice Only: <span class="action-voice_only"></span>
-                </div>
-                <div class="action-field admin-only">
-                  Action Order: <span class="action-order"></span>
-                </div>
-                <div class="videoDiv">
-                  <video
-                    src=""
-                    controls
-                    class="actionVideo"
-                    muted
-                    playsinline
-                    loading="lazy"
-                  >
-                    Your browser does not support the video tag.
-                  </video>
-                </div>
-                <div class="actionBtnSet">
-                  <button class="replaceVideoButton admin-only" hidden>
-                    Replace Video
-                  </button>
-                  <button class="replayBtn" name="replayBtn">Replay</button>
-                  <button
-                    class="record--select-button watch-button"
-                    name="action"
-                    data-video-id="1"
-                  >
-                    Select Action
-                  </button>
-                </div>
-              </div>
-              <div class="record--list">
-                <div class="record--item">
-                  <video class="record--video" controls></video>
-                  <div class="record--upload-time"></div>
-                  <div>
-                    <button class="record--mark-button" type="button">
-                      Mark this version
+        <div class="card-group-list">
+          <div class="card-group-item">
+            <h1 class="card-group-title">Category 1</h1>
+            <div class="card-list">
+              <div class="card">
+                <div class="demo">
+                  <div class="headerBtnSet admin-only">
+                    <button class="deleteBtn" style="color: red">Delete</button>
+                    <button class="editBtn" style="color: black">Edit</button>
+                    <button class="cancelBtn" hidden style="color: red">
+                      Cancel
                     </button>
+                    <button class="saveBtn" hidden style="color: green">
+                      Save
+                    </button>
+                  </div>
+                  <div class="action-status"></div>
+                  <h2 class="action-title">Action</h2>
+                  <p class="action-desc"></p>
+                  <div class="action-field admin-only">
+                    Duration (seconds): <span class="action-duration"></span>
+                  </div>
+                  <div class="action-field admin-only">
+                    Voice Only: <span class="action-voice_only"></span>
+                  </div>
+                  <div class="action-field admin-only">
+                    Action Order: <span class="action-order"></span>
+                  </div>
+                  <div class="videoDiv">
+                    <video
+                      src=""
+                      controls
+                      class="actionVideo"
+                      muted
+                      playsinline
+                      loading="lazy"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                  <div class="actionBtnSet">
+                    <button class="replaceVideoButton admin-only" hidden>
+                      Replace Video
+                    </button>
+                    <button class="replayBtn">Replay</button>
+                    <button
+                      class="record--select-button watch-button"
+                      name="action"
+                      data-video-id="1"
+                    >
+                      Select Action
+                    </button>
+                  </div>
+                </div>
+                <div class="record--list">
+                  <div class="record--item">
+                    <video class="record--video" controls></video>
+                    <div class="record--upload-time"></div>
+                    <div>
+                      <button class="record--mark-button" type="button">
+                        Mark this version
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
