@@ -25,7 +25,6 @@ import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 
-let target_duration = 15
 let device_id_promise = autoLoadDeviceToken()
 
 let admin_password = new URLSearchParams(location.search).get('admin')
@@ -734,6 +733,7 @@ class ActionCamera {
 
     console.log('within the square: ', withinTheSquare)
 
+    let target_duration = Math.ceil(action.duration * 1.5)
     let duration = this.recorder?.getDuration() || 0
     countDown.innerHTML = String(target_duration - Math.floor(duration / 1000))
 
