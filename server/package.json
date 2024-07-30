@@ -42,7 +42,7 @@
   "dependencies": {
     "@types/express-serve-static-core": "^4.19.1",
     "bcryptjs": "^2.4.3",
-    "better-sqlite3-proxy": "^2.6.4",
+    "better-sqlite3-proxy": "^2.10.0",
     "better-sqlite3-schema": "^3.1.5",
     "cast.ts": "^1.12.3",
     "cors": "^2.8.5",

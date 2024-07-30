@@ -1,9 +1,9 @@
 import { mkdirSync } from 'fs'
 import { proxy } from './src/proxy'
 import * as xlsx from 'xlsx'
-import { boolean, number, object, string, values } from 'cast.ts'
+import { number, object, string, values } from 'cast.ts'
 import { db } from './src/db'
-import { find } from 'better-sqlite3-proxy'
+import { find, truncate } from 'better-sqlite3-proxy'
 
 let excelRowParser = object({
   'Task Category': string(),
@@ -13,7 +13,7 @@ let excelRowParser = object({
   'Voice only?': values(['YES' as const, 'NO' as const]),
 })
 
-const workbook = xlsx.readFile('./ORAR_action.xlsx')
+const workbook = xlsx.readFile('./List of tasks for ORAR v1.3.xlsx')
 
 const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
@@ -62,9 +62,9 @@ async function main() {
 
   const rows = xlsx.utils.sheet_to_json(worksheet)
   db.transaction(() => {
-    proxy.action_sample.length = 0
-    proxy.action.length = 0
-    proxy.action_category.length = 0
+    truncate(proxy.action_sample)
+    truncate(proxy.action)
+    truncate(proxy.action_category)
     let id = 0
     for (let row of rows) {
       id++
