@@ -10,3 +10,5 @@ dist
 dump.sql
 *.xz
 uploads/
+*.xlsx
+.~lock.*.xlsx#
