@@ -2,8 +2,9 @@ import { mkdirSync } from 'fs'
 import { proxy } from './src/proxy'
 import * as xlsx from 'xlsx'
 import { number, object, string, values } from 'cast.ts'
-import { db } from './src/db'
+import { backupDB, db, dbFile } from './src/db'
 import { find, truncate } from 'better-sqlite3-proxy'
+import { env } from './src/env'
 
 let excelRowParser = object({
   'Task Category': string(),
@@ -19,6 +20,11 @@ const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
 
 async function main() {
+  if (env.NODE_ENV === 'production') {
+    return
+  }
+  backupDB()
+
   proxy.level[1] = { name: 'Healthy' }
   proxy.level[2] = { name: 'Slightly Limited' }
   proxy.level[3] = { name: 'Limited' }
