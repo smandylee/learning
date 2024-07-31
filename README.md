@@ -6,3 +6,5 @@
 - [x] show action desc
 - [ ] add remark to each action when upload
 - [x] allow view and edit action remark
+- [x] auto retry when failed to upload
+- [ ] allow more buffer of box

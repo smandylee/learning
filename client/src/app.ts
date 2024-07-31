@@ -26,6 +26,7 @@ import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showInfoToast } from './alert'
+import { later } from '@beenotung/tslib/async/wait'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -893,22 +894,42 @@ async function saveFile(action: SelectedAction, blob: Blob) {
 
   console.log('file: ', file)
 
-  try {
-    let uploadFilesResult = await uploadFiles('sample', [file])
-    submitActionSample({
-      body: {
-        action_id: action.id,
-        file_id: uploadFilesResult.files[0].id,
-        sampler_code: samplerInput.value,
-      },
-    })
-    statusMessage.textContent = 'uploaded video.'
-    playAudio('upload-finished.mp3')
-    cameraControl.disabled = false
-    setUIState('stopped')
-  } catch (error) {
-    statusMessage.textContent = String(error)
+  let file_id: number
+  for (;;) {
+    try {
+      statusMessage.textContent = 'Uploading file...'
+      let uploadFilesResult = await uploadFiles('sample', [file])
+      file_id = uploadFilesResult.files[0].id
+      break
+    } catch (error) {
+      statusMessage.textContent =
+        String(error) + ' (Will retry after 3 seconds)'
+      await later(3000)
+    }
   }
+
+  for (;;) {
+    try {
+      statusMessage.textContent = 'Submitting sample...'
+      await submitActionSample({
+        body: {
+          action_id: action.id,
+          file_id,
+          sampler_code: samplerInput.value,
+        },
+      })
+      break
+    } catch (error) {
+      statusMessage.textContent =
+        String(error) + ' (Will retry after 3 seconds)'
+      await later(3000)
+    }
+  }
+
+  statusMessage.textContent = 'Uploaded video.'
+  playAudio('upload-finished.mp3')
+  cameraControl.disabled = false
+  setUIState('stopped')
 }
 
 const context = canvas.getContext('2d')!
