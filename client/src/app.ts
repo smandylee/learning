@@ -755,9 +755,7 @@ class ActionCamera {
     countDown.innerHTML = String(target_duration - Math.floor(duration / 1000))
 
     if (duration >= target_duration * 1000) {
-      this.recorder!.complete()
-      message.hidden = true
-      statusMessage.innerHTML = 'Uploading record...'
+      this.stopCamera('complete')
       return
     } else if (actionCamera.recorder) {
       statusMessage.innerHTML = 'Recording...'
