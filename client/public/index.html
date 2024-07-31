@@ -21,14 +21,15 @@
       .controls {
         margin: 0.5rem;
         font-size: 1.2rem;
-      }
-      .controls {
         display: flex;
-        gap: 1rem;
+        gap: 0.5rem;
         flex-wrap: wrap;
       }
+      .control-buttons {
+        margin: auto;
+      }
       .controls button {
-        padding: 0.5rem 1rem;
+        padding: 0.5rem 0.75rem;
         -webkit-user-select: none;
         user-select: none;
       }
@@ -295,7 +296,7 @@
           <b id="actionName"></b>
           <p id="actionDesc"></p>
         </div>
-        <div>
+        <div class="control-buttons">
           <button id="startBtn" disabled>Start</button>
           <button id="finishBtn" disabled>Finish</button>
           <button id="cancelBtn" disabled>Cancel</button>
