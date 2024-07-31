@@ -636,7 +636,7 @@ class ActionCamera {
 
     //OuterBox
     // Calculate rectangle dimensions based on canvas size
-    const rectWidthOuter = canvas.width / 2
+    const rectWidthOuter = canvas.width / 1.2
     const rectHeightOuter = canvas.height / 1.5
 
     // Calculate rectangle position to center it
@@ -649,8 +649,8 @@ class ActionCamera {
 
     //InnerBox
     // Calculate rectangle dimensions based on canvas size
-    const rectWidthInner = canvas.width / 6
-    const rectHeightInner = canvas.height / 4.5
+    const rectWidthInner = canvas.width / 7
+    const rectHeightInner = canvas.height / 5
 
     // Calculate rectangle position to center it
     const rectXInner = (canvas.width - rectWidthInner) / 2
