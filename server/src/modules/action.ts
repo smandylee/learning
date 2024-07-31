@@ -187,7 +187,7 @@ where sampler.code = :sampler_code
     -- check if the current device is uploader of this action_sample
     device.id = :device_id 
     -- check if the current device is admin
-    or (select count(*) from device where device.id = :device_id and device.admin_time is not null) > 1
+    or (select count(*) from device where device.id = :device_id and device.admin_time is not null) >= 1
   )
 group by action_id
 `)
