@@ -79,7 +79,8 @@ let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let finishBtn = querySelector('#finishBtn') as HTMLButtonElement
 let cancelBtn = querySelector('#cancelBtn') as HTMLButtonElement
-let actionName = querySelector('#actionName') as HTMLElement
+let globalActionName = querySelector('#actionName') as HTMLElement
+let globalActionDesc = querySelector('#actionDesc') as HTMLElement
 let samplerInput = querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = querySelector('.boxContainer') as HTMLElement
 let message = querySelector('#message') as HTMLDivElement
@@ -169,7 +170,6 @@ async function loadActionList() {
       ) as HTMLElement
 
       actionTitle.textContent = action.name
-      actionDesc.textContent = action.desc
       actionDesc.textContent = action.desc
       actionDuration.textContent = action.duration.toString()
       actionVoiceOnly.textContent = action.voice_only ? 'yes' : 'no'
@@ -355,7 +355,8 @@ async function loadActionList() {
         }
 
         statusMessage.innerHTML = 'Please click start.'
-        actionName.innerHTML = action.name
+        globalActionName.innerHTML = action.name
+        globalActionDesc.innerHTML = action.desc
         actionDialog.open = false
         cameraControl.disabled = false
       })

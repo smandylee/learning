@@ -7,6 +7,7 @@
     <style>
       body {
         margin: 0;
+        /* font-size: 1.2rem; */
       }
       dialog {
         z-index: 2;
@@ -19,8 +20,6 @@
       }
       .controls {
         margin: 0.5rem;
-      }
-      .controls * {
         font-size: 1.2rem;
       }
       .controls {
@@ -32,6 +31,9 @@
         padding: 0.5rem 1rem;
         -webkit-user-select: none;
         user-select: none;
+      }
+      #actionDesc {
+        margin: 0.5rem 0;
       }
       .action-field {
         margin: 1rem;
@@ -281,6 +283,7 @@
         <div>
           Action:
           <b id="actionName"></b>
+          <p id="actionDesc"></p>
         </div>
         <div>
           <button id="startBtn" disabled>Start</button>
