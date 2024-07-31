@@ -5,4 +5,4 @@
 - [x] allow early finish recording
 - [x] show action desc
 - [ ] add remark to each action when upload
-- [ ] allow view and edit action remark
+- [x] allow view and edit action remark

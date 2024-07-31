@@ -86,6 +86,7 @@ export type ActionSample = {
   action?: Action
   upload_time: number
   mark_final_time: null | number
+  remark: null | string
 }
 
 export type DBProxy = {

@@ -174,6 +174,7 @@ select
     json_object(
       'record_id', action_sample.id,
       'filename', file.filename,
+      'remark', action_sample.remark,
       'upload_time', action_sample.upload_time,
       'mark_final_time', action_sample.mark_final_time
     )
@@ -207,6 +208,7 @@ defAPI('GET', '/actions/completed', {
           object({
             record_id: id(),
             filename: string(),
+            remark: nullable(string()),
             upload_time: int(),
             mark_final_time: nullable(int()),
           }),
@@ -249,9 +251,26 @@ defAPI('POST', '/actions/sample', {
       file_id: input.body.file_id,
       sampler_id: sampler.id!,
       action_id: input.body.action_id,
+      remark: null,
       upload_time: Date.now(),
       mark_final_time: null,
     })
+    return {}
+  },
+})
+
+defAPI('PATCH', '/actions/:record_id/remark', {
+  name: 'updateActionSampleRemark',
+  inputParser: object({
+    params: object({ record_id: id() }),
+    body: object({ remark: string() }),
+  }),
+  jwt: true,
+  // role: 'admin',
+  fn(input) {
+    let row = proxy.action_sample[input.params.record_id]
+    if (!row) throw new HttpError(404, 'record not found')
+    row.remark = input.body.remark
     return {}
   },
 })

@@ -85,6 +85,7 @@ export type GetCompletedActionIdsOutput = {
     records: Array<{
       record_id: number
       filename: string
+      remark: null | string
       upload_time: number
       mark_final_time: null | number
     }>
@@ -103,6 +104,22 @@ export type SubmitActionSampleInput = {
   }
 }
 export type SubmitActionSampleOutput = {
+}
+
+// PATCH /api/actions/:record_id/remark
+export function updateActionSampleRemark(input: UpdateActionSampleRemarkInput): Promise<UpdateActionSampleRemarkOutput & { error?: string }> {
+  let { params } = input
+  return call('PATCH', api_origin + `/actions/${params.record_id}/remark`, input.body)
+}
+export type UpdateActionSampleRemarkInput = {
+  params: {
+    record_id: number
+  }
+  body: {
+    remark: string
+  }
+}
+export type UpdateActionSampleRemarkOutput = {
 }
 
 // PATCH /api/actions/:record_id/final

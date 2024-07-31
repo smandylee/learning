@@ -14,6 +14,7 @@ import {
   markActionSampleFinal,
   submitActionSample,
   updateAction,
+  updateActionSampleRemark,
 } from './api/action'
 import {
   UploadFilesOutput,
@@ -24,6 +25,7 @@ import { checkSamplerCode } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
+import { showInfoToast } from './alert'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -383,6 +385,20 @@ async function loadActionList() {
 
         querySelector('.record--upload-time', recordItem).textContent =
           new Date(record.upload_time).toLocaleString()
+
+        let recordRemark = querySelector(
+          '.record--remark textarea',
+          recordItem,
+        ) as HTMLTextAreaElement
+        recordRemark.value = record.remark || ''
+        recordRemark.addEventListener('change', async () => {
+          await updateActionSampleRemark({
+            params: { record_id: record.record_id },
+            body: { remark: recordRemark.value },
+          })
+          record.remark = recordRemark.value
+          showInfoToast('saved remark')
+        })
 
         let video = querySelector(
           '.record--video',

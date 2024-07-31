@@ -1,5 +1,5 @@
 import jwtDecode from 'jwt-decode'
-import { showError } from '../error'
+import { showError } from '../alert'
 
 export let server_origin = location.origin
 

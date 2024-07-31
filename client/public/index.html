@@ -216,6 +216,13 @@
       .record--upload-time {
         padding: 0.5rem;
       }
+      .record--remark {
+        text-align: start;
+        margin-bottom: 0.5rem;
+      }
+      .record--remark textarea {
+        width: 100%;
+      }
       .record--item {
         border-radius: 0.5rem;
         padding: 0.5rem;
@@ -233,6 +240,8 @@
       .record--mark-button {
         width: 100%;
         margin: 0.5rem 0;
+        padding: 0.5rem 1rem;
+        width: fit-content;
       }
       .controlBtnSet {
         display: flex;
@@ -259,6 +268,7 @@
       .non-admin .admin-only {
         display: none;
       }
+      [data-edit-mode='false'] .action-field.admin-only,
       [data-edit-mode='false'] .addNewActionBtn,
       [data-edit-mode='false'] .headerBtnSet {
         display: none;
@@ -378,6 +388,13 @@
                   <div class="record--item">
                     <video class="record--video" controls></video>
                     <div class="record--upload-time"></div>
+                    <div class="record--remark">
+                      <label>
+                        Remark:
+                        <br />
+                        <textarea name="remark"></textarea>
+                      </label>
+                    </div>
                     <div>
                       <button class="record--mark-button" type="button">
                         Mark this version
