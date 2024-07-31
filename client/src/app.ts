@@ -765,6 +765,7 @@ class ActionCamera {
 
     boxContainer.style.height = videoRect.height + 'px'
     boxContainer.style.width = videoRect.width + 'px'
+    boxContainer.style.margin = 'auto'
 
     for (const landmarks of results.faceLandmarks) {
       // break
