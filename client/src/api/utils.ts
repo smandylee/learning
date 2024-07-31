@@ -1,11 +1,7 @@
 import jwtDecode from 'jwt-decode'
 import { showError } from '../error'
 
-export let server_origin = 'http://localhost:8600'
-
-if (location.origin.startsWith('https://')) {
-  server_origin = location.origin
-}
+export let server_origin = location.origin
 
 export type JWTPayload = {
   id: number
