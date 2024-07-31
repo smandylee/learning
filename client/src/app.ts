@@ -397,7 +397,7 @@ async function loadActionList() {
             body: { remark: recordRemark.value },
           })
           record.remark = recordRemark.value
-          showInfoToast('saved remark')
+          showInfoToast('Saved remark')
         })
 
         let video = querySelector(
