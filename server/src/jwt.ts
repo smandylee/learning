@@ -22,6 +22,14 @@ export function getJWT(req: Request): JWTPayload {
   if (!token || typeof token !== 'string')
     throw new HttpError(httpStatus.UNAUTHORIZED, 'missing device token')
   let device = find(proxy.device, { token })
+  if (!device) {
+    let id = proxy.device.push({
+      token,
+      user_agent: req.headers['user-agent']!,
+      admin_time: null,
+    })
+    device = proxy.device[id]
+  }
   if (!device)
     throw new HttpError(httpStatus.UNAUTHORIZED, 'invalid device token')
   return { id: device.id!, is_admin: !!device.admin_time }
