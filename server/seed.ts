@@ -1,12 +1,14 @@
 import { mkdirSync } from 'fs'
 import { proxy } from './src/proxy'
 import * as xlsx from 'xlsx'
-import { number, object, string, values } from 'cast.ts'
+import { int, number, object, optional, string, values } from 'cast.ts'
 import { backupDB, db, dbFile } from './src/db'
 import { find, truncate } from 'better-sqlite3-proxy'
 import { env } from './src/env'
 
 let excelRowParser = object({
+  'old order': optional(int()),
+  'new order': int(),
   'Task Category': string(),
   'Tasks': string(),
   'Instructions': string(),
@@ -14,7 +16,7 @@ let excelRowParser = object({
   'Voice only?': values(['YES' as const, 'NO' as const]),
 })
 
-const workbook = xlsx.readFile('./List of tasks for ORAR v1.3.xlsx')
+const workbook = xlsx.readFile('./List of tasks for ORAR v1.4.xlsx')
 
 const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
@@ -85,7 +87,7 @@ async function main() {
         desc: input.Instructions,
         file_id: null,
         cover_image: '',
-        order: id,
+        order: input['new order'],
         voice_only: input['Voice only?'] == 'YES',
         duration: input['Duration (seconds)'],
       }
