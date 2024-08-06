@@ -68,13 +68,17 @@ async function main() {
 
   const rows = xlsx.utils.sheet_to_json(worksheet)
   db.transaction(() => {
-    truncate(proxy.action_sample)
-    truncate(proxy.action)
-    truncate(proxy.action_category)
+    // truncate(proxy.action_sample)
+    // truncate(proxy.action)
+    // truncate(proxy.action_category)
     let id = 0
     for (let row of rows) {
       id++
       let input = excelRowParser.parse(row)
+      let db_row = proxy.action[id]
+      if (db_row && db_row.name != input.Tasks) {
+        console.log('rename task:', db_row.name, '->', input.Tasks)
+      }
       proxy.action[id] = {
         action_category_id:
           find(proxy.action_category, {
