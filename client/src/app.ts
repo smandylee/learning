@@ -112,13 +112,35 @@ let selectedCategory: null | string = null
 let selectedAction: null | SelectedAction = null
 startBtn.disabled = true
 
+type Action = GetActionsOutput['actions'][number]
+
+type ActionGroup = {
+  category: string
+  actions: Action[]
+}
+
+function groupActions(actions: Action[]): ActionGroup[] {
+  let groups: ActionGroup[] = []
+  for (let i = 0; i < actions.length; i++) {
+    let last_group = groups[groups.length - 1]
+    let action = actions[i]
+    let category = action.category || 'Unclassified Category'
+    if (last_group?.category == category) {
+      last_group.actions.push(action)
+    } else {
+      groups.push({ category, actions: [action] })
+    }
+  }
+  return groups
+}
+
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
 
   let { actions } = await getActions({})
   cardGroupList.innerHTML = ''
-  let categories = binArrayBy(actions, action => action.category)
-  for (let [category, actions] of categories) {
+  let categories = groupActions(actions)
+  for (let { category, actions } of categories) {
     let groupItem = cloneElement(cardListGroupItemTemplate)
 
     let groupTitle = querySelector('.card-group-title', groupItem)
