@@ -41,7 +41,7 @@ async function main() {
     }
   }
 
-  proxy.device[1] = {
+  proxy.device[1] ||= {
     user_agent: 'seed',
     token: 'seed',
     admin_time: null,
