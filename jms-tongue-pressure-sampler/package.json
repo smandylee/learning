@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "bundle": "npm run build && npm run pkg",
     "pkg": "pkg --public-packages '*' dist/scan.js",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
