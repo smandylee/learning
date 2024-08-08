@@ -9,3 +9,4 @@ dist/
 *.tgz
 .DS_Store
 res/
+summary.csv

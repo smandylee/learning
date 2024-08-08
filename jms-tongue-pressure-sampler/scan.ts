@@ -1,9 +1,15 @@
-import { readFileSync, readdirSync } from 'fs'
+import { readFileSync, readdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { csv_to_json, from_csv } from '@beenotung/tslib/csv'
+import {
+  csv_to_json,
+  from_csv,
+  json_to_csv,
+  to_csv,
+} from '@beenotung/tslib/csv'
 import { float, object } from 'cast.ts'
 import { average, median } from '@beenotung/tslib/array'
 import { fix_precision } from './number'
+import { startTimer } from '@beenotung/tslib/timer'
 
 let dir = 'res'
 let filenames = readdirSync(dir)
@@ -12,6 +18,24 @@ let parser = object({
   '測定時間（秒）': float(),
   '測定値（kPa）': float(),
 })
+
+let result: {
+  'subject_code': string
+  'max value (kPa)': number
+  'value threshold (kPa)': number
+  'max duration (second)': number
+  'average duration (second)': number
+  'median duration (second)': number
+  'max value sample 1 (kPa)': number
+  'max value sample 2 (kPa)': number
+  'max value sample 3 (kPa)': number
+  'duration sample 4 (second)': number
+  'duration sample 5 (second)': number
+  'duration sample 6 (second)': number
+}[] = []
+
+let timer = startTimer('scan csv files')
+timer.setEstimateProgress(filenames.length)
 for (let filename of filenames) {
   // e.g. "004_A4(1).csv"
   let match = filename.match(/^(\d+)_A4\((\d+)\)\.csv$/)
@@ -26,6 +50,7 @@ for (let filename of filenames) {
   }
 
   function parseFile(filename: string) {
+    timer.tick()
     let file = join(dir, filename)
     let text = readFileSync(file).toString()
     let lines = text.split('\n')
@@ -130,11 +155,12 @@ for (let filename of filenames) {
     return Math.max(...durations)
   }
 
-  let max_value = average([
+  let max_values = [
     parseRangeSample(`${subject_code}_A4(1).csv`),
     parseRangeSample(`${subject_code}_A4(2).csv`),
     parseRangeSample(`${subject_code}_A4(3).csv`),
-  ])
+  ]
+  let max_value = average(max_values)
   max_value = fix_precision(max_value)
 
   let value_threshold = max_value * 0.7
@@ -146,16 +172,25 @@ for (let filename of filenames) {
     parseDurationSample(`${subject_code}_A4(6).csv`),
   ]
 
-  console.dir(
-    {
-      subject_code,
-      max_value,
-      value_threshold,
-      durations,
-      max_duration: Math.max(...durations),
-      avg_duration: fix_precision(average(durations)),
-      median_duration: fix_precision(median(durations)!),
-    },
-    { depth: 20 },
-  )
+  result.push({
+    'subject_code': subject_code,
+    'max value (kPa)': max_value,
+    'value threshold (kPa)': value_threshold,
+    'max duration (second)': Math.max(...durations),
+    'average duration (second)': fix_precision(average(durations)),
+    'median duration (second)': fix_precision(median(durations)!),
+    'max value sample 1 (kPa)': max_values[0],
+    'max value sample 2 (kPa)': max_values[1],
+    'max value sample 3 (kPa)': max_values[2],
+    'duration sample 4 (second)': durations[0],
+    'duration sample 5 (second)': durations[1],
+    'duration sample 6 (second)': durations[2],
+  })
 }
+
+let file = 'summary.csv'
+timer.next('save to ' + file)
+
+writeFileSync(file, to_csv(json_to_csv(result)))
+
+timer.end()
