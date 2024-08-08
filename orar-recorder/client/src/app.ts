@@ -609,6 +609,11 @@ class ActionCamera {
   streamPromise?: Promise<MediaStream>
   recorder?: ActionRecorder
   detectFaceTimer?: any
+  outOfBoundTimer?: any
+
+  getDuration() {
+    return Date.now() - this.outOfBoundTimer || 0
+  }
 
   async startCamera(action: SelectedAction) {
     this.stopCamera('cancel')
@@ -730,7 +735,10 @@ class ActionCamera {
       withinTheSquare = false
       message.hidden = false
       messageText = 'User out of Camera'
-      this.stopRecorder('cancel')
+      if (!this.outOfBoundTimer) {
+        this.outOfBoundTimer = Date.now()
+        console.log('out of bound timer started')
+      }
       message.classList.add('show')
     } else if (
       right < rectXOuter &&
@@ -742,7 +750,10 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder('cancel')
+      if (!this.outOfBoundTimer) {
+        this.outOfBoundTimer = Date.now()
+        console.log('out of bound timer started')
+      }
     } else if (
       right < rectXOuter ||
       left > rectXOuter + rectWidthOuter ||
@@ -753,7 +764,10 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder('cancel')
+      if (!this.outOfBoundTimer) {
+        this.outOfBoundTimer = Date.now()
+        console.log('out of bound timer started')
+      }
     } else if (
       !(right < rectXInner && left > rectXInner + rectWidthInner) ||
       !(top < rectYInner && bottom > rectYInner + rectHeightInner)
@@ -762,12 +776,16 @@ class ActionCamera {
       message.hidden = false
       message.classList.add('show')
       withinTheSquare = false
-      this.stopRecorder('cancel')
+      if (!this.outOfBoundTimer) {
+        this.outOfBoundTimer = Date.now()
+        console.log('out of bound timer started')
+      }
     } else {
       withinTheSquare = true
       message.hidden = true
       messageText = ''
       message.classList.remove('show')
+      this.outOfBoundTimer = undefined
       if (!this.recorder) {
         this.startRecorder(action)
       }
@@ -775,6 +793,12 @@ class ActionCamera {
     message.textContent = messageText
 
     console.log('within the square: ', withinTheSquare)
+
+    let out_bound_duration = this.getDuration() || 0
+    let buffer_second = 1.5
+    if (out_bound_duration >= buffer_second * 1000) {
+      this.stopRecorder('cancel')
+    }
 
     let target_duration = Math.ceil(action.duration * 1.5)
     let duration = this.recorder?.getDuration() || 0
