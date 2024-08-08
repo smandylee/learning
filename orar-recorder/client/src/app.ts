@@ -97,6 +97,9 @@ let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
+let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
+let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
+
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -111,6 +114,7 @@ let selectedCategory: null | string = null
 
 let selectedAction: null | SelectedAction = null
 startBtn.disabled = true
+let selectedAction_idx: number = 0
 
 type Action = GetActionsOutput['actions'][number]
 
@@ -118,6 +122,32 @@ type ActionGroup = {
   category: string
   actions: Action[]
 }
+
+prevBtn.addEventListener('click', () => {
+  selectedAction_idx = selectedAction_idx - 1
+  console.log('current idx: ', selectedAction_idx)
+  selectedAction = actions_list[selectedAction_idx]
+  if (selectedAction) {
+    globalActionName.innerHTML = selectedAction.name.toString();
+    globalActionDesc.innerHTML = selectedAction.desc.toString();
+  } else {
+    globalActionName.innerHTML = '';
+    globalActionDesc.innerHTML = '';
+  }
+})
+
+nextBtn.addEventListener('click', () => {
+  selectedAction_idx = selectedAction_idx + 1
+  console.log('current idx: ', selectedAction_idx)
+  selectedAction = actions_list[selectedAction_idx]
+  if (selectedAction) {
+    globalActionName.innerHTML = selectedAction.name.toString();
+    globalActionDesc.innerHTML = selectedAction.desc.toString();
+  } else {
+    globalActionName.innerHTML = '';
+    globalActionDesc.innerHTML = '';
+  }
+})
 
 function groupActions(actions: Action[]): ActionGroup[] {
   let groups: ActionGroup[] = []
@@ -133,11 +163,13 @@ function groupActions(actions: Action[]): ActionGroup[] {
   }
   return groups
 }
-
+let actions_list: any = null
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
 
   let { actions } = await getActions({})
+  actions_list = actions
+  console.log('actions_list: ', actions_list)
   cardGroupList.innerHTML = ''
   let categories = groupActions(actions)
   for (let { category, actions } of categories) {
@@ -178,6 +210,14 @@ async function loadActionList() {
         block: 'center',
       })
     })
+    function findIndexByActionName(actions: Action[], name: string): number {
+      console.log('findIndexByActionName called')
+      console.log('action[]: ', actions)
+      console.log('name: ', name)
+      let index = actions.findIndex(action => action.name === name);
+      console.log('index: ', index)
+      return index;
+    }
 
     function addActionToList(action: GetActionsOutput['actions'][number]) {
       let card = cardTemplate.cloneNode(true) as HTMLDivElement
@@ -373,6 +413,10 @@ async function loadActionList() {
       selectActionButton.addEventListener('click', () => {
         checkVersionBtn.hidden = true
         selectedAction = action
+        selectedAction_idx = findIndexByActionName(actions_list, action.name)
+        console.log("idx", selectedAction_idx)
+        console.log('prev action: ', actions_list[selectedAction_idx - 1])
+        console.log('next action: ', actions_list[selectedAction_idx + 1])
         startBtn.onclick = () => startRecordAction(action)
 
         if (samplerInput.value != '') {
@@ -585,6 +629,8 @@ finishBtn.addEventListener('click', () => {
 
 cancelBtn.addEventListener('click', () => {
   actionCamera.stopCamera('cancel')
+  statusMessage.innerHTML = 'Not Recording'
+
 })
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -592,6 +638,10 @@ function setUIState(mode: 'started' | 'stopped') {
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
   cameraControl.disabled = mode == 'started'
+  prevBtn.hidden = mode == 'started'
+  nextBtn.hidden = mode == 'started'
+  finishBtn.hidden = mode == 'stopped'
+  cancelBtn.hidden = mode == 'stopped'
 }
 
 function detectVideoMimeType() {
@@ -800,7 +850,7 @@ class ActionCamera {
       this.stopRecorder('cancel')
     }
 
-    let target_duration = Math.ceil(action.duration * 1.5)
+    let target_duration = Math.ceil(selectedAction!.duration * 1.5)
     let duration = this.recorder?.getDuration() || 0
     countDown.innerHTML = String(target_duration - Math.floor(duration / 1000))
 
@@ -965,7 +1015,7 @@ async function saveFile(action: SelectedAction, blob: Blob) {
       statusMessage.textContent = 'Submitting sample...'
       await submitActionSample({
         body: {
-          action_id: action.id,
+          action_id: selectedAction?.id,
           file_id,
           sampler_code: samplerInput.value,
         },
