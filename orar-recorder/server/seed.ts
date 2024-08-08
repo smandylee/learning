@@ -47,7 +47,7 @@ async function main() {
     admin_time: null,
   }
 
-  //TODO make seed for aciton file
+  //TODO make seed for action file
   proxy.file[1] = {
     device_id: 1,
     filename: '1-open-mouth.mp4',
