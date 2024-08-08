@@ -10,3 +10,6 @@ dist/
 .DS_Store
 res/
 summary.csv
+scan-linux
+scan-macos
+scan-win.exe

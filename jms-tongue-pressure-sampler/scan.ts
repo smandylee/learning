@@ -10,6 +10,7 @@ import { float, object } from 'cast.ts'
 import { average, median } from '@beenotung/tslib/array'
 import { fix_precision } from './number'
 import { startTimer } from '@beenotung/tslib/timer'
+import { createInterface } from 'readline'
 
 let dir = 'res'
 let filenames = readdirSync(dir)
@@ -194,3 +195,12 @@ timer.next('save to ' + file)
 writeFileSync(file, to_csv(json_to_csv(result)))
 
 timer.end()
+
+let io = createInterface({
+  input: process.stdin,
+  output: process.stdout,
+})
+
+io.question('Please any key to leave...', ans => {
+  io.close()
+})
