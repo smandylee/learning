@@ -894,7 +894,10 @@ class ActionRecorder {
   isCompleted = false
   startTime = Date.now()
 
-  constructor(public action: SelectedAction, private stream: MediaStream) {
+  constructor(
+    public action: SelectedAction,
+    private stream: MediaStream,
+  ) {
     this.mediaRecorder = new MediaRecorder(this.stream, {
       mimeType: detectVideoMimeType(),
     })
