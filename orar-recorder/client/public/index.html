@@ -25,9 +25,6 @@
         gap: 0.5rem;
         flex-wrap: wrap;
       }
-      .control-buttons {
-        margin: auto;
-      }
       .controls button {
         padding: 0.5rem 0.75rem;
         -webkit-user-select: none;
@@ -292,19 +289,19 @@
           Sampler:
           <input type="text" id="samplerInput" value="" />
         </label>
-        <div>
-          Action:
-          <b id="actionName"></b>
-          <p id="actionDesc"></p>
-        </div>
         <div class="control-buttons">
           <button id="startBtn" disabled>Start</button>
           <button id="finishBtn" disabled hidden>Finish</button>
           <button id="cancelBtn" disabled hidden>Cancel</button>
-          <button id="prevBtn" ><</button>
-          <button id="nextBtn" >></button>
+          <button id="prevBtn" disabled><</button>
+          <button id="nextBtn" disabled>></button>
           <button id="selectVideosBtn">Videos</button>
           <button id="cameraControl">Now: front</button>
+        </div>
+        <div>
+          Action:
+          <b id="actionName"></b>
+          <p id="actionDesc"></p>
         </div>
         <div>Count down: <span class="countDown"></span></div>
         <div>Message: <span id="statusMessage"></span></div>

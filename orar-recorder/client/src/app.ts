@@ -100,7 +100,6 @@ let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 
-
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
@@ -111,10 +110,8 @@ samplerInput.value = localStorage.getItem('sampler') || ''
 type SelectedAction = GetActionsOutput['actions'][number]
 
 let selectedCategory: null | string = null
-
 let selectedAction: null | SelectedAction = null
-startBtn.disabled = true
-let selectedAction_idx: number = 0
+let actions_list: Action[] = []
 
 type Action = GetActionsOutput['actions'][number]
 
@@ -124,29 +121,13 @@ type ActionGroup = {
 }
 
 prevBtn.addEventListener('click', () => {
-  selectedAction_idx = selectedAction_idx - 1
-  console.log('current idx: ', selectedAction_idx)
-  selectedAction = actions_list[selectedAction_idx]
-  if (selectedAction) {
-    globalActionName.innerHTML = selectedAction.name.toString();
-    globalActionDesc.innerHTML = selectedAction.desc.toString();
-  } else {
-    globalActionName.innerHTML = '';
-    globalActionDesc.innerHTML = '';
-  }
+  let index = actions_list.findIndex(action => selectedAction?.id == action.id)
+  selectAction(actions_list[index - 1])
 })
 
 nextBtn.addEventListener('click', () => {
-  selectedAction_idx = selectedAction_idx + 1
-  console.log('current idx: ', selectedAction_idx)
-  selectedAction = actions_list[selectedAction_idx]
-  if (selectedAction) {
-    globalActionName.innerHTML = selectedAction.name.toString();
-    globalActionDesc.innerHTML = selectedAction.desc.toString();
-  } else {
-    globalActionName.innerHTML = '';
-    globalActionDesc.innerHTML = '';
-  }
+  let index = actions_list.findIndex(action => selectedAction?.id == action.id)
+  selectAction(actions_list[index + 1])
 })
 
 function groupActions(actions: Action[]): ActionGroup[] {
@@ -163,13 +144,11 @@ function groupActions(actions: Action[]): ActionGroup[] {
   }
   return groups
 }
-let actions_list: any = null
 async function loadActionList() {
   let { completed_actions } = await loadCompletedActions()
 
   let { actions } = await getActions({})
   actions_list = actions
-  console.log('actions_list: ', actions_list)
   cardGroupList.innerHTML = ''
   let categories = groupActions(actions)
   for (let { category, actions } of categories) {
@@ -211,12 +190,8 @@ async function loadActionList() {
       })
     })
     function findIndexByActionName(actions: Action[], name: string): number {
-      console.log('findIndexByActionName called')
-      console.log('action[]: ', actions)
-      console.log('name: ', name)
-      let index = actions.findIndex(action => action.name === name);
-      console.log('index: ', index)
-      return index;
+      let index = actions.findIndex(action => action.name === name)
+      return index
     }
 
     function addActionToList(action: GetActionsOutput['actions'][number]) {
@@ -412,22 +387,8 @@ async function loadActionList() {
 
       selectActionButton.addEventListener('click', () => {
         checkVersionBtn.hidden = true
-        selectedAction = action
-        selectedAction_idx = findIndexByActionName(actions_list, action.name)
-        console.log("idx", selectedAction_idx)
-        console.log('prev action: ', actions_list[selectedAction_idx - 1])
-        console.log('next action: ', actions_list[selectedAction_idx + 1])
-        startBtn.onclick = () => startRecordAction(action)
-
-        if (samplerInput.value != '') {
-          setUIState('stopped')
-        }
-
-        statusMessage.innerHTML = 'Please click start.'
-        globalActionName.innerHTML = action.name
-        globalActionDesc.innerHTML = action.desc
         actionDialog.open = false
-        cameraControl.disabled = false
+        selectAction(action)
       })
 
       let videoDiv = querySelector('.videoDiv', card)
@@ -630,7 +591,6 @@ finishBtn.addEventListener('click', () => {
 cancelBtn.addEventListener('click', () => {
   actionCamera.stopCamera('cancel')
   statusMessage.innerHTML = 'Not Recording'
-
 })
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -642,6 +602,21 @@ function setUIState(mode: 'started' | 'stopped') {
   nextBtn.hidden = mode == 'started'
   finishBtn.hidden = mode == 'stopped'
   cancelBtn.hidden = mode == 'stopped'
+}
+
+function selectAction(action: Action) {
+  selectedAction = action
+  globalActionName.textContent = action.name
+  globalActionDesc.textContent = action.desc
+  statusMessage.textContent = 'Please click start.'
+  cameraControl.disabled = false
+  if (samplerInput.value != '') {
+    setUIState('stopped')
+  }
+  startBtn.onclick = () => startRecordAction(action)
+  let index = actions_list.indexOf(action)
+  prevBtn.disabled = index == 0
+  nextBtn.disabled = index == actions_list.length - 1
 }
 
 function detectVideoMimeType() {
