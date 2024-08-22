@@ -8,7 +8,8 @@ for file in $files; do
   if [ -f res/clip/$file.txt ]; then
     continue
   fi
-  
   ./clip.sh res/sample/$file
+  mv res/clip/*.png unclassified/
+  npx image-dataset --rename
   touch res/clip/$file.txt
 done
