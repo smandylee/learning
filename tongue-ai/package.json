@@ -10,6 +10,6 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "image-dataset": "^0.5.5"
+    "image-dataset": "^0.7.0"
   }
 }
