@@ -1056,3 +1056,15 @@ function playAudio(
   audio.src = '/audios/' + filename
   audio.play()
 }
+
+/* fix for iPhone button no-padding */
+for (let button of document.querySelectorAll('button')) {
+  let span = document.createElement('span')
+  span.innerText = button.innerText
+  button.textContent = ''
+  button.appendChild(span)
+  span.style.display = 'inline-block'
+  span.style.fontSize = '1rem'
+  span.style.padding = '0.5rem 0.75rem'
+  button.style.padding = '0'
+}
