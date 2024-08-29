@@ -32,10 +32,11 @@ async function main() {
     }
   }
 
+  await backupDB()
+
   if (env.NODE_ENV === 'production') {
     return
   }
-  backupDB()
 
   proxy.level[1] = { name: 'Healthy' }
   proxy.level[2] = { name: 'Slightly Limited' }
@@ -57,6 +58,7 @@ async function main() {
     mimetype: 'video/mp4',
     compress_start_time: null,
     compress_finish_time: null,
+    compressed_size: null,
   }
   proxy.file[2] ||= {
     device_id: 1,
@@ -66,6 +68,7 @@ async function main() {
     mimetype: 'video/mp4',
     compress_start_time: null,
     compress_finish_time: null,
+    compressed_size: null,
   }
   proxy.file[3] ||= {
     device_id: 1,
@@ -75,6 +78,7 @@ async function main() {
     mimetype: 'video/mp4',
     compress_start_time: null,
     compress_finish_time: null,
+    compressed_size: null,
   }
 
   mkdirSync('uploads/action', { recursive: true })

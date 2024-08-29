@@ -11,12 +11,15 @@ export const db: DBInstance = newDB({
 
 toSafeMode(db)
 
-export function backupDB() {
+export async function backupDB() {
   let date = new TimezoneDate()
   date.timezone = +8
   let y = date.getFullYear()
   let m = d2(date.getMonth() + 1)
   let d = d2(date.getDate())
-  let file = `backup-${y}${m}${d}.sqlite3`
-  db.connection().backup(file)
+  let H = d2(date.getHours())
+  let M = d2(date.getMinutes())
+  let S = d2(date.getSeconds())
+  let file = `backup-${y}${m}${d}-${H}${M}${S}.sqlite3`
+  await db.connection().backup(file)
 }

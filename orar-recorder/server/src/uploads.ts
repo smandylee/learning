@@ -78,6 +78,7 @@ router.post('/:folder', (req, res) => {
               ...row,
               compress_start_time: null,
               compress_finish_time: null,
+              compressed_size: null,
             })
             return { id, ...row }
           }),

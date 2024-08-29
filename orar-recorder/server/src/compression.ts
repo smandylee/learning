@@ -52,8 +52,8 @@ export async function auto_compress() {
       })
       let newSize = (await stat(outFile)).size
       db.transaction(() => {
-        file.size = newSize
         file.compress_finish_time = Date.now()
+        file.compressed_size = newSize
       })()
       await rename(outFile, inFile)
       cli.nextLine()

@@ -18,6 +18,7 @@ export type File = {
   original_filename: null | string
   compress_start_time: null | number
   compress_finish_time: null | number
+  compressed_size: null | number
 }
 
 export type Level = {
