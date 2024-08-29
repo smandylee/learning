@@ -3,6 +3,7 @@ import { uploadFiles } from './api/upload-files'
 import { VideoRow, videoStoragePromise } from './storage'
 import { submitActionSample } from './api/action'
 import { querySelector } from './ui'
+import { formatError } from './format'
 
 let uploadMessage = querySelector('#uploadMessage') as HTMLButtonElement
 
@@ -42,16 +43,13 @@ export async function uploadVideoRow(
   for (;;) {
     try {
       callbacks.update_status?.(`Uploading file #${videoRow.id}...`)
-      let uploadFilesResult = await uploadFiles('sample', [file]).catch(e => {
-        if (String(e).includes('NetworkError')) {
-          throw new Error('NetworkError')
-        }
-        throw e
-      })
+      let uploadFilesResult = await uploadFiles('sample', [file])
       file_id = uploadFilesResult.files[0].id
       break
     } catch (error) {
-      callbacks.update_status?.(String(error) + ' (Will retry after 3 seconds)')
+      callbacks.update_status?.(
+        formatError(error) + ' (Will retry after 3 seconds)',
+      )
       await later(3000)
     }
   }
@@ -69,7 +67,9 @@ export async function uploadVideoRow(
       callbacks.update_status?.(`Submitted sample #${videoRow.id}...`)
       break
     } catch (error) {
-      callbacks.update_status?.(String(error) + ' (Will retry after 3 seconds)')
+      callbacks.update_status?.(
+        formatError(error) + ' (Will retry after 3 seconds)',
+      )
       await later(3000)
     }
   }
