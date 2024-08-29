@@ -56,7 +56,7 @@ window.addEventListener('error', async event => {
       },
     })
   } catch (error) {
-    statusMessage.textContent = String(error)
+    setStatusMessage(String(error))
   }
 })
 
@@ -72,7 +72,7 @@ async function autoLoadDeviceToken(): Promise<string> {
     localStorage.setItem('token', json.device_token.toString())
     return json.device_token
   } catch (error) {
-    statusMessage.textContent = String(error)
+    setStatusMessage(String(error))
     throw error
   }
 }
@@ -82,11 +82,16 @@ let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let finishBtn = querySelector('#finishBtn') as HTMLButtonElement
 let cancelBtn = querySelector('#cancelBtn') as HTMLButtonElement
+let actionContainer = querySelector('#actionContainer') as HTMLElement
+let countDownContainer = querySelector('#countDownContainer') as HTMLElement
+let statusMessageContainer = querySelector(
+  '#statusMessageContainer',
+) as HTMLElement
 let globalActionName = querySelector('#actionName') as HTMLElement
 let globalActionDesc = querySelector('#actionDesc') as HTMLElement
 let samplerInput = querySelector('#samplerInput') as HTMLInputElement
 let boxContainer = querySelector('.boxContainer') as HTMLElement
-let message = querySelector('#message') as HTMLDivElement
+let boundingBoxMessage = querySelector('#boundingBoxMessage') as HTMLDivElement
 let canvas = querySelector('#output_canvas') as HTMLCanvasElement
 let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
@@ -189,10 +194,6 @@ async function loadActionList() {
         block: 'center',
       })
     })
-    function findIndexByActionName(actions: Action[], name: string): number {
-      let index = actions.findIndex(action => action.name === name)
-      return index
-    }
 
     function addActionToList(action: GetActionsOutput['actions'][number]) {
       let card = cardTemplate.cloneNode(true) as HTMLDivElement
@@ -565,13 +566,13 @@ samplerInput.addEventListener('change', async () => {
   }
   let json = await checkSamplerCode({ params: { code: samplerInput.value } })
   if (!json.found) {
-    statusMessage.textContent = 'Sampler code not registered'
+    setStatusMessage('Sampler code not registered')
     startBtn.disabled = true
     return
   }
-  statusMessage.textContent = 'Sampler code matched'
+  setStatusMessage('Sampler code matched')
   if (!selectedAction) {
-    statusMessage.textContent = 'Please choose a action to start.'
+    setStatusMessage('Please choose a action to start.')
     return
   }
   startBtn.disabled = false
@@ -590,7 +591,7 @@ finishBtn.addEventListener('click', () => {
 
 cancelBtn.addEventListener('click', () => {
   actionCamera.stopCamera('cancel')
-  statusMessage.textContent = 'Not Recording'
+  setStatusMessage('Not Recording')
 })
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -606,9 +607,10 @@ function setUIState(mode: 'started' | 'stopped') {
 
 function selectAction(action: Action) {
   selectedAction = action
+  actionContainer.hidden = false
   globalActionName.textContent = action.name
   globalActionDesc.textContent = action.desc
-  statusMessage.textContent = 'Please click start.'
+  setStatusMessage('Please click start.')
   cameraControl.disabled = false
   if (samplerInput.value != '') {
     setUIState('stopped')
@@ -617,6 +619,16 @@ function selectAction(action: Action) {
   let index = actions_list.indexOf(action)
   prevBtn.disabled = index == 0
   nextBtn.disabled = index == actions_list.length - 1
+}
+
+function setStatusMessage(message: string) {
+  statusMessage.textContent = message
+  statusMessageContainer.hidden = false
+}
+
+function setBoundingBoxMessage(message: string) {
+  boundingBoxMessage.textContent = message
+  boundingBoxMessage.hidden = !message
 }
 
 function detectVideoMimeType() {
@@ -633,11 +645,14 @@ function detectVideoMimeType() {
 class ActionCamera {
   streamPromise?: Promise<MediaStream>
   recorder?: ActionRecorder
-  detectFaceTimer?: any
-  outOfBoundTimer?: any
+  detectFaceTimer?: number
+  outOfBoundStartTime?: number
 
-  getDuration() {
-    return Date.now() - this.outOfBoundTimer || 0
+  getOutOfBoundDuration() {
+    if (!this.outOfBoundStartTime) {
+      return 0
+    }
+    return Date.now() - this.outOfBoundStartTime
   }
 
   async startCamera(action: SelectedAction) {
@@ -647,20 +662,24 @@ class ActionCamera {
       audio: true,
     })
 
+    setBoundingBoxMessage('loading camera...')
+
     let stream = await this.streamPromise
     video.onloadeddata = () => {
+      countDownContainer.hidden = false
+      setBoundingBoxMessage('')
       this.detectFace(action)
     }
     video.srcObject = stream
     canvas.height = parseFloat(video.style.height)
     canvas.hidden = false
-    message.hidden = false
     setUIState('started')
   }
 
   async stopCamera(reason: 'complete' | 'cancel') {
+    countDownContainer.hidden = true
     setUIState('stopped')
-    message.hidden = true
+    setBoundingBoxMessage('')
     canvas.hidden = true
     this.stopRecorder(reason)
     if (this.detectFaceTimer) {
@@ -741,13 +760,9 @@ class ActionCamera {
       }
     }
 
-    let messageText = ''
     let withinTheSquare: boolean
     if (action.voice_only) {
       withinTheSquare = false
-      message.hidden = true
-      messageText = ''
-      message.classList.remove('show')
       if (!this.recorder) {
         this.startRecorder(action)
       }
@@ -758,25 +773,23 @@ class ActionCamera {
       top <= 0
     ) {
       withinTheSquare = false
-      message.hidden = false
-      messageText = 'User out of Camera'
-      if (!this.outOfBoundTimer) {
-        this.outOfBoundTimer = Date.now()
+      setBoundingBoxMessage('User out of Camera')
+      if (!this.outOfBoundStartTime) {
+        this.outOfBoundStartTime = Date.now()
         console.log('out of bound timer started')
       }
-      message.classList.add('show')
     } else if (
       right < rectXOuter &&
       left > rectXOuter + rectWidthOuter &&
       top < rectYOuter &&
       bottom > rectYOuter + rectHeightOuter
     ) {
-      messageText = 'Please keep the face in the centre of the Green Rectangle.'
-      message.hidden = false
-      message.classList.add('show')
+      setBoundingBoxMessage(
+        'Please keep the face in the centre of the Green Rectangle.',
+      )
       withinTheSquare = false
-      if (!this.outOfBoundTimer) {
-        this.outOfBoundTimer = Date.now()
+      if (!this.outOfBoundStartTime) {
+        this.outOfBoundStartTime = Date.now()
         console.log('out of bound timer started')
       }
     } else if (
@@ -785,57 +798,55 @@ class ActionCamera {
       top < rectYOuter ||
       bottom > rectYOuter + rectHeightOuter
     ) {
-      messageText = 'Please keep the face within the Green Rectangle.'
-      message.hidden = false
-      message.classList.add('show')
+      setBoundingBoxMessage('Please keep the face within the Green Rectangle.')
       withinTheSquare = false
-      if (!this.outOfBoundTimer) {
-        this.outOfBoundTimer = Date.now()
+      if (!this.outOfBoundStartTime) {
+        this.outOfBoundStartTime = Date.now()
         console.log('out of bound timer started')
       }
     } else if (
       !(right < rectXInner && left > rectXInner + rectWidthInner) ||
       !(top < rectYInner && bottom > rectYInner + rectHeightInner)
     ) {
-      messageText = 'Closer'
-      message.hidden = false
-      message.classList.add('show')
+      setBoundingBoxMessage('Closer')
       withinTheSquare = false
-      if (!this.outOfBoundTimer) {
-        this.outOfBoundTimer = Date.now()
+      if (!this.outOfBoundStartTime) {
+        this.outOfBoundStartTime = Date.now()
         console.log('out of bound timer started')
       }
     } else {
       withinTheSquare = true
-      message.hidden = true
-      messageText = ''
-      message.classList.remove('show')
-      this.outOfBoundTimer = undefined
+      setBoundingBoxMessage('')
+      this.outOfBoundStartTime = undefined
       if (!this.recorder) {
         this.startRecorder(action)
       }
     }
-    message.textContent = messageText
-
-    console.log('within the square: ', withinTheSquare)
-
-    let out_bound_duration = this.getDuration() || 0
-    let buffer_second = 1.5
-    if (out_bound_duration >= buffer_second * 1000) {
-      this.stopRecorder('cancel')
-    }
 
     let target_duration = Math.ceil(selectedAction!.duration * 1.5)
     let duration = this.recorder?.getDuration() || 0
-    countDown.innerHTML = String(target_duration - Math.floor(duration / 1000))
+
+    countDown.textContent = String(
+      target_duration - Math.floor(duration / 1000),
+    )
+
+    let out_bound_duration = this.getOutOfBoundDuration()
+    let buffer_second = 2
+    let minimum_second = 5
+    if (
+      out_bound_duration >= buffer_second * 1000 &&
+      duration < minimum_second * 1000
+    ) {
+      this.stopRecorder('cancel')
+    }
 
     if (duration >= target_duration * 1000) {
       this.stopCamera('complete')
       return
     } else if (actionCamera.recorder) {
-      statusMessage.textContent = 'Recording...'
+      setStatusMessage('Recording...')
     } else {
-      statusMessage.textContent = 'Not Recording'
+      setStatusMessage('Not Recording')
     }
 
     boxContainer.style.height = videoRect.height + 'px'
@@ -956,9 +967,9 @@ class ActionRecorder {
 }
 
 async function saveFile(action: SelectedAction, blob: Blob) {
-  statusMessage.textContent = 'Uploading record...'
+  setStatusMessage('Uploading record...')
   canvas.hidden = true
-  message.hidden = true
+  setBoundingBoxMessage('')
 
   // e.g. "video/webm;codecs=vp8,opus"
   console.log('save video type:', blob.type)
@@ -974,36 +985,34 @@ async function saveFile(action: SelectedAction, blob: Blob) {
   let file_id: number
   for (;;) {
     try {
-      statusMessage.textContent = 'Uploading file...'
+      setStatusMessage('Uploading file...')
       let uploadFilesResult = await uploadFiles('sample', [file])
       file_id = uploadFilesResult.files[0].id
       break
     } catch (error) {
-      statusMessage.textContent =
-        String(error) + ' (Will retry after 3 seconds)'
+      setStatusMessage(String(error) + ' (Will retry after 3 seconds)')
       await later(3000)
     }
   }
 
   for (;;) {
     try {
-      statusMessage.textContent = 'Submitting sample...'
+      setStatusMessage('Submitting sample...')
       await submitActionSample({
         body: {
-          action_id: selectedAction?.id,
+          action_id: action.id,
           file_id,
           sampler_code: samplerInput.value,
         },
       })
       break
     } catch (error) {
-      statusMessage.textContent =
-        String(error) + ' (Will retry after 3 seconds)'
+      setStatusMessage(String(error) + ' (Will retry after 3 seconds)')
       await later(3000)
     }
   }
 
-  statusMessage.textContent = 'Uploaded video.'
+  setStatusMessage('Uploaded video.')
   playAudio('upload-finished.mp3')
   cameraControl.disabled = false
   setUIState('stopped')
