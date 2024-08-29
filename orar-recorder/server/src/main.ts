@@ -8,6 +8,7 @@ import { actionModule } from './modules/action'
 import { deviceModule } from './modules/device'
 import { samplerModule } from './modules/sampler'
 import { authModule } from './modules/auth'
+import { diskModule } from './modules/disk'
 
 let app = express()
 
@@ -22,6 +23,7 @@ app.use(actionModule.apiPrefix, actionModule.router)
 app.use(deviceModule.apiPrefix, deviceModule.router)
 app.use(samplerModule.apiPrefix, samplerModule.router)
 app.use(authModule.apiPrefix, authModule.router)
+app.use(diskModule.apiPrefix, diskModule.router)
 
 app.use((req, res, next) =>
   next(

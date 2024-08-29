@@ -39,6 +39,28 @@
         gap: 0.25rem;
         backdrop-filter: blur(3px);
       }
+      #devDialog {
+        top: 10dvh;
+        bottom: 10dvh;
+      }
+      #systemDiv {
+        max-height: calc(80dvh);
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 0.25rem;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background-color: white;
+        outline: 1px solid rgba(0, 0, 0, 0.2);
+      }
       #actionDesc {
         margin: 0.5rem 0;
       }
@@ -334,7 +356,7 @@
       </div>
       <dialog id="actionDialog">
         <div class="controlBtnSet">
-          <button id="closeActionsBtn">Close</button>
+          <button onclick="actionDialog.open = false">Close</button>
           <button id="editActionsBtn" class="admin-only">
             Toggle Edit Mode
           </button>
@@ -419,6 +441,12 @@
             </div>
           </div>
         </div>
+      </dialog>
+      <dialog id="devDialog">
+        <div class="controlBtnSet">
+          <button onclick="devDialog.open = false">Close</button>
+        </div>
+        <div id="systemDiv"></div>
       </dialog>
     </div>
     <script src="/bundle.js"></script>

@@ -4,7 +4,7 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import { checkVersion, registerDevice, reportError } from './api/device'
-import { binArrayBy } from '@beenotung/tslib/array'
+import { binArrayBy, sumByField } from '@beenotung/tslib/array'
 import {
   addNewAction,
   deleteAction,
@@ -30,6 +30,20 @@ import { later } from '@beenotung/tslib/async/wait'
 import { VideoRow, videoStoragePromise } from './storage'
 import { uploadVideoRow } from './upload-buffer'
 import { querySelector } from './ui'
+import { getDiskSpace } from './api/disk'
+import { format_byte } from '@beenotung/tslib/format'
+import {
+  div,
+  fragment,
+  h2,
+  p,
+  table,
+  tbody,
+  td,
+  th,
+  thead,
+  tr,
+} from 'dom-proxy'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -101,14 +115,15 @@ let canvas = querySelector('#output_canvas') as HTMLCanvasElement
 let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
+let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
-let closeActionsBtn = querySelector('#closeActionsBtn') as HTMLButtonElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
+let systemDiv = querySelector('#systemDiv')
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -535,10 +550,6 @@ cameraControl.addEventListener('click', () => {
   }
 })
 
-closeActionsBtn.addEventListener('click', () => {
-  actionDialog.open = false
-})
-
 let faceLandmarkerPromise = createFaceLandmarker()
 let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
 
@@ -564,7 +575,55 @@ checkVersionBtn.onclick = async () => {
   alert('server version: ' + json.server_version)
 }
 
-checkSpaceBtn.onclick = async () => {}
+checkSpaceBtn.onclick = async () => {
+  devDialog.open = !devDialog.open
+  if (!devDialog.open) return
+
+  systemDiv.textContent = 'Loading...'
+
+  let diskSpace = await getDiskSpace({})
+
+  let samplers = diskSpace.samplers.filter(sampler => sampler.id >= 10)
+  let totalSize = sumByField(samplers, 'total_size')
+
+  systemDiv.textContent = ''
+  systemDiv.appendChild(
+    fragment([
+      h2(['System Stats']),
+      div([
+        p([`Disk capacity: ${diskSpace.system.size}`]),
+        p([`Disk space used: ${diskSpace.system.used}`]),
+        p([`Disk space available: ${diskSpace.system.available}`]),
+      ]),
+
+      h2(['Sampler Stats']),
+      p([`Total video files: ${format_byte(totalSize)}`]),
+      p([`Average video files: ${format_byte(totalSize / samplers.length)}`]),
+      table([
+        thead([tr([th(['Sampler']), th(['Total Size'])])]),
+        tbody(
+          diskSpace.samplers.map(sampler =>
+            tr([td([sampler.code]), td([format_byte(sampler.total_size, 0)])]),
+          ),
+        ),
+      ]),
+
+      h2(['Action Stats']),
+      table([
+        thead([tr([th(['Action']), th(['Average Size'])])]),
+        tbody(
+          diskSpace.actions.map(action =>
+            tr([
+              td([action.name]),
+              td([format_byte(action.total_size / action.count, 0)]),
+            ]),
+          ),
+        ),
+      ]),
+    ]),
+  )
+}
+// checkSpaceBtn.onclick(null as any)
 
 devBtn.onclick = () => {
   checkVersionBtn.hidden = !checkVersionBtn.hidden
