@@ -18,6 +18,7 @@ from file
 inner join action_sample on action_sample.file_id = file.id
 inner join action on action.id = action_sample.action_id
 where action."order" <> -1
+  and sampler_id >= 10
 group by action.id
 order by action."order" asc
 `)
@@ -32,6 +33,7 @@ select
 from file
 inner join action_sample on action_sample.file_id = file.id
 inner join sampler on sampler.id = action_sample.sampler_id
+where sampler_id >= 10
 group by sampler.id
 order by sampler.id asc
 `)
