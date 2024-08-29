@@ -149,7 +149,7 @@ async function loadActionList() {
 
   let { actions } = await getActions({})
   actions_list = actions
-  cardGroupList.innerHTML = ''
+  cardGroupList.textContent = ''
   let categories = groupActions(actions)
   for (let { category, actions } of categories) {
     let groupItem = cloneElement(cardListGroupItemTemplate)
@@ -565,13 +565,13 @@ samplerInput.addEventListener('change', async () => {
   }
   let json = await checkSamplerCode({ params: { code: samplerInput.value } })
   if (!json.found) {
-    statusMessage.innerHTML = 'Sampler code not registered'
+    statusMessage.textContent = 'Sampler code not registered'
     startBtn.disabled = true
     return
   }
-  statusMessage.innerHTML = 'Sampler code matched'
+  statusMessage.textContent = 'Sampler code matched'
   if (!selectedAction) {
-    statusMessage.innerHTML = 'Please choose a action to start.'
+    statusMessage.textContent = 'Please choose a action to start.'
     return
   }
   startBtn.disabled = false
@@ -590,7 +590,7 @@ finishBtn.addEventListener('click', () => {
 
 cancelBtn.addEventListener('click', () => {
   actionCamera.stopCamera('cancel')
-  statusMessage.innerHTML = 'Not Recording'
+  statusMessage.textContent = 'Not Recording'
 })
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -833,9 +833,9 @@ class ActionCamera {
       this.stopCamera('complete')
       return
     } else if (actionCamera.recorder) {
-      statusMessage.innerHTML = 'Recording...'
+      statusMessage.textContent = 'Recording...'
     } else {
-      statusMessage.innerHTML = 'Not Recording'
+      statusMessage.textContent = 'Not Recording'
     }
 
     boxContainer.style.height = videoRect.height + 'px'
