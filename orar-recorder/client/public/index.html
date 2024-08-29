@@ -30,6 +30,15 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      .devContainer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        padding: 0.25rem;
+        display: flex;
+        gap: 0.25rem;
+        backdrop-filter: blur(3px);
+      }
       #actionDesc {
         margin: 0.5rem 0;
       }
@@ -193,7 +202,7 @@
         margin: 1rem 0;
       }
 
-      .actionDialog {
+      #actionDialog {
         top: 10%;
         width: 80vw;
         height: 80vh;
@@ -306,8 +315,11 @@
           </div>
         </div>
         <div style="flex-grow: 1"></div>
-        <div>
-          <button id="checkVersionBtn">Check Version</button>
+        <div class="devContainer">
+          <div style="flex-grow: 1"></div>
+          <button id="checkVersionBtn" hidden>Check Version</button>
+          <button id="checkSpaceBtn" hidden>Check Disk Space</button>
+          <button id="devBtn">💾</button>
         </div>
         <div id="uploadMessage"></div>
       </div>
@@ -320,7 +332,7 @@
         ></canvas>
         <div id="boundingBoxMessage" hidden></div>
       </div>
-      <dialog class="actionDialog" name="actionDialog" id="actionDialog">
+      <dialog id="actionDialog">
         <div class="controlBtnSet">
           <button id="closeActionsBtn">Close</button>
           <button id="editActionsBtn" class="admin-only">

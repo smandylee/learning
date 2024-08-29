@@ -82,6 +82,8 @@ async function autoLoadDeviceToken(): Promise<string> {
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
+let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
+let devBtn = querySelector('#devBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let finishBtn = querySelector('#finishBtn') as HTMLButtonElement
 let cancelBtn = querySelector('#cancelBtn') as HTMLButtonElement
@@ -560,6 +562,13 @@ checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
   let json = await checkVersion({ body: { client_version } })
   alert('server version: ' + json.server_version)
+}
+
+checkSpaceBtn.onclick = async () => {}
+
+devBtn.onclick = () => {
+  checkVersionBtn.hidden = !checkVersionBtn.hidden
+  checkSpaceBtn.hidden = !checkSpaceBtn.hidden
 }
 
 samplerInput.addEventListener('change', async () => {
