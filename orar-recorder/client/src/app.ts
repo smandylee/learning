@@ -27,6 +27,9 @@ import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showInfoToast } from './alert'
 import { later } from '@beenotung/tslib/async/wait'
+import { VideoRow, videoStoragePromise } from './storage'
+import { uploadVideoRow } from './upload-buffer'
+import { querySelector } from './ui'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -962,58 +965,37 @@ class ActionRecorder {
 
   private async save() {
     let blob = new Blob(this.buffer, { type: this.mediaRecorder.mimeType })
-    saveFile(this.action, blob)
+    await saveFile(this.action, blob)
   }
 }
 
 async function saveFile(action: SelectedAction, blob: Blob) {
-  setStatusMessage('Uploading record...')
-  canvas.hidden = true
-  setBoundingBoxMessage('')
-
   // e.g. "video/webm;codecs=vp8,opus"
   console.log('save video type:', blob.type)
-  let ext = blob.type.split(';')[0].split('/')[1]
-  let filename = 'record.' + ext
-  let file = new File([blob], filename, {
-    type: blob.type,
-    lastModified: Date.now(),
+
+  let videoStorage = await videoStoragePromise
+  let videoRow = await videoStorage.storeVideo({
+    action_id: action.id,
+    sampler_code: samplerInput.value,
+    video_blob: blob,
   })
 
-  console.log('file: ', file)
+  async function runInBackground() {
+    // setStatusMessage('Uploading record...')
+    // canvas.hidden = true
+    setBoundingBoxMessage('')
 
-  let file_id: number
-  for (;;) {
-    try {
-      setStatusMessage('Uploading file...')
-      let uploadFilesResult = await uploadFiles('sample', [file])
-      file_id = uploadFilesResult.files[0].id
-      break
-    } catch (error) {
-      setStatusMessage(String(error) + ' (Will retry after 3 seconds)')
-      await later(3000)
-    }
+    await uploadVideoRow(videoRow, {
+      update_status: setStatusMessage,
+    })
+    await videoStorage.delVideo(videoRow.id)
+
+    // setStatusMessage('Uploaded video.')
+    playAudio('upload-finished.mp3')
   }
 
-  for (;;) {
-    try {
-      setStatusMessage('Submitting sample...')
-      await submitActionSample({
-        body: {
-          action_id: action.id,
-          file_id,
-          sampler_code: samplerInput.value,
-        },
-      })
-      break
-    } catch (error) {
-      setStatusMessage(String(error) + ' (Will retry after 3 seconds)')
-      await later(3000)
-    }
-  }
+  runInBackground()
 
-  setStatusMessage('Uploaded video.')
-  playAudio('upload-finished.mp3')
   cameraControl.disabled = false
   setUIState('stopped')
 }
@@ -1029,17 +1011,6 @@ if (!drawingUtils) {
 }
 
 let actionCamera = new ActionCamera()
-
-function querySelector<T extends HTMLElement>(
-  selector: string,
-  parent: ParentNode = document,
-) {
-  let element = parent.querySelector<T>(selector)
-  if (!element) {
-    throw new Error('failed to locate element, selector: ' + selector)
-  }
-  return element
-}
 
 function cloneElement<T extends HTMLElement>(element: T): T {
   return element.cloneNode(true) as T
