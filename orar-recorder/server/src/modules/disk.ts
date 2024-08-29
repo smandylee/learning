@@ -65,8 +65,8 @@ defAPI('GET', '/disk', {
       }),
     ),
   }),
-  jwt: false,
-  fn(input) {
+  jwt: true,
+  fn(input, jwt) {
     let parts = execSync('df -h .')
       .toString()
       .trim()
@@ -77,7 +77,7 @@ defAPI('GET', '/disk', {
     let used = parts[2]
     let available = parts[3]
     let actions = select_action.all()
-    let samplers = select_sampler.all()
+    let samplers = jwt.is_admin ? select_sampler.all() : []
     return {
       system: {
         size,
