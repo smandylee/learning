@@ -39,7 +39,7 @@ export async function uploadVideoRow(
     lastModified: Date.now(),
   })
 
-  let file_id: number
+  let file_id: number | null = null
   for (;;) {
     try {
       callbacks.update_status?.(`Uploading file #${videoRow.id}...`)
@@ -47,14 +47,23 @@ export async function uploadVideoRow(
       file_id = uploadFilesResult.files[0].id
       break
     } catch (error) {
-      callbacks.update_status?.(
-        formatError(error) + ' (Will retry after 3 seconds)',
-      )
+      uploadMessage.textContent = String(error)
+      let isMissingVideo = String(error).includes('allowEmptyFiles')
+      if (isMissingVideo) {
+        callbacks.update_status?.(
+          formatError(error) + ' (Will retry after 3 seconds)',
+        )
+      } else {
+        callbacks.update_status?.(formatError(error))
+      }
       await later(3000)
+      if (isMissingVideo) {
+        break
+      }
     }
   }
 
-  for (;;) {
+  for (; file_id; ) {
     try {
       callbacks.update_status?.(`Submitting sample #${videoRow.id}...`)
       await submitActionSample({
@@ -70,6 +79,7 @@ export async function uploadVideoRow(
       callbacks.update_status?.(
         formatError(error) + ' (Will retry after 3 seconds)',
       )
+      uploadMessage.textContent = String(error)
       await later(3000)
     }
   }
