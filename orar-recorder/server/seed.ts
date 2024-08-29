@@ -49,26 +49,32 @@ async function main() {
   }
 
   //TODO make seed for action file
-  proxy.file[1] = {
+  proxy.file[1] ||= {
     device_id: 1,
     filename: '1-open-mouth.mp4',
     size: 1024 * 1024 * 10,
     original_filename: '1-open-mouth.mp4',
     mimetype: 'video/mp4',
+    compress_start_time: null,
+    compress_finish_time: null,
   }
-  proxy.file[2] = {
+  proxy.file[2] ||= {
     device_id: 1,
     filename: '2-close-mouth.mp4',
     size: 1024 * 1024 * 10,
     original_filename: '2-close-mouth.mp4',
     mimetype: 'video/mp4',
+    compress_start_time: null,
+    compress_finish_time: null,
   }
-  proxy.file[3] = {
+  proxy.file[3] ||= {
     device_id: 1,
     filename: '3-open-eyes.mp4',
     size: 1024 * 1024 * 10,
     original_filename: '3-open-eyes.mp4',
     mimetype: 'video/mp4',
+    compress_start_time: null,
+    compress_finish_time: null,
   }
 
   mkdirSync('uploads/action', { recursive: true })

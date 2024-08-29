@@ -16,6 +16,8 @@ export type File = {
   size: number
   mimetype: string
   original_filename: null | string
+  compress_start_time: null | number
+  compress_finish_time: null | number
 }
 
 export type Level = {
@@ -84,9 +86,9 @@ export type ActionSample = {
   sampler?: Sampler
   action_id: number
   action?: Action
+  remark: null | string
   upload_time: number
   mark_final_time: null | number
-  remark: null | string
 }
 
 export type DBProxy = {

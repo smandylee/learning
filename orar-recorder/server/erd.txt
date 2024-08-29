@@ -35,6 +35,8 @@ filename text unique
 size integer
 mimetype text
 original_filename text NULL
+compress_start_time integer NULL
+compress_finish_time integer NULL
 
 
 level

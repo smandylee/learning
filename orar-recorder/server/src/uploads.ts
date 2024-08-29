@@ -8,6 +8,7 @@ import debug from 'debug'
 import { HttpError } from './http.error'
 import { join } from 'path'
 import { values } from 'cast.ts'
+import { auto_compress } from './compression'
 
 let log = debug('uploadFiles')
 log.enabled = true
@@ -73,10 +74,15 @@ router.post('/:folder', (req, res) => {
               mimetype: file.mimetype || 'application/octet-stream',
               original_filename: file.originalFilename || null,
             }
-            let id = proxy.file.push(row)
+            let id = proxy.file.push({
+              ...row,
+              compress_start_time: null,
+              compress_finish_time: null,
+            })
             return { id, ...row }
           }),
         })
+        auto_compress()
       } catch (error) {
         end(500, { error: String(error) })
       }
