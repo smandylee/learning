@@ -22,6 +22,16 @@ const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
 
 async function main() {
+  for (let id = 1; id <= 300; id++) {
+    if (id in proxy.sampler) continue
+    let code = id.toString().padStart(3, '0')
+    proxy.sampler[id] = {
+      code,
+      name: 'Trial Subject ' + id,
+      level_id: 1,
+    }
+  }
+
   if (env.NODE_ENV === 'production') {
     return
   }
@@ -31,15 +41,6 @@ async function main() {
   proxy.level[2] = { name: 'Slightly Limited' }
   proxy.level[3] = { name: 'Limited' }
   proxy.level[4] = { name: 'Severely Limited' }
-
-  for (let id = 1; id <= 20; id++) {
-    let code = id.toString().padStart(3, '0')
-    proxy.sampler[id] = {
-      code,
-      name: 'Trial Subject ' + id,
-      level_id: 1,
-    }
-  }
 
   proxy.device[1] ||= {
     user_agent: 'seed',
