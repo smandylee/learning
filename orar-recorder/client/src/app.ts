@@ -448,6 +448,8 @@ async function loadActionList() {
 
         if (record.mark_final_time) {
           recordItem.classList.add('final')
+        }
+        if (record.mark_final_time && !record.filename) {
           abortActionButton.disabled = true
         }
 
