@@ -1103,7 +1103,7 @@ function playAudio(
 /* fix for iPhone button no-padding */
 for (let button of document.querySelectorAll('button')) {
   let span = document.createElement('span')
-  span.innerText = button.innerText
+  span.innerText = button.innerText.trim()
   button.textContent = ''
   button.appendChild(span)
   span.style.display = 'inline-block'
