@@ -81,7 +81,7 @@ export type ActionSample = {
   id?: null | number
   device_id: number
   device?: Device
-  file_id: number
+  file_id: null | number
   file?: File
   sampler_id: number
   sampler?: Sampler

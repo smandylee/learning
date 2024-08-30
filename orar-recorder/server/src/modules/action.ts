@@ -180,7 +180,7 @@ select
     )
   ) as records
 from action_sample
-inner join file on file.id = action_sample.file_id
+ left join file on file.id = action_sample.file_id
 inner join sampler on sampler.id = action_sample.sampler_id
 inner join device on device.id = action_sample.device_id
 where sampler.code = :sampler_code
@@ -207,7 +207,7 @@ defAPI('GET', '/actions/completed', {
         records: array(
           object({
             record_id: id(),
-            filename: string(),
+            filename: nullable(string()),
             remark: nullable(string()),
             upload_time: int(),
             mark_final_time: nullable(int()),
@@ -242,7 +242,6 @@ defAPI('POST', '/actions/sample', {
   }),
   jwt: true,
   fn(input, jwt) {
-    // TODO check the sampler before starting to make the recording
     let sampler = find(proxy.sampler, { code: input.body.sampler_code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
@@ -256,6 +255,39 @@ defAPI('POST', '/actions/sample', {
       mark_final_time: null,
     })
     return {}
+  },
+})
+
+defAPI('POST', '/actions/abort', {
+  name: 'submitActionAbort',
+  inputParser: object({
+    body: object({
+      sampler_code: string(),
+      action_id: id(),
+    }),
+  }),
+  outputParser: object({
+    record_id: id(),
+    abort_time: int(),
+  }),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.body.sampler_code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let abort_time = Date.now()
+
+    let record_id = proxy.action_sample.push({
+      device_id: jwt.id,
+      file_id: null,
+      sampler_id: sampler.id!,
+      action_id: input.body.action_id,
+      remark: null,
+      upload_time: abort_time,
+      mark_final_time: abort_time,
+    })
+
+    return { record_id, abort_time }
   },
 })
 

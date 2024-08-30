@@ -4,30 +4,25 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import { checkVersion, registerDevice, reportError } from './api/device'
-import { binArrayBy, sumByField } from '@beenotung/tslib/array'
 import {
   addNewAction,
   deleteAction,
   getActions,
   GetActionsOutput,
   getCompletedActionIds,
+  GetCompletedActionIdsOutput,
   markActionSampleFinal,
-  submitActionSample,
+  submitActionAbort,
   updateAction,
   updateActionSampleRemark,
 } from './api/action'
-import {
-  UploadFilesOutput,
-  UploadedFile,
-  uploadFiles,
-} from './api/upload-files'
+import { UploadedFile, uploadFiles } from './api/upload-files'
 import { checkSamplerCode } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showInfoToast } from './alert'
-import { later } from '@beenotung/tslib/async/wait'
-import { VideoRow, videoStoragePromise } from './storage'
+import { videoStoragePromise } from './storage'
 import { uploadVideoRow } from './upload-buffer'
 import { querySelector } from './ui'
 import { getDiskSpace } from './api/disk'
@@ -412,6 +407,27 @@ async function loadActionList() {
         selectAction(action)
       })
 
+      let abortActionButton = querySelector(
+        '.record--abort-button',
+        card,
+      ) as HTMLButtonElement
+
+      abortActionButton.addEventListener('click', async () => {
+        let { record_id, abort_time } = await submitActionAbort({
+          body: {
+            action_id: action.id,
+            sampler_code: samplerInput.value,
+          },
+        })
+        addRecord({
+          record_id,
+          filename: null,
+          remark: null,
+          upload_time: abort_time,
+          mark_final_time: abort_time,
+        })
+      })
+
       let videoDiv = querySelector('.videoDiv', card)
       let recordList = querySelector('.record--list', card)
       let recordItemTemplate = querySelector('.record--item', recordList)
@@ -425,7 +441,9 @@ async function loadActionList() {
         deleteBtn.hidden = true
       }
 
-      for (let record of records) {
+      function addRecord(
+        record: GetCompletedActionIdsOutput['completed_actions'][number]['records'][number],
+      ) {
         let recordItem = recordItemTemplate.cloneNode(true) as HTMLElement
 
         if (record.mark_final_time) {
@@ -464,6 +482,9 @@ async function loadActionList() {
             video.play()
           }
         }
+        if (!record.filename) {
+          video.outerHTML = '(Aborted)'
+        }
 
         querySelector('.record--mark-button', recordItem).onclick =
           async () => {
@@ -477,6 +498,13 @@ async function loadActionList() {
           }
 
         recordList.appendChild(recordItem)
+      }
+
+      for (let record of records) {
+        addRecord(record)
+        if (record.mark_final_time) {
+          abortActionButton.disabled = true
+        }
       }
 
       let exists = records.length > 0

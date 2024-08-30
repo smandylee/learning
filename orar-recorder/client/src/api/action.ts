@@ -84,7 +84,7 @@ export type GetCompletedActionIdsOutput = {
     action_id: number
     records: Array<{
       record_id: number
-      filename: string
+      filename: null | string
       remark: null | string
       upload_time: number
       mark_final_time: null | number
@@ -104,6 +104,21 @@ export type SubmitActionSampleInput = {
   }
 }
 export type SubmitActionSampleOutput = {
+}
+
+// POST /api/actions/abort
+export function submitActionAbort(input: SubmitActionAbortInput): Promise<SubmitActionAbortOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/abort`, input.body)
+}
+export type SubmitActionAbortInput = {
+  body: {
+    sampler_code: string
+    action_id: number
+  }
+}
+export type SubmitActionAbortOutput = {
+  record_id: number
+  abort_time: number
 }
 
 // PATCH /api/actions/:record_id/remark
