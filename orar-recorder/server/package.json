@@ -40,7 +40,7 @@
     "typescript": "^5.4.5"
   },
   "dependencies": {
-    "@beenotung/tslib": "^23.10.1",
+    "@beenotung/tslib": "^23.11.1",
     "@types/express-serve-static-core": "^4.19.1",
     "bcryptjs": "^2.4.3",
     "better-sqlite3-proxy": "^2.10.0",
