@@ -17,6 +17,10 @@ export type GetDiskSpaceOutput = {
     used: string
     available: string
   }
+  overview: {
+    total_size: number
+    count: number
+  }
   actions: Array<{
     id: number
     name: string

@@ -1,12 +1,20 @@
-import { array, boolean, id, int, object, string } from 'cast.ts'
+import { array, id, int, object, string } from 'cast.ts'
 import { defModule } from '../api'
-import { find } from 'better-sqlite3-proxy'
-import { proxy } from '../proxy'
 import { execSync } from 'child_process'
 import { db } from '../db'
 
 export let diskModule = defModule({ name: 'disk' })
 let { defAPI } = diskModule
+
+let select_overview = db.prepare(/* sql */ `
+select
+  sum(ifnull(compressed_size, size)) as total_size
+, count(sampler.id) as count
+from file
+inner join action_sample on action_sample.file_id = file.id
+inner join sampler on sampler.id = action_sample.sampler_id
+where sampler_id >= 10
+`)
 
 let select_action = db.prepare(/* sql */ `
 select
@@ -47,6 +55,10 @@ defAPI('GET', '/disk', {
       used: string(),
       available: string(),
     }),
+    overview: object({
+      total_size: int(),
+      count: int(),
+    }),
     actions: array(
       object({
         id: id(),
@@ -78,12 +90,14 @@ defAPI('GET', '/disk', {
     let available = parts[3]
     let actions = select_action.all()
     let samplers = jwt.is_admin ? select_sampler.all() : []
+    let overview = select_overview.get()
     return {
       system: {
         size,
         used,
         available,
       },
+      overview,
       actions,
       samplers,
     }

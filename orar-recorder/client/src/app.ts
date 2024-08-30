@@ -583,8 +583,6 @@ checkSpaceBtn.onclick = async () => {
 
   let diskSpace = await getDiskSpace({})
 
-  let totalSize = sumByField(diskSpace.samplers, 'total_size')
-
   systemDiv.textContent = ''
   systemDiv.appendChild(
     fragment([
@@ -596,18 +594,23 @@ checkSpaceBtn.onclick = async () => {
       ]),
 
       h2(['Sampler Stats']),
-      p([`Total video files: ${format_byte(totalSize)}`]),
+      p([`Total video files: ${format_byte(diskSpace.overview.total_size)}`]),
       p([
-        `Average video files: ${format_byte(totalSize / diskSpace.samplers.length)}`,
+        `Average video files: ${format_byte(diskSpace.overview.total_size / diskSpace.overview.count)}`,
       ]),
-      table([
-        thead([tr([th(['Sampler']), th(['Total Size'])])]),
-        tbody(
-          diskSpace.samplers.map(sampler =>
-            tr([td([sampler.code]), td([format_byte(sampler.total_size, 0)])]),
-          ),
-        ),
-      ]),
+      diskSpace.samplers.length == 0
+        ? ''
+        : table([
+            thead([tr([th(['Sampler']), th(['Total Size'])])]),
+            tbody(
+              diskSpace.samplers.map(sampler =>
+                tr([
+                  td([sampler.code]),
+                  td([format_byte(sampler.total_size, 0)]),
+                ]),
+              ),
+            ),
+          ]),
 
       h2(['Action Stats']),
       table([
