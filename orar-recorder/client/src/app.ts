@@ -448,6 +448,7 @@ async function loadActionList() {
 
         if (record.mark_final_time) {
           recordItem.classList.add('final')
+          abortActionButton.disabled = true
         }
 
         querySelector('.record--upload-time', recordItem).textContent =
@@ -502,9 +503,6 @@ async function loadActionList() {
 
       for (let record of records) {
         addRecord(record)
-        if (record.mark_final_time) {
-          abortActionButton.disabled = true
-        }
       }
 
       let exists = records.length > 0
