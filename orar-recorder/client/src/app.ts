@@ -90,6 +90,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 }
 
 let video = querySelector('#camVideo') as HTMLVideoElement
+let devContainer = querySelector('#devContainer') as HTMLElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
@@ -658,8 +659,7 @@ checkSpaceBtn.onclick = async () => {
 // checkSpaceBtn.onclick(null as any)
 
 devBtn.onclick = () => {
-  checkVersionBtn.hidden = !checkVersionBtn.hidden
-  checkSpaceBtn.hidden = !checkSpaceBtn.hidden
+  devContainer.classList.toggle('active')
 }
 
 samplerInput.addEventListener('change', async () => {

@@ -30,7 +30,7 @@
         -webkit-user-select: none;
         user-select: none;
       }
-      .devContainer {
+      #devContainer {
         position: fixed;
         top: 0;
         right: 0;
@@ -38,6 +38,15 @@
         display: flex;
         gap: 0.25rem;
         backdrop-filter: blur(3px);
+      }
+      #devContainer button {
+        display: none;
+      }
+      #devContainer.active button {
+        display: initial;
+      }
+      #devContainer button#devBtn {
+        display: initial;
       }
       #devDialog {
         top: 10dvh;
@@ -337,10 +346,10 @@
           </div>
         </div>
         <div style="flex-grow: 1"></div>
-        <div class="devContainer">
+        <div id="devContainer">
           <div style="flex-grow: 1"></div>
-          <button id="checkVersionBtn" hidden>Check Version</button>
-          <button id="checkSpaceBtn" hidden>Check Disk Space</button>
+          <button id="checkVersionBtn">Check Version</button>
+          <button id="checkSpaceBtn">Check Disk Space</button>
           <button id="devBtn">💾</button>
         </div>
         <div id="uploadMessage"></div>
