@@ -310,8 +310,68 @@
       [data-edit-mode='true'] .record--select-button {
         display: none;
       }
+
+      #samplerDialog {
+        top: 10%;
+        width: 80vw;
+        height: 80vh;
+        overflow: auto;
+        padding-top: 0;
+      }
+
+      #samplerList {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .sampler-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+      }
+
+      #samplerList .field {
+        background-color: lightcyan;
+      }
+
+      #samplerList .field label {
+        display: inline-block;
+        background-color: antiquewhite;
+        padding: 0.5rem;
+      }
+
+      #samplerList .field input {
+        display: block;
+        padding: 0.5rem;
+        margin: 0.5rem;
+      }
+
+      #samplerList .field textarea {
+        display: block;
+        padding: 0.5rem;
+        margin: 0.5rem;
+        width: calc(100% - 2rem - 4px);
+      }
+
+      #samplerList .field select {
+        /* display: block; */
+        padding: 0.5rem;
+        margin: 0.5rem;
+      }
+
+      #samplerList .field label.checkbox-label {
+        background-color: initial;
+        display: block;
+      }
+      #samplerList .field label.checkbox-label input {
+        display: initial;
+      }
+
       [hidden] {
-        display: none;
+        display: none !important;
       }
     </style>
   </head>
@@ -320,8 +380,13 @@
       <div class="controls">
         <audio id="audio-player" hidden></audio>
         <label>
-          Sampler:
-          <input type="text" id="samplerInput" value="" />
+          <button id="samplerBtn">Sampler:</button>
+          <input
+            type="text"
+            id="samplerInput"
+            value=""
+            placeholder="input sampler code here"
+          />
         </label>
         <div class="control-buttons">
           <button id="startBtn" disabled>Start</button>
@@ -454,6 +519,209 @@
           <button onclick="devDialog.open = false">Close</button>
         </div>
         <div id="systemDiv"></div>
+      </dialog>
+      <dialog id="samplerDialog">
+        <div class="controlBtnSet">
+          <button onclick="samplerDialog.open = false">Close</button>
+        </div>
+        <div id="samplerList">
+          <div class="sampler-item">
+            <b class="sampler-item--header">Sampler 001</b>
+            <div class="field">
+              <label for="name_zh">Name (In Chinese)</label>
+              <input type="text" id="name_zh" />
+            </div>
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="others">Others</option>
+              </select>
+              <input type="text" id="gender_others" placeholder="Others" />
+            </div>
+            <div class="field">
+              <label for="nationality">Nationality</label>
+              <input type="text" id="nationality" />
+            </div>
+            <div class="field">
+              <label for="date_of_birth">Date of Birth</label>
+              <input type="date" id="date_of_birth" />
+            </div>
+            <div class="field">
+              <label for="state_of_employment">State of Employment</label>
+              <select id="state_of_employment">
+                <option value="employed">Employed</option>
+                <option value="unemployed">Unemployed</option>
+                <option value="retired">Retired</option>
+                <option value="others">Others</option>
+              </select>
+              <input
+                type="text"
+                id="state_of_employment_others"
+                placeholder="Others"
+              />
+            </div>
+            <div class="field">
+              <label for="occupation">Occupation</label>
+              <input type="text" id="occupation" placeholder="Job Title" />
+            </div>
+            <div class="field">
+              <label for="economic_status">Socio-Economic Status</label>
+              <select id="economic_status">
+                <option value="1">$0 - $15,000</option>
+                <option value="2">$15,000 - $30,000</option>
+                <option value="3">$30,000 - $45,000</option>
+                <option value="4">$45,000 - $60,000</option>
+                <option value="5">>$60,000</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="marital_status">Marital Status</label>
+              <select id="marital_status">
+                <option value="single">Single</option>
+                <option value="married">Married</option>
+                <option value="divorced">Divorced</option>
+                <option value="widowed">Widowed</option>
+                <option value="separated">Separated</option>
+                <option value="others">Others</option>
+              </select>
+              <input
+                type="text"
+                id="marital_status_others"
+                placeholder="Others"
+              />
+            </div>
+            <div class="field">
+              <label for="residential_type">Residential Type</label>
+              <select id="residential_type">
+                <option value="live_with_family">Live with family</option>
+                <option value="community_dwelling">Community dwelling</option>
+                <option value="institutionalized">Institutionalized</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="level_of_dependence_in_adl">
+                Level of Dependence in ADL
+              </label>
+              <select id="level_of_dependence_in_adl">
+                <option value="independent">Independent</option>
+                <option value="partially_dependent">Partially Dependent</option>
+                <option value="totally_dependent">Totally Dependent</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="education_level">Education Level</label>
+              <select id="education_level">
+                <option value="below_primary_school">
+                  Below Primary School
+                </option>
+                <option value="primary_school">Primary School</option>
+                <option value="secondary_school">Secondary School</option>
+                <option value="tertiary_education_or_above">
+                  Tertiary Education or Above
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="literacy">Literacy</label>
+              <select id="literacy">
+                <option value="illiterate">Illiterate</option>
+                <option value="literate">Literate</option>
+              </select>
+              <input
+                type="number"
+                id="literacy_year"
+                placeholder="Years of education"
+              />
+            </div>
+            <div class="field">
+              <label>Medical History</label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>Cardio-vascular disease</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>Dementia</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>Parkinson’s Disease</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>Head and neck cancer</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>CVA / stroke (Left)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="medical_history" />
+                <span>CVA / stroke (Right)</span>
+              </label>
+              <textarea
+                type="text"
+                id="medical_history_others"
+                placeholder="Others"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label for="use_of_denture_occlusion">
+                Use of denture / occlusion
+              </label>
+              <select id="use_of_denture_occlusion">
+                <option value="nil">Nil</option>
+                <option value="partial_upper">Partial denture (Upper)</option>
+                <option value="partial_lower">Partial denture (Lower)</option>
+                <option value="full">Full denture</option>
+              </select>
+            </div>
+            <div class="field" id="num_of_occluded_teeth_pair_field">
+              <label for="num_of_occluded_teeth_pair">
+                # of occluded teeth pair(s):
+              </label>
+              <input
+                type="number"
+                id="num_of_occluded_teeth_pair"
+                placeholder="0 teeth(s)"
+              />
+            </div>
+            <div class="field">
+              <label for="moca_score">MoCA (5-mins) Score</label>
+              <input type="number" id="moca_score" placeholder="Total score" />
+            </div>
+            <div class="field">
+              <label for="diet_consumed">Diet consumed</label>
+              <select id="diet_consumed">
+                <option value="liquid_0">Liquid: IDDSI Level 0</option>
+                <option value="liquid_1">Liquid: IDDSI Level 1</option>
+                <option value="liquid_2">Liquid: IDDSI Level 2</option>
+                <option value="liquid_3">Liquid: IDDSI Level 3</option>
+                <option value="liquid_4">Liquid: IDDSI Level 4</option>
+                <option value="solid_4">Solid: IDDSI Level 4</option>
+                <option value="solid_5">Solid: IDDSI Level 5</option>
+                <option value="solid_6">Solid: IDDSI Level 6</option>
+                <option value="solid_7">Solid: IDDSI Level 7</option>
+              </select>
+              <textarea
+                type="text"
+                id="diet_consumed_remarks"
+                placeholder="Remarks"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label for="inclusion_in_main_study">
+                Inclusion in main study
+              </label>
+              <select id="inclusion_in_main_study">
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </div>
+          </div>
+        </div>
       </dialog>
     </div>
     <script src="/bundle.js"></script>

@@ -94,6 +94,7 @@ let devContainer = querySelector('#devContainer') as HTMLElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
+let samplerBtn = querySelector('#samplerBtn') as HTMLButtonElement
 let startBtn = querySelector('#startBtn') as HTMLButtonElement
 let finishBtn = querySelector('#finishBtn') as HTMLButtonElement
 let cancelBtn = querySelector('#cancelBtn') as HTMLButtonElement
@@ -111,6 +112,7 @@ let canvas = querySelector('#output_canvas') as HTMLCanvasElement
 let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
+let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
@@ -120,11 +122,12 @@ let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
+let samplerList = querySelector('#samplerList')
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
-cardGroupList.textContent = 'Loading...'
+let samplerItemTemplate = querySelector('.sampler-item', samplerList)
 
 samplerInput.value = localStorage.getItem('sampler') || ''
 
@@ -166,6 +169,7 @@ function groupActions(actions: Action[]): ActionGroup[] {
   return groups
 }
 async function loadActionList() {
+  cardGroupList.textContent = 'Loading...'
   let { completed_actions } = await loadCompletedActions()
 
   let { actions } = await getActions({})
@@ -657,6 +661,95 @@ checkSpaceBtn.onclick = async () => {
   )
 }
 // checkSpaceBtn.onclick(null as any)
+
+samplerBtn.onclick = () => {
+  samplerDialog.open = true
+  samplerList.textContent = 'Loading...'
+
+  let samplers = [
+    {
+      id: 1,
+      code: '001',
+      name_zh: 'Alice',
+      gender: 'male',
+      nationality: 'Chinese',
+      date_of_birth: '2024-09-04',
+    },
+    {
+      id: 2,
+      code: '002',
+      name_zh: 'Bob',
+      gender: 'female',
+      nationality: 'Chinese',
+      date_of_birth: '2024-09-10',
+    },
+  ]
+
+  samplerList.textContent = ''
+  for (let sampler of samplers) {
+    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLElement
+
+    for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
+      input.name = input.id
+    }
+
+    for (let e of samplerItem.querySelectorAll('option[value="others"]')) {
+      let field = e.closest('.field')!
+      let select = field.querySelector('select')!
+      let input = field.querySelector('input')!
+      function check() {
+        input.hidden = select.value != 'others'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+
+    {
+      let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
+      let input = querySelector<HTMLInputElement>('#literacy_year', samplerItem)
+      function check() {
+        input.hidden = select.value != 'literate'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+
+    for (let label of samplerItem.querySelectorAll('.checkbox-label')) {
+      let input = label.querySelector('input')!
+      let span = label.querySelector('span')!
+      input.value = span.textContent!
+    }
+
+    {
+      let select = querySelector<HTMLSelectElement>(
+        '#use_of_denture_occlusion',
+        samplerItem,
+      )
+      let num_of_occluded_teeth_pair_field = querySelector(
+        '#num_of_occluded_teeth_pair_field',
+        samplerItem,
+      )
+      function check() {
+        num_of_occluded_teeth_pair_field.hidden = select.value == 'nil'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+
+    querySelector('.sampler-item--header', samplerItem).textContent =
+      `Sampler ${sampler.code}`
+    querySelector<HTMLInputElement>('#name_zh', samplerItem).value =
+      sampler.name_zh
+    querySelector<HTMLInputElement>('#gender', samplerItem).value =
+      sampler.gender
+    querySelector<HTMLInputElement>('#nationality', samplerItem).value =
+      sampler.nationality
+    querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
+      sampler.date_of_birth
+    samplerList.appendChild(samplerItem)
+  }
+}
+samplerBtn.onclick(null as any)
 
 devBtn.onclick = () => {
   devContainer.classList.toggle('active')
