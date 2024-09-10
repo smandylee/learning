@@ -92,6 +92,62 @@ export type ActionSample = {
   mark_final_time: null | number
 }
 
+export type SamplerDemographic = {
+  id?: null | number
+  sampler?: Sampler
+  name_zh: null | string
+  gender: null | ('male' | 'female' | 'others')
+  gender_others: null | string
+  nationality: null | string
+  date_of_birth: null | string
+  state_of_employment: null | ('employed' | 'unemployed' | 'retired' | 'others')
+  state_of_employment_others: null | string
+  occupation: null | string
+  economic_status: null | ('1' | '2' | '3' | '4' | '5')
+  marital_status:
+    | null
+    | ('single' | 'married' | 'divorced' | 'widowed' | 'separated' | 'others')
+  marital_status_others: null | string
+  residential_type:
+    | null
+    | ('live_with_family' | 'community_dwelling' | 'institutionalized')
+  level_of_dependence_in_adl:
+    | null
+    | ('independent' | 'partially_dependent' | 'totally_dependent')
+  education_level:
+    | null
+    | (
+        | 'below_primary_school'
+        | 'primary_school'
+        | 'secondary_school'
+        | 'tertiary_education_or_above'
+      )
+  literacy: null | ('literate' | 'illiterate')
+  literacy_year: null | number
+  medical_history: null | string // json
+  medical_history_others: null | string
+  use_of_denture_occlusion:
+    | null
+    | ('nil' | 'partial_upper' | 'partial_lower' | 'full')
+  num_of_occluded_teeth_pair: null | number
+  moca_score: null | number
+  diet_consumed:
+    | null
+    | (
+        | 'liquid_0'
+        | 'liquid_1'
+        | 'liquid_2'
+        | 'liquid_3'
+        | 'liquid_4'
+        | 'solid_4'
+        | 'solid_5'
+        | 'solid_6'
+        | 'solid_7'
+      )
+  diet_consumed_remarks: null | string
+  inclusion_in_main_study: null | ('yes' | 'no')
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -102,6 +158,7 @@ export type DBProxy = {
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
+  sampler_demographic: SamplerDemographic[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -124,7 +181,10 @@ export let proxy = proxySchema<DBProxy>({
     action_category: [],
     action: [
       /* foreign references */
-      ['action_category', { field: 'action_category_id', table: 'action_category' }],
+      [
+        'action_category',
+        { field: 'action_category_id', table: 'action_category' },
+      ],
       ['file', { field: 'file_id', table: 'file' }],
     ],
     sampler: [
@@ -137,6 +197,10 @@ export let proxy = proxySchema<DBProxy>({
       ['file', { field: 'file_id', table: 'file' }],
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['action', { field: 'action_id', table: 'action' }],
+    ],
+    sampler_demographic: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
     ],
   },
 })

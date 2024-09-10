@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -333,6 +333,18 @@
         border: 1px solid rgba(0, 0, 0, 0.1);
       }
 
+      .sampler-item--header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 3.5rem;
+        z-index: 1;
+        padding: 0.25rem;
+        background-color: white;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      }
+
       #samplerList .field {
         background-color: lightcyan;
       }
@@ -525,8 +537,11 @@
           <button onclick="samplerDialog.open = false">Close</button>
         </div>
         <div id="samplerList">
-          <div class="sampler-item">
-            <b class="sampler-item--header">Sampler 001</b>
+          <form class="sampler-item">
+            <div class="sampler-item--header">
+              <b class="sampler-item--title">Sampler 001</b>
+              <button class="sampler-item--save-btn">Save Demographic</button>
+            </div>
             <div class="field">
               <label for="name_zh">Name (In Chinese)</label>
               <input type="text" id="name_zh" />
@@ -720,7 +735,7 @@
                 <option value="no">No</option>
               </select>
             </div>
-          </div>
+          </form>
         </div>
       </dialog>
     </div>

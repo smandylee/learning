@@ -1,7 +1,17 @@
-import { boolean, id, object, string } from 'cast.ts'
+import {
+  array,
+  boolean,
+  id,
+  nullable,
+  number,
+  object,
+  string,
+  values,
+} from 'cast.ts'
 import { defModule } from '../api'
-import { find } from 'better-sqlite3-proxy'
-import { proxy } from '../proxy'
+import { filter, find, unProxy } from 'better-sqlite3-proxy'
+import { proxy, SamplerDemographic } from '../proxy'
+import { HttpError } from '../http.error'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
@@ -18,6 +28,220 @@ defAPI('GET', '/samplers/:code', {
   fn(input) {
     let row = find(proxy.sampler, { code: input.params.code })
     return { found: !!row }
+  },
+})
+
+const demographicForm = object({
+  id: id(),
+  code: string(),
+  name_zh: nullable(string()),
+  gender: nullable(
+    values(['male' as const, 'female' as const, 'others' as const]),
+  ),
+  gender_others: nullable(string()),
+  nationality: nullable(string()),
+  date_of_birth: nullable(string()),
+  state_of_employment: nullable(
+    values([
+      'employed' as const,
+      'unemployed' as const,
+      'retired' as const,
+      'others' as const,
+    ]),
+  ),
+  state_of_employment_others: nullable(string()),
+  occupation: nullable(string()),
+  economic_status: nullable(
+    values([
+      '1' as const,
+      '2' as const,
+      '3' as const,
+      '4' as const,
+      '5' as const,
+    ]),
+  ),
+  marital_status: nullable(
+    values([
+      'single' as const,
+      'married' as const,
+      'divorced' as const,
+      'widowed' as const,
+      'separated' as const,
+      'others' as const,
+    ]),
+  ),
+  marital_status_others: nullable(string()),
+  residential_type: nullable(
+    values([
+      'live_with_family' as const,
+      'community_dwelling' as const,
+      'institutionalized' as const,
+    ]),
+  ),
+  level_of_dependence_in_adl: nullable(
+    values([
+      'independent' as const,
+      'partially_dependent' as const,
+      'totally_dependent' as const,
+    ]),
+  ),
+  education_level: nullable(
+    values([
+      'below_primary_school' as const,
+      'primary_school' as const,
+      'secondary_school' as const,
+      'tertiary_education_or_above' as const,
+    ]),
+  ),
+  literacy: nullable(values(['literate' as const, 'illiterate' as const])),
+  literacy_year: nullable(number({ min: 0 })),
+  medical_history: nullable(array(string())),
+  medical_history_others: nullable(string()),
+  use_of_denture_occlusion: nullable(
+    values([
+      'nil' as const,
+      'partial_upper' as const,
+      'partial_lower' as const,
+      'full' as const,
+    ]),
+  ),
+  num_of_occluded_teeth_pair: nullable(number({ min: 0 })),
+  moca_score: nullable(number({ min: 0, max: 30 })),
+  diet_consumed: nullable(
+    values([
+      'liquid_0' as const,
+      'liquid_1' as const,
+      'liquid_2' as const,
+      'liquid_3' as const,
+      'liquid_4' as const,
+      'solid_4' as const,
+      'solid_5' as const,
+      'solid_6' as const,
+      'solid_7' as const,
+    ]),
+  ),
+  diet_consumed_remarks: nullable(string()),
+  inclusion_in_main_study: nullable(values(['yes' as const, 'no' as const])),
+})
+
+let emptyDemographic: SamplerDemographic = {
+  id: null,
+  name_zh: null,
+  gender: null,
+  gender_others: null,
+  nationality: null,
+  date_of_birth: null,
+  state_of_employment: null,
+  state_of_employment_others: null,
+  occupation: null,
+  economic_status: null,
+  marital_status: null,
+  marital_status_others: null,
+  residential_type: null,
+  level_of_dependence_in_adl: null,
+  education_level: null,
+  literacy: null,
+  literacy_year: null,
+  medical_history: null,
+  medical_history_others: null,
+  use_of_denture_occlusion: null,
+  num_of_occluded_teeth_pair: null,
+  moca_score: null,
+  diet_consumed: null,
+  diet_consumed_remarks: null,
+  inclusion_in_main_study: null,
+}
+
+defAPI('GET', '/samplers/demographic/list', {
+  name: 'getSamplerDemographicList',
+  inputParser: object({}),
+  outputParser: object({
+    samplers: array(demographicForm),
+  }),
+  jwt: true,
+  fn(input, jwt) {
+    let samplers = jwt.is_admin ? proxy.sampler : [proxy.sampler[jwt.id]]
+    return {
+      samplers: samplers.map(sampler => {
+        let demographic: SamplerDemographic =
+          proxy.sampler_demographic[sampler.id!] || emptyDemographic
+        return {
+          id: sampler.id!,
+          code: sampler.code,
+          name_zh: demographic.name_zh,
+          gender: demographic.gender,
+          gender_others: demographic.gender_others,
+          nationality: demographic.nationality,
+          date_of_birth: demographic.date_of_birth,
+          state_of_employment: demographic.state_of_employment,
+          state_of_employment_others: demographic.state_of_employment_others,
+          occupation: demographic.occupation,
+          economic_status: demographic.economic_status,
+          marital_status: demographic.marital_status,
+          marital_status_others: demographic.marital_status_others,
+          residential_type: demographic.residential_type,
+          level_of_dependence_in_adl: demographic.level_of_dependence_in_adl,
+          education_level: demographic.education_level,
+          literacy: demographic.literacy,
+          literacy_year: demographic.literacy_year,
+          medical_history: JSON.parse(demographic.medical_history || '[]'),
+          medical_history_others: demographic.medical_history_others,
+          use_of_denture_occlusion: demographic.use_of_denture_occlusion,
+          num_of_occluded_teeth_pair: demographic.num_of_occluded_teeth_pair,
+          moca_score: demographic.moca_score,
+          diet_consumed: demographic.diet_consumed,
+          diet_consumed_remarks: demographic.diet_consumed_remarks,
+          inclusion_in_main_study: demographic.inclusion_in_main_study,
+        }
+      }),
+    }
+  },
+})
+
+defAPI('POST', '/samplers/demographic', {
+  name: 'saveSamplerDemographic',
+  inputParser: object({
+    body: demographicForm,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    if (!(input.body.id in proxy.sampler))
+      throw new HttpError(404, 'sampler not found')
+    console.log('save sampler demographic', input.body)
+    let demographic = proxy.sampler_demographic[input.body.id]
+    let row: Omit<SamplerDemographic, 'id'> = {
+      name_zh: input.body.name_zh,
+      gender: input.body.gender,
+      gender_others: input.body.gender_others,
+      nationality: input.body.nationality,
+      date_of_birth: input.body.date_of_birth,
+      state_of_employment: input.body.state_of_employment,
+      state_of_employment_others: input.body.state_of_employment_others,
+      occupation: input.body.occupation,
+      economic_status: input.body.economic_status,
+      marital_status: input.body.marital_status,
+      marital_status_others: input.body.marital_status_others,
+      residential_type: input.body.residential_type,
+      level_of_dependence_in_adl: input.body.level_of_dependence_in_adl,
+      education_level: input.body.education_level,
+      literacy: input.body.literacy,
+      literacy_year: input.body.literacy_year,
+      medical_history: JSON.stringify(input.body.medical_history),
+      medical_history_others: input.body.medical_history_others,
+      use_of_denture_occlusion: input.body.use_of_denture_occlusion,
+      num_of_occluded_teeth_pair: input.body.num_of_occluded_teeth_pair,
+      moca_score: input.body.moca_score,
+      diet_consumed: input.body.diet_consumed,
+      diet_consumed_remarks: input.body.diet_consumed_remarks,
+      inclusion_in_main_study: input.body.inclusion_in_main_study,
+    }
+    if (!demographic) {
+      proxy.sampler_demographic[jwt.id] = row
+    } else {
+      Object.assign(demographic, row)
+    }
+    return {}
   },
 })
 

@@ -105,6 +105,35 @@ upload_time integer
 mark_final_time integer NULL
 
 
+sampler_demographic
+--------------------
+id integer PK FK >0- sampler.id
+name_zh NULL text
+gender enum('male', 'female', 'others') NULL
+gender_others text NULL
+nationality text NULL
+date_of_birth text NULL
+state_of_employment enum('employed', 'unemployed', 'retired', 'others') NULL
+state_of_employment_others text NULL
+occupation text NULL
+economic_status enum('1', '2', '3', '4', '5') NULL
+marital_status enum('single', 'married', 'divorced', 'widowed', 'separated', 'others') NULL
+marital_status_others text NULL
+residential_type enum('live_with_family', 'community_dwelling', 'institutionalized') NULL
+level_of_dependence_in_adl enum('independent', 'partially_dependent', 'totally_dependent') NULL
+education_level enum('below_primary_school', 'primary_school', 'secondary_school', 'tertiary_education_or_above') NULL
+literacy enum('literate', 'illiterate') NULL
+literacy_year integer NULL
+medical_history json NULL
+medical_history_others text NULL
+use_of_denture_occlusion enum('nil', 'partial_upper', 'partial_lower', 'full') NULL
+num_of_occluded_teeth_pair integer NULL
+moca_score integer NULL
+diet_consumed enum('liquid_0', 'liquid_1', 'liquid_2', 'liquid_3', 'liquid_4', 'solid_4', 'solid_5', 'solid_6', 'solid_7') NULL
+diet_consumed_remarks text NULL
+inclusion_in_main_study enum('yes', 'no') NULL
+
+
 # zoom: 1.000
 # view: (18, 37)
 # text-bg: #6495ed

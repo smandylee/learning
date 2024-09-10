@@ -18,3 +18,77 @@ export type CheckSamplerCodeInput = {
 export type CheckSamplerCodeOutput = {
   found: boolean
 }
+
+// GET /api/samplers/demographic/list
+export function getSamplerDemographicList(input: GetSamplerDemographicListInput): Promise<GetSamplerDemographicListOutput & { error?: string }> {
+  return call('GET', api_origin + `/samplers/demographic/list`)
+}
+export type GetSamplerDemographicListInput = {
+}
+export type GetSamplerDemographicListOutput = {
+  samplers: Array<{
+    id: number
+    code: string
+    name_zh: null | string
+    gender: null | ("male" | "female" | "others")
+    gender_others: null | string
+    nationality: null | string
+    date_of_birth: null | string
+    state_of_employment: null | ("employed" | "unemployed" | "retired" | "others")
+    state_of_employment_others: null | string
+    occupation: null | string
+    economic_status: null | ("1" | "2" | "3" | "4" | "5")
+    marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
+    marital_status_others: null | string
+    residential_type: null | ("live_with_family" | "community_dwelling" | "institutionalized")
+    level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
+    education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
+    literacy: null | ("literate" | "illiterate")
+    literacy_year: null | number
+    medical_history: null | (Array<string>)
+    medical_history_others: null | string
+    use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
+    num_of_occluded_teeth_pair: null | number
+    moca_score: null | number
+    diet_consumed: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4" | "solid_4" | "solid_5" | "solid_6" | "solid_7")
+    diet_consumed_remarks: null | string
+    inclusion_in_main_study: null | ("yes" | "no")
+  }>
+}
+
+// POST /api/samplers/demographic
+export function saveSamplerDemographic(input: SaveSamplerDemographicInput): Promise<SaveSamplerDemographicOutput & { error?: string }> {
+  return call('POST', api_origin + `/samplers/demographic`, input.body)
+}
+export type SaveSamplerDemographicInput = {
+  body: {
+    id: number
+    code: string
+    name_zh: null | string
+    gender: null | ("male" | "female" | "others")
+    gender_others: null | string
+    nationality: null | string
+    date_of_birth: null | string
+    state_of_employment: null | ("employed" | "unemployed" | "retired" | "others")
+    state_of_employment_others: null | string
+    occupation: null | string
+    economic_status: null | ("1" | "2" | "3" | "4" | "5")
+    marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
+    marital_status_others: null | string
+    residential_type: null | ("live_with_family" | "community_dwelling" | "institutionalized")
+    level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
+    education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
+    literacy: null | ("literate" | "illiterate")
+    literacy_year: null | number
+    medical_history: null | (Array<string>)
+    medical_history_others: null | string
+    use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
+    num_of_occluded_teeth_pair: null | number
+    moca_score: null | number
+    diet_consumed: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4" | "solid_4" | "solid_5" | "solid_6" | "solid_7")
+    diet_consumed_remarks: null | string
+    inclusion_in_main_study: null | ("yes" | "no")
+  }
+}
+export type SaveSamplerDemographicOutput = {
+}

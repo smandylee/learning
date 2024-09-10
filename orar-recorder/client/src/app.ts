@@ -17,7 +17,11 @@ import {
   updateActionSampleRemark,
 } from './api/action'
 import { UploadedFile, uploadFiles } from './api/upload-files'
-import { checkSamplerCode } from './api/sampler'
+import {
+  checkSamplerCode,
+  getSamplerDemographicList,
+  saveSamplerDemographic,
+} from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
@@ -662,32 +666,15 @@ checkSpaceBtn.onclick = async () => {
 }
 // checkSpaceBtn.onclick(null as any)
 
-samplerBtn.onclick = () => {
+samplerBtn.onclick = async () => {
   samplerDialog.open = true
   samplerList.textContent = 'Loading...'
 
-  let samplers = [
-    {
-      id: 1,
-      code: '001',
-      name_zh: 'Alice',
-      gender: 'male',
-      nationality: 'Chinese',
-      date_of_birth: '2024-09-04',
-    },
-    {
-      id: 2,
-      code: '002',
-      name_zh: 'Bob',
-      gender: 'female',
-      nationality: 'Chinese',
-      date_of_birth: '2024-09-10',
-    },
-  ]
+  let { samplers } = await getSamplerDemographicList({})
 
   samplerList.textContent = ''
   for (let sampler of samplers) {
-    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLElement
+    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
 
     for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
       input.name = input.id
@@ -736,7 +723,7 @@ samplerBtn.onclick = () => {
       check()
     }
 
-    querySelector('.sampler-item--header', samplerItem).textContent =
+    querySelector('.sampler-item--title', samplerItem).textContent =
       `Sampler ${sampler.code}`
     querySelector<HTMLInputElement>('#name_zh', samplerItem).value =
       sampler.name_zh
@@ -746,6 +733,73 @@ samplerBtn.onclick = () => {
       sampler.nationality
     querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
       sampler.date_of_birth
+    let saveBtn = querySelector<HTMLButtonElement>(
+      '.sampler-item--save-btn',
+      samplerItem,
+    )
+    setButtonText(saveBtn, 'Save Demographic')
+    samplerItem.onsubmit = async event => {
+      event.preventDefault()
+      let formData = new FormData(samplerItem)
+      function getString(key: string): null {
+        let value = formData.get(key)
+        if (value == null || typeof value == 'string') {
+          return (value as null) || null
+        }
+        throw new Error('invalid form data, key: ' + key)
+      }
+      function getAllString(key: string): string[] {
+        let value = formData.getAll(key)
+        if (value == null) return []
+        for (let v of value) {
+          if (typeof v != 'string') {
+            console.error('invalid form data, key:', key + ', value:', v)
+            throw new Error('invalid form data')
+          }
+        }
+        return value as string[]
+      }
+      setButtonText(saveBtn, 'Saving...')
+      saveBtn.disabled = true
+      try {
+        // await createSampler({ body: json })
+        let result = await saveSamplerDemographic({
+          body: {
+            id: sampler.id,
+            code: sampler.code,
+            name_zh: getString('name_zh'),
+            gender: getString('gender'),
+            gender_others: getString('gender_others'),
+            nationality: getString('nationality'),
+            date_of_birth: getString('date_of_birth'),
+            state_of_employment: getString('state_of_employment'),
+            state_of_employment_others: getString('state_of_employment_others'),
+            occupation: getString('occupation'),
+            economic_status: getString('economic_status'),
+            marital_status: getString('marital_status'),
+            marital_status_others: getString('marital_status_others'),
+            residential_type: getString('residential_type'),
+            level_of_dependence_in_adl: getString('level_of_dependence_in_adl'),
+            education_level: getString('education_level'),
+            literacy: getString('literacy'),
+            literacy_year: getString('literacy_year'),
+            medical_history: getAllString('medical_history'),
+            medical_history_others: getString('medical_history_others'),
+            use_of_denture_occlusion: getString('use_of_denture_occlusion'),
+            num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
+            moca_score: getString('moca_score'),
+            diet_consumed: getString('diet_consumed'),
+            diet_consumed_remarks: getString('diet_consumed_remarks'),
+            inclusion_in_main_study: getString('inclusion_in_main_study'),
+          },
+        })
+        console.log(result)
+        setButtonText(saveBtn, 'Saved')
+      } catch (e) {
+        setButtonText(saveBtn, 'Error')
+      }
+      saveBtn.disabled = false
+    }
     samplerList.appendChild(samplerItem)
   }
 }
@@ -1223,6 +1277,10 @@ function playAudio(
 
 /* fix for iPhone button no-padding */
 for (let button of document.querySelectorAll('button')) {
+  patchButton(button)
+}
+
+function patchButton(button: HTMLButtonElement) {
   let span = document.createElement('span')
   span.innerText = button.innerText.trim()
   button.textContent = ''
@@ -1231,4 +1289,9 @@ for (let button of document.querySelectorAll('button')) {
   span.style.fontSize = '1rem'
   span.style.padding = '0.5rem 0.75rem'
   button.style.padding = '0'
+}
+
+function setButtonText(button: HTMLButtonElement, text: string) {
+  button.textContent = text
+  patchButton(button)
 }
