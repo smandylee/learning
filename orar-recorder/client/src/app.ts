@@ -127,6 +127,7 @@ let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
 let samplerList = querySelector('#samplerList')
+let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -671,10 +672,32 @@ samplerBtn.onclick = async () => {
   samplerList.textContent = 'Loading...'
 
   let { samplers } = await getSamplerDemographicList({})
+  samplers.sort((a, b) => a.id - b.id)
+
+  function searchSamplers() {
+    let search = samplerListSearch.value.toLowerCase().trim()
+    for (let sampler of samplers) {
+      let samplerItem = querySelector(
+        `.sampler-item[data-id="${sampler.id}"]`,
+        samplerList,
+      )
+      let matched =
+        sampler.code.includes(search) ||
+        sampler.name_zh?.toLowerCase()?.includes(search)
+      samplerItem.hidden = !matched
+    }
+  }
+  let searchTimer = setTimeout(searchSamplers)
+  samplerListSearch.oninput = () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(searchSamplers, 200)
+  }
 
   samplerList.textContent = ''
   for (let sampler of samplers) {
     let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
+
+    samplerItem.dataset.id = sampler.id.toString()
 
     for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
       input.name = input.id
@@ -726,13 +749,13 @@ samplerBtn.onclick = async () => {
     querySelector('.sampler-item--title', samplerItem).textContent =
       `Sampler ${sampler.code}`
     querySelector<HTMLInputElement>('#name_zh', samplerItem).value =
-      sampler.name_zh
+      sampler.name_zh || ''
     querySelector<HTMLInputElement>('#gender', samplerItem).value =
-      sampler.gender
+      sampler.gender || ''
     querySelector<HTMLInputElement>('#nationality', samplerItem).value =
-      sampler.nationality
+      sampler.nationality || ''
     querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
-      sampler.date_of_birth
+      sampler.date_of_birth || ''
     let saveBtn = querySelector<HTMLButtonElement>(
       '.sampler-item--save-btn',
       samplerItem,
