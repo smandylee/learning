@@ -826,7 +826,7 @@ samplerBtn.onclick = async () => {
     samplerList.appendChild(samplerItem)
   }
 }
-samplerBtn.onclick(null as any)
+// samplerBtn.onclick(null as any)
 
 devBtn.onclick = () => {
   devContainer.classList.toggle('active')
