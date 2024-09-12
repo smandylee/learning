@@ -1314,7 +1314,9 @@ async function saveFile(action: SelectedAction, blob: Blob) {
     playAudio('upload-finished.mp3')
   }
 
-  runInBackground()
+  runInBackground().catch(error => {
+    submitError(error)
+  })
 
   cameraControlBtn.disabled = false
   setUIState('stopped')
