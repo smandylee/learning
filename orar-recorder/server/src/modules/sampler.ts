@@ -236,7 +236,7 @@ defAPI('POST', '/samplers/demographic', {
       inclusion_in_main_study: input.body.inclusion_in_main_study,
     }
     if (!demographic) {
-      proxy.sampler_demographic[jwt.id] = row
+      proxy.sampler_demographic[jwt.id] = { id: input.body.id, ...row }
     } else {
       Object.assign(demographic, row)
     }
