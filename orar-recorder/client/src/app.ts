@@ -302,7 +302,6 @@ async function loadActionList() {
       }
 
       editBtn.addEventListener('click', () => {
-        console.log('editBtn is clicked.')
         toEditMode()
         //TODO voice only checkbox
 
@@ -342,8 +341,6 @@ async function loadActionList() {
       })
 
       saveBtn.addEventListener('click', async () => {
-        console.log('saveBtn is clicked.')
-
         let nameInput = querySelector(
           '.action-title input',
           card,
@@ -888,6 +885,7 @@ function selectAction(action: Action) {
 }
 
 function setStatusMessage(message: string) {
+  console.log('setStatusMessage', message)
   statusMessage.textContent = message
   statusMessageContainer.hidden = false
 }
