@@ -208,7 +208,6 @@ defAPI('POST', '/samplers/demographic', {
   fn(input, jwt) {
     if (!(input.body.id in proxy.sampler))
       throw new HttpError(404, 'sampler not found')
-    console.log('save sampler demographic', input.body)
     let demographic = proxy.sampler_demographic[input.body.id]
     let row: Omit<SamplerDemographic, 'id'> = {
       name_zh: input.body.name_zh,
