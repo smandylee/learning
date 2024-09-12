@@ -21,7 +21,15 @@ const workbook = xlsx.readFile('./List of tasks for ORAR v1.4.xlsx')
 const sheetName = workbook.SheetNames[0]
 const worksheet = workbook.Sheets[sheetName]
 
+let fix_video_extname = db.prepare(/* sql */ `
+update file
+set original_filename = 'record.mkv'
+where original_filename = 'record.x-matroska'
+`)
+
 async function main() {
+  fix_video_extname.run()
+
   for (let id = 1; id <= 300; id++) {
     if (id in proxy.sampler) continue
     let code = id.toString().padStart(3, '0')
