@@ -43,6 +43,7 @@ import {
   thead,
   tr,
 } from 'dom-proxy'
+import { submitError } from './error'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -62,15 +63,7 @@ window.addEventListener('error', async event => {
   try {
     await device_id_promise
     let error = event.error || {}
-    await reportError({
-      body: {
-        error: String(error),
-        name: error.name,
-        message: error.message,
-        stack: error.stack,
-        client_version,
-      },
-    })
+    await submitError(error)
   } catch (error) {
     setStatusMessage(String(error))
   }
@@ -1293,7 +1286,9 @@ function playAudio(
     | 'upload-finished.mp3'
     | 'upload-failed.mp3',
 ) {
-  return
+  if ('skip audio') {
+    return
+  }
   console.log('playAudio:', filename)
   audio.src = '/audios/' + filename
   audio.play()

@@ -45,7 +45,7 @@ export type Error = {
   error: string
   message: string
   name: string
-  stack: string
+  stack: null | string
   client_version: null | string
   server_version: null | string
 }

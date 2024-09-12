@@ -4,6 +4,7 @@ import { VideoRow, videoStoragePromise } from './storage'
 import { submitActionSample } from './api/action'
 import { querySelector } from './ui'
 import { formatError } from './format'
+import { submitError } from './error'
 
 let uploadMessage = querySelector('#uploadMessage') as HTMLButtonElement
 
@@ -48,8 +49,11 @@ export async function uploadVideoRow(
       break
     } catch (error) {
       uploadMessage.textContent = String(error)
+      submitError(error as Error)
       let isMissingVideo = String(error).includes('allowEmptyFiles')
       if (isMissingVideo) {
+        callbacks.update_status?.(formatError(error))
+        await later(3000)
         break
       }
       callbacks.update_status?.(
@@ -76,6 +80,7 @@ export async function uploadVideoRow(
         formatError(error) + ' (Will retry after 3 seconds)',
       )
       uploadMessage.textContent = String(error)
+      submitError(error as Error)
       await later(3000)
     }
   }

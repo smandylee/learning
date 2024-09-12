@@ -1,4 +1,4 @@
-import { id, object, string } from 'cast.ts'
+import { id, nullable, object, optional, string } from 'cast.ts'
 import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { randomUUID } from 'crypto'
@@ -36,7 +36,7 @@ defAPI('POST', '/devices/error', {
       error: string(),
       name: string(),
       message: string(),
-      stack: string(),
+      stack: nullable(string()),
       client_version: string(),
     }),
   }),
