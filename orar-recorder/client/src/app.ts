@@ -402,7 +402,6 @@ async function loadActionList() {
       ) as HTMLButtonElement
 
       selectActionButton.addEventListener('click', () => {
-        checkVersionBtn.hidden = true
         actionDialog.open = false
         selectAction(action)
       })
