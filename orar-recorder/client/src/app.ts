@@ -114,7 +114,7 @@ let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
-let cameraControl = querySelector('#cameraControl') as HTMLButtonElement
+let cameraControlBtn = querySelector('#cameraControlBtn') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
@@ -561,12 +561,12 @@ selectVideosBtn.addEventListener('click', () => {
 })
 
 let front = true
-cameraControl.addEventListener('click', () => {
+cameraControlBtn.addEventListener('click', () => {
   let display_text = front ? 'front' : 'back'
   console.log('Camera currently is ' + display_text)
   front = !front
   display_text = front ? 'front' : 'back'
-  cameraControl.textContent = 'Now: ' + display_text
+  cameraControlBtn.textContent = 'Now: ' + display_text
   console.log('Camera switch to ' + display_text)
 
   if (!front) {
@@ -844,7 +844,7 @@ samplerInput.addEventListener('change', async () => {
 async function startRecordAction(action: SelectedAction) {
   setUIState('started')
   actionCamera.startCamera(action)
-  cameraControl.disabled = true
+  cameraControlBtn.disabled = true
   playAudio('record-started.mp3')
 }
 
@@ -861,7 +861,7 @@ function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
-  cameraControl.disabled = mode == 'started'
+  cameraControlBtn.disabled = mode == 'started'
   prevBtn.hidden = mode == 'started'
   nextBtn.hidden = mode == 'started'
   finishBtn.hidden = mode == 'stopped'
@@ -874,7 +874,7 @@ function selectAction(action: Action) {
   globalActionName.textContent = action.name
   globalActionDesc.textContent = action.desc
   setStatusMessage('Please click start.')
-  cameraControl.disabled = false
+  cameraControlBtn.disabled = false
   if (samplerInput.value != '') {
     setUIState('stopped')
   }
@@ -1257,7 +1257,7 @@ async function saveFile(action: SelectedAction, blob: Blob) {
 
   runInBackground()
 
-  cameraControl.disabled = false
+  cameraControlBtn.disabled = false
   setUIState('stopped')
 }
 
