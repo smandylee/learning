@@ -566,7 +566,7 @@ cameraControlBtn.addEventListener('click', () => {
   console.log('Camera currently is ' + display_text)
   front = !front
   display_text = front ? 'front' : 'back'
-  cameraControlBtn.textContent = 'Now: ' + display_text
+  setButtonText(cameraControlBtn, 'Now: ' + display_text)
   console.log('Camera switch to ' + display_text)
 
   if (!front) {
