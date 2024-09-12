@@ -1293,6 +1293,7 @@ function playAudio(
     | 'upload-finished.mp3'
     | 'upload-failed.mp3',
 ) {
+  return
   console.log('playAudio:', filename)
   audio.src = '/audios/' + filename
   audio.play()
