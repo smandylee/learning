@@ -50,16 +50,12 @@ export async function uploadVideoRow(
       uploadMessage.textContent = String(error)
       let isMissingVideo = String(error).includes('allowEmptyFiles')
       if (isMissingVideo) {
-        callbacks.update_status?.(
-          formatError(error) + ' (Will retry after 3 seconds)',
-        )
-      } else {
-        callbacks.update_status?.(formatError(error))
-      }
-      await later(3000)
-      if (isMissingVideo) {
         break
       }
+      callbacks.update_status?.(
+        formatError(error) + ' (Will retry after 3 seconds)',
+      )
+      await later(3000)
     }
   }
 
