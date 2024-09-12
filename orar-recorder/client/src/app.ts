@@ -741,10 +741,70 @@ samplerBtn.onclick = async () => {
       sampler.name_zh || ''
     querySelector<HTMLInputElement>('#gender', samplerItem).value =
       sampler.gender || ''
+    querySelector<HTMLInputElement>('#gender_others', samplerItem).value =
+      sampler.gender_others || ''
     querySelector<HTMLInputElement>('#nationality', samplerItem).value =
       sampler.nationality || ''
     querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
       sampler.date_of_birth || ''
+    querySelector<HTMLInputElement>('#state_of_employment', samplerItem).value =
+      sampler.state_of_employment || ''
+    querySelector<HTMLInputElement>(
+      '#state_of_employment_others',
+      samplerItem,
+    ).value = sampler.state_of_employment_others || ''
+    querySelector<HTMLInputElement>('#occupation', samplerItem).value =
+      sampler.occupation || ''
+    querySelector<HTMLInputElement>('#economic_status', samplerItem).value =
+      sampler.economic_status || ''
+    querySelector<HTMLInputElement>('#marital_status', samplerItem).value =
+      sampler.marital_status || ''
+    querySelector<HTMLInputElement>(
+      '#marital_status_others',
+      samplerItem,
+    ).value = sampler.marital_status_others || ''
+    querySelector<HTMLInputElement>('#residential_type', samplerItem).value =
+      sampler.residential_type || ''
+    querySelector<HTMLInputElement>(
+      '#level_of_dependence_in_adl',
+      samplerItem,
+    ).value = sampler.level_of_dependence_in_adl || ''
+    querySelector<HTMLInputElement>('#education_level', samplerItem).value =
+      sampler.education_level || ''
+    querySelector<HTMLInputElement>('#literacy', samplerItem).value =
+      sampler.literacy || ''
+    querySelector<HTMLInputElement>('#literacy_year', samplerItem).value =
+      sampler.literacy_year?.toString() || ''
+    sampler.medical_history?.forEach(value => {
+      querySelector<HTMLInputElement>(
+        `input[type="checkbox"][name="medical_history"][value="${value}"]`,
+        samplerItem,
+      ).checked = true
+    })
+    querySelector<HTMLInputElement>(
+      '#medical_history_others',
+      samplerItem,
+    ).value = sampler.medical_history_others || ''
+    querySelector<HTMLInputElement>(
+      '#use_of_denture_occlusion',
+      samplerItem,
+    ).value = sampler.use_of_denture_occlusion || ''
+    querySelector<HTMLInputElement>(
+      '#num_of_occluded_teeth_pair',
+      samplerItem,
+    ).value = sampler.num_of_occluded_teeth_pair?.toString() || ''
+    querySelector<HTMLInputElement>('#moca_score', samplerItem).value =
+      sampler.moca_score?.toString() || ''
+    querySelector<HTMLInputElement>('#diet_consumed', samplerItem).value =
+      sampler.diet_consumed || ''
+    querySelector<HTMLInputElement>(
+      '#diet_consumed_remarks',
+      samplerItem,
+    ).value = sampler.diet_consumed_remarks || ''
+    querySelector<HTMLInputElement>(
+      '#inclusion_in_main_study',
+      samplerItem,
+    ).value = sampler.inclusion_in_main_study || ''
     let saveBtn = querySelector<HTMLButtonElement>(
       '.sampler-item--save-btn',
       samplerItem,
