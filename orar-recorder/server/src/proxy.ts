@@ -43,7 +43,7 @@ export type Error = {
   device_id: number
   device?: Device
   error: string
-  message: string
+  message: null | string
   name: null | string
   stack: null | string
   client_version: null | string

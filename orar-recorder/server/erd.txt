@@ -59,7 +59,7 @@ error
 id integer PK
 device_id integer FK >0- device.id
 error text
-message text
+message text NULL
 name text NULL
 stack text NULL
 client_version text NULL

@@ -25,8 +25,8 @@ export function reportError(input: ReportErrorInput): Promise<ReportErrorOutput 
 export type ReportErrorInput = {
   body: {
     error: string
-    name: string
-    message: string
+    name: null | string
+    message: null | string
     stack: null | string
     client_version: string
   }

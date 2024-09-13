@@ -34,8 +34,9 @@ defAPI('POST', '/devices/error', {
   inputParser: object({
     body: object({
       error: string(),
-      name: optional(string()), // no name for string error
-      message: string(),
+      // no name, message, stack for string error
+      name: nullable(string()),
+      message: nullable(string()),
       stack: nullable(string()),
       client_version: string(),
     }),
@@ -48,7 +49,7 @@ defAPI('POST', '/devices/error', {
     let error_id = proxy.error.push({
       device_id: jwt.id,
       error: input.body.error,
-      name: input.body.name || null,
+      name: input.body.name,
       message: input.body.message,
       stack: input.body.stack,
       client_version: input.body.client_version,
