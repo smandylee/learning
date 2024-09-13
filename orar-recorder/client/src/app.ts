@@ -1293,6 +1293,7 @@ async function saveFile(action: SelectedAction, blob: Blob) {
   // e.g. "video/webm;codecs=vp8,opus"
   console.log('save video type:', blob.type)
 
+  setStatusMessage('Saving video...')
   let videoStorage = await videoStoragePromise
   let videoRow = await videoStorage.storeVideo({
     action_id: action.id,

@@ -46,7 +46,7 @@ export async function uploadVideoRow(
   let file_id: number | null = null
   for (;;) {
     try {
-      callbacks.update_status?.(`Uploading file #${videoRow.id}...`)
+      callbacks.update_status?.(`Uploading video #${videoRow.id}...`)
       let uploadFilesResult = await uploadFiles('sample', [file])
       file_id = uploadFilesResult.files[0].id
       break
