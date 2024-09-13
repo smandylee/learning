@@ -18,6 +18,11 @@ app.use('/file', express.static('uploads'))
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 
+app.use((req, res, next) => {
+  console.log(req.method, req.url)
+  next()
+})
+
 app.use(uploads.apiPrefix, uploads.router)
 app.use(actionModule.apiPrefix, actionModule.router)
 app.use(deviceModule.apiPrefix, deviceModule.router)
