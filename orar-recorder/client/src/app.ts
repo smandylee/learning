@@ -1262,7 +1262,9 @@ class ActionRecorder {
     })
     this.mediaRecorder.ondataavailable = event => {
       this.buffer.push(event.data)
-      if (this.isCompleted) {
+    }
+    this.mediaRecorder.onstop = () => {
+      if (this.isCompleted && this.buffer.length > 0) {
         this.save()
       }
     }
