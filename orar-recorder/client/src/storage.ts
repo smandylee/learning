@@ -1,4 +1,4 @@
-import { IDBPObjectStore, openDB } from 'idb'
+import { IDBPObjectStore, IDBPTransaction, openDB } from 'idb'
 
 export type VideoRow = {
   id: number
@@ -10,18 +10,21 @@ export type VideoRow = {
 async function getVideoStorage() {
   let dbName = 'video-db'
   let dbVersion = 1
-  let db = await openDB<VideoRow>(dbName, dbVersion, {
-    upgrade(database, oldVersion, newVersion, transaction, event) {
-      if (newVersion == 1) {
-        let videoStore = database.createObjectStore('video-store', {
-          keyPath: 'id',
-        })
-        videoStore.createIndex('sampler_code', 'sampler_code')
-        videoStore.createIndex('action_id', 'action_id')
-        videoStore.createIndex('video_blob', 'video_blob')
-      }
-    },
-  })
+  let db = await openDatabase()
+  async function openDatabase() {
+    return await openDB<VideoRow>(dbName, dbVersion, {
+      upgrade(database, oldVersion, newVersion, transaction, event) {
+        if (newVersion == 1) {
+          let videoStore = database.createObjectStore('video-store', {
+            keyPath: 'id',
+          })
+          videoStore.createIndex('sampler_code', 'sampler_code')
+          videoStore.createIndex('action_id', 'action_id')
+          videoStore.createIndex('video_blob', 'video_blob')
+        }
+      },
+    })
+  }
   async function runTransaction<T>(
     fn: (
       videoStore: IDBPObjectStore<
@@ -32,7 +35,17 @@ async function getVideoStorage() {
       >,
     ) => Promise<T>,
   ) {
-    let tx = db.transaction(['video-store'], 'readwrite')
+    let tx: IDBPTransaction<VideoRow, string[], 'readwrite'>
+    try {
+      tx = db.transaction(['video-store'], 'readwrite')
+    } catch (error) {
+      let message = String(error)
+      if (!message.includes('The database connection is clos')) {
+        throw error
+      }
+      db = await openDatabase()
+      tx = db.transaction(['video-store'], 'readwrite')
+    }
     try {
       let videoStore = tx.objectStore<'video-store'>('video-store')
       let result = await fn(videoStore)
