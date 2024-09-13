@@ -60,7 +60,7 @@ id integer PK
 device_id integer FK >0- device.id
 error text
 message text
-name text
+name text NULL
 stack text NULL
 client_version text NULL
 server_version text NULL
