@@ -55,7 +55,7 @@ router.post('/:folder', (req, res) => {
         }
         return randomUUID() + '.' + extname
       },
-      maxFileSize: 200 * 1024 ** 2,
+      maxFileSize: 2000 * 1024 ** 2,
       maxFiles: 1,
     })
     form.parse(req, (err, fields, files) => {
