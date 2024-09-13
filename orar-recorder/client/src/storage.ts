@@ -7,6 +7,8 @@ export type VideoRow = {
   video_blob: Blob
 }
 
+export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
+
 async function getVideoStorage() {
   let dbName = 'video-db'
   let dbVersion = 1

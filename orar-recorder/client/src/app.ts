@@ -25,8 +25,8 @@ import {
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
-import { showInfoToast } from './alert'
-import { videoStoragePromise } from './storage'
+import { showError, showInfoToast } from './alert'
+import { VideoRow, VideoStorage, videoStoragePromise } from './storage'
 import { uploadVideoRow } from './upload-buffer'
 import { querySelector } from './ui'
 import { getDiskSpace } from './api/disk'
@@ -1296,12 +1296,21 @@ async function saveFile(action: SelectedAction, blob: Blob) {
   console.log('save video type:', blob.type)
 
   setStatusMessage('Saving video...')
-  let videoStorage = await videoStoragePromise
-  let videoRow = await videoStorage.storeVideo({
-    action_id: action.id,
-    sampler_code: samplerInput.value,
-    video_blob: blob,
-  })
+
+  let videoStorage: VideoStorage
+  let videoRow: VideoRow
+  try {
+    videoStorage = await videoStoragePromise
+    videoRow = await videoStorage.storeVideo({
+      action_id: action.id,
+      sampler_code: samplerInput.value,
+      video_blob: blob,
+    })
+  } catch (error) {
+    submitError(error as Error)
+    showError(String(error))
+    return
+  }
 
   async function runInBackground() {
     // setStatusMessage('Uploading record...')
