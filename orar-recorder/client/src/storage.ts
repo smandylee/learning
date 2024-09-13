@@ -11,7 +11,7 @@ export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
 
 async function getVideoStorage() {
   let dbName = 'video-db'
-  let dbVersion = 1
+  let dbVersion = 2
   let db = await openDatabase()
   async function openDatabase() {
     return await openDB<VideoRow>(dbName, dbVersion, {
@@ -23,6 +23,11 @@ async function getVideoStorage() {
           videoStore.createIndex('sampler_code', 'sampler_code')
           videoStore.createIndex('action_id', 'action_id')
           videoStore.createIndex('video_blob', 'video_blob')
+        }
+        if (oldVersion == 1) {
+          let videoStore = transaction.objectStore('video-store')
+          videoStore.deleteIndex('video_blob')
+          transaction.commit()
         }
       },
     })
