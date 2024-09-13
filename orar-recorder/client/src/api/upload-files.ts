@@ -1,6 +1,11 @@
+import { querySelector } from '../ui'
 import { getToken, server_origin } from './utils'
 
 let apiPrefix = '/uploads'
+
+let uploadResultMessage = querySelector(
+  '#uploadResultMessage',
+) as HTMLDivElement
 
 export type UploadedFile = {
   id: number
@@ -29,7 +34,14 @@ export async function uploadFiles(
     },
     body: formData,
   })
-  let json = await res.json()
+  let text = await res.text()
+  let json
+  try {
+    json = JSON.parse(text)
+    uploadResultMessage.textContent = ''
+  } catch (error) {
+    uploadResultMessage.textContent = text
+  }
   if (json.error) {
     throw json.error
   }
