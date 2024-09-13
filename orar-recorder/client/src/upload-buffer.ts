@@ -6,18 +6,23 @@ import { querySelector } from './ui'
 import { formatError } from './format'
 import { submitError } from './error'
 
-let uploadMessage = querySelector('#uploadMessage') as HTMLButtonElement
+let uploadProgressMessage = querySelector(
+  '#uploadProgressMessage',
+) as HTMLDivElement
+let uploadDetailMessage = querySelector(
+  '#uploadDetailMessage',
+) as HTMLDivElement
 
 let upload_buffer_size = 0
 
 function renderUploadMessage() {
   if (upload_buffer_size) {
-    uploadMessage.textContent = `Uploading ${upload_buffer_size} videos...`
+    uploadProgressMessage.textContent = `Uploading ${upload_buffer_size} videos...`
   } else {
-    uploadMessage.textContent = `Uploaded all videos.`
+    uploadProgressMessage.textContent = `Uploaded all videos.`
     setTimeout(() => {
       if (upload_buffer_size == 0) {
-        uploadMessage.textContent = ''
+        uploadProgressMessage.textContent = ''
       }
     }, 3000)
   }
@@ -51,7 +56,6 @@ export async function uploadVideoRow(
       file_id = uploadFilesResult.files[0].id
       break
     } catch (error) {
-      uploadMessage.textContent = String(error)
       submitError(error as Error)
       let isMissingVideo = String(error).includes('allowEmptyFiles')
       if (isMissingVideo) {
@@ -82,7 +86,6 @@ export async function uploadVideoRow(
       callbacks.update_status?.(
         formatError(error) + ' (Will retry after 3 seconds)',
       )
-      uploadMessage.textContent = String(error)
       submitError(error as Error)
       await later(3000)
     }
@@ -108,6 +111,7 @@ async function flushVideoRows() {
     await uploadVideoRow(videoRow, {
       update_status(message) {
         console.log(message)
+        uploadDetailMessage.textContent = message
       },
     })
     await videoStorage.delVideo(videoKey)
@@ -115,6 +119,8 @@ async function flushVideoRows() {
     upload_buffer_size--
     renderUploadMessage()
   }
+
+  uploadDetailMessage.textContent = ''
 }
 
 setTimeout(flushVideoRows)
