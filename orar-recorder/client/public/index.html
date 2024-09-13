@@ -453,6 +453,12 @@
           <button id="devBtn">💾</button>
         </div>
         <div id="uploadMessage"></div>
+        <script>
+          {
+            let rect = devContainer.getBoundingClientRect()
+            uploadMessage.style.marginRight = `${rect.width}px`
+          }
+        </script>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
