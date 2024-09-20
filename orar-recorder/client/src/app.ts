@@ -22,7 +22,11 @@ import {
   getSamplerDemographicList,
   saveSamplerDemographic,
 } from './api/sampler'
-import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
+import {
+  fileToBase64String,
+  selectFile,
+  selectVideo,
+} from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showError, showInfoToast } from './alert'
@@ -115,6 +119,8 @@ let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControlBtn = querySelector('#cameraControlBtn') as HTMLButtonElement
+let selectVideoBtn = querySelector('#selectVideoBtn') as HTMLButtonElement
+let uploadVideoBtn = querySelector('#uploadVideoBtn') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
@@ -881,15 +887,20 @@ devBtn.onclick = () => {
   devContainer.classList.toggle('active')
 }
 
+function setAllowAction(allowed: boolean) {
+  startBtn.disabled = !allowed
+  selectVideoBtn.disabled = !allowed
+}
+
 samplerInput.addEventListener('change', async () => {
   if (!samplerInput.value) {
-    startBtn.disabled = true
+    setAllowAction(false)
     return
   }
   let json = await checkSamplerCode({ params: { code: samplerInput.value } })
   if (!json.found) {
     setStatusMessage('Sampler code not registered')
-    startBtn.disabled = true
+    setAllowAction(false)
     return
   }
   setStatusMessage('Sampler code matched')
@@ -897,7 +908,7 @@ samplerInput.addEventListener('change', async () => {
     setStatusMessage('Please choose a action to start.')
     return
   }
-  startBtn.disabled = false
+  setAllowAction(true)
 })
 
 async function startRecordAction(action: SelectedAction) {
@@ -905,6 +916,18 @@ async function startRecordAction(action: SelectedAction) {
   actionCamera.startCamera(action)
   cameraControlBtn.disabled = true
   playAudio('record-started.mp3')
+}
+
+async function selectActionFile(action: SelectedAction) {
+  uploadVideoBtn.onclick = () => {}
+  let [file] = await selectVideo({})
+  if (!file) return
+  let dataUrl = URL.createObjectURL(file)
+  video.src = dataUrl
+  uploadVideoBtn.hidden = false
+  uploadVideoBtn.onclick = async () => {
+    await saveFile(action, file)
+  }
 }
 
 finishBtn.addEventListener('click', () => {
@@ -918,6 +941,8 @@ cancelBtn.addEventListener('click', () => {
 
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
+  selectVideoBtn.disabled = mode == 'started'
+  uploadVideoBtn.hidden = true
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
   cameraControlBtn.disabled = mode == 'started'
@@ -938,6 +963,7 @@ function selectAction(action: Action) {
     setUIState('stopped')
   }
   startBtn.onclick = () => startRecordAction(action)
+  selectVideoBtn.onclick = () => selectActionFile(action)
   let index = actions_list.indexOf(action)
   prevBtn.disabled = index == 0
   nextBtn.disabled = index == actions_list.length - 1

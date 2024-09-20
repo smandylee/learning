@@ -11,7 +11,7 @@ export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
 
 async function getVideoStorage() {
   let dbName = 'video-db'
-  let dbVersion = 4
+  let dbVersion = 5
   let db = await openDatabase()
   async function openDatabase() {
     return await openDB<VideoRow>(dbName, dbVersion, {
@@ -44,7 +44,7 @@ async function getVideoStorage() {
           transaction.commit()
         }
         // last created object store didn't specify the keyPath
-        if (oldVersion == 3) {
+        if (oldVersion == 3 || oldVersion == 4) {
           let videoStore = transaction.db.createObjectStore('video-store')
           let count = await videoStore.count()
           if (count == 0) {
@@ -54,6 +54,7 @@ async function getVideoStorage() {
             })
             videoStore.createIndex('sampler_code', 'sampler_code')
             videoStore.createIndex('action_id', 'action_id')
+            transaction.commit()
           }
         }
       },
@@ -94,7 +95,13 @@ async function getVideoStorage() {
     return await runTransaction(async videoStore => {
       let id = crypto.randomUUID()
       let videoRow: VideoRow = { id, ...row }
-      await videoStore.put(videoRow, id)
+      try {
+        // for android
+        await videoStore.put(videoRow)
+      } catch (error) {
+        // for iPhone compat
+        await videoStore.put(videoRow, id)
+      }
       return videoRow
     })
   }
