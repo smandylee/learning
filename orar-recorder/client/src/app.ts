@@ -955,12 +955,26 @@ function setBoundingBoxMessage(message: string) {
 }
 
 function detectVideoMimeType() {
-  if (MediaRecorder.isTypeSupported('video/webm')) {
-    return 'video/webm'
+  // Ordered list of MIME types to check for compatibility
+  const mimeTypes = [
+    'video/mp4;codecs=avc1.42E01E', // H.264 Baseline Profile, Level 3.0 (most compatible)
+    'video/mp4;codecs=avc1.4D401E', // H.264 Main Profile, Level 3.0
+    'video/mp4;codecs=avc1.64001E', // H.264 High Profile, Level 3.0
+    'video/mp4;codecs=avc1.42E01F', // H.264 Baseline Profile, Level 3.1
+    'video/webm;codecs=vp9', // WebM with VP9 codec (Chrome, Firefox)
+    'video/webm;codecs=vp8', // WebM with VP8 codec (Chrome, Firefox)
+    'video/webm', // Fallback to WebM without specifying codec
+    'video/mp4', // Fallback to MP4 without specifying codec
+  ]
+
+  // Loop through the mimeTypes and return the first supported type
+  for (const mimeType of mimeTypes) {
+    if (MediaRecorder.isTypeSupported(mimeType)) {
+      console.log('[detectVideoMimeType] using mime type:', mimeType)
+      return mimeType
+    }
   }
-  if (MediaRecorder.isTypeSupported('video/mp4')) {
-    return 'video/mp4'
-  }
+
   alert('media recorder unsupported')
   throw new Error('media recorder unsupported')
 }
@@ -1251,7 +1265,9 @@ class ActionRecorder {
   mediaRecorder: MediaRecorder
   buffer: Blob[] = []
   isCompleted = false
+  isWaitingData = false
   startTime = Date.now()
+  saveTimer?: ReturnType<typeof setTimeout>
 
   constructor(
     public action: SelectedAction,
@@ -1262,10 +1278,15 @@ class ActionRecorder {
     })
     this.mediaRecorder.ondataavailable = event => {
       this.buffer.push(event.data)
+      if (this.isWaitingData) {
+        this.deferredSave()
+      }
     }
     this.mediaRecorder.onstop = () => {
-      if (this.isCompleted && this.buffer.length > 0) {
-        this.save()
+      if (!this.isCompleted) return
+      this.isWaitingData = this.buffer.length == 0
+      if (!this.isWaitingData) {
+        this.deferredSave()
       }
     }
     this.mediaRecorder.start()
@@ -1283,6 +1304,14 @@ class ActionRecorder {
   complete() {
     this.isCompleted = true
     this.mediaRecorder.stop()
+  }
+
+  private deferredSave() {
+    // defer the saving for iPhone compat
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer)
+    }
+    this.saveTimer = setTimeout(() => this.save(), 800)
   }
 
   private async save() {
