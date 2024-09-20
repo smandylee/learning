@@ -1273,9 +1273,13 @@ class ActionRecorder {
     public action: SelectedAction,
     private stream: MediaStream,
   ) {
-    this.mediaRecorder = new MediaRecorder(this.stream, {
+    let options: MediaRecorderOptions = {
       mimeType: detectVideoMimeType(),
-    })
+    }
+    if (/iPhone/i.test(navigator.userAgent)) {
+      options.videoBitsPerSecond = 1024 * 1024
+    }
+    this.mediaRecorder = new MediaRecorder(this.stream, options)
     this.mediaRecorder.ondataavailable = event => {
       this.buffer.push(event.data)
       if (this.isWaitingData) {
