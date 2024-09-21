@@ -981,16 +981,10 @@ function setBoundingBoxMessage(message: string) {
 }
 
 function detectVideoMimeType() {
-  // Ordered list of MIME types to check for compatibility
   const mimeTypes = [
-    'video/mp4;codecs=avc1.42E01E', // H.264 Baseline Profile, Level 3.0 (most compatible)
-    'video/mp4;codecs=avc1.4D401E', // H.264 Main Profile, Level 3.0
-    'video/mp4;codecs=avc1.64001E', // H.264 High Profile, Level 3.0
-    'video/mp4;codecs=avc1.42E01F', // H.264 Baseline Profile, Level 3.1
-    'video/webm;codecs=vp9', // WebM with VP9 codec (Chrome, Firefox)
-    'video/webm;codecs=vp8', // WebM with VP8 codec (Chrome, Firefox)
-    'video/webm', // Fallback to WebM without specifying codec
-    'video/mp4', // Fallback to MP4 without specifying codec
+    // Ordered list of MIME types to check for compatibility
+    'video/webm',
+    'video/mp4',
   ]
 
   // Loop through the mimeTypes and return the first supported type
