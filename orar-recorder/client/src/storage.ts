@@ -11,52 +11,40 @@ export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
 
 async function getVideoStorage() {
   let dbName = 'video-db'
-  let dbVersion = 5
+  let dbVersion = 10
   let db = await openDatabase()
   async function openDatabase() {
     return await openDB<VideoRow>(dbName, dbVersion, {
       async upgrade(database, oldVersion, newVersion, transaction, event) {
-        // create object store for videos
-        if (newVersion == 1) {
-          let videoStore = database.createObjectStore('video-store', {
+        console.log('indexedDB', { oldVersion, newVersion })
+
+        // create video-store if not exist
+        try {
+          let videoStore = transaction.db.createObjectStore('video-store', {
             keyPath: 'id',
           })
+        } catch (error) {
+          // the video-store is already created
+        }
+
+        // setup index
+        try {
+          let videoStore = transaction.objectStore('video-store')
           videoStore.createIndex('sampler_code', 'sampler_code')
           videoStore.createIndex('action_id', 'action_id')
-          videoStore.createIndex('video_blob', 'video_blob')
+        } catch (error) {
+          // the index is already created
         }
-        // no need to index video_blob
-        if (oldVersion == 1) {
+
+        // remove index of video_blob
+        try {
           let videoStore = transaction.objectStore('video-store')
           videoStore.deleteIndex('video_blob')
-          transaction.commit()
+        } catch (error) {
+          // the index is already deleted
         }
-        // re-create the database, one iPhone failed to get the object store
-        if (oldVersion == 2) {
-          try {
-            let videoStore = transaction.db.createObjectStore('video-store')
-            // store not exist previously
-            videoStore.createIndex('sampler_code', 'sampler_code')
-            videoStore.createIndex('action_id', 'action_id')
-          } catch (error) {
-            // store already exist
-          }
-          transaction.commit()
-        }
-        // last created object store didn't specify the keyPath
-        if (oldVersion == 3 || oldVersion == 4) {
-          let videoStore = transaction.db.createObjectStore('video-store')
-          let count = await videoStore.count()
-          if (count == 0) {
-            transaction.db.deleteObjectStore('video-store')
-            videoStore = transaction.db.createObjectStore('video-store', {
-              keyPath: 'id',
-            })
-            videoStore.createIndex('sampler_code', 'sampler_code')
-            videoStore.createIndex('action_id', 'action_id')
-            transaction.commit()
-          }
-        }
+
+        transaction.commit()
       },
     })
   }
