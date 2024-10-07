@@ -119,8 +119,8 @@ let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
 let cardGroupList = querySelector('.card-group-list') as HTMLElement
 let cameraControlBtn = querySelector('#cameraControlBtn') as HTMLButtonElement
-let selectVideoBtn = querySelector('#selectVideoBtn') as HTMLButtonElement
-let uploadVideoBtn = querySelector('#uploadVideoBtn') as HTMLButtonElement
+let selectFileBtn = querySelector('#selectFileBtn') as HTMLButtonElement
+let uploadFileBtn = querySelector('#uploadFileBtn') as HTMLButtonElement
 let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
@@ -889,7 +889,7 @@ devBtn.onclick = () => {
 
 function setAllowAction(allowed: boolean) {
   startBtn.disabled = !allowed
-  selectVideoBtn.disabled = !allowed
+  selectFileBtn.disabled = !allowed
 }
 
 samplerInput.addEventListener('change', async () => {
@@ -919,13 +919,13 @@ async function startRecordAction(action: SelectedAction) {
 }
 
 async function selectActionFile(action: SelectedAction) {
-  uploadVideoBtn.onclick = () => {}
+  uploadFileBtn.onclick = () => {}
   let [file] = await selectVideo({})
   if (!file) return
   let dataUrl = URL.createObjectURL(file)
   video.src = dataUrl
-  uploadVideoBtn.hidden = false
-  uploadVideoBtn.onclick = async () => {
+  uploadFileBtn.hidden = false
+  uploadFileBtn.onclick = async () => {
     await saveFile(action, file)
   }
 }
@@ -941,8 +941,8 @@ cancelBtn.addEventListener('click', () => {
 
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
-  selectVideoBtn.disabled = mode == 'started'
-  uploadVideoBtn.hidden = true
+  selectFileBtn.disabled = mode == 'started'
+  uploadFileBtn.hidden = true
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
   cameraControlBtn.disabled = mode == 'started'
@@ -963,7 +963,7 @@ function selectAction(action: Action) {
     setUIState('stopped')
   }
   startBtn.onclick = () => startRecordAction(action)
-  selectVideoBtn.onclick = () => selectActionFile(action)
+  selectFileBtn.onclick = () => selectActionFile(action)
   let index = actions_list.indexOf(action)
   prevBtn.disabled = index == 0
   nextBtn.disabled = index == actions_list.length - 1
