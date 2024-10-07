@@ -942,7 +942,7 @@ cancelBtn.addEventListener('click', () => {
 function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
   selectVideosBtn.hidden = mode == 'started'
-  selectFileBtn.disabled = mode == 'started'
+  selectFileBtn.hidden = mode == 'started'
   uploadFileBtn.hidden = true
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
