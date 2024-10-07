@@ -135,6 +135,8 @@ let samplerItemTemplate = querySelector('.sampler-item', samplerList)
 
 samplerInput.value = localStorage.getItem('sampler') || ''
 
+startBtn.disabled = true
+
 type SelectedAction = GetActionsOutput['actions'][number]
 
 let selectedCategory: null | string = null
