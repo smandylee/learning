@@ -67,6 +67,11 @@ window.addEventListener('error', async event => {
   try {
     await device_id_promise
     let error = event.error || {}
+    error.stack ||= JSON.stringify({
+      colno: event.colno,
+      filename: event.filename,
+      lineno: event.lineno,
+    })
     await submitError(error)
   } catch (error) {
     setStatusMessage(String(error))
