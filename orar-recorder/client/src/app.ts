@@ -1398,9 +1398,6 @@ async function saveFile(action: SelectedAction, blob: Blob) {
   runInBackground().catch(error => {
     submitError(error)
   })
-
-  cameraControlBtn.disabled = false
-  setUIState('stopped')
 }
 
 const context = canvas.getContext('2d')!
