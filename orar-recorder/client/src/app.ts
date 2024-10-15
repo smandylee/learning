@@ -938,12 +938,13 @@ async function selectActionFile(action: SelectedAction) {
 }
 
 finishBtn.addEventListener('click', () => {
+  setStatusMessage('Finished Recording')
   actionCamera.stopCamera('complete')
 })
 
 cancelBtn.addEventListener('click', () => {
+  setStatusMessage('Cancelled Recording')
   actionCamera.stopCamera('cancel')
-  setStatusMessage('Not Recording')
 })
 
 function setUIState(mode: 'started' | 'stopped') {
@@ -1021,7 +1022,7 @@ class ActionCamera {
   }
 
   async startCamera(action: SelectedAction) {
-    this.stopCamera('cancel')
+    await this.stopCurrentStream()
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: { facingMode: front ? 'user' : 'environment' },
       audio: true,
@@ -1047,11 +1048,18 @@ class ActionCamera {
     setBoundingBoxMessage('')
     canvas.hidden = true
     this.stopRecorder(reason)
+    await this.stopCurrentStream()
+  }
+
+  async stopCurrentStream() {
     if (this.detectFaceTimer) {
       cancelAnimationFrame(this.detectFaceTimer)
+      this.detectFaceTimer = undefined
     }
     if (this.streamPromise) {
-      let stream = await this.streamPromise
+      let p = this.streamPromise
+      this.streamPromise = undefined
+      let stream = await p
       for (let track of stream.getTracks()) {
         track.stop()
       }
@@ -1206,7 +1214,7 @@ class ActionCamera {
     }
 
     if (duration >= target_duration * 1000) {
-      this.stopCamera('complete')
+      await this.stopCamera('complete')
       return
     } else if (actionCamera.recorder) {
       setStatusMessage('Recording...')
@@ -1278,7 +1286,7 @@ class ActionCamera {
     this.recorder = new ActionRecorder(action, stream)
   }
 
-  async stopRecorder(reason: 'cancel' | 'complete') {
+  stopRecorder(reason: 'cancel' | 'complete') {
     if (!this.recorder) return
     if (reason == 'complete') {
       this.recorder.complete()
