@@ -36,7 +36,7 @@
     "quick-erd": "^4.23.6",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "tsc-macro": "^1.0.1",
+    "tsc-macro": "^1.0.2",
     "typescript": "^5.4.5"
   },
   "dependencies": {
