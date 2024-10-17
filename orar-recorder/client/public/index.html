@@ -375,10 +375,15 @@
         padding: 0.5rem;
       }
 
-      #samplerList .field input {
+      #samplerList .field input:not([type='checkbox']) {
         display: block;
         padding: 0.5rem;
         margin: 0.5rem;
+      }
+
+      #samplerList .field:has(select),
+      #samplerList .field:has([type='checkbox']) {
+        margin-bottom: 0.5rem;
       }
 
       #samplerList .field textarea {
@@ -581,6 +586,10 @@
                 <b class="sampler-item--title">Sampler 001</b>
                 <button class="sampler-item--save-btn">Save Demographic</button>
               </summary>
+              <div class="field">
+                <label for="is_healthy_normal">Healthy normal?</label>
+                <input type="checkbox" id="is_healthy_normal" />
+              </div>
               <div class="field">
                 <label for="name_zh">Name (In Chinese)</label>
                 <input type="text" id="name_zh" />
