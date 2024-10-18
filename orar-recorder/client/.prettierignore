@@ -1,3 +1,4 @@
 src/api/*.ts
 !src/api/upload-files.ts
 !src/api/utils.ts
+public/bundle.js

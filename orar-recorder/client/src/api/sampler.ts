@@ -47,6 +47,11 @@ export type GetSamplerDemographicListOutput = {
     literacy_year: null | number
     medical_history: null | (Array<string>)
     medical_history_others: null | string
+    stroke_onset_date_year: null | ((string | number))
+    stroke_onset_date_month: null | ((string | number))
+    stroke_onset_date_day: null | ((string | number))
+    num_of_times_of_stroke: null | number
+    hemiparesis: null | ("left" | "right" | "both")
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
@@ -82,6 +87,11 @@ export type SaveSamplerDemographicInput = {
     literacy_year: null | number
     medical_history: null | (Array<string>)
     medical_history_others: null | string
+    stroke_onset_date_year: null | ((string | number))
+    stroke_onset_date_month: null | ((string | number))
+    stroke_onset_date_day: null | ((string | number))
+    num_of_times_of_stroke: null | number
+    hemiparesis: null | ("left" | "right" | "both")
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number

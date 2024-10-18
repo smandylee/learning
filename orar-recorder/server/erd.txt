@@ -126,6 +126,11 @@ literacy enum('literate','illiterate') NULL
 literacy_year integer NULL
 medical_history json NULL
 medical_history_others text NULL
+stroke_onset_date_year integer NULL
+stroke_onset_date_month integer NULL
+stroke_onset_date_day integer NULL
+num_of_times_of_stroke integer NULL
+hemiparesis enum('left','right','both') NULL
 use_of_denture_occlusion enum('nil','partial_upper','partial_lower','full') NULL
 num_of_occluded_teeth_pair integer NULL
 moca_score real NULL

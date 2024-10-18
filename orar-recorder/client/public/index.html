@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -399,12 +399,17 @@
         margin: 0.5rem;
       }
 
+      #samplerList .field label.inline-label,
       #samplerList .field label.checkbox-label {
         background-color: initial;
         display: block;
       }
+      #samplerList .field label.inline-label input,
       #samplerList .field label.checkbox-label input {
         display: initial;
+      }
+      #samplerList .field label.date-label input {
+        margin: 0.25rem;
       }
 
       dialog:not([open]) {
@@ -581,7 +586,7 @@
         </div>
         <div id="samplerList">
           <form class="sampler-item">
-            <details>
+            <details open>
               <summary class="sampler-item--header">
                 <b class="sampler-item--title">Sampler 001</b>
                 <button class="sampler-item--save-btn">Save Demographic</button>
@@ -739,6 +744,50 @@
                   id="medical_history_others"
                   placeholder="Others"
                 ></textarea>
+              </div>
+              <div class="field">
+                <label>Stroke History</label>
+                <label class="inline-label date-label">
+                  <span>Stroke onset date: </span>
+                  <div style="display: inline-block">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      id="stroke_onset_date_year"
+                      placeholder="yyyy"
+                      style="width: 6ch"
+                      maxlength="4"
+                    />
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      id="stroke_onset_date_month"
+                      placeholder="mm"
+                      style="width: 3ch"
+                      maxlength="2"
+                    />
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      id="stroke_onset_date_day"
+                      placeholder="dd"
+                      style="width: 3ch"
+                      maxlength="2"
+                    />
+                  </div>
+                </label>
+                <label class="inline-label">
+                  <span>No. of times of stroke: </span>
+                  <input type="number" id="num_of_times_of_stroke" min="0" />
+                </label>
+                <label class="inline-label" for="hemiparesis">
+                  <span>Hemiparesis?</span>
+                  <select id="hemiparesis">
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                    <option value="both">Both</option>
+                  </select>
+                </label>
               </div>
               <div class="field">
                 <label for="use_of_denture_occlusion">

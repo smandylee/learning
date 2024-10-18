@@ -799,9 +799,23 @@ samplerBtn.onclick = async () => {
       samplerItem,
     ).value = sampler.medical_history_others || ''
     querySelector<HTMLInputElement>(
-      '#use_of_denture_occlusion',
+      '#stroke_onset_date_year',
       samplerItem,
-    ).value = sampler.use_of_denture_occlusion || ''
+    ).value = sampler.stroke_onset_date_year?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#stroke_onset_date_month',
+      samplerItem,
+    ).value = sampler.stroke_onset_date_month?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#stroke_onset_date_day',
+      samplerItem,
+    ).value = sampler.stroke_onset_date_day?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#num_of_times_of_stroke',
+      samplerItem,
+    ).value = sampler.num_of_times_of_stroke?.toString() || ''
+    querySelector<HTMLInputElement>('#hemiparesis', samplerItem).value =
+      sampler.hemiparesis || ''
     querySelector<HTMLInputElement>(
       '#num_of_occluded_teeth_pair',
       samplerItem,
@@ -870,6 +884,11 @@ samplerBtn.onclick = async () => {
             literacy_year: getString('literacy_year'),
             medical_history: getAllString('medical_history'),
             medical_history_others: getString('medical_history_others'),
+            stroke_onset_date_year: getString('stroke_onset_date_year'),
+            stroke_onset_date_month: getString('stroke_onset_date_month'),
+            stroke_onset_date_day: getString('stroke_onset_date_day'),
+            num_of_times_of_stroke: getString('num_of_times_of_stroke'),
+            hemiparesis: getString('hemiparesis'),
             use_of_denture_occlusion: getString('use_of_denture_occlusion'),
             num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
             moca_score: getString('moca_score'),
@@ -888,7 +907,7 @@ samplerBtn.onclick = async () => {
     samplerList.appendChild(samplerItem)
   }
 }
-// samplerBtn.onclick(null as any)
+samplerBtn.onclick(null as any)
 
 devBtn.onclick = () => {
   devContainer.classList.toggle('active')

@@ -5,6 +5,8 @@ import {
   nullable,
   number,
   object,
+  or,
+  Parser,
   string,
   values,
 } from 'cast.ts'
@@ -97,6 +99,19 @@ const demographicForm = object({
   literacy_year: nullable(number({ min: 0 })),
   medical_history: nullable(array(string())),
   medical_history_others: nullable(string()),
+  stroke_onset_date_year: nullable(or([string(), number()])) as Parser<
+    number | string | null
+  >,
+  stroke_onset_date_month: nullable(or([string(), number()])) as Parser<
+    number | string | null
+  >,
+  stroke_onset_date_day: nullable(or([string(), number()])) as Parser<
+    number | string | null
+  >,
+  num_of_times_of_stroke: nullable(number({ min: 0 })),
+  hemiparesis: nullable(
+    values(['left' as const, 'right' as const, 'both' as const]),
+  ),
   use_of_denture_occlusion: nullable(
     values([
       'nil' as const,
@@ -144,6 +159,11 @@ let emptyDemographic: SamplerDemographic = {
   literacy_year: null,
   medical_history: null,
   medical_history_others: null,
+  stroke_onset_date_year: null,
+  stroke_onset_date_month: null,
+  stroke_onset_date_day: null,
+  num_of_times_of_stroke: null,
+  hemiparesis: null,
   use_of_denture_occlusion: null,
   num_of_occluded_teeth_pair: null,
   moca_score: null,
@@ -186,6 +206,11 @@ defAPI('GET', '/samplers/demographic/list', {
           literacy_year: demographic.literacy_year,
           medical_history: JSON.parse(demographic.medical_history || '[]'),
           medical_history_others: demographic.medical_history_others,
+          stroke_onset_date_year: demographic.stroke_onset_date_year,
+          stroke_onset_date_month: demographic.stroke_onset_date_month,
+          stroke_onset_date_day: demographic.stroke_onset_date_day,
+          num_of_times_of_stroke: demographic.num_of_times_of_stroke,
+          hemiparesis: demographic.hemiparesis,
           use_of_denture_occlusion: demographic.use_of_denture_occlusion,
           num_of_occluded_teeth_pair: demographic.num_of_occluded_teeth_pair,
           moca_score: demographic.moca_score,
@@ -228,6 +253,11 @@ defAPI('POST', '/samplers/demographic', {
       literacy_year: input.body.literacy_year,
       medical_history: JSON.stringify(input.body.medical_history),
       medical_history_others: input.body.medical_history_others,
+      stroke_onset_date_year: +input.body.stroke_onset_date_year! || null,
+      stroke_onset_date_month: +input.body.stroke_onset_date_month! || null,
+      stroke_onset_date_day: +input.body.stroke_onset_date_day! || null,
+      num_of_times_of_stroke: input.body.num_of_times_of_stroke,
+      hemiparesis: input.body.hemiparesis,
       use_of_denture_occlusion: input.body.use_of_denture_occlusion,
       num_of_occluded_teeth_pair: input.body.num_of_occluded_teeth_pair,
       moca_score: input.body.moca_score,
