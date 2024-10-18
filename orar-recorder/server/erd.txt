@@ -136,6 +136,7 @@ stroke_subtype_others text NULL
 use_of_denture_occlusion enum('nil','partial_upper','partial_lower','full') NULL
 num_of_occluded_teeth_pair integer NULL
 moca_score real NULL
+moca_corrected_percentile real NULL
 diet_consumed enum('liquid_0','liquid_1','liquid_2','liquid_3','liquid_4','solid_4','solid_5','solid_6','solid_7') NULL
 diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL

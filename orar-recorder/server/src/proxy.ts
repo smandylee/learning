@@ -138,6 +138,7 @@ export type SamplerDemographic = {
     | ('nil' | 'partial_upper' | 'partial_lower' | 'full')
   num_of_occluded_teeth_pair: null | number
   moca_score: null | number
+  moca_corrected_percentile: null | number
   diet_consumed:
     | null
     | (

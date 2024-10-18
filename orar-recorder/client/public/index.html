@@ -840,12 +840,32 @@
                 </label>
               </div>
               <div class="field">
-                <label for="moca_score">MoCA (5-mins) Score</label>
-                <input
-                  type="number"
-                  id="moca_score"
-                  placeholder="Total score"
-                />
+                <label for="moca_score">
+                  <span>MoCA (5-mins) Score: </span>
+                  <div>(If >65 Years old)</div>
+                </label>
+                <label class="inline-label">
+                  <span>Total score: </span>
+                  <input
+                    type="number"
+                    id="moca_score"
+                    min="0"
+                    max="30"
+                    step="0.1"
+                    placeholder="0 - 30"
+                  />
+                </label>
+                <label class="inline-label">
+                  <span>Corrected percentile: </span>
+                  <input
+                    type="number"
+                    id="moca_corrected_percentile"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    placeholder="0 - 100"
+                  />
+                </label>
               </div>
               <div class="field">
                 <label for="diet_consumed">Diet consumed</label>

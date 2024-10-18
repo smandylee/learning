@@ -57,6 +57,7 @@ export type GetSamplerDemographicListOutput = {
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
+    moca_corrected_percentile: null | number
     diet_consumed: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4" | "solid_4" | "solid_5" | "solid_6" | "solid_7")
     diet_consumed_remarks: null | string
     inclusion_in_main_study: null | ("yes" | "no")
@@ -99,6 +100,7 @@ export type SaveSamplerDemographicInput = {
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
+    moca_corrected_percentile: null | number
     diet_consumed: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4" | "solid_4" | "solid_5" | "solid_6" | "solid_7")
     diet_consumed_remarks: null | string
     inclusion_in_main_study: null | ("yes" | "no")

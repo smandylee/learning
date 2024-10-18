@@ -133,6 +133,7 @@ const demographicForm = object({
   ),
   num_of_occluded_teeth_pair: nullable(number({ min: 0 })),
   moca_score: nullable(number({ min: 0, max: 30 })),
+  moca_corrected_percentile: nullable(number({ min: 0, max: 100 })),
   diet_consumed: nullable(
     values([
       'liquid_0' as const,
@@ -180,6 +181,7 @@ let emptyDemographic: SamplerDemographic = {
   use_of_denture_occlusion: null,
   num_of_occluded_teeth_pair: null,
   moca_score: null,
+  moca_corrected_percentile: null,
   diet_consumed: null,
   diet_consumed_remarks: null,
   inclusion_in_main_study: null,
@@ -229,6 +231,7 @@ defAPI('GET', '/samplers/demographic/list', {
           use_of_denture_occlusion: demographic.use_of_denture_occlusion,
           num_of_occluded_teeth_pair: demographic.num_of_occluded_teeth_pair,
           moca_score: demographic.moca_score,
+          moca_corrected_percentile: demographic.moca_corrected_percentile,
           diet_consumed: demographic.diet_consumed,
           diet_consumed_remarks: demographic.diet_consumed_remarks,
           inclusion_in_main_study: demographic.inclusion_in_main_study,
@@ -278,6 +281,7 @@ defAPI('POST', '/samplers/demographic', {
       use_of_denture_occlusion: input.body.use_of_denture_occlusion,
       num_of_occluded_teeth_pair: input.body.num_of_occluded_teeth_pair,
       moca_score: input.body.moca_score,
+      moca_corrected_percentile: input.body.moca_corrected_percentile,
       diet_consumed: input.body.diet_consumed,
       diet_consumed_remarks: input.body.diet_consumed_remarks,
       inclusion_in_main_study: input.body.inclusion_in_main_study,
