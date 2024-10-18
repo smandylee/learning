@@ -403,6 +403,7 @@
       #samplerList .field label.checkbox-label {
         background-color: initial;
         display: block;
+        padding: 0.25rem 0.5rem;
       }
       #samplerList .field label.inline-label input,
       #samplerList .field label.checkbox-label input {
@@ -812,25 +813,31 @@
                 ></textarea>
               </div>
               <div class="field">
-                <label for="use_of_denture_occlusion">
-                  Use of denture / occlusion
+                <label>Dental / Occlusion</label>
+                <label class="inline-label" for="use_of_denture_occlusion">
+                  <span>Use of denture: </span>
+                  <select id="use_of_denture_occlusion">
+                    <option value="nil">Nil</option>
+                    <option value="partial_upper">
+                      Partial denture (Upper)
+                    </option>
+                    <option value="partial_lower">
+                      Partial denture (Lower)
+                    </option>
+                    <option value="full">Full denture</option>
+                  </select>
                 </label>
-                <select id="use_of_denture_occlusion">
-                  <option value="nil">Nil</option>
-                  <option value="partial_upper">Partial denture (Upper)</option>
-                  <option value="partial_lower">Partial denture (Lower)</option>
-                  <option value="full">Full denture</option>
-                </select>
-              </div>
-              <div class="field" id="num_of_occluded_teeth_pair_field">
-                <label for="num_of_occluded_teeth_pair">
-                  # of occluded teeth pair(s):
+                <label
+                  class="inline-label"
+                  id="num_of_occluded_teeth_pair_field"
+                >
+                  <span># of occluded teeth pair(s): </span>
+                  <input
+                    type="number"
+                    id="num_of_occluded_teeth_pair"
+                    min="0"
+                  />
                 </label>
-                <input
-                  type="number"
-                  id="num_of_occluded_teeth_pair"
-                  placeholder="0 teeth(s)"
-                />
               </div>
               <div class="field">
                 <label for="moca_score">MoCA (5-mins) Score</label>

@@ -737,12 +737,14 @@ samplerBtn.onclick = async () => {
         '#use_of_denture_occlusion',
         samplerItem,
       )
+      select.value = sampler.use_of_denture_occlusion || ''
       let num_of_occluded_teeth_pair_field = querySelector(
         '#num_of_occluded_teeth_pair_field',
         samplerItem,
       )
       function check() {
-        num_of_occluded_teeth_pair_field.hidden = select.value == 'nil'
+        num_of_occluded_teeth_pair_field.hidden =
+          !select.value || select.value == 'nil'
       }
       select.addEventListener('change', check)
       check()
