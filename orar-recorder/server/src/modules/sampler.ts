@@ -134,13 +134,17 @@ const demographicForm = object({
   num_of_occluded_teeth_pair: nullable(number({ min: 0 })),
   moca_score: nullable(number({ min: 0, max: 30 })),
   moca_corrected_percentile: nullable(number({ min: 0, max: 100 })),
-  diet_consumed: nullable(
+  diet_consumed_liquid: nullable(
     values([
       'liquid_0' as const,
       'liquid_1' as const,
       'liquid_2' as const,
       'liquid_3' as const,
       'liquid_4' as const,
+    ]),
+  ),
+  diet_consumed_solid: nullable(
+    values([
       'solid_4' as const,
       'solid_5' as const,
       'solid_6' as const,
@@ -182,7 +186,8 @@ let emptyDemographic: SamplerDemographic = {
   num_of_occluded_teeth_pair: null,
   moca_score: null,
   moca_corrected_percentile: null,
-  diet_consumed: null,
+  diet_consumed_liquid: null,
+  diet_consumed_solid: null,
   diet_consumed_remarks: null,
   inclusion_in_main_study: null,
 }
@@ -232,7 +237,8 @@ defAPI('GET', '/samplers/demographic/list', {
           num_of_occluded_teeth_pair: demographic.num_of_occluded_teeth_pair,
           moca_score: demographic.moca_score,
           moca_corrected_percentile: demographic.moca_corrected_percentile,
-          diet_consumed: demographic.diet_consumed,
+          diet_consumed_liquid: demographic.diet_consumed_liquid,
+          diet_consumed_solid: demographic.diet_consumed_solid,
           diet_consumed_remarks: demographic.diet_consumed_remarks,
           inclusion_in_main_study: demographic.inclusion_in_main_study,
         }
@@ -282,7 +288,8 @@ defAPI('POST', '/samplers/demographic', {
       num_of_occluded_teeth_pair: input.body.num_of_occluded_teeth_pair,
       moca_score: input.body.moca_score,
       moca_corrected_percentile: input.body.moca_corrected_percentile,
-      diet_consumed: input.body.diet_consumed,
+      diet_consumed_liquid: input.body.diet_consumed_liquid,
+      diet_consumed_solid: input.body.diet_consumed_solid,
       diet_consumed_remarks: input.body.diet_consumed_remarks,
       inclusion_in_main_study: input.body.inclusion_in_main_study,
     }

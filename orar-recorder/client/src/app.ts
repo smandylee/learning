@@ -838,8 +838,12 @@ samplerBtn.onclick = async () => {
       '#moca_corrected_percentile',
       samplerItem,
     ).value = sampler.moca_corrected_percentile?.toString() || ''
-    querySelector<HTMLInputElement>('#diet_consumed', samplerItem).value =
-      sampler.diet_consumed || ''
+    querySelector<HTMLInputElement>(
+      '#diet_consumed_liquid',
+      samplerItem,
+    ).value = sampler.diet_consumed_liquid || ''
+    querySelector<HTMLInputElement>('#diet_consumed_solid', samplerItem).value =
+      sampler.diet_consumed_solid || ''
     querySelector<HTMLInputElement>(
       '#diet_consumed_remarks',
       samplerItem,
@@ -911,7 +915,8 @@ samplerBtn.onclick = async () => {
             num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
             moca_score: getString('moca_score'),
             moca_corrected_percentile: getString('moca_corrected_percentile'),
-            diet_consumed: getString('diet_consumed'),
+            diet_consumed_liquid: getString('diet_consumed_liquid'),
+            diet_consumed_solid: getString('diet_consumed_solid'),
             diet_consumed_remarks: getString('diet_consumed_remarks'),
             inclusion_in_main_study: getString('inclusion_in_main_study'),
           },

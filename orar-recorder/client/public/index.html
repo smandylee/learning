@@ -382,6 +382,7 @@
       }
 
       #samplerList .field:has(select),
+      #samplerList .field:has(.inline-label),
       #samplerList .field:has([type='checkbox']) {
         margin-bottom: 0.5rem;
       }
@@ -868,18 +869,26 @@
                 </label>
               </div>
               <div class="field">
-                <label for="diet_consumed">Diet consumed</label>
-                <select id="diet_consumed">
-                  <option value="liquid_0">Liquid: IDDSI Level 0</option>
-                  <option value="liquid_1">Liquid: IDDSI Level 1</option>
-                  <option value="liquid_2">Liquid: IDDSI Level 2</option>
-                  <option value="liquid_3">Liquid: IDDSI Level 3</option>
-                  <option value="liquid_4">Liquid: IDDSI Level 4</option>
-                  <option value="solid_4">Solid: IDDSI Level 4</option>
-                  <option value="solid_5">Solid: IDDSI Level 5</option>
-                  <option value="solid_6">Solid: IDDSI Level 6</option>
-                  <option value="solid_7">Solid: IDDSI Level 7</option>
-                </select>
+                <label>Diet consumed</label>
+                <label class="inline-label" for="diet_consumed_liquid">
+                  <span>Liquid: IDDSI </span>
+                  <select id="diet_consumed_liquid">
+                    <option value="liquid_0">Level 0</option>
+                    <option value="liquid_1">Level 1</option>
+                    <option value="liquid_2">Level 2</option>
+                    <option value="liquid_3">Level 3</option>
+                    <option value="liquid_4">Level 4</option>
+                  </select>
+                </label>
+                <label class="inline-label" for="diet_consumed_solid">
+                  <span>Solid: IDDSI </span>
+                  <select id="diet_consumed_solid">
+                    <option value="solid_4">Level 4</option>
+                    <option value="solid_5">Level 5</option>
+                    <option value="solid_6">Level 6</option>
+                    <option value="solid_7">Level 7</option>
+                  </select>
+                </label>
                 <textarea
                   type="text"
                   id="diet_consumed_remarks"
