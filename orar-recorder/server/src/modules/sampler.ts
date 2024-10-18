@@ -112,6 +112,17 @@ const demographicForm = object({
   hemiparesis: nullable(
     values(['left' as const, 'right' as const, 'both' as const]),
   ),
+  stroke_subtype: nullable(
+    array(
+      values([
+        'Ischemia' as const,
+        'Hemorrhagic' as const,
+        'TIA' as const,
+        'AVM' as const,
+      ]),
+    ),
+  ),
+  stroke_subtype_others: nullable(string()),
   use_of_denture_occlusion: nullable(
     values([
       'nil' as const,
@@ -164,6 +175,8 @@ let emptyDemographic: SamplerDemographic = {
   stroke_onset_date_day: null,
   num_of_times_of_stroke: null,
   hemiparesis: null,
+  stroke_subtype: null,
+  stroke_subtype_others: null,
   use_of_denture_occlusion: null,
   num_of_occluded_teeth_pair: null,
   moca_score: null,
@@ -211,6 +224,8 @@ defAPI('GET', '/samplers/demographic/list', {
           stroke_onset_date_day: demographic.stroke_onset_date_day,
           num_of_times_of_stroke: demographic.num_of_times_of_stroke,
           hemiparesis: demographic.hemiparesis,
+          stroke_subtype: JSON.parse(demographic.stroke_subtype || '[]'),
+          stroke_subtype_others: demographic.stroke_subtype_others,
           use_of_denture_occlusion: demographic.use_of_denture_occlusion,
           num_of_occluded_teeth_pair: demographic.num_of_occluded_teeth_pair,
           moca_score: demographic.moca_score,
@@ -258,6 +273,8 @@ defAPI('POST', '/samplers/demographic', {
       stroke_onset_date_day: +input.body.stroke_onset_date_day! || null,
       num_of_times_of_stroke: input.body.num_of_times_of_stroke,
       hemiparesis: input.body.hemiparesis,
+      stroke_subtype: JSON.stringify(input.body.stroke_subtype),
+      stroke_subtype_others: input.body.stroke_subtype_others,
       use_of_denture_occlusion: input.body.use_of_denture_occlusion,
       num_of_occluded_teeth_pair: input.body.num_of_occluded_teeth_pair,
       moca_score: input.body.moca_score,

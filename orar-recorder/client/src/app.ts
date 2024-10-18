@@ -816,6 +816,16 @@ samplerBtn.onclick = async () => {
     ).value = sampler.num_of_times_of_stroke?.toString() || ''
     querySelector<HTMLInputElement>('#hemiparesis', samplerItem).value =
       sampler.hemiparesis || ''
+    sampler.stroke_subtype?.forEach(value => {
+      querySelector<HTMLInputElement>(
+        `input[type="checkbox"][name="stroke_subtype"][value="${value}"]`,
+        samplerItem,
+      ).checked = true
+    })
+    querySelector<HTMLInputElement>(
+      '#stroke_subtype_others',
+      samplerItem,
+    ).value = sampler.stroke_subtype_others || ''
     querySelector<HTMLInputElement>(
       '#num_of_occluded_teeth_pair',
       samplerItem,
@@ -847,7 +857,7 @@ samplerBtn.onclick = async () => {
         }
         throw new Error('invalid form data, key: ' + key)
       }
-      function getAllString(key: string): string[] {
+      function getAllString<T extends string>(key: string): T[] {
         let value = formData.getAll(key)
         if (value == null) return []
         for (let v of value) {
@@ -856,7 +866,7 @@ samplerBtn.onclick = async () => {
             throw new Error('invalid form data')
           }
         }
-        return value as string[]
+        return value as T[]
       }
       setButtonText(saveBtn, 'Saving...')
       saveBtn.disabled = true
@@ -889,6 +899,8 @@ samplerBtn.onclick = async () => {
             stroke_onset_date_day: getString('stroke_onset_date_day'),
             num_of_times_of_stroke: getString('num_of_times_of_stroke'),
             hemiparesis: getString('hemiparesis'),
+            stroke_subtype: getAllString('stroke_subtype'),
+            stroke_subtype_others: getString('stroke_subtype_others'),
             use_of_denture_occlusion: getString('use_of_denture_occlusion'),
             num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
             moca_score: getString('moca_score'),

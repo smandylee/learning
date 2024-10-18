@@ -131,6 +131,8 @@ export type SamplerDemographic = {
   stroke_onset_date_day: null | number
   num_of_times_of_stroke: null | number
   hemiparesis: null | ('left' | 'right' | 'both')
+  stroke_subtype: null | string // json
+  stroke_subtype_others: null | string
   use_of_denture_occlusion:
     | null
     | ('nil' | 'partial_upper' | 'partial_lower' | 'full')
