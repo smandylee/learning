@@ -8,6 +8,7 @@ npx tsc
 
 rsync -SavLP \
   package.json \
+  tsconfig.json \
   dist \
   public \
   migrations \
