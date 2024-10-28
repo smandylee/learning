@@ -30,6 +30,12 @@ where original_filename = 'record.x-matroska'
 async function main() {
   fix_video_extname.run()
 
+  //對於病人的初始狀況進行評估，通過醫療數據對其健康狀況進行預處理
+  proxy.level[1] ||= { name: 'Healthy' }
+  proxy.level[2] ||= { name: 'Slightly Limited' }
+  proxy.level[3] ||= { name: 'Limited' }
+  proxy.level[4] ||= { name: 'Severely Limited' }
+
   for (let id = 1; id <= 300; id++) {
     if (id in proxy.sampler) continue
     let code = id.toString().padStart(3, '0')
@@ -45,11 +51,6 @@ async function main() {
   if (env.NODE_ENV === 'production') {
     return
   }
-
-  proxy.level[1] = { name: 'Healthy' }
-  proxy.level[2] = { name: 'Slightly Limited' }
-  proxy.level[3] = { name: 'Limited' }
-  proxy.level[4] = { name: 'Severely Limited' }
 
   proxy.device[1] ||= {
     user_agent: 'seed',

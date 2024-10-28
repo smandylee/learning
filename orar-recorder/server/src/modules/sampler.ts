@@ -75,6 +75,7 @@ const demographicForm = object({
   marital_status_others: nullable(string()),
   residential_type: nullable(
     values([
+      'living_along' as const,
       'live_with_family' as const,
       'community_dwelling' as const,
       'institutionalized' as const,
@@ -133,7 +134,14 @@ const demographicForm = object({
   ),
   num_of_occluded_teeth_pair: nullable(number({ min: 0 })),
   moca_score: nullable(number({ min: 0, max: 30 })),
-  moca_corrected_percentile: nullable(number({ min: 0, max: 100 })),
+  moca_corrected_percentile: nullable(
+    values([
+      '>16th' as const,
+      '≤16th' as const,
+      '≤7th' as const,
+      '≤2nd' as const,
+    ]),
+  ),
   diet_consumed_liquid: nullable(
     values([
       'liquid_0' as const,

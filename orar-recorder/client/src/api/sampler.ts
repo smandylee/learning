@@ -40,7 +40,7 @@ export type GetSamplerDemographicListOutput = {
     economic_status: null | ("1" | "2" | "3" | "4" | "5")
     marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
     marital_status_others: null | string
-    residential_type: null | ("live_with_family" | "community_dwelling" | "institutionalized")
+    residential_type: null | ("living_along" | "live_with_family" | "community_dwelling" | "institutionalized")
     level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
     education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
     literacy: null | ("literate" | "illiterate")
@@ -57,7 +57,7 @@ export type GetSamplerDemographicListOutput = {
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
-    moca_corrected_percentile: null | number
+    moca_corrected_percentile: null | (">16th" | "≤16th" | "≤7th" | "≤2nd")
     diet_consumed_liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
     diet_consumed_solid: null | ("solid_4" | "solid_5" | "solid_6" | "solid_7")
     diet_consumed_remarks: null | string
@@ -84,7 +84,7 @@ export type SaveSamplerDemographicInput = {
     economic_status: null | ("1" | "2" | "3" | "4" | "5")
     marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
     marital_status_others: null | string
-    residential_type: null | ("live_with_family" | "community_dwelling" | "institutionalized")
+    residential_type: null | ("living_along" | "live_with_family" | "community_dwelling" | "institutionalized")
     level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
     education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
     literacy: null | ("literate" | "illiterate")
@@ -101,7 +101,7 @@ export type SaveSamplerDemographicInput = {
     use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "full")
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
-    moca_corrected_percentile: null | number
+    moca_corrected_percentile: null | (">16th" | "≤16th" | "≤7th" | "≤2nd")
     diet_consumed_liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
     diet_consumed_solid: null | ("solid_4" | "solid_5" | "solid_6" | "solid_7")
     diet_consumed_remarks: null | string
