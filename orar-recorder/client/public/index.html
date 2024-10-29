@@ -379,6 +379,7 @@
         display: block;
         padding: 0.5rem;
         margin: 0.5rem;
+        min-width: 5rem;
       }
 
       #samplerList .field:has(select),
@@ -665,6 +666,7 @@
               <div class="field">
                 <label for="residential_type">Residential Type</label>
                 <select id="residential_type">
+                  <option value="living_alone">Live with family</option>
                   <option value="live_with_family">Live with family</option>
                   <option value="community_dwelling">Community dwelling</option>
                   <option value="institutionalized">Institutionalized</option>
@@ -701,12 +703,11 @@
                   <option value="illiterate">Illiterate</option>
                   <option value="literate">Literate</option>
                 </select>
-                <input
-                  type="number"
-                  id="literacy_year"
-                  placeholder="Years of education"
-                />
+                <label class="inline-label">
+                  <input type="number" id="literacy_year" min="0" />
+                </label>
               </div>
+
               <div class="field">
                 <label>Medical History</label>
                 <label class="checkbox-label">
@@ -827,7 +828,18 @@
                     </option>
                     <option value="full">Full denture</option>
                   </select>
-                </label>
+
+                <label class="inline-label" for="num_of_occluded_teeth_pair"></label>
+                  <span>Number of occluded teeth pairs: </span>
+                  <input
+                    type="number"
+                    id="num_of_occluded_teeth_pair"
+                    min="0"
+                    max="30"
+                    step="1"
+                    placeholder="0 - 30"
+                  />
+
                 <label
                   class="inline-label"
                   id="num_of_occluded_teeth_pair_field"
@@ -858,14 +870,16 @@
                 </label>
                 <label class="inline-label">
                   <span>Corrected percentile: </span>
-                  <input
-                    type="number"
-                    id="moca_corrected_percentile"
-                    min="0"
-                    max="100"
-                    step="0.1"
-                    placeholder="0 - 100"
-                  />
+                  <select id="moca_corrected_percentile">
+                    <option value=">16th">>16th</option>
+                    <option value="≤16th">
+                      ≤16th
+                    </option>
+                    <option value="≤7th">
+                      ≤7th
+                    </option>
+                    <option value="≤2nd">≤2nd</option>
+                  </select>
                 </label>
               </div>
               <div class="field">

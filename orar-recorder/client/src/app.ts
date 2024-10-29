@@ -718,7 +718,10 @@ samplerBtn.onclick = async () => {
 
     {
       let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
-      let input = querySelector<HTMLInputElement>('#literacy_year', samplerItem)
+      let input = querySelector<HTMLInputElement>(
+        '#literacy_year',
+        samplerItem,
+      ).closest('label')!
       function check() {
         input.hidden = select.value != 'literate'
       }
