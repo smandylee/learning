@@ -716,19 +716,6 @@ samplerBtn.onclick = async () => {
       check()
     }
 
-    {
-      let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
-      let input = querySelector<HTMLInputElement>(
-        '#literacy_year',
-        samplerItem,
-      ).closest('label')!
-      function check() {
-        input.hidden = select.value != 'literate'
-      }
-      select.addEventListener('change', check)
-      check()
-    }
-
     for (let label of samplerItem.querySelectorAll('.checkbox-label')) {
       let input = label.querySelector('input')!
       let span = label.querySelector('span')!
@@ -855,6 +842,20 @@ samplerBtn.onclick = async () => {
       '#inclusion_in_main_study',
       samplerItem,
     ).value = sampler.inclusion_in_main_study || ''
+
+    {
+      let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
+      let input = querySelector<HTMLInputElement>(
+        '#literacy_year',
+        samplerItem,
+      ).closest('label')!
+      function check() {
+        input.hidden = select.value != 'literate'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+
     let saveBtn = querySelector<HTMLButtonElement>(
       '.sampler-item--save-btn',
       samplerItem,
