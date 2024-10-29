@@ -75,7 +75,7 @@ const demographicForm = object({
   marital_status_others: nullable(string()),
   residential_type: nullable(
     values([
-      'living_along' as const,
+      'living_alone' as const,
       'live_with_family' as const,
       'community_dwelling' as const,
       'institutionalized' as const,

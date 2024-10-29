@@ -119,7 +119,7 @@ occupation text NULL
 economic_status enum('1','2','3','4','5') NULL
 marital_status enum('single','married','divorced','widowed','separated','others') NULL
 marital_status_others text NULL
-residential_type enum('living_along','live_with_family','community_dwelling','institutionalized') NULL
+residential_type enum('living_alone','live_with_family','community_dwelling','institutionalized') NULL
 level_of_dependence_in_adl enum('independent','partially_dependent','totally_dependent') NULL
 education_level enum('below_primary_school','primary_school','secondary_school','tertiary_education_or_above') NULL
 literacy enum('literate','illiterate') NULL

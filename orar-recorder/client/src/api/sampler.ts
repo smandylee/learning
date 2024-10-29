@@ -40,7 +40,7 @@ export type GetSamplerDemographicListOutput = {
     economic_status: null | ("1" | "2" | "3" | "4" | "5")
     marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
     marital_status_others: null | string
-    residential_type: null | ("living_along" | "live_with_family" | "community_dwelling" | "institutionalized")
+    residential_type: null | ("living_alone" | "live_with_family" | "community_dwelling" | "institutionalized")
     level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
     education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
     literacy: null | ("literate" | "illiterate")
@@ -84,7 +84,7 @@ export type SaveSamplerDemographicInput = {
     economic_status: null | ("1" | "2" | "3" | "4" | "5")
     marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
     marital_status_others: null | string
-    residential_type: null | ("living_along" | "live_with_family" | "community_dwelling" | "institutionalized")
+    residential_type: null | ("living_alone" | "live_with_family" | "community_dwelling" | "institutionalized")
     level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
     education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
     literacy: null | ("literate" | "illiterate")
