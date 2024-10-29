@@ -21,3 +21,4 @@ technical-spec-draft.md
 
 # archive
 *.zip
+/lib/tslib
