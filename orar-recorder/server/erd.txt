@@ -149,20 +149,20 @@ id integer PK
 content text
 
 
-option
-------
+question_option
+--------------
 id integer PK
 question_id integer FK >0- question.id
 sequence integer
 choice text
 
 
-answer
-------
+question_response
+----------------
 id integer PK
 sampler_id integer FK >0- sampler.id
 question_id integer FK >0- question.id
-option_id integer FK >0- option.id
+question_option_id integer FK >0- question_option.id
 
 
 # zoom: 1.000

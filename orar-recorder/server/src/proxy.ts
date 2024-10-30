@@ -135,7 +135,7 @@ export type Question = {
   content: string
 }
 
-export type Option = {
+export type QuestionOption = {
   id?: null | number
   question_id: number
   question?: Question
@@ -143,14 +143,14 @@ export type Option = {
   choice: string
 }
 
-export type Answer = {
+export type QuestionResponse = {
   id?: null | number
   sampler_id: number
   sampler?: Sampler
   question_id: number
   question?: Question
-  option_id: number
-  option?: Option
+  question_option_id: number
+  question_option?: QuestionOption
 }
 
 export type DBProxy = {
@@ -165,8 +165,8 @@ export type DBProxy = {
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
   question: Question[]
-  option: Option[]
-  answer: Answer[]
+  question_option: QuestionOption[]
+  question_response: QuestionResponse[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -208,15 +208,15 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     question: [],
-    option: [
+    question_option: [
       /* foreign references */
       ['question', { field: 'question_id', table: 'question' }],
     ],
-    answer: [
+    question_response: [
       /* foreign references */
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['question', { field: 'question_id', table: 'question' }],
-      ['option', { field: 'option_id', table: 'option' }],
+      ['question_option', { field: 'question_option_id', table: 'question_option' }],
     ],
   },
 })

@@ -36,6 +36,55 @@ async function main() {
   proxy.level[3] ||= { name: 'Limited' }
   proxy.level[4] ||= { name: 'Severely Limited' }
 
+  proxy.question[1] ||= {
+    content: '請問您的姓名？',
+  }
+  proxy.question[2] ||= {
+    content: '請問您的年齡？',
+  }
+
+  let question_id = 0
+  let question_option_id = 0
+  function seedQuestion(options: { question: string; options: string[] }) {
+    question_id++
+    let question = proxy.question[question_id]
+    if (!question) {
+      proxy.question[question_id] = {
+        content: options.question,
+      }
+    } else if (question.content != options.question) {
+      question.content = options.question
+    }
+
+    let sequence = 0
+    for (let text of options.options) {
+      sequence++
+      question_option_id++
+      let option = proxy.question_option[question_option_id]
+      if (!option) {
+        proxy.question_option[question_option_id] = {
+          question_id,
+          sequence,
+          choice: text,
+        }
+      } else if (option.choice != text) {
+        option.choice = text
+      }
+    }
+  }
+
+  let options = ['無', '好少有', '間中有', '多數有', '成日都有']
+  let questions = [
+    '你有幾多時候為口腔或牙齒的問題（包括真牙和假牙）而咀嚼食物有困難?',
+    '你有幾多時候口腔或牙齒的問題（包括真牙和假牙）令你發音有困難?',
+  ]
+  for (let question of questions) {
+    seedQuestion({
+      question,
+      options,
+    })
+  }
+
   for (let id = 1; id <= 300; id++) {
     if (id in proxy.sampler) continue
     let code = id.toString().padStart(3, '0')
