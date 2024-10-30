@@ -130,6 +130,29 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
+export type Question = {
+  id?: null | number
+  content: string
+}
+
+export type Option = {
+  id?: null | number
+  question_id: number
+  question?: Question
+  sequence: number
+  choice: string
+}
+
+export type Answer = {
+  id?: null | number
+  sampler_id: number
+  sampler?: Sampler
+  question_id: number
+  question?: Question
+  option_id: number
+  option?: Option
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -141,6 +164,9 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
+  question: Question[]
+  option: Option[]
+  answer: Answer[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -180,6 +206,17 @@ export let proxy = proxySchema<DBProxy>({
     sampler_demographic: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    question: [],
+    option: [
+      /* foreign references */
+      ['question', { field: 'question_id', table: 'question' }],
+    ],
+    answer: [
+      /* foreign references */
+      ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['question', { field: 'question_id', table: 'question' }],
+      ['option', { field: 'option_id', table: 'option' }],
     ],
   },
 })
