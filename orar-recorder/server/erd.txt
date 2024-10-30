@@ -145,25 +145,24 @@ inclusion_in_main_study enum('yes','no') NULL
 
 question
 --------
-question_id integer PK
-survey_id integer NULL FK >- survey.survey_id
-content text NULL
+id integer PK
+content text
 
 
 option
 ------
-option_id integer PK
-question_id integer NULL FK >- question.question_id
-choice text NULL
-sequence_id integer NULL
+id integer PK
+question_id integer FK >0- question.id
+sequence integer
+choice text
 
 
 answer
 ------
-user_id integer FK -> sampler.id
-response_id integer FK -> response.response_id
-question_id integer FK -> question.question_id
-option_id integer FK -> option.option_id
+id integer PK
+sampler_id integer FK >0- sampler.id
+question_id integer FK >0- question.id
+option_id integer FK >0- option.id
 
 
 # zoom: 1.000
