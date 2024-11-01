@@ -707,7 +707,7 @@ samplerBtn.onclick = async () => {
     samplerItem.dataset.code = sampler.code
 
     querySelector('.sampler-item--title', samplerItem).textContent =
-      `Sampler ${sampler.code}`
+      `Sampler ${sampler.code} ${sampler.name_zh ? `(${sampler.name_zh})` : ''}`
 
     for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
       input.name = input.id
