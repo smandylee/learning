@@ -34,6 +34,22 @@ defAPI('GET', '/samplers/:code', {
   },
 })
 
+let select_sampler = db.prepare<
+  void[],
+  {
+    id: number
+    code: string
+    name_zh: string | null
+  }
+>(/* sql */ `
+select
+  sampler.id
+, sampler.code
+, sampler_demographic.name_zh
+from sampler
+left join sampler_demographic on sampler.id = sampler_demographic.id
+`)
+
 defAPI('GET', '/samplers', {
   name: 'getSamplerList',
   inputParser: object({
@@ -52,19 +68,19 @@ defAPI('GET', '/samplers', {
   }),
   jwt: true,
   fn(input, jwt) {
-    let samplers = jwt.is_admin
-      ? proxy.sampler
-      : filter(proxy.sampler, { code: input.query.sampler_code })
+    if (jwt.is_admin) {
+      return { samplers: select_sampler.all() }
+    }
+
+    let sampler = find(proxy.sampler, { code: input.query.sampler_code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let id = sampler.id!
+
+    let name_zh = proxy.sampler_demographic[id]?.name_zh || null
+
     return {
-      samplers: samplers.map(sampler => {
-        let demographic: SamplerDemographic =
-          proxy.sampler_demographic[sampler.id!] || emptyDemographic
-        return {
-          id: sampler.id!,
-          code: sampler.code,
-          name_zh: demographic.name_zh,
-        }
-      }),
+      samplers: [{ id, code: sampler.code, name_zh }],
     }
   },
 })
