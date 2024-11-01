@@ -33,6 +33,37 @@ defAPI('GET', '/samplers/:code', {
   },
 })
 
+// define questionnaire part api
+async function getQuestionsAndOptions() {
+  return {
+    question: [],
+    options: [],
+  }
+}
+
+defAPI('GET', '/questionnaire', {
+  name: 'getQuestionsAndOptions',
+  inputParser: object({}),
+  outputParser: object({
+    questions: array(
+      object({
+        content: string(),
+      }),
+    ),
+    options: array(
+      object({
+        choice: string(),
+      }),
+    ),
+  }),
+  jwt: false,
+  fn: async input => {
+    // 调用上面定义的异步函数来获取数据
+    const data = await getQuestionsAndOptions()
+    return { questions: data.question, options: data.options }
+  },
+})
+
 const demographicForm = object({
   id: id(),
   code: string(),
