@@ -23,6 +23,12 @@ export let appIonTabBar = (
         href: '/app/notice',
       },
       {
+        tab: 'profile',
+        icon: 'happy',
+        label: 'Profile',
+        href: '/app/profile',
+      },
+      {
         tab: 'more',
         icon: 'ellipsis-horizontal',
         label: 'More',

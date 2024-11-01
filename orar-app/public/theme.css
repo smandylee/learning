@@ -1,6 +1,13 @@
 /* theme color */
 /* color generator: https://ionicframework.com/docs/theming/color-generator */
 :root {
+  --ion-color-primary: #eaddff;
+  --ion-color-primary-rgb: 234, 221, 255;
+  --ion-color-primary-contrast: #000000;
+  --ion-color-primary-contrast-rgb: 0, 0, 0;
+  --ion-color-primary-shade: #cec2e0;
+  --ion-color-primary-tint: #ece0ff;
+
   --ion-color-primary: #3880ff;
   --ion-color-primary-rgb: 56, 128, 255;
   --ion-color-primary-contrast: #ffffff;
