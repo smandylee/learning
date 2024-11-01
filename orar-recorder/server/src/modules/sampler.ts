@@ -34,14 +34,14 @@ defAPI('GET', '/samplers/:code', {
 })
 
 // define questionnaire part api
-async function getQuestionsAndOptions() {
+export async function getQuestionsAndOptions() {
   return {
     question: [],
     options: [],
   }
 }
 
-defAPI('GET', '/questionnaire', {
+export let questionnaireAPI = defAPI('GET', '/questionnaire', {
   name: 'getQuestionsAndOptions',
   inputParser: object({}),
   outputParser: object({
