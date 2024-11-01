@@ -262,13 +262,19 @@ let emptyDemographic: SamplerDemographic = {
 
 defAPI('GET', '/samplers/demographic/list', {
   name: 'getSamplerDemographicList',
-  inputParser: object({}),
+  inputParser: object({
+    query: object({
+      sampler_code: string(),
+    }),
+  }),
   outputParser: object({
     samplers: array(demographicForm),
   }),
   jwt: true,
   fn(input, jwt) {
-    let samplers = jwt.is_admin ? proxy.sampler : [proxy.sampler[jwt.id]]
+    let samplers = jwt.is_admin
+      ? proxy.sampler
+      : filter(proxy.sampler, { code: input.query.sampler_code })
     return {
       samplers: samplers.map(sampler => {
         let demographic: SamplerDemographic =

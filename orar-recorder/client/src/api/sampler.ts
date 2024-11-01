@@ -43,9 +43,12 @@ export type GetQuestionnaireOutput = {
 
 // GET /api/samplers/demographic/list
 export function getSamplerDemographicList(input: GetSamplerDemographicListInput): Promise<GetSamplerDemographicListOutput & { error?: string }> {
-  return call('GET', api_origin + `/samplers/demographic/list`)
+  return call('GET', api_origin + `/samplers/demographic/list?` + toParams(input.query))
 }
 export type GetSamplerDemographicListInput = {
+  query: {
+    sampler_code: string
+  }
 }
 export type GetSamplerDemographicListOutput = {
   samplers: Array<{

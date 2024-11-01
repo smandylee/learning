@@ -673,7 +673,9 @@ samplerBtn.onclick = async () => {
   samplerDialog.open = true
   samplerList.textContent = 'Loading...'
 
-  let { samplers } = await getSamplerDemographicList({})
+  let { samplers } = await getSamplerDemographicList({
+    query: { sampler_code: samplerInput.value },
+  })
   samplers.sort((a, b) => a.id - b.id)
 
   function searchSamplers() {
@@ -946,7 +948,8 @@ function setAllowAction(allowed: boolean) {
   selectFileBtn.disabled = !allowed
 }
 
-samplerInput.addEventListener('change', async () => {
+async function checkSamplerInput() {
+  samplerBtn.disabled = !samplerInput.value
   if (!samplerInput.value) {
     setAllowAction(false)
     return
@@ -963,7 +966,10 @@ samplerInput.addEventListener('change', async () => {
     return
   }
   setAllowAction(true)
-})
+}
+
+samplerInput.addEventListener('change', checkSamplerInput)
+checkSamplerInput()
 
 async function startRecordAction(action: SelectedAction) {
   setUIState('started')
