@@ -20,21 +20,6 @@ export type CheckSamplerCodeOutput = {
 }
 
 // GET /api/questionnaire
-export function getQuestionsAndOptions(input: GetQuestionsAndOptionsInput): Promise<GetQuestionsAndOptionsOutput & { error?: string }> {
-  return call('GET', api_origin + `/questionnaire`)
-}
-export type GetQuestionsAndOptionsInput = {
-}
-export type GetQuestionsAndOptionsOutput = {
-  questions: Array<{
-    content: string
-  }>
-  options: Array<{
-    choice: string
-  }>
-}
-
-// GET /api/questionnaire
 export function getQuestionnaire(input: GetQuestionnaireInput): Promise<GetQuestionnaireOutput & { error?: string }> {
   return call('GET', api_origin + `/questionnaire?` + toParams(input.query))
 }

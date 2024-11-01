@@ -34,37 +34,6 @@ defAPI('GET', '/samplers/:code', {
   },
 })
 
-// define questionnaire part api
-export async function getQuestionsAndOptions() {
-  return {
-    question: [],
-    options: [],
-  }
-}
-
-export let questionnaireAPI = defAPI('GET', '/questionnaire', {
-  name: 'getQuestionsAndOptions',
-  inputParser: object({}),
-  outputParser: object({
-    questions: array(
-      object({
-        content: string(),
-      }),
-    ),
-    options: array(
-      object({
-        choice: string(),
-      }),
-    ),
-  }),
-  jwt: false,
-  fn: async input => {
-    // 调用上面定义的异步函数来获取数据
-    const data = await getQuestionsAndOptions()
-    return { questions: data.question, options: data.options }
-  },
-})
-
 let select_questionnaire = db.prepare<
   { sampler_id: number },
   {
