@@ -144,6 +144,14 @@ let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
 let samplerItemTemplate = querySelector('.sampler-item')
+{
+  let saveBtn = querySelector<HTMLButtonElement>(
+    '.sampler-item--save-btn',
+    samplerItemTemplate,
+  )
+  setButtonText(saveBtn, 'Loading...')
+  saveBtn.disabled = true
+}
 samplerItemTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
@@ -715,99 +723,6 @@ samplerBtn.onclick = async () => {
     querySelector('.sampler-item--title', samplerItem).textContent =
       `Sampler ${sampler.code} ${sampler.name_zh ? `(${sampler.name_zh})` : ''}`
 
-    for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
-      input.name = input.id
-    }
-
-    for (let label of samplerItem.querySelectorAll('.checkbox-label')) {
-      let input = label.querySelector('input')!
-      let span = label.querySelector('span')!
-      input.value = span.textContent!
-    }
-
-    let saveBtn = querySelector<HTMLButtonElement>(
-      '.sampler-item--save-btn',
-      samplerItem,
-    )
-    setButtonText(saveBtn, 'Save Demographic')
-    samplerItem.onsubmit = async event => {
-      event.preventDefault()
-      let formData = new FormData(event.target as HTMLFormElement)
-      function getBoolean(key: string): boolean {
-        let value = formData.get(key)
-        if (value == 'on') return true
-        if (value == null) return false
-        throw new Error('invalid form data, key: ' + key)
-      }
-      function getString(key: string): null {
-        let value = formData.get(key)
-        if (value == null || typeof value == 'string') {
-          return (value as null) || null
-        }
-        throw new Error('invalid form data, key: ' + key)
-      }
-      function getAllString<T extends string>(key: string): T[] {
-        let value = formData.getAll(key)
-        if (value == null) return []
-        for (let v of value) {
-          if (typeof v != 'string') {
-            console.error('invalid form data, key:', key + ', value:', v)
-            throw new Error('invalid form data')
-          }
-        }
-        return value as T[]
-      }
-      setButtonText(saveBtn, 'Saving...')
-      saveBtn.disabled = true
-      try {
-        // await createSampler({ body: json })
-        let result = await saveSamplerDemographic({
-          body: {
-            id: sampler.id,
-            code: sampler.code,
-            is_healthy_normal: getBoolean('is_healthy_normal'),
-            name_zh: getString('name_zh'),
-            gender: getString('gender'),
-            gender_others: getString('gender_others'),
-            nationality: getString('nationality'),
-            date_of_birth: getString('date_of_birth'),
-            state_of_employment: getString('state_of_employment'),
-            state_of_employment_others: getString('state_of_employment_others'),
-            occupation: getString('occupation'),
-            economic_status: getString('economic_status'),
-            marital_status: getString('marital_status'),
-            marital_status_others: getString('marital_status_others'),
-            residential_type: getString('residential_type'),
-            level_of_dependence_in_adl: getString('level_of_dependence_in_adl'),
-            education_level: getString('education_level'),
-            literacy: getString('literacy'),
-            literacy_year: getString('literacy_year'),
-            medical_history: getAllString('medical_history'),
-            medical_history_others: getString('medical_history_others'),
-            stroke_onset_date_year: getString('stroke_onset_date_year'),
-            stroke_onset_date_month: getString('stroke_onset_date_month'),
-            stroke_onset_date_day: getString('stroke_onset_date_day'),
-            num_of_times_of_stroke: getString('num_of_times_of_stroke'),
-            hemiparesis: getString('hemiparesis'),
-            stroke_subtype: getAllString('stroke_subtype'),
-            stroke_subtype_others: getString('stroke_subtype_others'),
-            use_of_denture_occlusion: getString('use_of_denture_occlusion'),
-            num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
-            moca_score: getString('moca_score'),
-            moca_corrected_percentile: getString('moca_corrected_percentile'),
-            diet_consumed_liquid: getString('diet_consumed_liquid'),
-            diet_consumed_solid: getString('diet_consumed_solid'),
-            diet_consumed_remarks: getString('diet_consumed_remarks'),
-            inclusion_in_main_study: getString('inclusion_in_main_study'),
-          },
-        })
-        console.log(result)
-        setButtonText(saveBtn, 'Saved')
-      } catch (e) {
-        setButtonText(saveBtn, 'Error')
-      }
-      saveBtn.disabled = false
-    }
     samplerList.appendChild(samplerItem)
   }
 }
@@ -827,10 +742,27 @@ async function loadDemographicForm(event: Event) {
     throw new Error('failed to find sampler_code from details element')
   }
 
+  let saveBtn = querySelector<HTMLButtonElement>(
+    '.sampler-item--save-btn',
+    samplerItem,
+  )
+  setButtonText(saveBtn, 'Loading...')
+  saveBtn.disabled = true
+
   await getSamplerDemographicForm({
     params: { code: sampler_code },
   }).then(json => {
     let sampler = json.sampler
+
+    for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
+      input.name = input.id
+    }
+
+    for (let label of samplerItem.querySelectorAll('.checkbox-label')) {
+      let input = label.querySelector('input')!
+      let span = label.querySelector('span')!
+      input.value = span.textContent!
+    }
 
     querySelector<HTMLInputElement>('#is_healthy_normal', samplerItem).checked =
       sampler.is_healthy_normal || false
@@ -972,6 +904,90 @@ async function loadDemographicForm(event: Event) {
       select.addEventListener('change', check)
       check()
     }
+
+    let form = querySelector<HTMLFormElement>('.demographicForm', samplerItem)
+
+    form.onsubmit = async event => {
+      event.preventDefault()
+      let formData = new FormData(form)
+      function getBoolean(key: string): boolean {
+        let value = formData.get(key)
+        if (value == 'on') return true
+        if (value == null) return false
+        throw new Error('invalid form data, key: ' + key)
+      }
+      function getString(key: string): null {
+        let value = formData.get(key)
+        if (value == null || typeof value == 'string') {
+          return (value as null) || null
+        }
+        throw new Error('invalid form data, key: ' + key)
+      }
+      function getAllString<T extends string>(key: string): T[] {
+        let value = formData.getAll(key)
+        if (value == null) return []
+        for (let v of value) {
+          if (typeof v != 'string') {
+            console.error('invalid form data, key:', key + ', value:', v)
+            throw new Error('invalid form data')
+          }
+        }
+        return value as T[]
+      }
+      setButtonText(saveBtn, 'Saving...')
+      saveBtn.disabled = true
+      try {
+        // await createSampler({ body: json })
+        let result = await saveSamplerDemographic({
+          body: {
+            id: sampler.id,
+            code: sampler.code,
+            is_healthy_normal: getBoolean('is_healthy_normal'),
+            name_zh: getString('name_zh'),
+            gender: getString('gender'),
+            gender_others: getString('gender_others'),
+            nationality: getString('nationality'),
+            date_of_birth: getString('date_of_birth'),
+            state_of_employment: getString('state_of_employment'),
+            state_of_employment_others: getString('state_of_employment_others'),
+            occupation: getString('occupation'),
+            economic_status: getString('economic_status'),
+            marital_status: getString('marital_status'),
+            marital_status_others: getString('marital_status_others'),
+            residential_type: getString('residential_type'),
+            level_of_dependence_in_adl: getString('level_of_dependence_in_adl'),
+            education_level: getString('education_level'),
+            literacy: getString('literacy'),
+            literacy_year: getString('literacy_year'),
+            medical_history: getAllString('medical_history'),
+            medical_history_others: getString('medical_history_others'),
+            stroke_onset_date_year: getString('stroke_onset_date_year'),
+            stroke_onset_date_month: getString('stroke_onset_date_month'),
+            stroke_onset_date_day: getString('stroke_onset_date_day'),
+            num_of_times_of_stroke: getString('num_of_times_of_stroke'),
+            hemiparesis: getString('hemiparesis'),
+            stroke_subtype: getAllString('stroke_subtype'),
+            stroke_subtype_others: getString('stroke_subtype_others'),
+            use_of_denture_occlusion: getString('use_of_denture_occlusion'),
+            num_of_occluded_teeth_pair: getString('num_of_occluded_teeth_pair'),
+            moca_score: getString('moca_score'),
+            moca_corrected_percentile: getString('moca_corrected_percentile'),
+            diet_consumed_liquid: getString('diet_consumed_liquid'),
+            diet_consumed_solid: getString('diet_consumed_solid'),
+            diet_consumed_remarks: getString('diet_consumed_remarks'),
+            inclusion_in_main_study: getString('inclusion_in_main_study'),
+          },
+        })
+        console.log(result)
+        setButtonText(saveBtn, 'Saved')
+      } catch (e) {
+        setButtonText(saveBtn, 'Error')
+      }
+      saveBtn.disabled = false
+    }
+
+    setButtonText(saveBtn, 'Save Demographic')
+    saveBtn.disabled = false
   })
 }
 
