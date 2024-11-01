@@ -131,27 +131,18 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
-export type Question = {
+export type Ohip14Question = {
   id?: null | number
-  content: string
+  question: string
 }
 
-export type QuestionOption = {
-  id?: null | number
-  question_id: number
-  question?: Question
-  sequence: number
-  choice: string
-}
-
-export type QuestionResponse = {
+export type Ohip14Response = {
   id?: null | number
   sampler_id: number
   sampler?: Sampler
   question_id: number
-  question?: Question
-  question_option_id: number
-  question_option?: QuestionOption
+  question?: Ohip14Question
+  frequency: ('0' | '1' | '2' | '3' | '4')
 }
 
 export type DBProxy = {
@@ -165,9 +156,8 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
-  question: Question[]
-  question_option: QuestionOption[]
-  question_response: QuestionResponse[]
+  ohip14_question: Ohip14Question[]
+  ohip14_response: Ohip14Response[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -208,16 +198,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
-    question: [],
-    question_option: [
-      /* foreign references */
-      ['question', { field: 'question_id', table: 'question' }],
-    ],
-    question_response: [
+    ohip14_question: [],
+    ohip14_response: [
       /* foreign references */
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
-      ['question', { field: 'question_id', table: 'question' }],
-      ['question_option', { field: 'question_option_id', table: 'question_option' }],
+      ['question', { field: 'question_id', table: 'ohip14_question' }],
     ],
   },
 })

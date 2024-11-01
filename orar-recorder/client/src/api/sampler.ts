@@ -37,25 +37,20 @@ export type GetSamplerListOutput = {
 }
 
 // GET /api/samplers/:code/questionnaire
-export function getQuestionnaire(input: GetQuestionnaireInput): Promise<GetQuestionnaireOutput & { error?: string }> {
+export function getQuestionnaireForm(input: GetQuestionnaireFormInput): Promise<GetQuestionnaireFormOutput & { error?: string }> {
   let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/questionnaire?` + toParams(input.query))
+  return call('GET', api_origin + `/samplers/${params.code}/questionnaire`)
 }
-export type GetQuestionnaireInput = {
-  query: {
-    sampler_code: string
+export type GetQuestionnaireFormInput = {
+  params: {
+    code: string
   }
 }
-export type GetQuestionnaireOutput = {
+export type GetQuestionnaireFormOutput = {
   questions: Array<{
-    question_id: number
+    id: number
     question: string
-    options: Array<{
-      id: number
-      choice: string
-      sequence: number
-    }>
-    answer_option_id: null | number
+    frequency: null | ("0" | "1" | "2" | "3" | "4")
   }>
 }
 
@@ -155,4 +150,21 @@ export type SaveSamplerDemographicInput = {
   }
 }
 export type SaveSamplerDemographicOutput = {
+}
+
+// POST /api/samplers/:code/questionnaire
+export function saveQuestionnaire(input: SaveQuestionnaireInput): Promise<SaveQuestionnaireOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/questionnaire`, input.body)
+}
+export type SaveQuestionnaireInput = {
+  params: {
+    code: string
+  }
+  body: {
+    question_id: number
+    frequency: "0" | "1" | "2" | "3" | "4"
+  }
+}
+export type SaveQuestionnaireOutput = {
 }

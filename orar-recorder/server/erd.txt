@@ -144,30 +144,22 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
-question
---------
-id integer PK
-content text
-
-
-question_option
+ohip14_question
 ---------------
 id integer PK
-question_id integer FK >0- question.id
-sequence integer
-choice text
+question text
 
 
-question_response
------------------
+ohip14_response
+---------------
 id integer PK
 sampler_id integer FK >0- sampler.id
-question_id integer FK >0- question.id
-question_option_id integer FK >0- question_option.id
+question_id integer FK >0- ohip14_question.id
+frequency enum('0','1','2','3','4')
 
 
 # zoom: 1.000
-# view: (0, 0)
+# view: (-433, 140)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -183,7 +175,6 @@ question_option_id integer FK >0- question_option.id
 # action (389, 748)
 # sampler (60, 399)
 # action_sample (396, 404)
-# sampler_demographic (922, 846)
-# question (-738, 417)
-# question_option (191, 1031)
-# question_response (191, 1031)
+# sampler_demographic (-491, 788)
+# ohip14_question (-574, 396)
+# ohip14_response (-272, 383)

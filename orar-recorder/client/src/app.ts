@@ -19,8 +19,10 @@ import {
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
   checkSamplerCode,
+  getQuestionnaireForm,
   getSamplerDemographicForm,
   getSamplerList,
+  saveQuestionnaire,
   saveSamplerDemographic,
 } from './api/sampler'
 import {
@@ -133,6 +135,10 @@ let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
 let samplerList = querySelector('#samplerList')
 let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
+let questionnaireFieldTemplate = querySelector<HTMLDivElement>(
+  '.questionnaireForm .field',
+)
+questionnaireFieldTemplate.remove()
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -970,8 +976,74 @@ async function loadDemographicForm(event: Event) {
 }
 
 async function loadQuestionnaireForm(event: Event) {
-  let detail = (event.target as HTMLDetailsElement).open
-  console.log('loadQuestionnaireForm', detail)
+  let detail = event.target as HTMLDetailsElement
+  if (!detail.open) {
+    return
+  }
+  let samplerItem = detail.closest<HTMLElement>('.sampler-item')
+  if (!samplerItem) {
+    throw new Error('failed to find sampler_item from details element')
+  }
+  let sampler_code = samplerItem.dataset.code
+  if (!sampler_code) {
+    throw new Error('failed to find sampler_code from details element')
+  }
+
+  let form = querySelector<HTMLFormElement>('.questionnaireForm', samplerItem)
+  let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
+  fieldList.textContent = 'Loading...'
+
+  form.onsubmit = event => {
+    event.preventDefault()
+  }
+  form.onchange = async event => {
+    let input = event.target as HTMLInputElement
+    let field = input.closest('.field')!
+    let updateMessage = querySelector<HTMLParagraphElement>(
+      '.update-message',
+      field,
+    )
+    updateMessage.textContent = 'Saving...'
+    // e.g. "q1" -> 1
+    let question_id = +input.name.slice(1)
+    let frequency = input.value as any
+    saveQuestionnaire({
+      params: { code: sampler_code },
+      body: {
+        question_id,
+        frequency,
+      },
+    })
+      .catch(error => ({ error: String(error) }))
+      .then(json => {
+        if (json.error) {
+          updateMessage.textContent = json.error
+        } else {
+          updateMessage.textContent = 'Saved'
+        }
+      })
+  }
+
+  await getQuestionnaireForm({
+    params: { code: sampler_code },
+  })
+    .then(json => {
+      fieldList.textContent = ''
+      for (let question of json.questions) {
+        let name = 'q' + question.id
+        let field = questionnaireFieldTemplate.cloneNode(true) as HTMLDivElement
+        querySelector<HTMLParagraphElement>('.question', field).textContent =
+          `[Q${question.id}] ${question.question}`
+        field.querySelectorAll('input').forEach(input => {
+          input.name = name
+        })
+        fieldList.appendChild(field)
+        form[name].value = question.frequency
+      }
+    })
+    .catch(error => {
+      fieldList.textContent = String(error)
+    })
 }
 
 Object.assign(window, {

@@ -11,7 +11,7 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { filter, find, unProxy } from 'better-sqlite3-proxy'
+import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
 import { proxy, SamplerDemographic } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
@@ -88,58 +88,53 @@ defAPI('GET', '/samplers', {
 let select_questionnaire = db.prepare<
   { sampler_id: number },
   {
-    question_id: number
+    id: number
     question: string
-    options: string // json array of { id: number; choice: string }
-    answer_option_id: number | null
+    frequency: '0' | '1' | '2' | '3' | '4' | null
   }
 >(/*sql*/ `
 select
-  question.id as question_id
-, question.content as question
-, json_group_array(json_object(
-    'id', question_option.id
-  , 'choice', question_option.choice
-  , 'sequence', question_option.sequence
-)) as options
-, question_response.question_option_id as answer_option_id
-from question
-inner join question_option on question.id = question_option.question_id
-left join question_response on question.id = question_response.question_id and question_response.sampler_id = :sampler_id
+  question.id
+, question.question
+, response.frequency
+from ohip14_question as question
+left join ohip14_response as response on response.question_id = question.id and response.sampler_id = :sampler_id
 group by question.id
 `)
 
-// console.log(select_questionnaire.all({ sampler_id: 1 }))
+console.log(select_questionnaire.all({ sampler_id: 1 }))
 
 defAPI('GET', '/samplers/:code/questionnaire', {
-  name: 'getQuestionnaire',
+  name: 'getQuestionnaireForm',
   inputParser: object({
-    query: object({
-      sampler_code: string(),
+    params: object({
+      code: string(),
     }),
   }),
   outputParser: object({
     questions: array(
       object({
-        question_id: id(),
+        id: id(),
         question: string(),
-        options: array(
-          object({ id: id(), choice: string(), sequence: number() }),
+        frequency: nullable(
+          values([
+            '0' as const,
+            '1' as const,
+            '2' as const,
+            '3' as const,
+            '4' as const,
+          ]),
         ),
-        answer_option_id: nullable(id()),
       }),
     ),
   }),
   jwt: true,
-  fn(input, jwt) {
-    let sampler = find(proxy.sampler, { code: input.query.sampler_code })
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
     let rows = select_questionnaire.all({ sampler_id: sampler.id! })
     return {
-      questions: rows.map(row => ({
-        ...row,
-        options: JSON.parse(row.options),
-      })),
+      questions: rows,
     }
   },
 })
@@ -425,6 +420,40 @@ defAPI('POST', '/samplers/demographic', {
     } else {
       Object.assign(demographic, row)
     }
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/questionnaire', {
+  name: 'saveQuestionnaire',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: object({
+      question_id: id(),
+      frequency: values([
+        '0' as const,
+        '1' as const,
+        '2' as const,
+        '3' as const,
+        '4' as const,
+      ]),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    seedRow(
+      proxy.ohip14_response,
+      {
+        sampler_id: sampler.id!,
+        question_id: input.body.question_id,
+      },
+      {
+        frequency: input.body.frequency,
+      },
+    )
     return {}
   },
 })

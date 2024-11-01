@@ -379,7 +379,7 @@
         padding: 0.5rem;
       }
 
-      #samplerList .field input:not([type='checkbox']) {
+      #samplerList .field input:not([type='checkbox']):not([type='radio']) {
         display: block;
         padding: 0.5rem;
         margin: 0.5rem;
@@ -406,17 +406,23 @@
       }
 
       #samplerList .field label.inline-label,
+      #samplerList .field label.radio-label,
       #samplerList .field label.checkbox-label {
         background-color: initial;
         display: block;
         padding: 0.25rem 0.5rem;
       }
       #samplerList .field label.inline-label input,
+      #samplerList .field label.radio-label input,
       #samplerList .field label.checkbox-label input {
         display: initial;
       }
       #samplerList .field label.date-label input {
         margin: 0.25rem;
+      }
+      .questionnaireForm .update-message {
+        margin: 0;
+        padding: 0.5rem;
       }
 
       dialog:not([open]) {
@@ -598,26 +604,8 @@
             <button class="sampler-item--save-btn">Save Demographic</button>
           </div>
           <details ontoggle="loadDemographicForm(event)">
-            <summary>Demographic Form</summary>
+            <summary>Demographic</summary>
             <form>
-              <div id="questionnaireContainer"></div>
-              <span>口腔健康問卷調查(OHIP-14 Hong Kong Chinese version)</span>
-              <br />
-              <span>在過去的四周裏</span>
-              <script src="dist/seed.js"></script>
-              <script>
-                document.addEventListener('DOMContentLoaded', function () {
-                  const questionnaireContainer = document.getElementById(
-                    'questionnaireContainer',
-                  )
-                  if (questionnaireContainer) {
-                    questionnaireContainer.innerHTML =
-                      generateQuestionnaireHTML()
-                  }
-                })
-              </script>
-              <hr />
-
               <div class="field">
                 <label for="is_healthy_normal">Healthy normal?</label>
                 <input type="checkbox" id="is_healthy_normal" />
@@ -931,22 +919,46 @@
             </form>
           </details>
           <details ontoggle="loadQuestionnaireForm(event)">
-            <summary>Questionnaire Form</summary>
-            <h1>口腔健康問卷調查</h1>
-            <form id="questionnaireForm">
-              <p>xxx</p>
-              <input
-                type="radio"
-                name="${qId}"
-                value="無"
-                id="q${qId}无"
-              /><label for="q${qId}无">無</label><br />
-              <input
-                type="radio"
-                name="${qId}"
-                value="無"
-                id="q${qId}无"
-              /><label for="q${qId}无">無</label><br />
+            <summary>Questionnaire - 口腔健康問卷調查</summary>
+            <p>(OHIP-14 Hong Kong Chinese version)</p>
+            <p>在過去的四周裏</p>
+            <form class="questionnaireForm">
+              <div class="fieldList">
+                <div class="field">
+                  <p class="question">[Q1] 您有牙齒疼痛的經驗嗎？</p>
+                  <div class="radio-group">
+                    <label class="radio-label">
+                      <input type="radio" name="1" value="0" />
+                      <span>0. 無</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="1" value="1" />
+                      <span>1. 好少有</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="1" value="2" />
+                      <span>2. 間中有</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="1" value="3" />
+                      <span>3. 多數有</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="1" value="4" />
+                      <span>4. 成日都有</span>
+                    </label>
+                  </div>
+                  <p class="update-message"></p>
+                  <p class="remark" hidden>
+                    註：<br />
+                    1. 無：過去四周內無牙齒疼痛的經驗；<br />
+                    2. 好少有：過去四周內牙齒疼痛的經驗少於一次；<br />
+                    3. 間中有：過去四周內牙齒疼痛的經驗一次或以上；<br />
+                    4. 多數有：過去四周內牙齒疼痛的經驗兩次或以上；<br />
+                    5. 成日都有：過去四周內牙齒疼痛的經驗三次或以上。
+                  </p>
+                </div>
+              </div>
             </form>
           </details>
         </div>
