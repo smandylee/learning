@@ -151,7 +151,7 @@ content text
 
 
 question_option
---------------
+---------------
 id integer PK
 question_id integer FK >0- question.id
 sequence integer
@@ -159,7 +159,7 @@ choice text
 
 
 question_response
-----------------
+-----------------
 id integer PK
 sampler_id integer FK >0- sampler.id
 question_id integer FK >0- question.id
@@ -185,5 +185,5 @@ question_option_id integer FK >0- question_option.id
 # action_sample (396, 404)
 # sampler_demographic (922, 846)
 # question (-738, 417)
-# option (-681, 651)
-# answer (-326, 410)
+# question_option (191, 1031)
+# question_response (191, 1031)
