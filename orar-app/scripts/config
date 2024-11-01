@@ -1,0 +1,4 @@
+user=node
+host=orar-app.cc
+root_dir=/home/node/workspace/github.com/beenotung/orar-app
+pm2_name="orar-app"
