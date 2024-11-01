@@ -14,6 +14,7 @@ import { defModule } from '../api'
 import { filter, find, unProxy } from 'better-sqlite3-proxy'
 import { proxy, SamplerDemographic } from '../proxy'
 import { HttpError } from '../http.error'
+import { db } from '../db'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
@@ -61,6 +62,65 @@ export let questionnaireAPI = defAPI('GET', '/questionnaire', {
     // 调用上面定义的异步函数来获取数据
     const data = await getQuestionsAndOptions()
     return { questions: data.question, options: data.options }
+  },
+})
+
+let select_questionnaire = db.prepare<
+  { sampler_id: number },
+  {
+    question_id: number
+    question: string
+    options: string // json array of { id: number; choice: string }
+    answer_option_id: number | null
+  }
+>(/*sql*/ `
+select
+  question.id as question_id
+, question.content as question
+, json_group_array(json_object(
+    'id', question_option.id
+  , 'choice', question_option.choice
+  , 'sequence', question_option.sequence
+)) as options
+, question_response.question_option_id as answer_option_id
+from question
+inner join question_option on question.id = question_option.question_id
+left join question_response on question.id = question_response.question_id and question_response.sampler_id = :sampler_id
+group by question.id
+`)
+
+// console.log(select_questionnaire.all({ sampler_id: 1 }))
+
+defAPI('GET', '/questionnaire', {
+  name: 'getQuestionnaire',
+  inputParser: object({
+    query: object({
+      sampler_code: string(),
+    }),
+  }),
+  outputParser: object({
+    questions: array(
+      object({
+        question_id: id(),
+        question: string(),
+        options: array(
+          object({ id: id(), choice: string(), sequence: number() }),
+        ),
+        answer_option_id: nullable(id()),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.query.sampler_code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let rows = select_questionnaire.all({ sampler_id: sampler.id! })
+    return {
+      questions: rows.map(row => ({
+        ...row,
+        options: JSON.parse(row.options),
+      })),
+    }
   },
 })
 

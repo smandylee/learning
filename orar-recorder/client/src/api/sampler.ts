@@ -19,6 +19,43 @@ export type CheckSamplerCodeOutput = {
   found: boolean
 }
 
+// GET /api/questionnaire
+export function getQuestionsAndOptions(input: GetQuestionsAndOptionsInput): Promise<GetQuestionsAndOptionsOutput & { error?: string }> {
+  return call('GET', api_origin + `/questionnaire`)
+}
+export type GetQuestionsAndOptionsInput = {
+}
+export type GetQuestionsAndOptionsOutput = {
+  questions: Array<{
+    content: string
+  }>
+  options: Array<{
+    choice: string
+  }>
+}
+
+// GET /api/questionnaire
+export function getQuestionnaire(input: GetQuestionnaireInput): Promise<GetQuestionnaireOutput & { error?: string }> {
+  return call('GET', api_origin + `/questionnaire?` + toParams(input.query))
+}
+export type GetQuestionnaireInput = {
+  query: {
+    sampler_code: string
+  }
+}
+export type GetQuestionnaireOutput = {
+  questions: Array<{
+    question_id: number
+    question: string
+    options: Array<{
+      id: number
+      choice: string
+      sequence: number
+    }>
+    answer_option_id: null | number
+  }>
+}
+
 // GET /api/samplers/demographic/list
 export function getSamplerDemographicList(input: GetSamplerDemographicListInput): Promise<GetSamplerDemographicListOutput & { error?: string }> {
   return call('GET', api_origin + `/samplers/demographic/list`)
