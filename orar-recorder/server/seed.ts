@@ -97,28 +97,6 @@ async function main() {
     })
   }
 
-  function generateQuestionnaireHTML() {
-    let questionnaireHTML = '<h1>口腔健康問卷調查<h1>'
-    questionnaireHTML += '<from id="questionnaireForm">'
-    for (const qId in proxy.question) {
-      const question = proxy.question[qId]
-      const optionsForQuestion = proxy.question_option
-        .filter(o => o.question_id === parseInt(qId))
-        .map(o => o.choice)
-
-      questionnaireHTML += `<p>${question.content}</p>`
-      questionnaireHTML += `<input type="radio" name="${qId}" value="無" id="q${qId}无"><label for="q${qId}无">無</label><br>`
-      questionnaireHTML += `<input type="radio" name="${qId}" value="好少有" id="q${qId}好少有"><label for="q${qId}好少有">好少有</label><br>`
-      questionnaireHTML += `<input type="radio" name="${qId}" value="間中有" id="q${qId}間中有"><label for="q${qId}間中有">間中有</label><br>`
-      questionnaireHTML += `<input type="radio" name="${qId}" value="多數有" id="q${qId}多數有"><label for="q${qId}多數有">多數有</label><br>`
-      questionnaireHTML += `<input type="radio" name="${qId}" value="成日都有" id="q${qId}成日都有"><label for="q${qId}成日都有">成日都有</label><br>`
-    }
-    questionnaireHTML += '<button type="submit">提交</button>'
-    questionnaireHTML += '</form>'
-    return questionnaireHTML
-  }
-  document.body.innerHTML = generateQuestionnaireHTML()
-
   for (let id = 1; id <= 300; id++) {
     if (id in proxy.sampler) continue
     let code = id.toString().padStart(3, '0')
