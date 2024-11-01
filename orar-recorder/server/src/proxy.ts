@@ -95,6 +95,7 @@ export type ActionSample = {
 export type SamplerDemographic = {
   id?: null | number
   sampler?: Sampler
+  is_healthy_normal: null | boolean
   name_zh: null | string
   gender: null | ('male' | 'female' | 'others')
   gender_others: null | string

@@ -19,9 +19,27 @@ export type CheckSamplerCodeOutput = {
   found: boolean
 }
 
-// GET /api/questionnaire
+// GET /api/samplers
+export function getSamplerList(input: GetSamplerListInput): Promise<GetSamplerListOutput & { error?: string }> {
+  return call('GET', api_origin + `/samplers?` + toParams(input.query))
+}
+export type GetSamplerListInput = {
+  query: {
+    sampler_code: string
+  }
+}
+export type GetSamplerListOutput = {
+  samplers: Array<{
+    id: number
+    code: string
+    name_zh: null | string
+  }>
+}
+
+// GET /api/samplers/:code/questionnaire
 export function getQuestionnaire(input: GetQuestionnaireInput): Promise<GetQuestionnaireOutput & { error?: string }> {
-  return call('GET', api_origin + `/questionnaire?` + toParams(input.query))
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/questionnaire?` + toParams(input.query))
 }
 export type GetQuestionnaireInput = {
   query: {
@@ -41,19 +59,21 @@ export type GetQuestionnaireOutput = {
   }>
 }
 
-// GET /api/samplers/demographic/list
-export function getSamplerDemographicList(input: GetSamplerDemographicListInput): Promise<GetSamplerDemographicListOutput & { error?: string }> {
-  return call('GET', api_origin + `/samplers/demographic/list?` + toParams(input.query))
+// GET /api/samplers/:code/demographic
+export function getSamplerDemographicForm(input: GetSamplerDemographicFormInput): Promise<GetSamplerDemographicFormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/demographic`)
 }
-export type GetSamplerDemographicListInput = {
-  query: {
-    sampler_code: string
+export type GetSamplerDemographicFormInput = {
+  params: {
+    code: string
   }
 }
-export type GetSamplerDemographicListOutput = {
-  samplers: Array<{
+export type GetSamplerDemographicFormOutput = {
+  sampler: {
     id: number
     code: string
+    is_healthy_normal: null | boolean
     name_zh: null | string
     gender: null | ("male" | "female" | "others")
     gender_others: null | string
@@ -87,7 +107,7 @@ export type GetSamplerDemographicListOutput = {
     diet_consumed_solid: null | ("solid_4" | "solid_5" | "solid_6" | "solid_7")
     diet_consumed_remarks: null | string
     inclusion_in_main_study: null | ("yes" | "no")
-  }>
+  }
 }
 
 // POST /api/samplers/demographic
@@ -98,6 +118,7 @@ export type SaveSamplerDemographicInput = {
   body: {
     id: number
     code: string
+    is_healthy_normal: null | boolean
     name_zh: null | string
     gender: null | ("male" | "female" | "others")
     gender_others: null | string

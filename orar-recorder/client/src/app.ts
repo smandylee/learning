@@ -19,7 +19,8 @@ import {
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
   checkSamplerCode,
-  getSamplerDemographicList,
+  getSamplerDemographicForm,
+  getSamplerList,
   saveSamplerDemographic,
 } from './api/sampler'
 import {
@@ -136,7 +137,8 @@ let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
-let samplerItemTemplate = querySelector('.sampler-item', samplerList)
+let samplerItemTemplate = querySelector('.sampler-item')
+samplerItemTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
 
@@ -673,7 +675,7 @@ samplerBtn.onclick = async () => {
   samplerDialog.open = true
   samplerList.textContent = 'Loading...'
 
-  let { samplers } = await getSamplerDemographicList({
+  let { samplers } = await getSamplerList({
     query: { sampler_code: samplerInput.value },
   })
   samplers.sort((a, b) => a.id - b.id)
@@ -702,160 +704,19 @@ samplerBtn.onclick = async () => {
     let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
 
     samplerItem.dataset.id = sampler.id.toString()
+    samplerItem.dataset.code = sampler.code
+
+    querySelector('.sampler-item--title', samplerItem).textContent =
+      `Sampler ${sampler.code}`
 
     for (let input of samplerItem.querySelectorAll<HTMLInputElement>('[id]')) {
       input.name = input.id
-    }
-
-    for (let e of samplerItem.querySelectorAll('option[value="others"]')) {
-      let field = e.closest('.field')!
-      let select = field.querySelector('select')!
-      let input = field.querySelector('input')!
-      function check() {
-        input.hidden = select.value != 'others'
-      }
-      select.addEventListener('change', check)
-      check()
     }
 
     for (let label of samplerItem.querySelectorAll('.checkbox-label')) {
       let input = label.querySelector('input')!
       let span = label.querySelector('span')!
       input.value = span.textContent!
-    }
-
-    {
-      let select = querySelector<HTMLSelectElement>(
-        '#use_of_denture_occlusion',
-        samplerItem,
-      )
-      select.value = sampler.use_of_denture_occlusion || ''
-      let num_of_occluded_teeth_pair_field = querySelector(
-        '#num_of_occluded_teeth_pair_field',
-        samplerItem,
-      )
-      function check() {
-        num_of_occluded_teeth_pair_field.hidden =
-          !select.value || select.value == 'nil'
-      }
-      select.addEventListener('change', check)
-      check()
-    }
-
-    querySelector('.sampler-item--title', samplerItem).textContent =
-      `Sampler ${sampler.code}`
-    querySelector<HTMLInputElement>('#name_zh', samplerItem).value =
-      sampler.name_zh || ''
-    querySelector<HTMLInputElement>('#gender', samplerItem).value =
-      sampler.gender || ''
-    querySelector<HTMLInputElement>('#gender_others', samplerItem).value =
-      sampler.gender_others || ''
-    querySelector<HTMLInputElement>('#nationality', samplerItem).value =
-      sampler.nationality || ''
-    querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
-      sampler.date_of_birth || ''
-    querySelector<HTMLInputElement>('#state_of_employment', samplerItem).value =
-      sampler.state_of_employment || ''
-    querySelector<HTMLInputElement>(
-      '#state_of_employment_others',
-      samplerItem,
-    ).value = sampler.state_of_employment_others || ''
-    querySelector<HTMLInputElement>('#occupation', samplerItem).value =
-      sampler.occupation || ''
-    querySelector<HTMLInputElement>('#economic_status', samplerItem).value =
-      sampler.economic_status || ''
-    querySelector<HTMLInputElement>('#marital_status', samplerItem).value =
-      sampler.marital_status || ''
-    querySelector<HTMLInputElement>(
-      '#marital_status_others',
-      samplerItem,
-    ).value = sampler.marital_status_others || ''
-    querySelector<HTMLInputElement>('#residential_type', samplerItem).value =
-      sampler.residential_type || ''
-    querySelector<HTMLInputElement>(
-      '#level_of_dependence_in_adl',
-      samplerItem,
-    ).value = sampler.level_of_dependence_in_adl || ''
-    querySelector<HTMLInputElement>('#education_level', samplerItem).value =
-      sampler.education_level || ''
-    querySelector<HTMLInputElement>('#literacy', samplerItem).value =
-      sampler.literacy || ''
-    querySelector<HTMLInputElement>('#literacy_year', samplerItem).value =
-      sampler.literacy_year?.toString() || ''
-    sampler.medical_history?.forEach(value => {
-      querySelector<HTMLInputElement>(
-        `input[type="checkbox"][name="medical_history"][value="${value}"]`,
-        samplerItem,
-      ).checked = true
-    })
-    querySelector<HTMLInputElement>(
-      '#medical_history_others',
-      samplerItem,
-    ).value = sampler.medical_history_others || ''
-    querySelector<HTMLInputElement>(
-      '#stroke_onset_date_year',
-      samplerItem,
-    ).value = sampler.stroke_onset_date_year?.toString() || ''
-    querySelector<HTMLInputElement>(
-      '#stroke_onset_date_month',
-      samplerItem,
-    ).value = sampler.stroke_onset_date_month?.toString() || ''
-    querySelector<HTMLInputElement>(
-      '#stroke_onset_date_day',
-      samplerItem,
-    ).value = sampler.stroke_onset_date_day?.toString() || ''
-    querySelector<HTMLInputElement>(
-      '#num_of_times_of_stroke',
-      samplerItem,
-    ).value = sampler.num_of_times_of_stroke?.toString() || ''
-    querySelector<HTMLInputElement>('#hemiparesis', samplerItem).value =
-      sampler.hemiparesis || ''
-    sampler.stroke_subtype?.forEach(value => {
-      querySelector<HTMLInputElement>(
-        `input[type="checkbox"][name="stroke_subtype"][value="${value}"]`,
-        samplerItem,
-      ).checked = true
-    })
-    querySelector<HTMLInputElement>(
-      '#stroke_subtype_others',
-      samplerItem,
-    ).value = sampler.stroke_subtype_others || ''
-    querySelector<HTMLInputElement>(
-      '#num_of_occluded_teeth_pair',
-      samplerItem,
-    ).value = sampler.num_of_occluded_teeth_pair?.toString() || ''
-    querySelector<HTMLInputElement>('#moca_score', samplerItem).value =
-      sampler.moca_score?.toString() || ''
-    querySelector<HTMLInputElement>(
-      '#moca_corrected_percentile',
-      samplerItem,
-    ).value = sampler.moca_corrected_percentile?.toString() || ''
-    querySelector<HTMLInputElement>(
-      '#diet_consumed_liquid',
-      samplerItem,
-    ).value = sampler.diet_consumed_liquid || ''
-    querySelector<HTMLInputElement>('#diet_consumed_solid', samplerItem).value =
-      sampler.diet_consumed_solid || ''
-    querySelector<HTMLInputElement>(
-      '#diet_consumed_remarks',
-      samplerItem,
-    ).value = sampler.diet_consumed_remarks || ''
-    querySelector<HTMLInputElement>(
-      '#inclusion_in_main_study',
-      samplerItem,
-    ).value = sampler.inclusion_in_main_study || ''
-
-    {
-      let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
-      let input = querySelector<HTMLInputElement>(
-        '#literacy_year',
-        samplerItem,
-      ).closest('label')!
-      function check() {
-        input.hidden = select.value != 'literate'
-      }
-      select.addEventListener('change', check)
-      check()
     }
 
     let saveBtn = querySelector<HTMLButtonElement>(
@@ -866,6 +727,12 @@ samplerBtn.onclick = async () => {
     samplerItem.onsubmit = async event => {
       event.preventDefault()
       let formData = new FormData(samplerItem)
+      function getBoolean(key: string): boolean {
+        let value = formData.get(key)
+        if (value == 'on') return true
+        if (value == null) return false
+        throw new Error('invalid form data, key: ' + key)
+      }
       function getString(key: string): null {
         let value = formData.get(key)
         if (value == null || typeof value == 'string') {
@@ -892,6 +759,7 @@ samplerBtn.onclick = async () => {
           body: {
             id: sampler.id,
             code: sampler.code,
+            is_healthy_normal: getBoolean('is_healthy_normal'),
             name_zh: getString('name_zh'),
             gender: getString('gender'),
             gender_others: getString('gender_others'),
@@ -938,6 +806,178 @@ samplerBtn.onclick = async () => {
   }
 }
 // samplerBtn.onclick(null as any)
+
+async function loadDemographicForm(event: Event) {
+  let detail = event.target as HTMLDetailsElement
+  if (!detail.open) {
+    return
+  }
+  let samplerItem = detail.closest<HTMLElement>('.sampler-item')
+  if (!samplerItem) {
+    throw new Error('failed to find sampler_item from details element')
+  }
+  let sampler_code = samplerItem.dataset.code
+  if (!sampler_code) {
+    throw new Error('failed to find sampler_code from details element')
+  }
+
+  await getSamplerDemographicForm({
+    params: { code: sampler_code },
+  }).then(json => {
+    let sampler = json.sampler
+
+    querySelector<HTMLInputElement>('#is_healthy_normal', samplerItem).checked =
+      sampler.is_healthy_normal || false
+    querySelector<HTMLInputElement>('#name_zh', samplerItem).value =
+      sampler.name_zh || ''
+    querySelector<HTMLInputElement>('#gender', samplerItem).value =
+      sampler.gender || ''
+    querySelector<HTMLInputElement>('#gender_others', samplerItem).value =
+      sampler.gender_others || ''
+    querySelector<HTMLInputElement>('#nationality', samplerItem).value =
+      sampler.nationality || ''
+    querySelector<HTMLInputElement>('#date_of_birth', samplerItem).value =
+      sampler.date_of_birth || ''
+    querySelector<HTMLInputElement>('#state_of_employment', samplerItem).value =
+      sampler.state_of_employment || ''
+    querySelector<HTMLInputElement>(
+      '#state_of_employment_others',
+      samplerItem,
+    ).value = sampler.state_of_employment_others || ''
+    querySelector<HTMLInputElement>('#occupation', samplerItem).value =
+      sampler.occupation || ''
+    querySelector<HTMLInputElement>('#economic_status', samplerItem).value =
+      sampler.economic_status || ''
+    querySelector<HTMLInputElement>('#marital_status', samplerItem).value =
+      sampler.marital_status || ''
+    querySelector<HTMLInputElement>(
+      '#marital_status_others',
+      samplerItem,
+    ).value = sampler.marital_status_others || ''
+    querySelector<HTMLInputElement>('#residential_type', samplerItem).value =
+      sampler.residential_type || ''
+    querySelector<HTMLInputElement>(
+      '#level_of_dependence_in_adl',
+      samplerItem,
+    ).value = sampler.level_of_dependence_in_adl || ''
+    querySelector<HTMLInputElement>('#education_level', samplerItem).value =
+      sampler.education_level || ''
+    {
+      let select = querySelector<HTMLSelectElement>('#literacy', samplerItem)
+      select.value = sampler.literacy || ''
+
+      let input = querySelector<HTMLInputElement>('#literacy_year', samplerItem)
+      input.value = sampler.literacy_year?.toString() || ''
+
+      let extra_field = input.closest('label')!
+
+      function check() {
+        extra_field.hidden = select.value != 'literate'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+    sampler.medical_history?.forEach(value => {
+      querySelector<HTMLInputElement>(
+        `input[type="checkbox"][name="medical_history"][value="${value}"]`,
+        samplerItem,
+      ).checked = true
+    })
+    querySelector<HTMLInputElement>(
+      '#medical_history_others',
+      samplerItem,
+    ).value = sampler.medical_history_others || ''
+    querySelector<HTMLInputElement>(
+      '#stroke_onset_date_year',
+      samplerItem,
+    ).value = sampler.stroke_onset_date_year?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#stroke_onset_date_month',
+      samplerItem,
+    ).value = sampler.stroke_onset_date_month?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#stroke_onset_date_day',
+      samplerItem,
+    ).value = sampler.stroke_onset_date_day?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#num_of_times_of_stroke',
+      samplerItem,
+    ).value = sampler.num_of_times_of_stroke?.toString() || ''
+    querySelector<HTMLInputElement>('#hemiparesis', samplerItem).value =
+      sampler.hemiparesis || ''
+    sampler.stroke_subtype?.forEach(value => {
+      querySelector<HTMLInputElement>(
+        `input[type="checkbox"][name="stroke_subtype"][value="${value}"]`,
+        samplerItem,
+      ).checked = true
+    })
+    querySelector<HTMLInputElement>(
+      '#stroke_subtype_others',
+      samplerItem,
+    ).value = sampler.stroke_subtype_others || ''
+    {
+      let select = querySelector<HTMLSelectElement>(
+        '#use_of_denture_occlusion',
+        samplerItem,
+      )
+      select.value = sampler.use_of_denture_occlusion || ''
+      let extra_field = querySelector(
+        '#num_of_occluded_teeth_pair_field',
+        samplerItem,
+      )
+      function check() {
+        extra_field.hidden = !select.value || select.value == 'nil'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+    querySelector<HTMLInputElement>(
+      '#num_of_occluded_teeth_pair',
+      samplerItem,
+    ).value = sampler.num_of_occluded_teeth_pair?.toString() || ''
+    querySelector<HTMLInputElement>('#moca_score', samplerItem).value =
+      sampler.moca_score?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#moca_corrected_percentile',
+      samplerItem,
+    ).value = sampler.moca_corrected_percentile?.toString() || ''
+    querySelector<HTMLInputElement>(
+      '#diet_consumed_liquid',
+      samplerItem,
+    ).value = sampler.diet_consumed_liquid || ''
+    querySelector<HTMLInputElement>('#diet_consumed_solid', samplerItem).value =
+      sampler.diet_consumed_solid || ''
+    querySelector<HTMLInputElement>(
+      '#diet_consumed_remarks',
+      samplerItem,
+    ).value = sampler.diet_consumed_remarks || ''
+    querySelector<HTMLInputElement>(
+      '#inclusion_in_main_study',
+      samplerItem,
+    ).value = sampler.inclusion_in_main_study || ''
+
+    for (let e of samplerItem.querySelectorAll('option[value="others"]')) {
+      let field = e.closest('.field')!
+      let select = field.querySelector('select')!
+      let input = field.querySelector('input')!
+      function check() {
+        input.hidden = select.value != 'others'
+      }
+      select.addEventListener('change', check)
+      check()
+    }
+  })
+}
+
+async function loadQuestionnaireForm(event: Event) {
+  let detail = (event.target as HTMLDetailsElement).open
+  console.log('loadQuestionnaireForm', detail)
+}
+
+Object.assign(window, {
+  loadDemographicForm,
+  loadQuestionnaireForm,
+})
 
 devBtn.onclick = () => {
   devContainer.classList.toggle('active')

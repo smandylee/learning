@@ -34,6 +34,41 @@ defAPI('GET', '/samplers/:code', {
   },
 })
 
+defAPI('GET', '/samplers', {
+  name: 'getSamplerList',
+  inputParser: object({
+    query: object({
+      sampler_code: string(),
+    }),
+  }),
+  outputParser: object({
+    samplers: array(
+      object({
+        id: id(),
+        code: string(),
+        name_zh: nullable(string()),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input, jwt) {
+    let samplers = jwt.is_admin
+      ? proxy.sampler
+      : filter(proxy.sampler, { code: input.query.sampler_code })
+    return {
+      samplers: samplers.map(sampler => {
+        let demographic: SamplerDemographic =
+          proxy.sampler_demographic[sampler.id!] || emptyDemographic
+        return {
+          id: sampler.id!,
+          code: sampler.code,
+          name_zh: demographic.name_zh,
+        }
+      }),
+    }
+  },
+})
+
 let select_questionnaire = db.prepare<
   { sampler_id: number },
   {
@@ -60,7 +95,7 @@ group by question.id
 
 // console.log(select_questionnaire.all({ sampler_id: 1 }))
 
-defAPI('GET', '/questionnaire', {
+defAPI('GET', '/samplers/:code/questionnaire', {
   name: 'getQuestionnaire',
   inputParser: object({
     query: object({
@@ -96,6 +131,7 @@ defAPI('GET', '/questionnaire', {
 const demographicForm = object({
   id: id(),
   code: string(),
+  is_healthy_normal: nullable(boolean()),
   name_zh: nullable(string()),
   gender: nullable(
     values(['male' as const, 'female' as const, 'others' as const]),
@@ -225,6 +261,7 @@ const demographicForm = object({
 
 let emptyDemographic: SamplerDemographic = {
   id: null,
+  is_healthy_normal: false,
   name_zh: null,
   gender: null,
   gender_others: null,
@@ -260,28 +297,26 @@ let emptyDemographic: SamplerDemographic = {
   inclusion_in_main_study: null,
 }
 
-defAPI('GET', '/samplers/demographic/list', {
-  name: 'getSamplerDemographicList',
+defAPI('GET', '/samplers/:code/demographic', {
+  name: 'getSamplerDemographicForm',
   inputParser: object({
-    query: object({
-      sampler_code: string(),
-    }),
+    params: object({ code: string() }),
   }),
   outputParser: object({
-    samplers: array(demographicForm),
+    sampler: demographicForm,
   }),
   jwt: true,
-  fn(input, jwt) {
-    let samplers = jwt.is_admin
-      ? proxy.sampler
-      : filter(proxy.sampler, { code: input.query.sampler_code })
-    return {
-      samplers: samplers.map(sampler => {
-        let demographic: SamplerDemographic =
-          proxy.sampler_demographic[sampler.id!] || emptyDemographic
-        return {
+  fn(input) {
+    function getForm() {
+      let sampler = find(proxy.sampler, { code: input.params.code })
+      if (!sampler) throw new HttpError(404, 'sampler not found')
+      let demographic: SamplerDemographic =
+        proxy.sampler_demographic[sampler.id!] || emptyDemographic
+      return {
+        sampler: {
           id: sampler.id!,
           code: sampler.code,
+          is_healthy_normal: demographic.is_healthy_normal,
           name_zh: demographic.name_zh,
           gender: demographic.gender,
           gender_others: demographic.gender_others,
@@ -315,9 +350,10 @@ defAPI('GET', '/samplers/demographic/list', {
           diet_consumed_solid: demographic.diet_consumed_solid,
           diet_consumed_remarks: demographic.diet_consumed_remarks,
           inclusion_in_main_study: demographic.inclusion_in_main_study,
-        }
-      }),
+        },
+      }
     }
+    return getForm()
   },
 })
 
@@ -333,6 +369,7 @@ defAPI('POST', '/samplers/demographic', {
       throw new HttpError(404, 'sampler not found')
     let demographic = proxy.sampler_demographic[input.body.id]
     let row: Omit<SamplerDemographic, 'id'> = {
+      is_healthy_normal: input.body.is_healthy_normal,
       name_zh: input.body.name_zh,
       gender: input.body.gender,
       gender_others: input.body.gender_others,

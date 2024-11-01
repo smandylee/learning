@@ -344,6 +344,10 @@
         border: 1px solid rgba(0, 0, 0, 0.1);
       }
 
+      .sampler-item summary {
+        padding: 0.25rem;
+      }
+
       .sampler-item button {
         opacity: 0;
         pointer-events: none;
@@ -587,34 +591,15 @@
             placeholder="Search by Sampler Code"
           />
         </div>
-        <div id="samplerList">
-          <form class="sampler-item">
-            <details open>
-              <summary class="sampler-item--header">
-                <b class="sampler-item--title">Sampler 001</b>
-                <button class="sampler-item--save-btn">Save Demographic</button>
-              </summary>
-
-              <hr />
-              <h1>口腔健康問卷調查</h1>
-              <div id="questionnaireForm">
-                <p>xxx</p>
-                <input
-                  type="radio"
-                  name="${qId}"
-                  value="無"
-                  id="q${qId}无"
-                /><label for="q${qId}无">無</label><br />
-                <input
-                  type="radio"
-                  name="${qId}"
-                  value="無"
-                  id="q${qId}无"
-                /><label for="q${qId}无">無</label><br />
-              </div>
-              <hr />
-
-              <hr />
+        <div id="samplerList"></div>
+        <div class="sampler-item">
+          <div class="sampler-item--header">
+            <b class="sampler-item--title">Sampler 001</b>
+            <button class="sampler-item--save-btn">Save Demographic</button>
+          </div>
+          <details ontoggle="loadDemographicForm(event)">
+            <summary>Demographic Form</summary>
+            <form>
               <div id="questionnaireContainer"></div>
               <span>口腔健康問卷調查(OHIP-14 Hong Kong Chinese version)</span>
               <br />
@@ -943,8 +928,27 @@
                   <option value="no">No</option>
                 </select>
               </div>
-            </details>
-          </form>
+            </form>
+          </details>
+          <details ontoggle="loadQuestionnaireForm(event)">
+            <summary>Questionnaire Form</summary>
+            <h1>口腔健康問卷調查</h1>
+            <form id="questionnaireForm">
+              <p>xxx</p>
+              <input
+                type="radio"
+                name="${qId}"
+                value="無"
+                id="q${qId}无"
+              /><label for="q${qId}无">無</label><br />
+              <input
+                type="radio"
+                name="${qId}"
+                value="無"
+                id="q${qId}无"
+              /><label for="q${qId}无">無</label><br />
+            </form>
+          </details>
         </div>
       </dialog>
     </div>
