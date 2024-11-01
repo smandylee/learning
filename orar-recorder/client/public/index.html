@@ -379,7 +379,11 @@
         padding: 0.5rem;
       }
 
-      #samplerList .field input:not([type='checkbox']):not([type='radio']) {
+      #samplerList
+        .field
+        input:not([type='checkbox']):not([type='radio']):not(
+          .date-inputs input
+        ) {
         display: block;
         padding: 0.5rem;
         margin: 0.5rem;
@@ -765,7 +769,7 @@
                 <label>Stroke History</label>
                 <label class="inline-label date-label">
                   <span>Stroke onset date: </span>
-                  <div style="display: inline-block">
+                  <div style="display: inline-block" class="date-inputs">
                     <input
                       type="text"
                       inputmode="numeric"
