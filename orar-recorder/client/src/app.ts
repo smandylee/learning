@@ -732,7 +732,7 @@ samplerBtn.onclick = async () => {
     setButtonText(saveBtn, 'Save Demographic')
     samplerItem.onsubmit = async event => {
       event.preventDefault()
-      let formData = new FormData(samplerItem)
+      let formData = new FormData(event.target as HTMLFormElement)
       function getBoolean(key: string): boolean {
         let value = formData.get(key)
         if (value == 'on') return true
