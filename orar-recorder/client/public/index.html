@@ -594,6 +594,7 @@
                 <b class="sampler-item--title">Sampler 001</b>
                 <button class="sampler-item--save-btn">Save Demographic</button>
               </summary>
+
               <hr />
               <label>
                 <input type="radio" name="fruit" />
@@ -616,6 +617,26 @@
                 aa 2
               </label>
               <hr />
+
+              <hr />
+              <div id="questionnaireContainer"></div>
+              <span>口腔健康問卷調查(OHIP-14 Hong Kong Chinese version)</span>
+              <br />
+              <span>在過去的四周裏</span>
+              <script src="dist/seed.js"></script>
+              <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                  const questionnaireContainer = document.getElementById(
+                    'questionnaireContainer',
+                  )
+                  if (questionnaireContainer) {
+                    questionnaireContainer.innerHTML =
+                      generateQuestionnaireHTML()
+                  }
+                })
+              </script>
+              <hr />
+
               <div class="field">
                 <label for="is_healthy_normal">Healthy normal?</label>
                 <input type="checkbox" id="is_healthy_normal" />
