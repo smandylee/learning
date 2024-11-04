@@ -44,7 +44,7 @@ let page = (
         {config.site_name}
       </h2>
       <ion-list>
-        <Link tagName="ion-item" href="/login" disabled>
+        <Link tagName="ion-item" href="/login">
           <ion-icon slot="start" name="log-in" />
           <ion-label>Login / Sign up</ion-label>
         </Link>

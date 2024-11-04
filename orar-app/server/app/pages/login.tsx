@@ -36,10 +36,8 @@ let LoginPage = (
         <ion-title>Login</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
+    <ion-content class="ion-padding" color="light">
       <div id="login">
-        <h1>Welcome back to {config.short_site_name}</h1>
-        <p>{commonTemplatePageText}</p>
         <Main />
       </div>
       {wsStatus.safeArea}
@@ -52,83 +50,89 @@ function Main(_attrs: {}, context: Context) {
   return user_id ? <UserMessageInGuestView user_id={user_id} /> : guestView
 }
 
-let emailFormBody = (
-  <>
-    <ion-list>
-      <ion-item>
-        <ion-input
-          label="Email"
-          label-placement="floating"
-          type="email"
-          name="email"
-          autocomplete="email"
-        ></ion-input>
-      </ion-item>
-      <ion-item>
-        <ion-checkbox name="include_link" slot="start"></ion-checkbox>
-        <ion-label>Include magic link</ion-label>
-      </ion-item>
-      <ion-note color="dark">
-        <div class="ion-padding-horizontal">
-          (More convince but may be treated as spam)
-        </div>
-      </ion-note>
-    </ion-list>
-    <div class="ion-text-center ion-margin">
-      <ion-button type="submit" fill="block" color="tertiary">
-        Verify
-      </ion-button>
-    </div>
-  </>
-)
-
-let passwordFormBody = (
-  <>
-    <ion-list>
-      <ion-item>
-        <ion-input
-          label="Username or email address"
-          label-placement="floating"
-          name="loginId"
-          autocomplete="username"
-        ></ion-input>
-      </ion-item>
-      <ion-item>
-        <ion-input
-          label="Password"
-          label-placement="floating"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-        ></ion-input>
-      </ion-item>
-    </ion-list>
-    <div class="ion-text-center ion-margin">
-      <ion-button type="submit" fill="block" color="primary">
-        Login
-      </ion-button>
-    </div>
-    <Message />
-  </>
-)
-
 let guestView = (
   <>
-    <div>Login with:</div>
+    <div
+      style="
+        display: flex;
+        justify-content: center;
+        margin: 1rem;
+      "
+    >
+      <div
+        style="
+          background-color: white;
+          width: 100px;
+          height: 100px;
+          border-radius: 100%;
+        "
+      ></div>
+    </div>
+    <div class="ion-text-center">Login / Register using Email or SMS</div>
     <form
       method="POST"
       action="/verify/email/submit"
       onsubmit="emitForm(event)"
     >
-      {emailFormBody}
+      <ion-list inset mode="ios">
+        <ion-item>
+          <ion-input
+            label="Email"
+            label-placement="floating"
+            type="email"
+            name="email"
+            autocomplete="email"
+          ></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label="Mobile"
+            label-placement="floating"
+            type="tel"
+            name="tel"
+            autocomplete="tel"
+          ></ion-input>
+        </ion-item>
+      </ion-list>
+      <div class="ion-text-center ion-margin">
+        <ion-button type="submit" color="tertiary">
+          Submit
+        </ion-button>
+      </div>
+    </form>
+    <form>
+      <ion-list inset mode="ios">
+        <ion-item>
+          <ion-input
+            label="Verification Code"
+            label-placement="floating"
+            type="text"
+            name="code"
+            inputmode="numeric"
+            autocomplete="off"
+          ></ion-input>
+        </ion-item>
+      </ion-list>
+      <div class="ion-text-center ion-margin">
+        <ion-button type="submit" color="tertiary">
+          Verify
+        </ion-button>
+      </div>
     </form>
     <div class="or-line flex-center">or</div>
-    <form method="post" action="/login/submit">
-      {passwordFormBody}
-    </form>
-    <div>
-      New to {config.short_site_name}?{' '}
-      <Link href="/register">Create an account</Link>.
+    <div class="ion-text-center ion-margin">
+      <ion-button fill="block">
+        <ion-icon name="logo-google" slot="start"></ion-icon>
+        Login with Google
+      </ion-button>
+      <ion-button fill="block">
+        <ion-icon name="logo-apple" slot="start"></ion-icon>
+        Login with Apple
+      </ion-button>
+      <ion-button fill="block">
+        <ion-icon name="logo-facebook" slot="start"></ion-icon>
+        Login with Facebook
+      </ion-button>
     </div>
   </>
 )
