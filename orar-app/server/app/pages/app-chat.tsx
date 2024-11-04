@@ -3,14 +3,13 @@ import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
 import { Context } from '../context.js'
-import { mapArray } from '../components/fragment.js'
+// import { mapArray } from '../components/fragment.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
-
-let pageTitle = 'Chat'
+let pageTitle = 'Train'
 
 let style = Style(/* css */ `
-#Chat {
+#train {
 
 }
 `)
@@ -25,36 +24,46 @@ let page = (
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="Chat" class="ion-padding">
-      Items
-      <Main />
-    </ion-content>
+    <div class="wrapper">
+      <div class="tutorial-text">Tutorial</div>
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Step Number</ion-card-title>
+          <ion-card-subtitle>Step Content</ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-button fill="clear">Step 1</ion-button>
+        <ion-button fill="clear">Step 2</ion-button>
+        <ion-button fill="clear">Step 3</ion-button>
+      </ion-card>
+    </div>
+
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('chat')}
+      {selectIonTab('Train')}
     </ion-footer>
     {fitIonFooter}
   </>
 )
 
-let items = [
-  { title: 'Android', slug: 'md' },
-  { title: 'iOS', slug: 'ios' },
-]
+// let items = [
+//   { title: 'Android', slug: 'md' },
+//   { title: 'iOS', slug: 'ios' },
+// ]
 
-function Main(attrs: {}, context: Context) {
-  return (
-    <>
-      <ion-list>
-        {mapArray(items, item => (
-          <ion-item>
-            {item.title} ({item.slug})
-          </ion-item>
-        ))}
-      </ion-list>
-    </>
-  )
-}
+// function Main(attrs: {}, context: Context) {
+//   return (
+//     <>
+//       <ion-list>
+//         {mapArray(items, item => (
+//           <ion-item>
+//             {item.title} ({item.slug})
+//           </ion-item>
+//         ))}
+//       </ion-list>
+//     </>
+//   )
+// }
 
 let routes = {
   '/app/chat': {

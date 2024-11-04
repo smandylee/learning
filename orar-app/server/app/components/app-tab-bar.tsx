@@ -5,34 +5,22 @@ export let appIonTabBar = (
   <IonTabBar
     tabs={[
       {
-        icon: 'home',
-        label: 'Home',
-        href: '/app/home',
-      },
-      {
-        tab: 'chat',
-        ios: 'chatbubble',
-        md: 'chatbox',
-        label: 'Chat',
+        tab: 'Train',
+        icon: 'chatbox',
+        label: 'Train',
         href: '/app/chat',
       },
       {
-        tab: 'notice',
-        icon: 'notifications',
-        label: 'Notice',
-        href: '/app/notice',
+        tab: 'Home',
+        icon: 'Home',
+        label: 'Home',
+        href: '/app/home',
       },
       {
         tab: 'profile',
         icon: 'happy',
         label: 'Profile',
         href: '/app/profile',
-      },
-      {
-        tab: 'more',
-        icon: 'ellipsis-horizontal',
-        label: 'More',
-        href: '/app/more',
       },
     ]}
   />
