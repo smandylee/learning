@@ -8,7 +8,7 @@ export let appIonTabBar = (
         tab: 'Train',
         icon: 'chatbox',
         label: 'Train',
-        href: '/app/chat',
+        href: '/app/train',
       },
       {
         tab: 'Home',

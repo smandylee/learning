@@ -66,7 +66,7 @@ let page = (
 // }
 
 let routes = {
-  '/app/chat': {
+  '/app/train': {
     title: title(pageTitle),
     description: 'TODO',
     node: page,
