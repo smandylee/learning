@@ -34,19 +34,43 @@ function selectMenu(event, flag) {
 
 let homePage = (
   <>
-    {style}
+    <style></style>
     <ion-content>
       <div class="up-wrapper">
-        <div class="top-left">Stats</div>
-        <ion-button fill="clear" color="primary">
-          See more
+        <ion_title
+          color="primary"
+          style="position: absolute; top: 10px; left:10px;"
+        >
+          Stats
+        </ion_title>
+        <ion-button
+          fill="clear"
+          style="position:absolute; top: -10px; right:5px;"
+        >
+          see all
         </ion-button>
         <div class="stats-card"></div>
         <div class="left-bar"></div>
         <div class="right-bar"></div>
       </div>
-      <ion-label color="#eaddff" position="fixed"></ion-label>
+      <div class="down-wrapper">
+        <ion-text>
+          <h1>Bookings</h1>
+        </ion-text>
+        <ion-button
+          fill="clear"
+          style="position:absolute; top: -10px; right:5px;"
+        >
+          see all
+        </ion-button>
+      </div>
+      <ion-fab vertical="bottom" horizontal="end">
+        <ion-fab-button>
+          <ion-icon name="mail"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
     </ion-content>
+
     <ion-footer>
       {appIonTabBar}
       {selectIonTab('Home')}
