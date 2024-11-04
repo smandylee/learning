@@ -73,7 +73,7 @@ let homePage = (
 
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('Home')}
+      {selectIonTab('home')}
     </ion-footer>
     {fitIonFooter}
   </>

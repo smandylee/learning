@@ -40,7 +40,7 @@ let page = (
 
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('Train')}
+      {selectIonTab('train')}
     </ion-footer>
     {fitIonFooter}
   </>

@@ -5,14 +5,14 @@ export let appIonTabBar = (
   <IonTabBar
     tabs={[
       {
-        tab: 'Train',
+        tab: 'train',
         icon: 'chatbox',
         label: 'Train',
         href: '/app/train',
       },
       {
-        tab: 'Home',
-        icon: 'Home',
+        tab: 'home',
+        icon: 'home',
         label: 'Home',
         href: '/app/home',
       },
