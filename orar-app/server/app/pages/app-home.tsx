@@ -19,6 +19,37 @@ let style = Style(/* css */ `
 #main-content {
   height: 100%;
 }
+
+.top-left {
+  font-size: 20px;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: #6c13fc;
+}
+
+.top-right {
+  font-size: 15px;
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  color: #6c13fc;
+}
+
+.stats-card {
+  background-color: #eaddff;
+  width: 40%;
+  height: 30%;
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
 `)
 
 let script = Script(/* javascript */ `
