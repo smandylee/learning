@@ -35,102 +35,49 @@ function selectMenu(event, flag) {
 let homePage = (
   <>
     {style}
-    <ion-menu content-id="main-content" id="sideMenu">
+    <body>
       <ion-header>
         <ion-toolbar>
-          <ion-title>Side Menu</ion-title>
-        </ion-toolbar>
-      </ion-header>
-      <ion-content>
-        <ion-list>
-          <ion-item onclick="selectMenu(event)">Show Toast 1</ion-item>
-          <ion-item onclick="selectMenu(event)">Show Toast 2</ion-item>
-          <ion-item onclick="selectMenu(event, 'close')">
-            Show Toast and Close Menu
-          </ion-item>
-        </ion-list>
-      </ion-content>
-    </ion-menu>
-    {/* This extra layer of div is only needed when using ion-menu */}
-    <div id="main-content">
-      <ion-header>
-        <ion-toolbar color="primary">
-          <ion-buttons slot="start">
-            <ion-menu-button></ion-menu-button>
-          </ion-buttons>
-          <ion-title role="heading" aria-level="1">
-            {pageTitle}
-          </ion-title>
+          <ion-title>9:30</ion-title>
           <ion-buttons slot="end">
-            <Link tagName="ion-button" href="/app/about" color="light">
-              About
-            </Link>
+            <ion-button>see more</ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
-      <ion-content class="ion-padding">
-        <p>
-          You can get started by replacing the contents of this page in{' '}
-          <code class="inline-code">app-home.tsx</code>.
-        </p>
-        <p>
-          Hint: you can search a file by name in <b>vscode</b> by pressing{' '}
-          <code class="inline-code keyboard">Ctrl + P</code> or{' '}
-          <code class="inline-code keyboard">Cmd + P</code>.
-          <br />
-          <ion-note>(Cmd key looks like: ⌘)</ion-note>
-        </p>
-        <hr style="height:1px; background-color:black;" />
-        <div>
-          Fictional characters commonly used as placeholders in discussions
-          about cryptographic systems and protocols:
+
+      <ion-content>
+        <div class="stats">
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>Stats</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <ion-list>
+                <ion-item>Daily Progress</ion-item>
+                <ion-item>Next Session</ion-item>
+                <ion-item>Highest Streak</ion-item>
+                <ion-item>3 days</ion-item>
+                <ion-item>59min</ion-item>
+                <ion-item>
+                  <ion-button expand="block">see all</ion-button>
+                </ion-item>
+              </ion-list>
+            </ion-card-content>
+          </ion-card>
         </div>
-        <ion-list>
-          {mapArray(characters, character => (
-            <Link tagName="ion-item" href={'/app/characters/' + character.id}>
-              {character.name}
-            </Link>
-          ))}
-        </ion-list>
-        {loadClientPlugin({ entryFile: 'dist/client/sweetalert.js' }).node}
-        <ion-button
-          fill="block"
-          color="primary"
-          class="ion-margin-top"
-          onclick="showToast('sample toast message','info')"
-        >
-          Show Toast
-        </ion-button>
-        <ion-button
-          fill="block"
-          color="primary"
-          onclick="showAlert('sample alert message','info')"
-        >
-          Show Alert
-        </ion-button>
-        <ion-menu-toggle>
-          <ion-button fill="block" color="primary">
-            Show Side Menu
-          </ion-button>
-        </ion-menu-toggle>
-        <Link
-          tagName="ion-button"
-          href="/login"
-          fill="block"
-          color="primary"
-          class="ion-margin-top"
-        >
-          Login
-        </Link>
-        {wsStatus.safeArea}
+        <div class="bookings">
+          <ion-button expand="block">Inquire</ion-button>
+          <ion-button expand="block">Profile</ion-button>
+        </div>
       </ion-content>
-    </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/@ionic/core/dist/ionic.js"></script>
+    </body>
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('home')}
+      {selectIonTab('Home')}
     </ion-footer>
     {fitIonFooter}
-    {script}
   </>
 )
 
