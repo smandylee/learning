@@ -32,7 +32,7 @@ let LoginPage = (
     {style}
     <ion-header>
       <ion-toolbar color="primary">
-        <IonBackButton href="/" backText="Home" color="light" />
+        <IonBackButton href="/app/profile" backText="Profile" color="light" />
         <ion-title>Login</ion-title>
       </ion-toolbar>
     </ion-header>

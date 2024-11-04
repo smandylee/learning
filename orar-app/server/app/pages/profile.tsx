@@ -132,8 +132,8 @@ export function UserMessageInGuestView(attrs: { user_id: number }) {
         You have login as <b>{user.username || user.email}</b>.
       </p>
       <p>
-        You can go to <Link href="/profile">profile page</Link> to manage your
-        public profile and exclusive content.
+        You can go to <Link href="/app/profile">profile page</Link> to manage
+        your public profile and exclusive content.
       </p>
     </>
   )

@@ -16,8 +16,9 @@ import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
+import { IonButton } from '../components/ion-button.js'
 
-let pageTitle = 'App Profile'
+let pageTitle = 'Profile'
 let addPageTitle = 'Add App Profile'
 
 let style = Style(/* css */ `
@@ -36,8 +37,7 @@ let page = (
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="AppProfile" class="ion-padding">
-      Items
+    <ion-content id="AppProfile" class="ion-padding" color="light">
       <Main />
     </ion-content>
     <ion-footer>
@@ -55,9 +55,34 @@ let items = [
 
 function Main(attrs: {}, context: Context) {
   let user = getAuthUser(context)
+  if (!user) {
+    return (
+      <div>
+        <p>This page is only available to logged in users.</p>
+        <IonButton url="/login">Login / Register</IonButton>
+      </div>
+    )
+  }
   return (
     <>
-      <ion-list>
+      <div
+        style="
+        display: flex;
+        justify-content: center;
+        margin: 1rem;
+      "
+      >
+        <div
+          style="
+          background-color: white;
+          width: 100px;
+          height: 100px;
+          border-radius: 100%;
+        "
+        ></div>
+      </div>
+      <ion-list inset mode="ios">
+        <ion-list-header>Patient • PX342P</ion-list-header>
         {mapArray(items, item => (
           <ion-item>
             {item.title} ({item.slug})
