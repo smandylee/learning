@@ -6,7 +6,6 @@ import { Context } from '../context.js'
 // import { mapArray } from '../components/fragment.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
-
 let pageTitle = 'Train'
 
 let style = Style(/* css */ `
@@ -27,12 +26,18 @@ let page = (
     </ion-header>
     <div class="wrapper">
       <div class="tutorial-text">Tutorial</div>
-      <ion-card class="ion-card">
+      <ion-card>
         <ion-card-header>
-          <ion-card-title>Step 1</ion-card-title>
+          <ion-card-title>Step Number</ion-card-title>
+          <ion-card-subtitle>Step Content</ion-card-subtitle>
         </ion-card-header>
+
+        <ion-button fill="clear">Step 1</ion-button>
+        <ion-button fill="clear">Step 2</ion-button>
+        <ion-button fill="clear">Step 3</ion-button>
       </ion-card>
     </div>
+
     <ion-footer>
       {appIonTabBar}
       {selectIonTab('Train')}

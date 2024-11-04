@@ -35,47 +35,41 @@ function selectMenu(event, flag) {
 let homePage = (
   <>
     {style}
-    <body>
-      <ion-header>
-        <ion-toolbar>
-          <ion-title>9:30</ion-title>
-          <ion-buttons slot="end">
-            <ion-button>see more</ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
-
-      <ion-content>
-        <div class="stats">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>Stats</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <ion-list>
-                <ion-item>Daily Progress</ion-item>
-                <ion-item>Next Session</ion-item>
-                <ion-item>Highest Streak</ion-item>
-                <ion-item>3 days</ion-item>
-                <ion-item>59min</ion-item>
-                <ion-item>
-                  <ion-button expand="block">see all</ion-button>
-                </ion-item>
-              </ion-list>
-            </ion-card-content>
-          </ion-card>
-        </div>
-        <div class="bookings">
-          <ion-button expand="block">Inquire</ion-button>
-          <ion-button expand="block">Profile</ion-button>
-        </div>
-      </ion-content>
-
-      <script src="https://cdn.jsdelivr.net/npm/@ionic/core/dist/ionic.js"></script>
-    </body>
+    <ion-content>
+      <div class="up-wrapper">
+        <div class="top-left">Stats</div>
+        <div class="top-right">See More</div>
+      </div>
+      <div class="down-wrapper"></div>
+      {/* <div class="stats">
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>Stats</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <ion-list>
+              <ion-item>Daily Progress</ion-item>
+              <ion-item>Next Session</ion-item>
+              <ion-item>Highest Streak</ion-item>
+              <ion-item>3 days</ion-item>
+              <ion-item>59min</ion-item>
+              <ion-item>
+                <ion-button expand="block">see all</ion-button>
+              </ion-item>
+            </ion-list>
+          </ion-card-content>
+        </ion-card>
+      </div>
+      <div class="bookings">
+        <ion-button expand="block">Inquire</ion-button>
+        <ion-button expand="block">Profile</ion-button>
+      </div>
+    
+*/}
+    </ion-content>
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('Home')}
+      {selectIonTab('Train')}
     </ion-footer>
     {fitIonFooter}
   </>
