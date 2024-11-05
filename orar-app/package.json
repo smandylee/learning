@@ -34,6 +34,9 @@
   },
   "dependencies": {
     "@beenotung/tslib": "^23.11.1",
+    "@capacitor/camera": "^6.1.0",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/preferences": "^6.0.2",
     "bcrypt": "^5.1.1",
     "better-sqlite3-proxy": "^2.10.0",
     "better-sqlite3-schema": "^3.1.7",
@@ -54,6 +57,7 @@
     "sweetalert2-unrestricted": "^11.10.5",
     "timezone-date.ts": "^2.0.1",
     "url-router.ts": "^1.2.0",
+    "vue": "^3.5.12",
     "ws": "^8.18.0"
   },
   "devDependencies": {

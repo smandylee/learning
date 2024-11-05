@@ -1,16 +1,16 @@
 import { loadClientPlugin } from '../../client-plugin.js'
 import { title } from '../../config.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
-import { mapArray } from '../components/fragment.js'
-import { Link } from '../components/router.js'
+// import { mapArray } from '../components/fragment.js'
+// import { Link } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
-import { wsStatus } from '../components/ws-status.js'
+// import { wsStatus } from '../components/ws-status.js'
 import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { PageRoute, Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
-import { characters } from './app-character.js'
+// import { characters } from './app-character.js'
 
 let pageTitle = 'Home'
 
@@ -20,28 +20,42 @@ let style = Style(/* css */ `
   height: 100%;
 }
 
-.top-left {
-  font-size: 20px;
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  color: #6c13fc;
+.up-wrapper {
+  background-color: #eaddff; /* 紫色背景 */
+  width: 90%; /* 宽度为屏幕宽度的40% */
+  height: 50%; /* 高度为屏幕高度的70% */
+  position: absolute; /* 绝对定位 */
+  top: 30%; /* 从顶部开始，距离为屏幕高度的50% */
+  left: 50%; /* 从左侧开始，距离为屏幕宽度的50% */
+  transform: translate(-50%, -50%); /* 使.wrapper居中 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px; /* 添加内边距以便卡片离.wrapper左右各20px */
 }
 
-.top-right {
-  font-size: 15px;
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  color: #6c13fc;
+.down-wrapper {
+  background-color: #eaddff; /* 紫色背景 */
+  width: 90%; /* 宽度为屏幕宽度的40% */
+  height: 30%; /* 高度为屏幕高度的70% */
+  position: absolute; /* 绝对定位 */
+  top: 80%; /* 从顶部开始，距离为屏幕高度的50% */
+  left: 50%; /* 从左侧开始，距离为屏幕宽度的50% */
+  transform: translate(-50%, -50%); /* 使.wrapper居中 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px; /* 添加内边距以便卡片离.wrapper左右各20px */
 }
 
 .stats-card {
-  background-color: #eaddff;
-  width: 40%;
+  background-color: #ffffff;
+  width: 90%;
   height: 30%;
   position: absolute;
-  top: 30%;
+  top: 35%;
   left: 50%;
   transform: translate(-50%, -50%);
   display: flex;
@@ -49,7 +63,39 @@ let style = Style(/* css */ `
   align-items: center;
   justify-content: center;
   padding: 20px;
+  border-radius: 20px;
 }
+
+.left-bar {
+  background-color: #ffffff;
+  width: 40%;
+  height: 30%;
+  position: absolute;
+  top: 60%;
+  left: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.right-bar {
+  background-color: #ffffff;
+  width: 40%;
+  height: 30%;
+  position: absolute;
+  top: 60%;
+  right: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 20px;
+}
+
 `)
 
 let script = Script(/* javascript */ `
@@ -65,7 +111,7 @@ function selectMenu(event, flag) {
 
 let homePage = (
   <>
-    <style></style>
+    {style}
     <ion-content>
       <div class="up-wrapper">
         <ion_title
@@ -107,6 +153,7 @@ let homePage = (
       {selectIonTab('home')}
     </ion-footer>
     {fitIonFooter}
+    {script}
   </>
 )
 
