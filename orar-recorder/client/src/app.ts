@@ -744,7 +744,7 @@ async function loadDemographicForm(event: Event) {
 
   let saveBtn = querySelector<HTMLButtonElement>(
     '.sampler-item--save-btn',
-    samplerItem,
+    detail,
   )
   setButtonText(saveBtn, 'Loading...')
   saveBtn.disabled = true
@@ -1010,7 +1010,7 @@ async function loadQuestionnaireForm(event: Event) {
   fieldList.textContent = 'Loading...'
   let saveBtn = querySelector<HTMLButtonElement>(
     '.sampler-item--save-btn',
-    samplerItem,
+    detail,
   )
   setButtonText(saveBtn, 'Loading...')
   saveBtn.disabled = true
