@@ -162,8 +162,10 @@ export type SaveQuestionnaireInput = {
     code: string
   }
   body: {
-    question_id: number
-    frequency: "0" | "1" | "2" | "3" | "4"
+    responses: Array<{
+      question_id: number
+      frequency: "0" | "1" | "2" | "3" | "4"
+    }>
   }
 }
 export type SaveQuestionnaireOutput = {

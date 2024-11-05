@@ -429,14 +429,18 @@ defAPI('POST', '/samplers/:code/questionnaire', {
   inputParser: object({
     params: object({ code: string() }),
     body: object({
-      question_id: id(),
-      frequency: values([
-        '0' as const,
-        '1' as const,
-        '2' as const,
-        '3' as const,
-        '4' as const,
-      ]),
+      responses: array(
+        object({
+          question_id: id(),
+          frequency: values([
+            '0' as const,
+            '1' as const,
+            '2' as const,
+            '3' as const,
+            '4' as const,
+          ]),
+        }),
+      ),
     }),
   }),
   outputParser: object({}),
@@ -444,16 +448,23 @@ defAPI('POST', '/samplers/:code/questionnaire', {
   fn(input, jwt) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
-    seedRow(
-      proxy.ohip14_response,
-      {
+    for (let response of input.body.responses) {
+      let row = find(proxy.ohip14_response, {
         sampler_id: sampler.id!,
-        question_id: input.body.question_id,
-      },
-      {
-        frequency: input.body.frequency,
-      },
-    )
+        question_id: response.question_id,
+      })
+      if (!row) {
+        proxy.ohip14_response.push({
+          sampler_id: sampler.id!,
+          question_id: response.question_id,
+          frequency: response.frequency,
+        })
+        continue
+      }
+      if (row.frequency != response.frequency) {
+        row.frequency = response.frequency
+      }
+    }
     return {}
   },
 })

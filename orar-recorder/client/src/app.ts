@@ -909,6 +909,7 @@ async function loadDemographicForm(event: Event) {
 
     form.onsubmit = async event => {
       event.preventDefault()
+
       let formData = new FormData(form)
       function getBoolean(key: string): boolean {
         let value = formData.get(key)
@@ -1015,8 +1016,34 @@ async function loadQuestionnaireForm(event: Event) {
   setButtonText(saveBtn, 'Loading...')
   saveBtn.disabled = true
 
-  form.onsubmit = event => {
+  form.onsubmit = async event => {
     event.preventDefault()
+
+    setButtonText(saveBtn, 'Saving...')
+    saveBtn.disabled = true
+    try {
+      let responses = []
+      let formData = new FormData(form)
+      for (let [name, value] of formData.entries()) {
+        // e.g. "q1" -> 1
+        let question_id = +name.slice(1)
+        let frequency = value as any
+        responses.push({
+          question_id,
+          frequency,
+        })
+      }
+      await saveQuestionnaire({
+        params: { code: sampler_code },
+        body: {
+          responses,
+        },
+      })
+      setButtonText(saveBtn, 'Saved')
+    } catch (error) {
+      setButtonText(saveBtn, 'Error')
+    }
+    saveBtn.disabled = false
   }
 
   await getQuestionnaireForm({
@@ -1041,29 +1068,9 @@ async function loadQuestionnaireForm(event: Event) {
     })
 
   saveBtn.onclick = async () => {
-    setButtonText(saveBtn, 'Saving...')
-    saveBtn.disabled = true
-
     let formData = new FormData(form)
     try {
-      for (let [name, value] of formData.entries()) {
-        // e.g. "q1" -> 1
-        let question_id = +name.slice(1)
-        let frequency = value as any
-
-        await saveQuestionnaire({
-          params: { code: sampler_code },
-          body: {
-            question_id,
-            frequency,
-          },
-        })
-      }
-      setButtonText(saveBtn, 'Saved')
-    } catch (error) {
-      setButtonText(saveBtn, 'Error')
-    }
-    saveBtn.disabled = false
+    } catch (error) {}
   }
 
   setButtonText(saveBtn, 'Save Questionnaire')
