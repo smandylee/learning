@@ -102,7 +102,7 @@ left join ohip14_response as response on response.question_id = question.id and 
 group by question.id
 `)
 
-console.log(select_questionnaire.all({ sampler_id: 1 }))
+// console.log(select_questionnaire.all({ sampler_id: 1 }))
 
 defAPI('GET', '/samplers/:code/questionnaire', {
   name: 'getQuestionnaireForm',
