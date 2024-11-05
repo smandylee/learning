@@ -1047,6 +1047,7 @@ async function loadQuestionnaireForm(event: Event) {
     let formData = new FormData(form)
     try {
       for (let [name, value] of formData.entries()) {
+        // e.g. "q1" -> 1
         let question_id = +name.slice(1)
         let frequency = value as any
 
