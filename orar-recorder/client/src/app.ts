@@ -1008,36 +1008,15 @@ async function loadQuestionnaireForm(event: Event) {
   let form = querySelector<HTMLFormElement>('.questionnaireForm', samplerItem)
   let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
   fieldList.textContent = 'Loading...'
+  let saveBtn = querySelector<HTMLButtonElement>(
+    '.sampler-item--save-btn',
+    samplerItem,
+  )
+  setButtonText(saveBtn, 'Loading...')
+  saveBtn.disabled = true
 
   form.onsubmit = event => {
     event.preventDefault()
-  }
-  form.onchange = async event => {
-    let input = event.target as HTMLInputElement
-    let field = input.closest('.field')!
-    let updateMessage = querySelector<HTMLParagraphElement>(
-      '.update-message',
-      field,
-    )
-    updateMessage.textContent = 'Saving...'
-    // e.g. "q1" -> 1
-    let question_id = +input.name.slice(1)
-    let frequency = input.value as any
-    saveQuestionnaire({
-      params: { code: sampler_code },
-      body: {
-        question_id,
-        frequency,
-      },
-    })
-      .catch(error => ({ error: String(error) }))
-      .then(json => {
-        if (json.error) {
-          updateMessage.textContent = json.error
-        } else {
-          updateMessage.textContent = 'Saved'
-        }
-      })
   }
 
   await getQuestionnaireForm({
@@ -1060,6 +1039,34 @@ async function loadQuestionnaireForm(event: Event) {
     .catch(error => {
       fieldList.textContent = String(error)
     })
+
+  saveBtn.onclick = async () => {
+    setButtonText(saveBtn, 'Saving...')
+    saveBtn.disabled = true
+
+    let formData = new FormData(form)
+    try {
+      for (let [name, value] of formData.entries()) {
+        let question_id = +name.slice(1)
+        let frequency = value as any
+
+        await saveQuestionnaire({
+          params: { code: sampler_code },
+          body: {
+            question_id,
+            frequency,
+          },
+        })
+      }
+      setButtonText(saveBtn, 'Saved')
+    } catch (error) {
+      setButtonText(saveBtn, 'Error')
+    }
+    saveBtn.disabled = false
+  }
+
+  setButtonText(saveBtn, 'Save Questionnaire')
+  saveBtn.disabled = false
 }
 
 Object.assign(window, {
