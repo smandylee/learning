@@ -1,6 +1,7 @@
 import { o } from '../jsx/jsx.js'
 import { IonTabBar } from './ion-tab-bar.js'
 
+// The footer tab bar for the app
 export let appIonTabBar = (
   <IonTabBar
     tabs={[

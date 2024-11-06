@@ -1,3 +1,6 @@
+import BookingList from './pages/booking-list.js'
+import BookingDetail from './pages/booking-detail.js'
+import Detection from './pages/detection.js'
 import AppProfile from './pages/app-profile.js'
 import AppNotice from './pages/app-notice.js'
 import AppTrain from './pages/app-train.js'
@@ -77,6 +80,9 @@ export type Routes = Record<string, PageRoute>
 
 // TODO direct support alternative urls instead of having to repeat the entry
 let routeDict = {
+  ...BookingList.routes,
+  ...BookingDetail.routes,
+  ...Detection.routes,
   ...AppProfile.routes,
   ...DemoToast.routes,
   ...UILanguage.routes,

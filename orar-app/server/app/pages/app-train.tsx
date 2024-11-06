@@ -7,7 +7,9 @@ import { Context } from '../context.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { usePhotoGallery } from '../components/usePhotoGallery'
-let pageTitle = 'Train'
+import { IonButton } from '../components/ion-button.js'
+
+let pageTitle = 'Detection'
 
 let style = Style(/* css */ `
 #train {
@@ -79,6 +81,11 @@ let page = (
         <ion-button fill="clear">Step 1</ion-button>
         <ion-button fill="clear">Step 2</ion-button>
         <ion-button fill="clear">Step 3</ion-button>
+
+        <IonButton shape="round" url="/detection">
+          Next
+        </IonButton>
+        <ionButton shape="round">Previous</ionButton>
       </ion-card>
     </div>
 

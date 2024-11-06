@@ -54,4 +54,8 @@ code.inline-code {
 .ws_status--safe-area {
   margin-top: 3rem;
 }
+
+h1 {
+  color: var(--ion-color-primary);
+}
 `
