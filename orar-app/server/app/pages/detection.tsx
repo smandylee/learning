@@ -11,25 +11,17 @@ import { IonButton } from '../components/ion-button.js'
 import { Link } from '../components/router.js'
 import { iife, Script } from '../components/script.js'
 
-// Import necessary functions and variables from app.ts
-// import {
-//   createFaceLandmarker,
-//   detectVideoMimeType,
-//   ActionCamera,
-//   setStatusMessage,
-//   saveFile,
-//   setBoundingBoxMessage,
-//   playAudio,
-//   patchButton,
-//   setButtonText,
-// } from '/Users/shanpooo/orar-monorepo/orar-recorder/client/src/app.ts'
-
 let style = Style(/* css */ `
 #detection {
 }
 .tutorial-text {
   font-size: 20px; /* 可以根据需要调整字体大小 */
   color: #9b5cff; /* 文本颜色为白色 */
+}
+ion-text p{
+  font-size: 15px;
+  text-align: center;
+  
 }
 `)
 
@@ -42,8 +34,8 @@ let detectionPage = (
         <ion-title>Detection</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-text>
-      <h1>Please place your head inside the shaded area</h1>
+    <ion-text color="primary">
+      <p>Please place your head inside the shaded area</p>
       <div id="detection">
         <Main />
       </div>

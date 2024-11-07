@@ -1,3 +1,4 @@
+import StatsDetail from './pages/stats-detail.js'
 import BookingList from './pages/booking-list.js'
 import BookingDetail from './pages/booking-detail.js'
 import Detection from './pages/detection.js'
@@ -80,6 +81,7 @@ export type Routes = Record<string, PageRoute>
 
 // TODO direct support alternative urls instead of having to repeat the entry
 let routeDict = {
+  ...StatsDetail.routes,
   ...BookingList.routes,
   ...BookingDetail.routes,
   ...Detection.routes,

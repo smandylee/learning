@@ -1,6 +1,7 @@
 import { loadClientPlugin } from '../../client-plugin.js'
 import { title } from '../../config.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
+import { IonButton } from '../components/ion-button.js'
 // import { mapArray } from '../components/fragment.js'
 // import { Link } from '../components/router.js'
 import { Script } from '../components/script.js'
@@ -18,6 +19,20 @@ let style = Style(/* css */ `
 /* This explicit height is necessary when using ion-menu */
 #main-content {
   height: 100%;
+}
+
+.list-right{
+  position: absolute;
+  right:-10px;
+  top: -10px;
+}
+
+.list-left{
+  vertical: top;
+  horizontal: start;
+  position: absolute;
+  right:-10px;
+  top: -10px;
 }
 
 .up-wrapper {
@@ -114,18 +129,20 @@ let homePage = (
     {style}
     <ion-content>
       <div class="up-wrapper">
-        <ion_title
-          color="primary"
-          style="position: absolute; top: 10px; left:10px;"
+        <div class="ion-text-start">
+          <h1>Stats</h1>
+        </div>
+        <ion-fab
+          class="list_right"
+          slot="fixed"
+          vertical="top"
+          horizontal="end"
         >
-          Stats
-        </ion_title>
-        <ion-button
-          fill="clear"
-          style="position:absolute; top: -10px; right:5px;"
-        >
-          see all
-        </ion-button>
+          <IonButton fill="clear" url="/stats-detail">
+            see all
+          </IonButton>
+        </ion-fab>
+
         <div class="stats-card"></div>
         <div class="left-bar"></div>
         <div class="right-bar"></div>
@@ -134,12 +151,16 @@ let homePage = (
         <ion-text>
           <h1>Bookings</h1>
         </ion-text>
-        <ion-button
-          fill="clear"
-          style="position:absolute; top: -10px; right:5px;"
+        <ion-fab
+          class="list_right"
+          slot="fixed"
+          vertical="top"
+          horizontal="end"
         >
-          see all
-        </ion-button>
+          <IonButton fill="clear" url="/booking-list">
+            see all
+          </IonButton>
+        </ion-fab>
       </div>
       <ion-fab vertical="bottom" horizontal="end">
         <ion-fab-button>

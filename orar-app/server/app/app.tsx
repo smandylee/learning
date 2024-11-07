@@ -39,6 +39,11 @@ import { WindowStub } from '../../client/internal.js'
 import { updateRequestSession } from '../../db/request-log.js'
 import { Link } from './components/router.js'
 import verificationCode from './pages/verification-code.js'
+// import {
+//   FaceLandmarker,
+//   FilesetResolver,
+//   DrawingUtils,
+// } from '@mediapipe/tasks-vision'
 
 if (config.development) {
   scanTemplateDir('template')
@@ -336,3 +341,22 @@ export let onWsMessage: OnWsMessage = async (event, ws, _wss) => {
     console.error(error)
   }
 }
+
+// let faceLandmarkerPromise = createFaceLandmarker()
+// let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
+
+// async function createFaceLandmarker() {
+//   console.log('createFaceLandmarker() run successfully')
+//   const filesetResolver = await FilesetResolver.forVisionTasks(
+//     'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm',
+//   )
+//   return await FaceLandmarker.createFromOptions(filesetResolver, {
+//     baseOptions: {
+//       modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
+//       delegate: 'GPU',
+//     },
+//     outputFaceBlendshapes: true,
+//     runningMode,
+//     numFaces: 1,
+//   })
+// }
