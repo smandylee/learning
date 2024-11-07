@@ -397,6 +397,20 @@
         min-width: 5rem;
       }
 
+      #samplerList .field p {
+        margin: 0.5rem;
+      }
+
+      #samplerList .field .field-space {
+        height: 0.25rem;
+        margin: 0.5rem;
+      }
+
+      #samplerList .field .input-items input {
+        display: inline-block !important;
+        margin: 0.25rem !important;
+      }
+
       #samplerList .field:has(select),
       #samplerList .field:has(.inline-label),
       #samplerList .field:has([type='checkbox']) {
@@ -434,6 +448,15 @@
       .questionnaireForm .update-message {
         margin: 0;
         padding: 0.5rem;
+      }
+      .stationForms {
+        display: flex;
+        gap: 0.25rem;
+      }
+      .stationForms .side-space {
+        width: 0.25rem;
+        flex-shrink: 0;
+        background-color: antiquewhite;
       }
 
       dialog:not([open]) {
@@ -978,6 +1001,79 @@
                 </div>
               </div>
             </form>
+          </details>
+          <details hidden>
+            <summary>Station 1</summary>
+            <div class="stationForms">
+              <div class="side-space"></div>
+              <div>
+                <details>
+                  <summary>S1: Category Fluency</summary>
+                  <form action="s1Form">
+                    <div class="field">
+                      <label>Instructions</label>
+                      <p>
+                        你而家有一分鐘時間，我想你講一啲名稱給我聽，越多越好。
+                        例如我要你講一些花朵的名稱時，你可以說：「向日葵、菊花、百合....等等」
+                      </p>
+                      <p>
+                        準備好未？而家，你有一分鐘的時間，我想你盡量說出你記得的水果／交通工具名稱。
+                      </p>
+                      <div class="field-space"></div>
+                    </div>
+                    <div class="field" data-field="fruit">
+                      <label>Result (水果)</label>
+                      <label class="inline-label">
+                        <span># of correct items:</span>
+                        <input type="number" />
+                      </label>
+                      <div class="input-items">
+                        <label class="inline-label">
+                          <span>1. </span>
+                          <input type="text" />
+                        </label>
+                      </div>
+                    </div>
+                    <div class="field" data-field="transportation">
+                      <label>Result (交通工具)</label>
+                      <label class="inline-label">
+                        <span># of correct items:</span>
+                        <input type="number" />
+                      </label>
+                      <div class="input-items">
+                        <label class="inline-label">
+                          <span>1. </span>
+                          <input type="text" />
+                        </label>
+                      </div>
+                    </div>
+                  </form>
+                </details>
+                <details open>
+                  <summary>S2: Personal narrative</summary>
+                  <form action="s2Form">
+                    <div class="field">
+                      <label>Instructions</label>
+                      <p>
+                        而家，我想你回憶一下一段最難忘嘅開心經歷，請盡量詳細同清楚咁講畀我聽呢段經歷係點樣嘅。
+                      </p>
+                      <div class="field-space"></div>
+                    </div>
+                    <div class="field">
+                      <label>Result</label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Time</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Setting (location)</span>
+                      </label>
+                    </div>
+                  </form>
+                </details>
+              </div>
+            </div>
           </details>
         </div>
       </dialog>

@@ -140,7 +140,7 @@ defAPI('GET', '/samplers/:code/questionnaire', {
 })
 
 const demographicForm = object({
-  id: id(),
+  // id: id(),
   code: string(),
   is_healthy_normal: nullable(boolean()),
   name_zh: nullable(string()),
@@ -376,9 +376,12 @@ defAPI('POST', '/samplers/demographic', {
   outputParser: object({}),
   jwt: true,
   fn(input, jwt) {
-    if (!(input.body.id in proxy.sampler))
+    let sampler = find(proxy.sampler, { code: input.body.code })
+    if (!sampler) {
       throw new HttpError(404, 'sampler not found')
-    let demographic = proxy.sampler_demographic[input.body.id]
+    }
+    let sampler_id = sampler.id!
+    let demographic = proxy.sampler_demographic[sampler.id!]
     let row: Omit<SamplerDemographic, 'id'> = {
       is_healthy_normal: input.body.is_healthy_normal,
       name_zh: input.body.name_zh,
@@ -416,7 +419,7 @@ defAPI('POST', '/samplers/demographic', {
       inclusion_in_main_study: input.body.inclusion_in_main_study,
     }
     if (!demographic) {
-      proxy.sampler_demographic[jwt.id] = { id: input.body.id, ...row }
+      proxy.sampler_demographic[sampler_id] = { id: sampler_id, ...row }
     } else {
       Object.assign(demographic, row)
     }

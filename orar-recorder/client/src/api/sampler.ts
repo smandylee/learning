@@ -66,7 +66,6 @@ export type GetSamplerDemographicFormInput = {
 }
 export type GetSamplerDemographicFormOutput = {
   sampler: {
-    id: number
     code: string
     is_healthy_normal: null | boolean
     name_zh: null | string
@@ -111,7 +110,6 @@ export function saveSamplerDemographic(input: SaveSamplerDemographicInput): Prom
 }
 export type SaveSamplerDemographicInput = {
   body: {
-    id: number
     code: string
     is_healthy_normal: null | boolean
     name_zh: null | string
