@@ -413,6 +413,7 @@
 
       #samplerList .field:has(select),
       #samplerList .field:has(.inline-label),
+      #samplerList .field:has([type='radio']),
       #samplerList .field:has([type='checkbox']) {
         margin-bottom: 0.5rem;
       }
@@ -991,7 +992,7 @@
               </div>
             </form>
           </details>
-          <details hidden>
+          <details open>
             <summary>Station 1</summary>
             <div class="stationForms">
               <div class="side-space"></div>
@@ -1014,7 +1015,7 @@
                       <label>Result (水果)</label>
                       <label class="inline-label">
                         <span># of correct items:</span>
-                        <input type="number" />
+                        <input type="number" min="0" />
                       </label>
                       <div class="input-items">
                         <label class="inline-label">
@@ -1027,7 +1028,7 @@
                       <label>Result (交通工具)</label>
                       <label class="inline-label">
                         <span># of correct items:</span>
-                        <input type="number" />
+                        <input type="number" min="0" />
                       </label>
                       <div class="input-items">
                         <label class="inline-label">
@@ -1038,7 +1039,7 @@
                     </div>
                   </form>
                 </details>
-                <details open>
+                <details>
                   <summary>S2: Personal narrative</summary>
                   <form action="s2Form">
                     <div class="field">
@@ -1057,6 +1058,62 @@
                       <label class="checkbox-label">
                         <input type="checkbox" name="s2_result" />
                         <span>Setting (location)</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Characters</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Introduction</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Plot</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Conflict</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Resolution to conflict</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Conclusion</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Use of connectives</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Use of complex sentences</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="s2_result" />
+                        <span>Use of vocabularies</span>
+                      </label>
+                    </div>
+                  </form>
+                </details>
+                <details open>
+                  <summary>S3: Draw swallow</summary>
+                  <form action="s3Form">
+                    <div class="field">
+                      <label>Instructions</label>
+                      <p>
+                        Draw swallow in 30 seconds (with markers on chin &
+                        hyoid)
+                      </p>
+                      <div class="field-space"></div>
+                    </div>
+                    <div class="field">
+                      <label>Result</label>
+                      <label class="inline-label">
+                        <span># of dry swallow:</span>
+                        <input type="number" name="s3_dry_swallow" min="0" />
                       </label>
                     </div>
                   </form>
