@@ -210,7 +210,7 @@ let homePage = (
         <ion-label color="primary" class="list-left">
           <h2>Bookings</h2>
         </ion-label>
-        <IonButton fill="clear" url="/stats-detail" class="seeall">
+        <IonButton fill="clear" url="/booking-list" class="seeall">
           see all
         </IonButton>
         <ion-item color="light">xx</ion-item>
