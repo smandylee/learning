@@ -131,6 +131,37 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
+export type S1Form = {
+  id?: null | number
+  sampler?: Sampler
+  fruits_correct: null | number
+  transportation_correct: null | number
+  fruits: null | string // json
+  transportation: null | string // json
+}
+
+export type S2Form = {
+  id?: null | number
+  sampler?: Sampler
+  time: null | ('yes' | 'partial' | 'no')
+  setting_location: null | ('yes' | 'partial' | 'no')
+  characters: null | ('yes' | 'partial' | 'no')
+  introduction: null | ('yes' | 'partial' | 'no')
+  plot: null | ('yes' | 'partial' | 'no')
+  conflict: null | ('yes' | 'partial' | 'no')
+  resolution_to_conflict: null | ('yes' | 'partial' | 'no')
+  conclusion: null | ('yes' | 'partial' | 'no')
+  use_of_connectives: null | ('yes' | 'partial' | 'no')
+  use_of_complex_sentences: null | ('yes' | 'partial' | 'no')
+  use_of_vocabularies: null | ('yes' | 'partial' | 'no')
+}
+
+export type S3Form = {
+  id?: null | number
+  sampler?: Sampler
+  dry_swallow: null | number
+}
+
 export type Ohip14Question = {
   id?: null | number
   question: string
@@ -156,6 +187,9 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
+  s1_form: S1Form[]
+  s2_form: S2Form[]
+  s3_form: S3Form[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
 }
@@ -195,6 +229,18 @@ export let proxy = proxySchema<DBProxy>({
       ['action', { field: 'action_id', table: 'action' }],
     ],
     sampler_demographic: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s1_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s2_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s3_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

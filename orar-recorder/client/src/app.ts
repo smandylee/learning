@@ -729,7 +729,7 @@ samplerBtn.onclick = async () => {
     samplerList.appendChild(samplerItem)
   }
 }
-// samplerBtn.onclick(null as any)
+samplerBtn.onclick(null as any)
 
 function genLoadSamplerForm(options: {
   formName: string
@@ -1055,9 +1055,36 @@ let loadQuestionnaireForm = genLoadSamplerForm({
   }),
 })
 
+let loadS1Form = genLoadSamplerForm({
+  formName: 'S1 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {},
+    async saveFormData() {},
+  }),
+})
+
+let loadS2Form = genLoadSamplerForm({
+  formName: 'S2 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {},
+    async saveFormData() {},
+  }),
+})
+
+let loadS3Form = genLoadSamplerForm({
+  formName: 'S3 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {},
+    async saveFormData() {},
+  }),
+})
+
 Object.assign(window, {
   loadDemographicForm,
   loadQuestionnaireForm,
+  loadS1Form,
+  loadS2Form,
+  loadS3Form,
 })
 
 devBtn.onclick = () => {

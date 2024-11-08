@@ -997,7 +997,7 @@
             <div class="stationForms">
               <div class="side-space"></div>
               <div>
-                <details>
+                <details ontoggle="loadS1Form(event)">
                   <summary>S1: Category Fluency</summary>
                   <form action="s1Form">
                     <div class="field">
@@ -1015,9 +1015,9 @@
                       <label>Result (水果)</label>
                       <label class="inline-label">
                         <span># of correct items:</span>
-                        <input type="number" min="0" />
+                        <input type="number" name="s1_fruits_correct" min="0" />
                       </label>
-                      <div class="input-items">
+                      <div class="input-items" data-list="fruits">
                         <label class="inline-label">
                           <span>1. </span>
                           <input type="text" />
@@ -1028,9 +1028,13 @@
                       <label>Result (交通工具)</label>
                       <label class="inline-label">
                         <span># of correct items:</span>
-                        <input type="number" min="0" />
+                        <input
+                          type="number"
+                          name="s1_transportation_correct"
+                          min="0"
+                        />
                       </label>
-                      <div class="input-items">
+                      <div class="input-items" data-list="transportation">
                         <label class="inline-label">
                           <span>1. </span>
                           <input type="text" />
@@ -1039,7 +1043,7 @@
                     </div>
                   </form>
                 </details>
-                <details>
+                <details ontoggle="loadS2Form(event)">
                   <summary>S2: Personal narrative</summary>
                   <form action="s2Form">
                     <div class="field">
@@ -1098,7 +1102,7 @@
                     </div>
                   </form>
                 </details>
-                <details open>
+                <details ontoggle="loadS3Form(event)">
                   <summary>S3: Draw swallow</summary>
                   <form action="s3Form">
                     <div class="field">

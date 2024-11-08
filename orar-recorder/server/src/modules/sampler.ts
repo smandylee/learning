@@ -12,7 +12,7 @@ import {
 } from 'cast.ts'
 import { defModule } from '../api'
 import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
-import { proxy, SamplerDemographic } from '../proxy'
+import { proxy, S3Form, SamplerDemographic } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
 
@@ -365,6 +365,59 @@ defAPI('GET', '/samplers/:code/demographic', {
       }
     }
     return getForm()
+  },
+})
+
+let s3Form = object({
+  s3_dry_swallow: nullable(number({ min: 0 })),
+})
+
+defAPI('GET', '/samplers/:code/s3', {
+  name: 'getSamplerS3Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: s3Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.s3_form[sampler_id]
+    return {
+      formData: {
+        s3_dry_swallow: form?.dry_swallow || null,
+      },
+    }
+  },
+})
+
+defAPI('POST', '/samplers/:code/s3', {
+  name: 'saveSamplerS3Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: s3Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    let sampler_id = sampler.id!
+    let form = proxy.s3_form[sampler_id]
+    let row: Omit<S3Form, 'id'> = {
+      dry_swallow: input.body.s3_dry_swallow,
+    }
+    if (!form) {
+      proxy.s3_form[sampler_id] = { id: sampler_id, ...row }
+    } else {
+      Object.assign(form, row)
+    }
+    return {}
   },
 })
 
