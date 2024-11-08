@@ -85,10 +85,9 @@ let page = (
             </div>
             <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
             <script>
-              {`const ctx = document.getElementById('myChart');
-
+              {`var ctx = document.getElementById('myChart');
   new Chart(ctx, {
-    type: 'bar',
+    type: 'line',
     data: {
       labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
       datasets: [{
