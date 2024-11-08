@@ -394,6 +394,21 @@ defAPI('GET', '/samplers/:code/s3', {
   },
 })
 
+let saveForm = <T>(table: T[], id: number, data: Omit<T, 'id'>) => {
+  let row = table[id]
+  if (!row) {
+    table.push({ id, ...data } as T)
+    return
+  }
+  for (let entry of Object.entries(data)) {
+    let key = entry[0] as keyof Omit<T, 'id'>
+    if (row[key] !== data[key]) {
+      row[key] = data[key] as any
+    }
+  }
+}
+saveForm = db.transaction(saveForm)
+
 defAPI('POST', '/samplers/:code/s3', {
   name: 'saveSamplerS3Form',
   inputParser: object({
@@ -407,16 +422,10 @@ defAPI('POST', '/samplers/:code/s3', {
     if (!sampler) {
       throw new HttpError(404, 'sampler not found')
     }
-    let sampler_id = sampler.id!
-    let form = proxy.s3_form[sampler_id]
     let row: Omit<S3Form, 'id'> = {
       dry_swallow: input.body.s3_dry_swallow,
     }
-    if (!form) {
-      proxy.s3_form[sampler_id] = { id: sampler_id, ...row }
-    } else {
-      Object.assign(form, row)
-    }
+    saveForm(proxy.s3_form, sampler.id!, row)
     return {}
   },
 })
@@ -433,8 +442,6 @@ defAPI('POST', '/samplers/demographic', {
     if (!sampler) {
       throw new HttpError(404, 'sampler not found')
     }
-    let sampler_id = sampler.id!
-    let demographic = proxy.sampler_demographic[sampler.id!]
     let row: Omit<SamplerDemographic, 'id'> = {
       is_healthy_normal: input.body.is_healthy_normal,
       name_zh: input.body.name_zh,
@@ -471,11 +478,7 @@ defAPI('POST', '/samplers/demographic', {
       diet_consumed_remarks: input.body.diet_consumed_remarks,
       inclusion_in_main_study: input.body.inclusion_in_main_study,
     }
-    if (!demographic) {
-      proxy.sampler_demographic[sampler_id] = { id: sampler_id, ...row }
-    } else {
-      Object.assign(demographic, row)
-    }
+    saveForm(proxy.sampler_demographic, sampler.id!, row)
     return {}
   },
 })
