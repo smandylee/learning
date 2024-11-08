@@ -38,7 +38,7 @@ ion-card-content{
   
 }
 ion-avatar {
-  --border-radius: 4px;
+  --border-radius: 20px;
 }
 .list-right{
   position: absolute;
@@ -53,7 +53,26 @@ ion-avatar {
   padding: 0.5rem 3.5px;
   margin-top: -0.5rem;
 }
+.block {
+  width: 100%;
+  height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+ion-modal {
+  --height: auto;
+}
+
+.input-area{
+  height:150px;
+}
 `)
+
+let booking = {
+  date: '2024-11-8T15:54:54',
+}
 
 let page = (
   <>
@@ -67,44 +86,6 @@ let page = (
       </ion-toolbar>
     </ion-header>
     <ion-content color="light">
-      <ion-list inset class="ion-padding">
-        <ion-button fill="clear">
-          <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-          <ion-label>
-            <h2>Last booked</h2>
-          </ion-label>
-        </ion-button>
-        <ion-fab
-          class="list_right"
-          slot="fixed"
-          vertical="top"
-          horizontal="end"
-        >
-          <IonButton fill="clear" url="/stats-detail">
-            see all
-          </IonButton>
-        </ion-fab>
-        <ion-grid>
-          <ion-row>
-            <ion-col>
-              <ion-card>
-                <ion-card-header>
-                  <ion-card-subtitle>Subtitle</ion-card-subtitle>
-                  <ion-card-title>Title</ion-card-title>
-                </ion-card-header>
-              </ion-card>
-            </ion-col>
-            <ion-col>
-              <ion-card>
-                <ion-card-header>
-                  <ion-card-subtitle>Subtitle</ion-card-subtitle>
-                  <ion-card-title>Title</ion-card-title>
-                </ion-card-header>
-              </ion-card>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-list>
       <ion-list inset class="ion-padding" align="center">
         <ion-label color="primary">
           <h3>Assigned Clinician</h3>
@@ -132,64 +113,42 @@ let page = (
           </ion-card-content>
         </ion-card>
       </ion-list>
+
       <ion-list inset class="ion-padding">
-        <ion-grid>
-          <ion-row>
-            <ion-button class="week">M</ion-button>
-            <ion-button class="week">T</ion-button>
-            <ion-button class="week">W</ion-button>
-            <ion-button class="week">T</ion-button>
-            <ion-button class="week">F</ion-button>
-            <ion-button class="week">S</ion-button>
-            <ion-button class="week">S</ion-button>
-          </ion-row>
-          <ion-row>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-          </ion-row>
-          <ion-row>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-          </ion-row>
-          <ion-row>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-          </ion-row>
-          <ion-row>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-          </ion-row>
-          <ion-row>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-            <ion-button class="date" color="light"></ion-button>
-          </ion-row>
-        </ion-grid>
+        <ion-label color="primary" slot="start" align="center">
+          <h3>Monday, 23rd August 2024</h3>
+          <h3>02:00 PM - 03:00 PM</h3>
+        </ion-label>
+        <ion-button id="open-modal" expand="block" fill="outline">
+          Calendar
+        </ion-button>
+        <ion-modal trigger="open-modal">
+          <div class="block">
+            <ion-datetime value={booking.date}>
+              <span slot="title">Select Date</span>
+            </ion-datetime>
+            <script>{`
+  var datetime = document.querySelector('ion-datetime');
+  datetime.formatOptions = {
+    time: { hour: '2-digit', minute: '2-digit' },
+    date: { day: '2-digit', month: 'long' },
+  };
+`}</script>
+          </div>
+        </ion-modal>
+        <script>
+          {`  var modal = document.querySelector('ion-modal');
+
+  modal.initialBreakpoint = 1;
+  modal.breakpoints = [0, 1];`}
+        </script>
       </ion-list>
+      <ion-list inset class="ion-padding">
+        <ion-textarea class="input-area" placeholder="Notes"></ion-textarea>
+      </ion-list>
+      <ion-fab horizontal="end">
+        <ion-button shape="round">update</ion-button>
+      </ion-fab>
     </ion-content>
   </>
 )

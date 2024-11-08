@@ -89,10 +89,10 @@ let page = (
             </ion-col>
           </ion-row>
         </ion-grid>
-        <ion-item color="light">
-          <IonButton url="/booking-detail">
+        <ion-item color="light" button="true" href="/booking-detail">
+          {/* <IonButton url="/booking-detail">
             <ion-icon slot="icon-only" name="arrow-forward-outline"></ion-icon>
-          </IonButton>
+          </IonButton> */}
         </ion-item>
         <ion-item color="light"></ion-item>
         <ion-item color="light"></ion-item>

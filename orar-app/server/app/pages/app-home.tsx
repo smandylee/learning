@@ -23,16 +23,13 @@ let style = Style(/* css */ `
 
 .list-right{
   position: absolute;
-  right:-10px;
-  top: -10px;
+  right:0;  top: -5px;
 }
 
 .list-left{
-  vertical: top;
-  horizontal: start;
-  position: absolute;
-  right:-10px;
-  top: -10px;
+  position: relative;
+  left: 0;
+  top: 0;
 }
 
 .up-wrapper {
@@ -111,6 +108,28 @@ let style = Style(/* css */ `
   border-radius: 20px;
 }
 
+.seeall{
+  position: absolute;
+  right: 0;
+  bottom: 210px;
+}
+
+ion-item{
+  margin: 0.5rem 0;
+}
+
+ion-card-title{
+  font-size: 1.5rem;
+}
+
+ion-card-subtitle{
+  font-size: 9px;
+}
+
+ion-card{
+  margin: 0.5rem 1rem;
+  margin-bottom: 15px;
+}
 `)
 
 let script = Script(/* javascript */ `
@@ -124,44 +143,82 @@ function selectMenu(event, flag) {
 }
 `)
 
+let highest_streak = '3 Days'
+let next_session = '59min'
+
 let homePage = (
   <>
     {style}
-    <ion-content>
-      <div class="up-wrapper">
-        <div class="ion-text-start">
-          <h1>Stats</h1>
+    <ion-content color="light">
+      <ion-list inset class="ion-padding">
+        <ion-label color="primary">
+          <h2>Stats</h2>
+        </ion-label>
+        <IonButton class="list-right" fill="clear" url="/stats-detail">
+          see more
+        </IonButton>
+        <ion-card color="light">
+          <ion-card-content>
+            <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script>
+              {`var ctx = document.getElementById('myChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: 'daily process',
+      datasets: [{
+        data: [12, 19, 3, 5, 2, 3],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });`}
+            </script>
+          </ion-card-content>
+        </ion-card>
+        <div class="d-flex">
+          <ion-card color="light">
+            <ion-card-header align="center">
+              <ion-card-title>{highest_streak}</ion-card-title>
+              <ion-card-subtitle>Highest Streak</ion-card-subtitle>
+            </ion-card-header>
+          </ion-card>
+          <ion-card color="light">
+            <ion-card-header align="center">
+              <ion-card-title>{next_session}</ion-card-title>
+              <ion-card-subtitle>Next Session</ion-card-subtitle>
+            </ion-card-header>
+          </ion-card>
         </div>
-        <ion-fab
-          class="list_right"
-          slot="fixed"
-          vertical="top"
-          horizontal="end"
-        >
+        {/* <ion-text class="list-left">
+          <h1>Stats</h1>
+        </ion-text>
+        <ion-fab slot="fixed" vertical="top" horizontal="end">
           <IonButton fill="clear" url="/stats-detail">
             see all
           </IonButton>
-        </ion-fab>
+        </ion-fab> */}
+        <ion-label color="primary" class="list-left">
+          <h2>Bookings</h2>
+        </ion-label>
+        <IonButton fill="clear" url="/stats-detail" class="seeall">
+          see all
+        </IonButton>
+        <ion-item color="light">xx</ion-item>
+        <ion-item color="light">xx</ion-item>
+        <ion-item color="light">xx</ion-item>
+        <ion-item color="light">xx</ion-item>
+      </ion-list>
 
-        <div class="stats-card"></div>
-        <div class="left-bar"></div>
-        <div class="right-bar"></div>
-      </div>
-      <div class="down-wrapper">
-        <ion-text>
-          <h1>Bookings</h1>
-        </ion-text>
-        <ion-fab
-          class="list_right"
-          slot="fixed"
-          vertical="top"
-          horizontal="end"
-        >
-          <IonButton fill="clear" url="/booking-list">
-            see all
-          </IonButton>
-        </ion-fab>
-      </div>
       <ion-fab vertical="bottom" horizontal="end">
         <ion-fab-button>
           <ion-icon name="mail"></ion-icon>
