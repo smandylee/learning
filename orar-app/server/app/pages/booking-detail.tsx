@@ -14,13 +14,44 @@ import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
+import { IonButton } from '../components/ion-button.js'
 
-let pageTitle = 'Booking Detail'
+let pageTitle = 'Booking Details'
 let addPageTitle = 'Add Booking Detail'
 
 let style = Style(/* css */ `
 #BookingDetail {
 
+}
+ion-card{
+  width: 100%;
+  margin-left: 0 ;
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+ion-col ion-card{
+  background-color: #eaddff;
+  
+}
+ion-card-content{
+  margin-top:-15px;
+  
+}
+ion-avatar {
+  --border-radius: 4px;
+}
+.list-right{
+  position: absolute;
+  right:-10px;
+  top: -10px;
+}
+.week{
+  padding: 0.5rem -1rem;
+  font-size: 0.9rem;
+}
+.date{
+  padding: 0.5rem 3.5px;
+  margin-top: -0.5rem;
 }
 `)
 
@@ -29,15 +60,136 @@ let page = (
     {style}
     <ion-header>
       <ion-toolbar>
-        <IonBackButton href="/" backText="Home" />
+        <IonBackButton href="/booking-list" backText="Booking" />
         <ion-title role="heading" aria-level="1">
           {pageTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="BookingDetail" class="ion-padding">
-      Items
-      <Main />
+    <ion-content color="light">
+      <ion-list inset class="ion-padding">
+        <ion-button fill="clear">
+          <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+          <ion-label>
+            <h2>Last booked</h2>
+          </ion-label>
+        </ion-button>
+        <ion-fab
+          class="list_right"
+          slot="fixed"
+          vertical="top"
+          horizontal="end"
+        >
+          <IonButton fill="clear" url="/stats-detail">
+            see all
+          </IonButton>
+        </ion-fab>
+        <ion-grid>
+          <ion-row>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-subtitle>Subtitle</ion-card-subtitle>
+                  <ion-card-title>Title</ion-card-title>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-subtitle>Subtitle</ion-card-subtitle>
+                  <ion-card-title>Title</ion-card-title>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-list>
+      <ion-list inset class="ion-padding" align="center">
+        <ion-label color="primary">
+          <h3>Assigned Clinician</h3>
+        </ion-label>
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title align="start" color="primary">
+              Helena Wong
+            </ion-card-title>
+            <ion-card-subtitle color="light" align="start">
+              ID:AX342P
+            </ion-card-subtitle>
+          </ion-card-header>
+          <ion-card-content align="start">
+            <p>+852 54266263</p>
+            <p>helena.wong@orar.net</p>
+            <ion-fab slot="fixed" vertical="center" horizontal="end">
+              <ion-avatar>
+                <img
+                  alt="Silhouette of a person's head"
+                  src="https://ionicframework.com/docs/img/demos/avatar.svg"
+                />
+              </ion-avatar>
+            </ion-fab>
+          </ion-card-content>
+        </ion-card>
+      </ion-list>
+      <ion-list inset class="ion-padding">
+        <ion-grid>
+          <ion-row>
+            <ion-button class="week">M</ion-button>
+            <ion-button class="week">T</ion-button>
+            <ion-button class="week">W</ion-button>
+            <ion-button class="week">T</ion-button>
+            <ion-button class="week">F</ion-button>
+            <ion-button class="week">S</ion-button>
+            <ion-button class="week">S</ion-button>
+          </ion-row>
+          <ion-row>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+          </ion-row>
+          <ion-row>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+          </ion-row>
+          <ion-row>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+          </ion-row>
+          <ion-row>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+          </ion-row>
+          <ion-row>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+            <ion-button class="date" color="light"></ion-button>
+          </ion-row>
+        </ion-grid>
+      </ion-list>
     </ion-content>
   </>
 )
@@ -64,7 +216,8 @@ function Main(attrs: {}, context: Context) {
         </Link>
       ) : (
         <p>
-          You can add Booking Detail after <Link href="/register">register</Link>.
+          You can add Booking Detail after{' '}
+          <Link href="/register">register</Link>.
         </p>
       )}
     </>
@@ -81,7 +234,7 @@ let addPage = (
 `)}
     <ion-header>
       <ion-toolbar>
-        <IonBackButton href="/booking-detail" backText={pageTitle} />
+        <IonBackButton href="/booking-list" backText={pageTitle} />
         <ion-title role="heading" aria-level="1">
           {addPageTitle}
         </ion-title>
@@ -159,7 +312,8 @@ function Submit(attrs: {}, context: DynamicContext) {
     return (
       <Redirect
         href={
-          '/booking-detail/result?' + new URLSearchParams({ error: String(error) })
+          '/booking-detail/result?' +
+          new URLSearchParams({ error: String(error) })
         }
       />
     )
@@ -174,7 +328,7 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
     <>
       <ion-header>
         <ion-toolbar>
-          <IonBackButton href="/booking-detail/add" backText="Form" />
+          <IonBackButton href="/booking-list" backText="Form" />
           <ion-title role="heading" aria-level="1">
             Submitted {pageTitle}
           </ion-title>

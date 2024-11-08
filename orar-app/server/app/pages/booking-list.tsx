@@ -14,30 +14,100 @@ import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
+import { IonButton } from '../components/ion-button.js'
 
-let pageTitle = 'Booking List'
+let pageTitle = 'Booking'
 let addPageTitle = 'Add Booking List'
 
 let style = Style(/* css */ `
 #BookingList {
 
 }
+ion-col ion-button{
+  width: 2px !important;
+  height: 2px !important;
+  display: flex;
+}
+ion-segment-button{
+  min-weight: 10px;
+}
+
+ion-item{
+  margin: 0.5rem 0;
+  max-height: calc(200% - 1rem);
+}
+
+IonButton{
+  margin-left:auto;
+}
+
+
 `)
 
 let page = (
   <>
     {style}
     <ion-header>
-      <ion-toolbar>
-        <IonBackButton href="/" backText="Home" />
+      <ion-toolbar color="primary">
+        <IonBackButton href="/app/home" backText="Home" color="light" />
         <ion-title role="heading" aria-level="1">
           {pageTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="BookingList" class="ion-padding">
-      Items
-      <Main />
+    <ion-content color="light">
+      <ion-list inset class="ion-padding">
+        <ion-grid>
+          <ion-row>
+            <ion-col>
+              <ion-button class="square" fill="outline" size="small">
+                <ion-icon
+                  slot="start"
+                  name="funnel-outline"
+                  size="small"
+                ></ion-icon>
+              </ion-button>
+            </ion-col>
+            <ion-col size="auto">
+              <ion-segment value="daily">
+                <ion-segment-button value="daily">
+                  <ion-label>Upcoming</ion-label>
+                </ion-segment-button>
+                <ion-segment-button value="weekly">
+                  <ion-label>Completed</ion-label>
+                </ion-segment-button>
+              </ion-segment>
+            </ion-col>
+            <ion-col>
+              <ion-button fill="outline" size="small">
+                <ion-icon
+                  slot="start"
+                  name="filter-outline"
+                  size="small"
+                ></ion-icon>
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+        <ion-item color="light">
+          <IonButton url="/booking-detail">
+            <ion-icon slot="icon-only" name="arrow-forward-outline"></ion-icon>
+          </IonButton>
+        </ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+        <ion-item color="light"></ion-item>
+      </ion-list>
+      <ion-fab vertical="bottom" horizontal="end">
+        <ion-fab-button>
+          <ion-icon name="mail"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
     </ion-content>
   </>
 )

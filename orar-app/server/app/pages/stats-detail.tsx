@@ -67,18 +67,25 @@ let page = (
 
     <ion-content color="light">
       <ion-list inset class="ion-padding">
-        <ion-segment value="daily">
-          <ion-segment-button value="daily">Daily</ion-segment-button>
-          <ion-segment-button value="weekly">Weekly</ion-segment-button>
-          <ion-segment-button value="monthly">Monthly</ion-segment-button>
+        <ion-segment color="primary" value="daily">
+          <ion-segment-button value="daily" content-id="daily">
+            Daily
+          </ion-segment-button>
+          <ion-segment-button value="weekly" content-id="weekly">
+            Weekly
+          </ion-segment-button>
+          <ion-segment-button value="monthly" content-id="monthly">
+            Monthly
+          </ion-segment-button>
         </ion-segment>
-        <div>
-          <canvas id="myChart"></canvas>
-        </div>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-        <script>
-          {`const ctx = document.getElementById('myChart');
+        <ion-segment-view>
+          <ion-segment-content id="daily">
+            <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script>
+              {`const ctx = document.getElementById('myChart');
 
   new Chart(ctx, {
     type: 'bar',
@@ -97,7 +104,66 @@ let page = (
       }
     }
   });`}
-        </script>
+            </script>
+          </ion-segment-content>
+          <ion-segment-content id="weekly">
+            {/* <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+            <script>
+              {`const ctx = document.getElementById('myChart');
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
+      datasets: [{
+        data: [12, 19, 3, 5, 2, 3],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });`}
+            </script> */}
+          </ion-segment-content>
+          <ion-segment-content id="monthly">
+            {/* <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+            <script>
+              {`const ctx = document.getElementById('myChart');
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
+      datasets: [{
+        data: [12, 19, 3, 5, 2, 3],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });`}
+            </script> */}
+          </ion-segment-content>
+        </ion-segment-view>
+
         <ion-item color="light">xx</ion-item>
         <ion-item color="light">xx</ion-item>
       </ion-list>
