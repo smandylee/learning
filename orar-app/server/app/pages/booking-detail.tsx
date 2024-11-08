@@ -14,30 +14,141 @@ import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
+import { IonButton } from '../components/ion-button.js'
 
-let pageTitle = 'Booking Detail'
+let pageTitle = 'Booking Details'
 let addPageTitle = 'Add Booking Detail'
 
 let style = Style(/* css */ `
 #BookingDetail {
 
 }
+ion-card{
+  width: 100%;
+  margin-left: 0 ;
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+ion-col ion-card{
+  background-color: #eaddff;
+  
+}
+ion-card-content{
+  margin-top:-15px;
+  
+}
+ion-avatar {
+  --border-radius: 20px;
+}
+.list-right{
+  position: absolute;
+  right:-10px;
+  top: -10px;
+}
+.week{
+  padding: 0.5rem -1rem;
+  font-size: 0.9rem;
+}
+.date{
+  padding: 0.5rem 3.5px;
+  margin-top: -0.5rem;
+}
+.block {
+  width: 100%;
+  height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+ion-modal {
+  --height: auto;
+}
+
+.input-area{
+  height:150px;
+}
 `)
+
+let booking = {
+  date: '2024-11-8T15:54:54',
+}
 
 let page = (
   <>
     {style}
     <ion-header>
       <ion-toolbar>
-        <IonBackButton href="/" backText="Home" />
+        <IonBackButton href="/booking-list" backText="Booking" />
         <ion-title role="heading" aria-level="1">
           {pageTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="BookingDetail" class="ion-padding">
-      Items
-      <Main />
+    <ion-content color="light">
+      <ion-list inset class="ion-padding" align="center">
+        <ion-label color="primary">
+          <h3>Assigned Clinician</h3>
+        </ion-label>
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title align="start" color="primary">
+              Helena Wong
+            </ion-card-title>
+            <ion-card-subtitle color="light" align="start">
+              ID:AX342P
+            </ion-card-subtitle>
+          </ion-card-header>
+          <ion-card-content align="start">
+            <p>+852 54266263</p>
+            <p>helena.wong@orar.net</p>
+            <ion-fab slot="fixed" vertical="center" horizontal="end">
+              <ion-avatar>
+                <img
+                  alt="Silhouette of a person's head"
+                  src="https://ionicframework.com/docs/img/demos/avatar.svg"
+                />
+              </ion-avatar>
+            </ion-fab>
+          </ion-card-content>
+        </ion-card>
+      </ion-list>
+
+      <ion-list inset class="ion-padding">
+        <ion-label color="primary" slot="start" align="center">
+          <h3>Monday, 23rd August 2024</h3>
+          <h3>02:00 PM - 03:00 PM</h3>
+        </ion-label>
+        <ion-button id="open-modal" expand="block" fill="outline">
+          Calendar
+        </ion-button>
+        <ion-modal trigger="open-modal">
+          <div class="block">
+            <ion-datetime value={booking.date}>
+              <span slot="title">Select Date</span>
+            </ion-datetime>
+            <script>{`
+  var datetime = document.querySelector('ion-datetime');
+  datetime.formatOptions = {
+    time: { hour: '2-digit', minute: '2-digit' },
+    date: { day: '2-digit', month: 'long' },
+  };
+`}</script>
+          </div>
+        </ion-modal>
+        <script>
+          {`  var modal = document.querySelector('ion-modal');
+
+  modal.initialBreakpoint = 1;
+  modal.breakpoints = [0, 1];`}
+        </script>
+      </ion-list>
+      <ion-list inset class="ion-padding">
+        <ion-textarea class="input-area" placeholder="Notes"></ion-textarea>
+      </ion-list>
+      <ion-fab horizontal="end">
+        <ion-button shape="round">update</ion-button>
+      </ion-fab>
     </ion-content>
   </>
 )
@@ -64,7 +175,8 @@ function Main(attrs: {}, context: Context) {
         </Link>
       ) : (
         <p>
-          You can add Booking Detail after <Link href="/register">register</Link>.
+          You can add Booking Detail after{' '}
+          <Link href="/register">register</Link>.
         </p>
       )}
     </>
@@ -81,7 +193,7 @@ let addPage = (
 `)}
     <ion-header>
       <ion-toolbar>
-        <IonBackButton href="/booking-detail" backText={pageTitle} />
+        <IonBackButton href="/booking-list" backText={pageTitle} />
         <ion-title role="heading" aria-level="1">
           {addPageTitle}
         </ion-title>
@@ -159,7 +271,8 @@ function Submit(attrs: {}, context: DynamicContext) {
     return (
       <Redirect
         href={
-          '/booking-detail/result?' + new URLSearchParams({ error: String(error) })
+          '/booking-detail/result?' +
+          new URLSearchParams({ error: String(error) })
         }
       />
     )
@@ -174,7 +287,7 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
     <>
       <ion-header>
         <ion-toolbar>
-          <IonBackButton href="/booking-detail/add" backText="Form" />
+          <IonBackButton href="/booking-list" backText="Form" />
           <ion-title role="heading" aria-level="1">
             Submitted {pageTitle}
           </ion-title>

@@ -25,21 +25,32 @@ let style = Style(/* css */ `
 #StatsDetail {
 
 }
-.up-wrapper {
-  background-color: #ffffff; /* 紫色背景 */
-  width: 90%; /* 宽度为屏幕宽度的40% */
-  height: 50%; /* 高度为屏幕高度的70% */
-  position: absolute; /* 绝对定位 */
-  top: 30%; /* 从顶部开始，距离为屏幕高度的50% */
-  left: 50%; /* 从左侧开始，距离为屏幕宽度的50% */
-  transform: translate(-50%, -50%); /* 使.wrapper居中 */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px; /* 添加内边距以便卡片离.wrapper左右各20px */
-  border-radius: 20px;
+ion-item{
+  margin: 0.5rem 0;
 }
+
+ion-card{
+  width: 100%;
+  margin-left: 0 ;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  background-color: #eaddff;
+  
+}
+ion-row{
+  margin-bottom: -1rem;
+  margin-top: -1rem;
+}
+
+ion-card-subtitle{
+  font-size: 0.5rem;
+  text-align: center;
+}
+ion-card-title{
+  font-size: 1rem;
+  text-align: center;
+}
+
 `)
 
 let page = (
@@ -56,25 +67,30 @@ let page = (
 
     <ion-content color="light">
       <ion-list inset class="ion-padding">
-        <ion-segment value="daily">
-          <ion-segment-button value="daily">Daily</ion-segment-button>
-          <ion-segment-button value="weekly">Weekly</ion-segment-button>
-          <ion-segment-button value="monthly">Monthly</ion-segment-button>
+        <ion-segment color="primary" value="daily">
+          <ion-segment-button value="daily" content-id="daily">
+            Daily
+          </ion-segment-button>
+          <ion-segment-button value="weekly" content-id="weekly">
+            Weekly
+          </ion-segment-button>
+          <ion-segment-button value="monthly" content-id="monthly">
+            Monthly
+          </ion-segment-button>
         </ion-segment>
-        <div>
-          <canvas id="myChart"></canvas>
-        </div>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-        <script>
-          {`const ctx = document.getElementById('myChart');
-
+        <ion-segment-view>
+          <ion-segment-content id="daily">
+            <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script>
+              {`var ctx = document.getElementById('myChart');
   new Chart(ctx, {
-    type: 'bar',
+    type: 'line',
     data: {
       labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
       datasets: [{
-        label: '# of Votes',
         data: [12, 19, 3, 5, 2, 3],
         borderWidth: 1
       }]
@@ -87,10 +103,108 @@ let page = (
       }
     }
   });`}
-        </script>
+            </script>
+          </ion-segment-content>
+          <ion-segment-content id="weekly">
+            {/* <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+            <script>
+              {`const ctx = document.getElementById('myChart');
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
+      datasets: [{
+        data: [12, 19, 3, 5, 2, 3],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });`}
+            </script> */}
+          </ion-segment-content>
+          <ion-segment-content id="monthly">
+            {/* <div>
+              <canvas id="myChart"></canvas>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+            <script>
+              {`const ctx = document.getElementById('myChart');
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Orange'],
+      datasets: [{
+        data: [12, 19, 3, 5, 2, 3],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      }
+    }
+  });`}
+            </script> */}
+          </ion-segment-content>
+        </ion-segment-view>
+
         <ion-item color="light">xx</ion-item>
         <ion-item color="light">xx</ion-item>
-        <ion-item color="light">xx</ion-item>
+      </ion-list>
+      <ion-list inset class="ion-padding">
+        <ion-grid>
+          <ion-row>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-title>3 Days</ion-card-title>
+                  <ion-card-subtitle>Highest Streak</ion-card-subtitle>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-title>59 min</ion-card-title>
+                  <ion-card-subtitle>Next Session</ion-card-subtitle>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+          </ion-row>
+          <ion-row>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-title>80°</ion-card-title>
+                  <ion-card-subtitle>Max Angle</ion-card-subtitle>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+            <ion-col>
+              <ion-card>
+                <ion-card-header>
+                  <ion-card-title>Good</ion-card-title>
+                  <ion-card-subtitle>Recovery Pace</ion-card-subtitle>
+                </ion-card-header>
+              </ion-card>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
       </ion-list>
     </ion-content>
 
