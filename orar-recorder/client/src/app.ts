@@ -731,6 +731,62 @@ samplerBtn.onclick = async () => {
 }
 // samplerBtn.onclick(null as any)
 
+function genLoadSamplerForm(options: {
+  formName: string
+  attach(args: { form: HTMLFormElement; sampler_code: string }): {
+    loadFormData(): Promise<void>
+    saveFormData(): Promise<void>
+  }
+}) {
+  async function loadSamplerForm(event: Event) {
+    let detail = event.target as HTMLDetailsElement
+    if (!detail.open) {
+      return
+    }
+    let samplerItem = detail.closest<HTMLElement>('.sampler-item')
+    if (!samplerItem) {
+      throw new Error('failed to find sampler_item from details element')
+    }
+    let sampler_code = samplerItem.dataset.code
+    if (!sampler_code) {
+      throw new Error('failed to find sampler_code from details element')
+    }
+
+    let saveBtn = querySelector<HTMLButtonElement>(
+      '.sampler-item--save-btn',
+      detail,
+    )
+    setButtonText(saveBtn, 'Loading...')
+    saveBtn.disabled = true
+
+    let form = saveBtn.form!
+
+    let methods = options.attach({ form, sampler_code })
+
+    await methods.loadFormData()
+
+    form.onsubmit = async event => {
+      event.preventDefault()
+
+      setButtonText(saveBtn, 'Saving...')
+      saveBtn.disabled = true
+
+      try {
+        await methods.saveFormData()
+        setButtonText(saveBtn, 'Saved')
+      } catch (error) {
+        setButtonText(saveBtn, 'Error')
+      }
+
+      saveBtn.disabled = false
+    }
+
+    setButtonText(saveBtn, 'Save ' + options.formName)
+    saveBtn.disabled = false
+  }
+  return loadSamplerForm
+}
+
 let loadDemographicForm = genLoadSamplerForm({
   formName: 'Demographic',
   attach: ({ form, sampler_code }) => {
@@ -998,62 +1054,6 @@ let loadQuestionnaireForm = genLoadSamplerForm({
     },
   }),
 })
-
-function genLoadSamplerForm(options: {
-  formName: string
-  attach(args: { form: HTMLFormElement; sampler_code: string }): {
-    loadFormData(): Promise<void>
-    saveFormData(): Promise<void>
-  }
-}) {
-  async function loadSamplerForm(event: Event) {
-    let detail = event.target as HTMLDetailsElement
-    if (!detail.open) {
-      return
-    }
-    let samplerItem = detail.closest<HTMLElement>('.sampler-item')
-    if (!samplerItem) {
-      throw new Error('failed to find sampler_item from details element')
-    }
-    let sampler_code = samplerItem.dataset.code
-    if (!sampler_code) {
-      throw new Error('failed to find sampler_code from details element')
-    }
-
-    let saveBtn = querySelector<HTMLButtonElement>(
-      '.sampler-item--save-btn',
-      detail,
-    )
-    setButtonText(saveBtn, 'Loading...')
-    saveBtn.disabled = true
-
-    let form = saveBtn.form!
-
-    let methods = options.attach({ form, sampler_code })
-
-    await methods.loadFormData()
-
-    form.onsubmit = async event => {
-      event.preventDefault()
-
-      setButtonText(saveBtn, 'Saving...')
-      saveBtn.disabled = true
-
-      try {
-        await methods.saveFormData()
-        setButtonText(saveBtn, 'Saved')
-      } catch (error) {
-        setButtonText(saveBtn, 'Error')
-      }
-
-      saveBtn.disabled = false
-    }
-
-    setButtonText(saveBtn, 'Save ' + options.formName)
-    saveBtn.disabled = false
-  }
-  return loadSamplerForm
-}
 
 Object.assign(window, {
   loadDemographicForm,
