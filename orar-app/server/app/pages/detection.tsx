@@ -1,8 +1,8 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-import { title } from '../../config.js'
+import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, WsContext } from '../context.js'
 // import { mapArray } from '../components/fragment.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
@@ -10,6 +10,8 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { IonButton } from '../components/ion-button.js'
 import { Link } from '../components/router.js'
 import { iife, Script } from '../components/script.js'
+import { loadClientPlugin } from '../../client-plugin.js'
+import { EarlyTerminate } from '../../exception.js'
 
 let style = Style(/* css */ `
 #detection {
@@ -23,6 +25,16 @@ ion-text p{
   text-align: center;
   
 }
+#webcamVideo {
+  border: 1px solid #9b5cff;
+  width: 100%;
+  height: 40dvh;
+}
+#webcamCanvas {
+  border: 1px solid #9b5cff;
+  width: 100%;
+  height: 40dvh;
+}
 `)
 
 let detectionPage = (
@@ -34,25 +46,32 @@ let detectionPage = (
         <ion-title>Detection</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-text color="primary">
-      <p>Please place your head inside the shaded area</p>
-      <div id="detection">
-        <Main />
+    <ion-content>
+      <ion-text color="primary">
+        <p>Please place your head inside the shaded area</p>
+        <div id="detection">
+          <Main />
+        </div>
+      </ion-text>
+
+      {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
+
+      <ion-button onclick="startWebcam()">startWebcam</ion-button>
+
+      <span id="counter"></span>
+
+      <div style="position: relative;">
+        <video id="webcamVideo" muted playsinline></video>
+        <canvas
+          style="
+            position: absolute;
+            left: 0;
+            top: 0;
+        "
+          id="webcamCanvas"
+        ></canvas>
       </div>
-    </ion-text>
-
-    {iife(() => {
-      function test() {
-        console.log('test')
-      }
-      test()
-      console.log('iife')
-    })}
-
-    {Script(/* js */ `
-
-`)}
-
+    </ion-content>
     <ion-footer>
       {appIonTabBar}
       {selectIonTab('train')}
@@ -82,12 +101,23 @@ function Main(_attrs: {}, context: Context) {}
 
 // startBtn.onclick = () => startRecordAction(action)
 
+function Submit(attrs: {}, context: WsContext) {
+  console.dir(context.args?.[0], { depth: 20 })
+  context.ws.send(['update-text', '#counter', Date.now()])
+  // throw EarlyTerminate
+}
+
 let routes = {
   '/detection': {
     title: title('Detection'),
     description: 'TODO',
     menuUrl: '/detection',
     node: detectionPage,
+  },
+  '/webcam/landmarks': {
+    title: apiEndpointTitle,
+    description: 'Face landmarks from mediapipe',
+    node: <Submit />,
   },
 } satisfies Routes
 
