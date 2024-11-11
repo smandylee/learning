@@ -1,3 +1,5 @@
+import { getAvailableVideoSizes } from './camera'
+
 async function testSize() {
   let step = 100
   await testIterate(step, step)
@@ -77,7 +79,10 @@ document.body.appendChild(availableSizesText)
 let testText = document.createElement('p')
 document.body.appendChild(testText)
 
-Object.assign(window, { testSize })
+Object.assign(window, {
+  testSize,
+  getAvailableVideoSizes,
+})
 
 function setButtonText(button: HTMLButtonElement, text: string) {
   button.textContent = text

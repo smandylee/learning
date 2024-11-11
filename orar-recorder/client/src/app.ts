@@ -53,6 +53,7 @@ import {
   tr,
 } from 'dom-proxy'
 import { submitError } from './error'
+import { getAvailableVideoSizes } from './camera'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -1327,16 +1328,22 @@ class ActionCamera {
 
     let resolutions = ['1920x1080', '2560x1440']
 
+    const facingMode = front ? 'user' : 'environment'
+    let sizes = await getAvailableVideoSizes({ facingMode })
+    let maxSize = sizes.sort((a, b) => b.area - a.area)[0]
+
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: front ? 'user' : 'environment',
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-        advanced: [
-          { width: { ideal: 2560 }, height: { ideal: 1440 } },
-          { width: { ideal: 1920 }, height: { ideal: 1080 } },
-          { width: { ideal: 1280 }, height: { ideal: 720 } },
-        ],
+        facingMode,
+        width: { min: maxSize.width },
+        height: { min: maxSize.height },
+        // width: { ideal: 1920 },
+        // height: { ideal: 1080 },
+        // advanced: [
+        //   { width: { ideal: 2560 }, height: { ideal: 1440 } },
+        //   { width: { ideal: 1920 }, height: { ideal: 1080 } },
+        //   { width: { ideal: 1280 }, height: { ideal: 720 } },
+        // ],
       },
       audio: true,
     })
