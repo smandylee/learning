@@ -1193,6 +1193,7 @@ function setAllowAction(allowed: boolean) {
   startBtn.disabled = !allowed
   selectFileBtn.disabled = !allowed
 }
+selectFileBtn.disabled = true
 
 async function checkSamplerInput() {
   samplerBtn.disabled = !samplerInput.value
@@ -1250,6 +1251,7 @@ function setUIState(mode: 'started' | 'stopped') {
   startBtn.disabled = mode == 'started'
   selectVideosBtn.hidden = mode == 'started'
   selectFileBtn.hidden = mode == 'started'
+  selectFileBtn.disabled = mode == 'started'
   uploadFileBtn.hidden = true
   finishBtn.disabled = mode == 'stopped'
   cancelBtn.disabled = mode == 'stopped'
