@@ -1614,7 +1614,9 @@ class ActionRecorder {
       mimeType: detectVideoMimeType(),
     }
     if (/iPhone/i.test(navigator.userAgent)) {
-      options.videoBitsPerSecond = 1024 * 1024
+      if (action.voice_only) {
+        options.videoBitsPerSecond = 1024 * 1024
+      }
     }
     this.mediaRecorder = new MediaRecorder(this.stream, options)
     this.mediaRecorder.ondataavailable = event => {
