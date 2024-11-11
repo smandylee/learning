@@ -443,6 +443,9 @@
       #samplerList .field label.checkbox-label input {
         display: initial;
       }
+      #samplerList .field label.checkbox-label span {
+        user-select: none;
+      }
       #samplerList .field label.date-label input {
         margin: 0.25rem;
       }
@@ -1046,6 +1049,11 @@
                 <details ontoggle="loadS2Form(event)">
                   <summary>S2: Personal narrative</summary>
                   <form action="s2Form">
+                    <div class="save-button-container">
+                      <button class="sampler-item--save-btn">
+                        Save S2 Form
+                      </button>
+                    </div>
                     <div class="field">
                       <label>Instructions</label>
                       <p>
@@ -1056,47 +1064,91 @@
                     <div class="field">
                       <label>Result</label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="time"
+                        />
                         <span>Time</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="setting_location"
+                        />
                         <span>Setting (location)</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="characters"
+                        />
                         <span>Characters</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="introduction"
+                        />
                         <span>Introduction</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="plot"
+                        />
                         <span>Plot</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="conflict"
+                        />
                         <span>Conflict</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="resolution_to_conflict"
+                        />
                         <span>Resolution to conflict</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="conclusion"
+                        />
                         <span>Conclusion</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="use_of_connectives"
+                        />
                         <span>Use of connectives</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="use_of_complex_sentences"
+                        />
                         <span>Use of complex sentences</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" name="s2_result" />
+                        <input
+                          type="checkbox"
+                          name="s2_result"
+                          data-key="use_of_vocabularies"
+                        />
                         <span>Use of vocabularies</span>
                       </label>
                     </div>

@@ -1,6 +1,7 @@
 import {
   array,
   boolean,
+  dict,
   id,
   nullable,
   number,
@@ -389,6 +390,59 @@ defAPI('GET', '/samplers/:code/s3', {
     return {
       formData: {
         s3_dry_swallow: form?.dry_swallow || null,
+      },
+    }
+  },
+})
+
+let partialCheckboxValueParser = values([
+  'yes' as const,
+  'partial' as const,
+  'no' as const,
+  null,
+])
+
+let s2Form = object({
+  time: partialCheckboxValueParser,
+  setting_location: partialCheckboxValueParser,
+  characters: partialCheckboxValueParser,
+  introduction: partialCheckboxValueParser,
+  plot: partialCheckboxValueParser,
+  conflict: partialCheckboxValueParser,
+  resolution_to_conflict: partialCheckboxValueParser,
+  conclusion: partialCheckboxValueParser,
+  use_of_connectives: partialCheckboxValueParser,
+  use_of_complex_sentences: partialCheckboxValueParser,
+  use_of_vocabularies: partialCheckboxValueParser,
+})
+
+defAPI('GET', '/samplers/:code/s2', {
+  name: 'getSamplerS2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: s2Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.s2_form[sampler_id]
+    return {
+      formData: {
+        time: form?.time || null,
+        setting_location: form?.setting_location || null,
+        characters: form?.characters || null,
+        introduction: form?.introduction || null,
+        plot: form?.plot || null,
+        conflict: form?.conflict || null,
+        resolution_to_conflict: form?.resolution_to_conflict || null,
+        conclusion: form?.conclusion || null,
+        use_of_connectives: form?.use_of_connectives || null,
+        use_of_complex_sentences: form?.use_of_complex_sentences || null,
+        use_of_vocabularies: form?.use_of_vocabularies || null,
       },
     }
   },

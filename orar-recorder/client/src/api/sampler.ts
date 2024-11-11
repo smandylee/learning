@@ -104,6 +104,64 @@ export type GetSamplerDemographicFormOutput = {
   }
 }
 
+// GET /api/samplers/:code/s3
+export function getSamplerS3Form(input: GetSamplerS3FormInput): Promise<GetSamplerS3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/s3`)
+}
+export type GetSamplerS3FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerS3FormOutput = {
+  formData: {
+    s3_dry_swallow: null | number
+  }
+}
+
+// GET /api/samplers/:code/s2
+export function getSamplerS2Form(input: GetSamplerS2FormInput): Promise<GetSamplerS2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/s2`)
+}
+export type GetSamplerS2FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerS2FormOutput = {
+  formData: {
+    time: "yes" | "partial" | "no" | null
+    setting_location: "yes" | "partial" | "no" | null
+    characters: "yes" | "partial" | "no" | null
+    introduction: "yes" | "partial" | "no" | null
+    plot: "yes" | "partial" | "no" | null
+    conflict: "yes" | "partial" | "no" | null
+    resolution_to_conflict: "yes" | "partial" | "no" | null
+    conclusion: "yes" | "partial" | "no" | null
+    use_of_connectives: "yes" | "partial" | "no" | null
+    use_of_complex_sentences: "yes" | "partial" | "no" | null
+    use_of_vocabularies: "yes" | "partial" | "no" | null
+  }
+}
+
+// POST /api/samplers/:code/s3
+export function saveSamplerS3Form(input: SaveSamplerS3FormInput): Promise<SaveSamplerS3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/s3`, input.body)
+}
+export type SaveSamplerS3FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    s3_dry_swallow: null | number
+  }
+}
+export type SaveSamplerS3FormOutput = {
+}
+
 // POST /api/samplers/demographic
 export function saveSamplerDemographic(input: SaveSamplerDemographicInput): Promise<SaveSamplerDemographicOutput & { error?: string }> {
   return call('POST', api_origin + `/samplers/demographic`, input.body)

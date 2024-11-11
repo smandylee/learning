@@ -22,6 +22,8 @@ import {
   getQuestionnaireForm,
   getSamplerDemographicForm,
   getSamplerList,
+  getSamplerS2Form,
+  getSamplerS3Form,
   saveQuestionnaire,
   saveSamplerDemographic,
 } from './api/sampler'
@@ -1066,7 +1068,103 @@ let loadS1Form = genLoadSamplerForm({
 let loadS2Form = genLoadSamplerForm({
   formName: 'S2 Form',
   attach: ({ form, sampler_code }) => ({
-    async loadFormData() {},
+    async loadFormData() {
+      for (let input of form.querySelectorAll<HTMLInputElement>(
+        `.checkbox-label input`,
+      )) {
+        input.disabled = true
+      }
+      let json = await getSamplerS2Form({ params: { code: sampler_code } })
+      type Key = keyof typeof json.formData
+      type Value = (typeof json.formData)[Key]
+      function setValue(input: HTMLInputElement, value: Value) {
+        if (value === 'yes') {
+          input.checked = true
+          input.indeterminate = false
+          input.dataset.value = 'yes'
+        } else if (value === 'partial') {
+          input.checked = true
+          input.indeterminate = true
+          input.dataset.value = 'partial'
+        } else if (value === 'no') {
+          input.checked = false
+          input.indeterminate = false
+          input.dataset.value = 'no'
+        } else if (value === null) {
+          input.checked = false
+          input.indeterminate = false
+          input.dataset.value = 'null'
+        } else {
+          let key = input.dataset.key!
+          throw new Error(
+            `invalid partial checkbox value, key: ${key}, value: ${value}`,
+          )
+        }
+        input.disabled = false
+      }
+      function getValue(input: HTMLInputElement, key: Key) {
+        let value = input.dataset.value
+        switch (value) {
+          case 'yes':
+          case 'partial':
+          case 'no':
+            return value
+          case 'null':
+            return null
+          default:
+            throw new Error(
+              `invalid partial checkbox value, key: ${key}, value: ${value}`,
+            )
+        }
+      }
+      function toggleValue(input: HTMLInputElement, key: Key) {
+        let value = getValue(input, key)
+        switch (value) {
+          case 'yes':
+            setValue(input, 'partial')
+            return
+          case 'partial':
+            setValue(input, 'no')
+            return
+          case 'no':
+            setValue(input, 'yes')
+            return
+          case null:
+            setValue(input, 'yes')
+            return
+          default:
+            throw new Error(
+              `invalid partial checkbox value, key: ${key}, value: ${value}`,
+            )
+        }
+      }
+      let keys = Object.keys(json.formData) as Key[]
+      for (let key of keys) {
+        let input = form.querySelector<HTMLInputElement>(
+          `.checkbox-label input[data-key="${key}"]`,
+        )!
+        if (!input) {
+          throw new Error(`partial checkbox not found, key: ${key}`)
+        }
+        let label = input.closest<HTMLElement>('.checkbox-label')!
+        setValue(input, json.formData[key])
+        input.onchange = event => event.preventDefault()
+        let lastTime = 0
+        label.onclick = event => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          let now = Date.now()
+          if (now - lastTime < 100) {
+            console.log('too fast')
+            return
+          }
+          lastTime = now
+          if (event.currentTarget === label) {
+            toggleValue(input, key)
+          }
+        }
+      }
+    },
     async saveFormData() {},
   }),
 })
