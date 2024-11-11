@@ -1,6 +1,7 @@
 async function testSize() {
   let step = 100
   await testIterate(step, step)
+  testText.textContent = 'done.'
 
   function log(...args: (string | number)[]) {
     console.log(...args)
