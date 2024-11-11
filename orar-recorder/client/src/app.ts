@@ -1324,10 +1324,24 @@ class ActionCamera {
 
   async startCamera(action: SelectedAction) {
     await this.stopCurrentStream()
+
+    let resolutions = ['1920x1080', '2560x1440']
+
     this.streamPromise = navigator.mediaDevices.getUserMedia({
-      video: { facingMode: front ? 'user' : 'environment' },
+      video: {
+        facingMode: front ? 'user' : 'environment',
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        advanced: [
+          { width: { ideal: 2560 }, height: { ideal: 1440 } },
+          { width: { ideal: 1920 }, height: { ideal: 1080 } },
+          { width: { ideal: 1280 }, height: { ideal: 720 } },
+        ],
+      },
       audio: true,
     })
+
+    await new Promise(resolve => setTimeout(resolve, 2000))
 
     setBoundingBoxMessage('loading camera...')
 
