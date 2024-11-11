@@ -10,6 +10,7 @@
     "dev": "npm run build -- --watch",
     "format": "prettier --write . && format-json-cli",
     "test": "tsc --noEmit",
+    "build:test": "esbuild --bundle --outfile=../server/public/test.js src/test.ts",
     "build": "esbuild --bundle --outfile=../server/public/bundle.js src/app.ts"
   },
   "keywords": [],
