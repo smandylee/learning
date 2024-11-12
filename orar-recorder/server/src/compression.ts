@@ -75,6 +75,7 @@ export async function auto_compress() {
   } finally {
     is_running = false
   }
+  setTimeout(auto_compress, 1000)
 }
 
 setTimeout(auto_compress)
