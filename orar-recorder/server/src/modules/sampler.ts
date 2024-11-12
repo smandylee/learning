@@ -13,7 +13,7 @@ import {
 } from 'cast.ts'
 import { defModule } from '../api'
 import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
-import { proxy, S2Form, S3Form, SamplerDemographic } from '../proxy'
+import { proxy, S1Form, S2Form, S3Form, SamplerDemographic } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
 
@@ -448,6 +448,38 @@ defAPI('GET', '/samplers/:code/s2', {
   },
 })
 
+let s1Form = object({
+  fruits_correct: nullable(number({ min: 0 })),
+  transportation_correct: nullable(number({ min: 0 })),
+  fruits: array(string()),
+  transportation: array(string()),
+})
+
+defAPI('GET', '/samplers/:code/s1', {
+  name: 'getSamplerS1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: s1Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.s1_form[sampler_id]
+    return {
+      formData: {
+        fruits_correct: form?.fruits_correct || null,
+        transportation_correct: form?.transportation_correct || null,
+        fruits: JSON.parse(form?.fruits || '[]'),
+        transportation: JSON.parse(form?.transportation || '[]'),
+      },
+    }
+  },
+})
+
 let saveForm = <T>(table: T[], id: number, data: Omit<T, 'id'>) => {
   let row = table[id]
   if (!row) {
@@ -462,6 +494,35 @@ let saveForm = <T>(table: T[], id: number, data: Omit<T, 'id'>) => {
   }
 }
 saveForm = db.transaction(saveForm)
+
+defAPI('POST', '/samplers/:code/s1', {
+  name: 'saveSamplerS1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: s1Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    function listToJSON(list: string[]) {
+      return JSON.stringify(
+        list.map(item => item.trim()).filter(text => text.length > 0),
+      )
+    }
+    let row: Omit<S1Form, 'id'> = {
+      fruits_correct: input.body.fruits_correct,
+      transportation_correct: input.body.transportation_correct,
+      fruits: listToJSON(input.body.fruits),
+      transportation: listToJSON(input.body.transportation),
+    }
+    saveForm(proxy.s1_form, sampler.id!, row)
+    return {}
+  },
+})
 
 defAPI('POST', '/samplers/:code/s2', {
   name: 'saveSamplerS2Form',

@@ -458,6 +458,28 @@
         flex-shrink: 0;
         background-color: antiquewhite;
       }
+      #samplerList .field .input-items label.inline-label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        border-top: 1px solid #0005;
+      }
+      #samplerList .field .input-items label.inline-label input {
+        max-width: 40%;
+      }
+      #samplerList .field .input-items label.inline-label .control-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .d-flex {
+        display: flex;
+      }
+      .flex-grow {
+        flex-grow: 1;
+      }
 
       dialog:not([open]) {
         display: none !important;
@@ -995,14 +1017,19 @@
               </div>
             </form>
           </details>
-          <details hidden>
+          <details open>
             <summary>Station 1</summary>
             <div class="stationForms">
               <div class="side-space"></div>
               <div>
                 <details ontoggle="loadS1Form(event)">
                   <summary>S1: Category Fluency</summary>
-                  <form action="s1Form">
+                  <form class="s1Form">
+                    <div class="save-button-container">
+                      <button class="sampler-item--save-btn">
+                        Save S1 Form
+                      </button>
+                    </div>
                     <div class="field">
                       <label>Instructions</label>
                       <p>
@@ -1024,7 +1051,16 @@
                         <label class="inline-label">
                           <span>1. </span>
                           <input type="text" />
+                          <div class="control-buttons">
+                            <button type="button" class="add-item-btn">
+                              Add Before
+                            </button>
+                            <button type="button" class="remove-item-btn">
+                              Remove
+                            </button>
+                          </div>
                         </label>
+                        Loading...
                       </div>
                     </div>
                     <div class="field" data-field="transportation">
@@ -1038,17 +1074,14 @@
                         />
                       </label>
                       <div class="input-items" data-list="transportation">
-                        <label class="inline-label">
-                          <span>1. </span>
-                          <input type="text" />
-                        </label>
+                        Loading...
                       </div>
                     </div>
                   </form>
                 </details>
                 <details ontoggle="loadS2Form(event)">
                   <summary>S2: Personal narrative</summary>
-                  <form action="s2Form">
+                  <form class="s2Form">
                     <div class="save-button-container">
                       <button class="sampler-item--save-btn">
                         Save S2 Form
@@ -1156,7 +1189,7 @@
                 </details>
                 <details ontoggle="loadS3Form(event)">
                   <summary>S3: Draw swallow</summary>
-                  <form action="s3Form">
+                  <form class="s3Form">
                     <div class="save-button-container">
                       <button class="sampler-item--save-btn">
                         Save S3 Form

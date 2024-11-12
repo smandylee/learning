@@ -22,10 +22,12 @@ import {
   getQuestionnaireForm,
   getSamplerDemographicForm,
   getSamplerList,
+  getSamplerS1Form,
   getSamplerS2Form,
   getSamplerS3Form,
   saveQuestionnaire,
   saveSamplerDemographic,
+  saveSamplerS1Form,
   saveSamplerS2Form,
   SaveSamplerS2FormInput,
   saveSamplerS3Form,
@@ -153,14 +155,28 @@ let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
 let samplerItemTemplate = querySelector('.sampler-item')
-{
-  let saveBtn = querySelector<HTMLButtonElement>(
-    '.sampler-item--save-btn',
-    samplerItemTemplate,
-  )
+
+let s1InputItemTemplate = querySelector(
+  '.input-items .inline-label',
+  samplerItemTemplate,
+)
+patchButton(
+  querySelector<HTMLButtonElement>('.add-item-btn', s1InputItemTemplate),
+  'small',
+)
+patchButton(
+  querySelector<HTMLButtonElement>('.remove-item-btn', s1InputItemTemplate),
+  'small',
+)
+s1InputItemTemplate.remove()
+
+for (let saveBtn of samplerItemTemplate.querySelectorAll<HTMLButtonElement>(
+  '.sampler-item--save-btn',
+)) {
   setButtonText(saveBtn, 'Loading...')
   saveBtn.disabled = true
 }
+
 samplerItemTemplate.remove()
 
 samplerInput.value = localStorage.getItem('sampler') || ''
@@ -769,7 +785,14 @@ function genLoadSamplerForm(options: {
 
     let methods = options.attach({ form, sampler_code })
 
-    await methods.loadFormData()
+    let result = await methods.loadFormData().catch(error => {
+      submitError(error as Error)
+      showError(String(error))
+      return 'failed'
+    })
+    if (result === 'failed') {
+      return
+    }
 
     form.onsubmit = async event => {
       event.preventDefault()
@@ -1066,8 +1089,125 @@ let loadQuestionnaireForm = genLoadSamplerForm({
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
-    async loadFormData() {},
-    async saveFormData() {},
+    async loadFormData() {
+      if (!form.s1_fruits_correct) {
+        await new Promise(resolve => {
+          // this event will be trigger again soon,
+          // at that time the input should be present in the DOM.
+        })
+      }
+      let fruitsCorrect = querySelector<HTMLInputElement>(
+        'input[name="s1_fruits_correct"]',
+        form,
+      )
+      let transportationCorrect = querySelector<HTMLInputElement>(
+        'input[name="s1_transportation_correct"]',
+        form,
+      )
+      let fruitsItems = querySelector<HTMLDivElement>(
+        '.input-items[data-list="fruits"]',
+        form,
+      )
+      let transportationItems = querySelector<HTMLDivElement>(
+        '.input-items[data-list="transportation"]',
+        form,
+      )
+
+      fruitsCorrect.disabled = true
+      transportationCorrect.disabled = true
+      fruitsItems.textContent = 'Loading...'
+      transportationItems.textContent = 'Loading...'
+
+      let json = await getSamplerS1Form({ params: { code: sampler_code } })
+
+      fruitsCorrect.value = json.formData.fruits_correct?.toString() || ''
+      fruitsCorrect.disabled = false
+
+      transportationCorrect.value =
+        json.formData.transportation_correct?.toString() || ''
+      transportationCorrect.disabled = false
+
+      function initItems(items: HTMLDivElement, values: string[]) {
+        items.textContent = ''
+        function updateLabels() {
+          for (let i = 0; i < items.children.length; i++) {
+            let item = items.children[i]
+            let span = querySelector<HTMLSpanElement>('span', item)
+            span.textContent = `${i + 1}. `
+          }
+        }
+        function addItem(value: string) {
+          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let input = querySelector<HTMLInputElement>('input', item)
+          let addBeforeBtn = querySelector<HTMLButtonElement>(
+            '.add-item-btn',
+            item,
+          )
+          let removeBtn = querySelector<HTMLButtonElement>(
+            '.remove-item-btn',
+            item,
+          )
+          input.value = value
+          input.oninput = checkInput
+          addBeforeBtn.onclick = () => {
+            items.insertBefore(addItem(''), item)
+            updateLabels()
+          }
+          removeBtn.onclick = () => {
+            if (items.childElementCount == 1) {
+              input.value = ''
+            } else {
+              item.remove()
+              updateLabels()
+            }
+          }
+          if (items.childElementCount == 0) {
+          }
+          items.appendChild(item)
+          return item
+        }
+        function checkInput(event: Event) {
+          let input = event.currentTarget as HTMLInputElement
+          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
+          let lastItem = items.children[items.children.length - 1]
+          if (currentItem != lastItem) {
+            return
+          }
+          if (input.value) {
+            addItem('')
+            updateLabels()
+          }
+        }
+        for (let value of values) {
+          addItem(value)
+        }
+        addItem('')
+        updateLabels()
+      }
+
+      initItems(fruitsItems, json.formData.fruits)
+      initItems(transportationItems, json.formData.transportation)
+    },
+    async saveFormData() {
+      function getAllString(key: string): string[] {
+        let items = querySelector<HTMLDivElement>(
+          `.input-items[data-list="${key}"]`,
+          form,
+        )
+        return Array.from(items.children).map(
+          item => querySelector<HTMLInputElement>('input', item).value,
+        )
+      }
+      await saveSamplerS1Form({
+        params: { code: sampler_code },
+        body: {
+          fruits: getAllString('fruits'),
+          transportation: getAllString('transportation'),
+          fruits_correct: form.s1_fruits_correct.valueAsNumber,
+          transportation_correct: form.s1_transportation_correct.valueAsNumber,
+        },
+      })
+    },
   }),
 })
 
@@ -1146,9 +1286,10 @@ let loadS2Form = genLoadSamplerForm({
       }
       let keys = Object.keys(json.formData) as Key[]
       for (let key of keys) {
-        let input = form.querySelector<HTMLInputElement>(
+        let input = querySelector<HTMLInputElement>(
           `.checkbox-label input[data-key="${key}"]`,
-        )!
+          form,
+        )
         if (!input) {
           throw new Error(`partial checkbox not found, key: ${key}`)
         }
@@ -1178,9 +1319,10 @@ let loadS2Form = genLoadSamplerForm({
       function getPartialCheckboxValue(
         key: keyof SaveSamplerS2FormInput['body'],
       ): 'yes' | 'partial' | 'no' | null {
-        let input = form.querySelector<HTMLInputElement>(
+        let input = querySelector<HTMLInputElement>(
           `.checkbox-label input[data-key="${key}"]`,
-        )!
+          form,
+        )
         let value = input.dataset.value
         if (value == 'yes') return 'yes'
         if (value == 'partial') return 'partial'
@@ -1829,7 +1971,7 @@ for (let button of document.querySelectorAll('button')) {
   patchButton(button)
 }
 
-function patchButton(button: HTMLButtonElement) {
+function patchButton(button: HTMLButtonElement, flag?: 'small') {
   let span = document.createElement('span')
   span.innerText = button.innerText.trim()
   button.textContent = ''
@@ -1838,9 +1980,17 @@ function patchButton(button: HTMLButtonElement) {
   span.style.fontSize = '1rem'
   span.style.padding = '0.5rem 0.75rem'
   button.style.padding = '0'
+  if (flag == 'small') {
+    span.style.fontSize = '0.8rem'
+    span.style.padding = '0.25rem 0.5rem'
+  }
 }
 
-function setButtonText(button: HTMLButtonElement, text: string) {
+function setButtonText(
+  button: HTMLButtonElement,
+  text: string,
+  flag?: 'small',
+) {
   button.textContent = text
-  patchButton(button)
+  patchButton(button, flag)
 }

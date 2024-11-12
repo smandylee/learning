@@ -146,6 +146,44 @@ export type GetSamplerS2FormOutput = {
   }
 }
 
+// GET /api/samplers/:code/s1
+export function getSamplerS1Form(input: GetSamplerS1FormInput): Promise<GetSamplerS1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/s1`)
+}
+export type GetSamplerS1FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerS1FormOutput = {
+  formData: {
+    fruits_correct: null | number
+    transportation_correct: null | number
+    fruits: Array<string>
+    transportation: Array<string>
+  }
+}
+
+// POST /api/samplers/:code/s1
+export function saveSamplerS1Form(input: SaveSamplerS1FormInput): Promise<SaveSamplerS1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/s1`, input.body)
+}
+export type SaveSamplerS1FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    fruits_correct: null | number
+    transportation_correct: null | number
+    fruits: Array<string>
+    transportation: Array<string>
+  }
+}
+export type SaveSamplerS1FormOutput = {
+}
+
 // POST /api/samplers/:code/s2
 export function saveSamplerS2Form(input: SaveSamplerS2FormInput): Promise<SaveSamplerS2FormOutput & { error?: string }> {
   let { params } = input
