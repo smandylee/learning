@@ -1230,6 +1230,23 @@ async function selectActionFile(action: SelectedAction) {
   uploadFileBtn.onclick = () => {}
   let [file] = await selectVideo({})
   if (!file) return
+
+  // fix invalid file type
+  if (!file.type && file.name.endsWith('.quicktime')) {
+    file = new File([file], file.name, {
+      lastModified: file.lastModified,
+      type: 'video/quicktime',
+    })
+  }
+
+  // ensure file type is video
+  if (!file.type.startsWith('video/')) {
+    let message = `unknown file type: ${file.type}, filename: ${file.name}`
+    submitError(new Error(message))
+    showError(message)
+    return
+  }
+
   let dataUrl = URL.createObjectURL(file)
   video.src = dataUrl
   uploadFileBtn.hidden = false

@@ -53,6 +53,9 @@ router.post('/:folder', (req, res) => {
         if (extname == 'x-matroska') {
           extname = 'mkv'
         }
+        if (extname == 'quicktime') {
+          extname = 'mov'
+        }
         return randomUUID() + '.' + extname
       },
       maxFileSize: 2000 * 1024 ** 2,

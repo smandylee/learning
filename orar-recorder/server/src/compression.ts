@@ -6,14 +6,14 @@ import { join } from 'path'
 import { existsSync } from 'fs'
 import { format_byte } from '@beenotung/tslib/format'
 import { convertFile } from 'ffmpeg-progress'
-import { rename, stat } from 'fs/promises'
+import { rename, stat, unlink } from 'fs/promises'
 
 let select_file = db
   .prepare<void[], number>(
     /* sql */ `
 select id
 from file
-where mimetype = 'video/mp4'
+where mimetype like 'video/%'
   and id in (select file_id from action_sample)
   and compress_finish_time is null
 `,
@@ -34,7 +34,12 @@ export async function auto_compress() {
       if (!existsSync(inFile)) {
         continue
       }
-      let outFile = inFile.replace('.mp4', '-out.mp4')
+      let filenameParts = file.filename.split('.')
+      if (filenameParts.length > 1) {
+        filenameParts.pop()
+      }
+      let outFile = join('uploads/sample', filenameParts.join('.') + '-out.mp4')
+      let finalFile = join('uploads/sample', filenameParts.join('.') + '.mp4')
       cli.write(`compress video: ${file.filename} (${format_byte(file.size)})`)
       file.compress_start_time = Date.now()
       await convertFile({
@@ -55,9 +60,18 @@ export async function auto_compress() {
         file.compress_finish_time = Date.now()
         file.compressed_size = newSize
       })()
-      await rename(outFile, inFile)
+      if (finalFile == inFile) {
+        await rename(outFile, inFile)
+      } else {
+        await rename(outFile, finalFile)
+        await unlink(inFile)
+        file.filename = filenameParts.join('.') + '.mp4'
+      }
       cli.nextLine()
     }
+  } catch (error) {
+    console.error()
+    console.error('failed to compress video:', error)
   } finally {
     is_running = false
   }

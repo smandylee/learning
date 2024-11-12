@@ -42,6 +42,9 @@ export async function uploadVideoRow(
   if (ext == 'x-matroska') {
     ext = 'mkv'
   }
+  if (ext == 'quicktime') {
+    ext = 'mov'
+  }
   let filename = 'record.' + ext
   let file = new File([blob], filename, {
     type: blob.type,
