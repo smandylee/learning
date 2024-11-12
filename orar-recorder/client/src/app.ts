@@ -26,6 +26,8 @@ import {
   getSamplerS3Form,
   saveQuestionnaire,
   saveSamplerDemographic,
+  saveSamplerS2Form,
+  SaveSamplerS2FormInput,
   saveSamplerS3Form,
 } from './api/sampler'
 import {
@@ -779,6 +781,8 @@ function genLoadSamplerForm(options: {
         await methods.saveFormData()
         setButtonText(saveBtn, 'Saved')
       } catch (error) {
+        submitError(error as Error)
+        showError(String(error))
         setButtonText(saveBtn, 'Error')
       }
 
@@ -1155,6 +1159,9 @@ let loadS2Form = genLoadSamplerForm({
         label.onclick = event => {
           event.preventDefault()
           event.stopImmediatePropagation()
+          if (input.disabled) {
+            return
+          }
           let now = Date.now()
           if (now - lastTime < 100) {
             console.log('too fast')
@@ -1167,7 +1174,43 @@ let loadS2Form = genLoadSamplerForm({
         }
       }
     },
-    async saveFormData() {},
+    async saveFormData() {
+      function getPartialCheckboxValue(
+        key: keyof SaveSamplerS2FormInput['body'],
+      ): 'yes' | 'partial' | 'no' | null {
+        let input = form.querySelector<HTMLInputElement>(
+          `.checkbox-label input[data-key="${key}"]`,
+        )!
+        let value = input.dataset.value
+        if (value == 'yes') return 'yes'
+        if (value == 'partial') return 'partial'
+        if (value == 'no') return 'no'
+        if (value == 'null') return null
+        throw new Error(
+          `invalid partial checkbox value, key: ${key}, value: ${value}`,
+        )
+      }
+      await saveSamplerS2Form({
+        params: { code: sampler_code },
+        body: {
+          time: getPartialCheckboxValue('time'),
+          setting_location: getPartialCheckboxValue('setting_location'),
+          characters: getPartialCheckboxValue('characters'),
+          introduction: getPartialCheckboxValue('introduction'),
+          plot: getPartialCheckboxValue('plot'),
+          conflict: getPartialCheckboxValue('conflict'),
+          resolution_to_conflict: getPartialCheckboxValue(
+            'resolution_to_conflict',
+          ),
+          conclusion: getPartialCheckboxValue('conclusion'),
+          use_of_connectives: getPartialCheckboxValue('use_of_connectives'),
+          use_of_complex_sentences: getPartialCheckboxValue(
+            'use_of_complex_sentences',
+          ),
+          use_of_vocabularies: getPartialCheckboxValue('use_of_vocabularies'),
+        },
+      })
+    },
   }),
 })
 

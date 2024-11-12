@@ -146,6 +146,32 @@ export type GetSamplerS2FormOutput = {
   }
 }
 
+// POST /api/samplers/:code/s2
+export function saveSamplerS2Form(input: SaveSamplerS2FormInput): Promise<SaveSamplerS2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/s2`, input.body)
+}
+export type SaveSamplerS2FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    time: "yes" | "partial" | "no" | null
+    setting_location: "yes" | "partial" | "no" | null
+    characters: "yes" | "partial" | "no" | null
+    introduction: "yes" | "partial" | "no" | null
+    plot: "yes" | "partial" | "no" | null
+    conflict: "yes" | "partial" | "no" | null
+    resolution_to_conflict: "yes" | "partial" | "no" | null
+    conclusion: "yes" | "partial" | "no" | null
+    use_of_connectives: "yes" | "partial" | "no" | null
+    use_of_complex_sentences: "yes" | "partial" | "no" | null
+    use_of_vocabularies: "yes" | "partial" | "no" | null
+  }
+}
+export type SaveSamplerS2FormOutput = {
+}
+
 // POST /api/samplers/:code/s3
 export function saveSamplerS3Form(input: SaveSamplerS3FormInput): Promise<SaveSamplerS3FormOutput & { error?: string }> {
   let { params } = input

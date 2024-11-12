@@ -13,7 +13,7 @@ import {
 } from 'cast.ts'
 import { defModule } from '../api'
 import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
-import { proxy, S3Form, SamplerDemographic } from '../proxy'
+import { proxy, S2Form, S3Form, SamplerDemographic } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
 
@@ -462,6 +462,37 @@ let saveForm = <T>(table: T[], id: number, data: Omit<T, 'id'>) => {
   }
 }
 saveForm = db.transaction(saveForm)
+
+defAPI('POST', '/samplers/:code/s2', {
+  name: 'saveSamplerS2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: s2Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    let row: Omit<S2Form, 'id'> = {
+      time: input.body.time,
+      setting_location: input.body.setting_location,
+      characters: input.body.characters,
+      introduction: input.body.introduction,
+      plot: input.body.plot,
+      conflict: input.body.conflict,
+      resolution_to_conflict: input.body.resolution_to_conflict,
+      conclusion: input.body.conclusion,
+      use_of_connectives: input.body.use_of_connectives,
+      use_of_complex_sentences: input.body.use_of_complex_sentences,
+      use_of_vocabularies: input.body.use_of_vocabularies,
+    }
+    saveForm(proxy.s2_form, sampler.id!, row)
+    return {}
+  },
+})
 
 defAPI('POST', '/samplers/:code/s3', {
   name: 'saveSamplerS3Form',
