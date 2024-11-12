@@ -1,73 +1,50 @@
-import { getAvailableVideoSizes } from './camera'
+import { measureAvailableVideoSizes } from './camera'
 
 async function testSize() {
-  let step = 100
-  await testIterate(step, step)
+  testText.textContent = 'testing....'
+  const facingMode = 'environment'
+  let sizes = await measureAvailableVideoSizes({
+    facingMode,
+    onSize(size) {
+      availableSizes.push(size)
+      availableSizesText.textContent = `available sizes: ${availableSizes
+        .map(s => `${s.width}x${s.height}`)
+        .join(', ')}`
+    },
+    onTest(size) {
+      testText.textContent = `testing: ${size.width}x${size.height}`
+    },
+  })
   testText.textContent = 'done.'
-
-  function log(...args: (string | number)[]) {
-    console.log(...args)
-    testText.textContent = args.join(' ')
+  sizes.sort((a, b) => b.area - a.area)
+  let maxSize = sizes[0]
+  let testSize = { width: sizes[1].width, height: sizes[1].height + 10 }
+  testText.textContent = `max size: ${maxSize.width}x${maxSize.height}, test size: ${testSize.width}x${testSize.height}`
+  let stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode,
+      width: { min: testSize.width },
+      height: { min: testSize.height },
+    },
+    audio: true,
+  })
+  let video = document.createElement('video')
+  video.srcObject = stream
+  document.body.appendChild(video)
+  video.style.maxWidth = '100%'
+  video.style.maxHeight = '100dvh'
+  video.muted = true
+  video.playsInline = true
+  video.controls = true
+  video.onloadedmetadata = () => {
+    alert(`${video.videoWidth}x${video.videoHeight}`)
   }
-
-  async function testIterate(width: number, height: number) {
-    try {
-      let size = await testSize(width, height)
-      log(`success: ${width}x${height} -> ${size.width}x${size.height}`)
-      if (size.width > width) {
-        width = size.width
-      }
-      if (size.height > height) {
-        height = size.height
-      }
-      let area = size.width * size.height
-      let largestArea = availableSizes[0]?.area || 0
-      if (area > largestArea) {
-        availableSizes.push({ width: size.width, height: size.height, area })
-        availableSizes.sort((a, b) => b.area - a.area)
-        availableSizesText.textContent = `available sizes: ${availableSizes
-          .map(s => `${s.width}x${s.height}`)
-          .join(', ')}`
-      }
-    } catch (error) {
-      log(`failed: ${width}x${height}`)
-      return
-    }
-    await testIterate(width + step, height)
-    await testIterate(width, height + step)
-  }
-
-  async function testSize(width: number, height: number) {
-    let stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: 'environment',
-        width: { min: width },
-        height: { min: height },
-      },
-    })
-    let video = document.createElement('video')
-    video.srcObject = stream
-    video.play()
-    let size = await new Promise<{ width: number; height: number }>(resolve => {
-      video.onloadedmetadata = () => {
-        resolve({ width: video.videoWidth, height: video.videoHeight })
-      }
-    })
-    video.srcObject = null
-    stream.getTracks().forEach(track => {
-      track.stop()
-      stream.removeTrack(track)
-    })
-    if (size.width < width || size.height < height) {
-      log(`failed: ${width}x${height} -> ${size.width}x${size.height}`)
-      throw new Error('size not supported')
-    }
-    return size
-  }
+  video.onerror = error => alert(String(error))
+  video.play()
 }
 
 let testButton = document.createElement('button')
-testButton.onclick = () => testSize()
+testButton.onclick = () => testSize().catch(error => alert(String(error)))
 document.body.appendChild(testButton)
 setButtonText(testButton, 'Test Size')
 
@@ -81,7 +58,7 @@ document.body.appendChild(testText)
 
 Object.assign(window, {
   testSize,
-  getAvailableVideoSizes,
+  measureAvailableVideoSizes,
 })
 
 function setButtonText(button: HTMLButtonElement, text: string) {

@@ -1330,22 +1330,20 @@ class ActionCamera {
 
     const facingMode = front ? 'user' : 'environment'
     let sizes = await getAvailableVideoSizes({ facingMode })
-    let maxSize = sizes.sort((a, b) => b.area - a.area)[0]
+    sizes.sort((a, b) => b.area - a.area)
+    let testSize = { width: sizes[1].width, height: sizes[1].height + 10 }
 
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: {
         facingMode,
-        width: { min: maxSize.width },
-        height: { min: maxSize.height },
-        // width: { ideal: 1920 },
-        // height: { ideal: 1080 },
-        // advanced: [
-        //   { width: { ideal: 2560 }, height: { ideal: 1440 } },
-        //   { width: { ideal: 1920 }, height: { ideal: 1080 } },
-        //   { width: { ideal: 1280 }, height: { ideal: 720 } },
-        // ],
+        width: { min: testSize.width },
+        height: { min: testSize.height },
       },
       audio: true,
+    })
+    this.streamPromise.catch(error => {
+      submitError(error)
+      showError(String(error))
     })
 
     await new Promise(resolve => setTimeout(resolve, 2000))

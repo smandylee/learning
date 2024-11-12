@@ -19,68 +19,57 @@ export async function getAvailableVideoSizes(options: {
   return sizes
 }
 
-async function measureAvailableVideoSizes(options: {
+export async function measureAvailableVideoSizes(options: {
   facingMode: 'user' | 'environment'
-  verbose?: boolean
+  onSize?: (size: Size) => void
+  onTest?: (size: Size) => void
 }) {
   let step = 10
 
   let availableSizes: Size[] = []
 
-  function addSize(size: Size) {
-    if (
-      availableSizes.find(
-        s => s.width === size.width && s.height === size.height,
-      )
-    ) {
-      return
-    }
-    if (options.verbose) {
-      console.log('add size', size)
-    }
-    availableSizes.push(size)
-  }
-
-  async function testIterate(width: number, height: number) {
+  async function testIterate(size: Size) {
     try {
-      let size = await testVideoStream(options.facingMode, width, height)
-      addSize({ ...size, area: size.width * size.height })
-      if (width < size.width) {
-        width = size.width
-      }
-      if (height < size.height) {
-        height = size.height
-      }
-      await testIterate(width + step, height)
-      await testIterate(width, height + step)
+      options.onTest?.(size)
+      size = await testVideoStream(options.facingMode, size)
+      options.onSize?.(size)
+      availableSizes.push(size)
+      await testIterate({
+        width: size.width,
+        height: size.height + step,
+        area: size.width * size.height,
+      })
     } catch (error) {
       // not supported
     }
   }
 
-  await testIterate(step, step)
+  await testIterate({ width: step, height: step, area: step * step })
 
   return availableSizes
 }
 
 export async function testVideoStream(
   facingMode: 'user' | 'environment',
-  width: number,
-  height: number,
+  size: Size,
 ) {
   let stream = await navigator.mediaDevices.getUserMedia({
     video: {
       facingMode,
-      width: { min: width },
-      height: { min: height },
+      width: { min: size.width },
+      height: { min: size.height },
     },
   })
   let video = document.createElement('video')
   video.srcObject = stream
   video.play()
-  let size = await new Promise<{ width: number; height: number }>(resolve => {
+  size = await new Promise<Size>(resolve => {
     video.onloadedmetadata = () => {
-      resolve({ width: video.videoWidth, height: video.videoHeight })
+      resolve({
+        width: video.videoWidth,
+        height: video.videoHeight,
+        area: video.videoWidth * video.videoHeight,
+      })
     }
   })
   video.srcObject = null
