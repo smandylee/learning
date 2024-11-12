@@ -26,6 +26,7 @@ import {
   getSamplerS3Form,
   saveQuestionnaire,
   saveSamplerDemographic,
+  saveSamplerS3Form,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -1173,8 +1174,18 @@ let loadS2Form = genLoadSamplerForm({
 let loadS3Form = genLoadSamplerForm({
   formName: 'S3 Form',
   attach: ({ form, sampler_code }) => ({
-    async loadFormData() {},
-    async saveFormData() {},
+    async loadFormData() {
+      let json = await getSamplerS3Form({ params: { code: sampler_code } })
+      form.s3_dry_swallow.value = json.formData.s3_dry_swallow
+    },
+    async saveFormData() {
+      await saveSamplerS3Form({
+        params: { code: sampler_code },
+        body: {
+          s3_dry_swallow: form.s3_dry_swallow.value,
+        },
+      })
+    },
   }),
 })
 
