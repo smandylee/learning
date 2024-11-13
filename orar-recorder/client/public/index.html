@@ -449,15 +449,6 @@
       #samplerList .field label.date-label input {
         margin: 0.25rem;
       }
-      .stationForms {
-        display: flex;
-        gap: 0.25rem;
-      }
-      .stationForms .side-space {
-        width: 0.25rem;
-        flex-shrink: 0;
-        background-color: antiquewhite;
-      }
       #samplerList .field .input-items label.inline-label {
         display: flex;
         flex-wrap: wrap;
@@ -978,6 +969,175 @@
               </div>
             </template>
           </details>
+          <details ontoggle="loadS1Form(event)">
+            <summary>S1: Category Fluency</summary>
+            <form class="s1Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S1 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  你而家有一分鐘時間，我想你講一啲名稱給我聽，越多越好。
+                  例如我要你講一些花朵的名稱時，你可以說：「向日葵、菊花、百合....等等」
+                </p>
+                <p>
+                  準備好未？而家，你有一分鐘的時間，我想你盡量說出你記得的水果／交通工具名稱。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field" data-field="fruit">
+                <label>Result (水果)</label>
+                <label class="inline-label">
+                  <span># of correct items:</span>
+                  <input type="number" name="s1_fruits_correct" min="0" />
+                </label>
+                <div class="input-items" data-list="fruits">
+                  <label class="inline-label">
+                    <span>1. </span>
+                    <input type="text" />
+                    <div class="control-buttons">
+                      <button type="button" class="add-item-btn">
+                        Add Before
+                      </button>
+                      <button type="button" class="remove-item-btn">
+                        Remove
+                      </button>
+                    </div>
+                  </label>
+                  Loading...
+                </div>
+              </div>
+              <div class="field" data-field="transportation">
+                <label>Result (交通工具)</label>
+                <label class="inline-label">
+                  <span># of correct items:</span>
+                  <input
+                    type="number"
+                    name="s1_transportation_correct"
+                    min="0"
+                  />
+                </label>
+                <div class="input-items" data-list="transportation">
+                  Loading...
+                </div>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadS2Form(event)">
+            <summary>S2: Personal narrative</summary>
+            <form class="s2Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S2 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  而家，我想你回憶一下一段最難忘嘅開心經歷，請盡量詳細同清楚咁講畀我聽呢段經歷係點樣嘅。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label>Result</label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="s2_result" data-key="time" />
+                  <span>Time</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="setting_location"
+                  />
+                  <span>Setting (location)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="characters"
+                  />
+                  <span>Characters</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="introduction"
+                  />
+                  <span>Introduction</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="s2_result" data-key="plot" />
+                  <span>Plot</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="s2_result" data-key="conflict" />
+                  <span>Conflict</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="resolution_to_conflict"
+                  />
+                  <span>Resolution to conflict</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="conclusion"
+                  />
+                  <span>Conclusion</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="use_of_connectives"
+                  />
+                  <span>Use of connectives</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="use_of_complex_sentences"
+                  />
+                  <span>Use of complex sentences</span>
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="s2_result"
+                    data-key="use_of_vocabularies"
+                  />
+                  <span>Use of vocabularies</span>
+                </label>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadS3Form(event)">
+            <summary>S3: Draw swallow</summary>
+            <form class="s3Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S3 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>Draw swallow in 30 seconds (with markers on chin & hyoid)</p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label>Result</label>
+                <label class="inline-label">
+                  <span># of dry swallow:</span>
+                  <input type="number" name="s3_dry_swallow" min="0" />
+                </label>
+              </div>
+            </form>
+          </details>
           <details ontoggle="loadOhip14Form(event)">
             <summary>S7: OHIP-14 Form</summary>
             <form class="ohip14Form">
@@ -1014,204 +1174,6 @@
                 </div>
               </div>
             </form>
-          </details>
-          <details open>
-            <summary>Station 1</summary>
-            <div class="stationForms">
-              <div class="side-space"></div>
-              <div>
-                <details ontoggle="loadS1Form(event)">
-                  <summary>S1: Category Fluency</summary>
-                  <form class="s1Form">
-                    <div class="save-button-container">
-                      <button class="sampler-item--save-btn">
-                        Save S1 Form
-                      </button>
-                    </div>
-                    <div class="field">
-                      <label>Instructions</label>
-                      <p>
-                        你而家有一分鐘時間，我想你講一啲名稱給我聽，越多越好。
-                        例如我要你講一些花朵的名稱時，你可以說：「向日葵、菊花、百合....等等」
-                      </p>
-                      <p>
-                        準備好未？而家，你有一分鐘的時間，我想你盡量說出你記得的水果／交通工具名稱。
-                      </p>
-                      <div class="field-space"></div>
-                    </div>
-                    <div class="field" data-field="fruit">
-                      <label>Result (水果)</label>
-                      <label class="inline-label">
-                        <span># of correct items:</span>
-                        <input type="number" name="s1_fruits_correct" min="0" />
-                      </label>
-                      <div class="input-items" data-list="fruits">
-                        <label class="inline-label">
-                          <span>1. </span>
-                          <input type="text" />
-                          <div class="control-buttons">
-                            <button type="button" class="add-item-btn">
-                              Add Before
-                            </button>
-                            <button type="button" class="remove-item-btn">
-                              Remove
-                            </button>
-                          </div>
-                        </label>
-                        Loading...
-                      </div>
-                    </div>
-                    <div class="field" data-field="transportation">
-                      <label>Result (交通工具)</label>
-                      <label class="inline-label">
-                        <span># of correct items:</span>
-                        <input
-                          type="number"
-                          name="s1_transportation_correct"
-                          min="0"
-                        />
-                      </label>
-                      <div class="input-items" data-list="transportation">
-                        Loading...
-                      </div>
-                    </div>
-                  </form>
-                </details>
-                <details ontoggle="loadS2Form(event)">
-                  <summary>S2: Personal narrative</summary>
-                  <form class="s2Form">
-                    <div class="save-button-container">
-                      <button class="sampler-item--save-btn">
-                        Save S2 Form
-                      </button>
-                    </div>
-                    <div class="field">
-                      <label>Instructions</label>
-                      <p>
-                        而家，我想你回憶一下一段最難忘嘅開心經歷，請盡量詳細同清楚咁講畀我聽呢段經歷係點樣嘅。
-                      </p>
-                      <div class="field-space"></div>
-                    </div>
-                    <div class="field">
-                      <label>Result</label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="time"
-                        />
-                        <span>Time</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="setting_location"
-                        />
-                        <span>Setting (location)</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="characters"
-                        />
-                        <span>Characters</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="introduction"
-                        />
-                        <span>Introduction</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="plot"
-                        />
-                        <span>Plot</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="conflict"
-                        />
-                        <span>Conflict</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="resolution_to_conflict"
-                        />
-                        <span>Resolution to conflict</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="conclusion"
-                        />
-                        <span>Conclusion</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="use_of_connectives"
-                        />
-                        <span>Use of connectives</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="use_of_complex_sentences"
-                        />
-                        <span>Use of complex sentences</span>
-                      </label>
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="s2_result"
-                          data-key="use_of_vocabularies"
-                        />
-                        <span>Use of vocabularies</span>
-                      </label>
-                    </div>
-                  </form>
-                </details>
-                <details ontoggle="loadS3Form(event)">
-                  <summary>S3: Draw swallow</summary>
-                  <form class="s3Form">
-                    <div class="save-button-container">
-                      <button class="sampler-item--save-btn">
-                        Save S3 Form
-                      </button>
-                    </div>
-                    <div class="field">
-                      <label>Instructions</label>
-                      <p>
-                        Draw swallow in 30 seconds (with markers on chin &
-                        hyoid)
-                      </p>
-                      <div class="field-space"></div>
-                    </div>
-                    <div class="field">
-                      <label>Result</label>
-                      <label class="inline-label">
-                        <span># of dry swallow:</span>
-                        <input type="number" name="s3_dry_swallow" min="0" />
-                      </label>
-                    </div>
-                  </form>
-                </details>
-              </div>
-            </div>
           </details>
         </div>
       </dialog>
