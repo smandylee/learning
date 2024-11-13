@@ -36,17 +36,17 @@ export type GetSamplerListOutput = {
   }>
 }
 
-// GET /api/samplers/:code/questionnaire
-export function getQuestionnaireForm(input: GetQuestionnaireFormInput): Promise<GetQuestionnaireFormOutput & { error?: string }> {
+// GET /api/samplers/:code/ohip14
+export function getOhip14Form(input: GetOhip14FormInput): Promise<GetOhip14FormOutput & { error?: string }> {
   let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/questionnaire`)
+  return call('GET', api_origin + `/samplers/${params.code}/ohip14`)
 }
-export type GetQuestionnaireFormInput = {
+export type GetOhip14FormInput = {
   params: {
     code: string
   }
 }
-export type GetQuestionnaireFormOutput = {
+export type GetOhip14FormOutput = {
   questions: Array<{
     id: number
     question: string
@@ -272,12 +272,12 @@ export type SaveSamplerDemographicInput = {
 export type SaveSamplerDemographicOutput = {
 }
 
-// POST /api/samplers/:code/questionnaire
-export function saveQuestionnaire(input: SaveQuestionnaireInput): Promise<SaveQuestionnaireOutput & { error?: string }> {
+// POST /api/samplers/:code/ohip14
+export function saveOhip14Form(input: SaveOhip14FormInput): Promise<SaveOhip14FormOutput & { error?: string }> {
   let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/questionnaire`, input.body)
+  return call('POST', api_origin + `/samplers/${params.code}/ohip14`, input.body)
 }
-export type SaveQuestionnaireInput = {
+export type SaveOhip14FormInput = {
   params: {
     code: string
   }
@@ -288,5 +288,5 @@ export type SaveQuestionnaireInput = {
     }>
   }
 }
-export type SaveQuestionnaireOutput = {
+export type SaveOhip14FormOutput = {
 }

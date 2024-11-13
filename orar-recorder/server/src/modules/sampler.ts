@@ -94,7 +94,7 @@ defAPI('GET', '/samplers', {
   },
 })
 
-let select_questionnaire = db.prepare<
+let select_ohip14_questionnaire = db.prepare<
   { sampler_id: number },
   {
     id: number
@@ -111,10 +111,8 @@ left join ohip14_response as response on response.question_id = question.id and 
 group by question.id
 `)
 
-// console.log(select_questionnaire.all({ sampler_id: 1 }))
-
-defAPI('GET', '/samplers/:code/questionnaire', {
-  name: 'getQuestionnaireForm',
+defAPI('GET', '/samplers/:code/ohip14', {
+  name: 'getOhip14Form',
   inputParser: object({
     params: object({
       code: string(),
@@ -141,7 +139,7 @@ defAPI('GET', '/samplers/:code/questionnaire', {
   fn(input) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
-    let rows = select_questionnaire.all({ sampler_id: sampler.id! })
+    let rows = select_ohip14_questionnaire.all({ sampler_id: sampler.id! })
     return {
       questions: rows,
     }
@@ -637,8 +635,8 @@ defAPI('POST', '/samplers/demographic', {
   },
 })
 
-defAPI('POST', '/samplers/:code/questionnaire', {
-  name: 'saveQuestionnaire',
+defAPI('POST', '/samplers/:code/ohip14', {
+  name: 'saveOhip14Form',
   inputParser: object({
     params: object({ code: string() }),
     body: object({

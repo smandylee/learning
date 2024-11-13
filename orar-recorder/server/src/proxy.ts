@@ -176,6 +176,20 @@ export type Ohip14Response = {
   frequency: ('0' | '1' | '2' | '3' | '4')
 }
 
+export type Eat10Question = {
+  id?: null | number
+  question: string
+}
+
+export type Eat10Response = {
+  id?: null | number
+  sampler_id: number
+  sampler?: Sampler
+  question_id: number
+  question?: Eat10Question
+  severity: ('0' | '1' | '2' | '3' | '4')
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -192,6 +206,8 @@ export type DBProxy = {
   s3_form: S3Form[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
+  eat10_question: Eat10Question[]
+  eat10_response: Eat10Response[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -249,6 +265,12 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['question', { field: 'question_id', table: 'ohip14_question' }],
+    ],
+    eat10_question: [],
+    eat10_response: [
+      /* foreign references */
+      ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['question', { field: 'question_id', table: 'eat10_question' }],
     ],
   },
 })

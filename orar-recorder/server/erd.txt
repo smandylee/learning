@@ -189,6 +189,20 @@ question_id integer FK >0- ohip14_question.id
 frequency enum('0','1','2','3','4')
 
 
+eat10_question
+--------------
+id integer PK
+question text
+
+
+eat10_response
+--------------
+id integer PK
+sampler_id integer FK >0- sampler.id
+question_id integer FK >0- eat10_question.id
+severity enum('0','1','2','3','4')
+
+
 # zoom: 1.000
 # view: (-1087, -290)
 # text-bg: #6495ed
@@ -212,3 +226,5 @@ frequency enum('0','1','2','3','4')
 # s3_form (-804, 264)
 # ohip14_question (-587, 560)
 # ohip14_response (-284, 556)
+# eat10_question (-598, 289)
+# eat10_response (-598, 289)

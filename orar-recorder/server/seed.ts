@@ -36,7 +36,7 @@ async function main() {
   proxy.level[3] ||= { name: 'Limited' }
   proxy.level[4] ||= { name: 'Severely Limited' }
 
-  let questions = [
+  let ohip14_questions = [
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）而咀嚼食物有困難?',
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）令你發音有困難?',
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）而進食時覺得不舒服?',
@@ -52,8 +52,26 @@ async function main() {
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）而令你什麼也做不到?',
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）而令你難以盡全力去工作？',
   ]
-  questions.forEach((question, i) => {
+  ohip14_questions.forEach((question, i) => {
     proxy.ohip14_question[i + 1] ||= {
+      question,
+    }
+  })
+
+  let eat10_questions = [
+    '我的吞嚥問題令我體重減輕。',
+    '我的吞嚥問题令我不能如以前一樣外出用膳。',
+    '我喝飲料時要花很多力氣。',
+    '我吃固體食物時要花很多力氣。',
+    '我吞藥丸的時候要花很多力氣。',
+    '吞嚥的過程會引起痛楚。',
+    '我的吞嚥能力令我不能享受用膳。',
+    '我進食後會感到喉嚨黏有東西。',
+    '我進食時會咳嗽。',
+    '吞嚥的過程使我感到有壓力。',
+  ]
+  eat10_questions.forEach((question, i) => {
+    proxy.eat10_question[i + 1] ||= {
       question,
     }
   })

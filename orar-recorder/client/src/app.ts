@@ -19,13 +19,13 @@ import {
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
   checkSamplerCode,
-  getQuestionnaireForm,
+  getOhip14Form,
   getSamplerDemographicForm,
   getSamplerList,
   getSamplerS1Form,
   getSamplerS2Form,
   getSamplerS3Form,
-  saveQuestionnaire,
+  saveOhip14Form,
   saveSamplerDemographic,
   saveSamplerS1Form,
   saveSamplerS2Form,
@@ -146,10 +146,8 @@ let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 let demographicFormTemplate = querySelector<HTMLTemplateElement>(
   'template[data-form="demographicForm"]',
 )
-let questionnaireFieldTemplate = querySelector<HTMLDivElement>(
-  '.questionnaireForm .field',
-)
-questionnaireFieldTemplate.remove()
+let ohip14FieldTemplate = querySelector<HTMLDivElement>('.ohip14Form .field')
+ohip14FieldTemplate.remove()
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -1033,22 +1031,20 @@ let loadDemographicForm = genLoadSamplerForm({
   },
 })
 
-let loadQuestionnaireForm = genLoadSamplerForm({
-  formName: 'Questionnaire',
+let loadOhip14Form = genLoadSamplerForm({
+  formName: 'OHIP-14',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
       try {
         fieldList.textContent = 'Loading...'
-        let json = await getQuestionnaireForm({
+        let json = await getOhip14Form({
           params: { code: sampler_code },
         })
         fieldList.textContent = ''
         for (let question of json.questions) {
           let name = 'q' + question.id
-          let field = questionnaireFieldTemplate.cloneNode(
-            true,
-          ) as HTMLDivElement
+          let field = ohip14FieldTemplate.cloneNode(true) as HTMLDivElement
           querySelector<HTMLParagraphElement>('.question', field).textContent =
             `[Q${question.id}] ${question.question}`
           field.querySelectorAll('input').forEach(input => {
@@ -1073,7 +1069,7 @@ let loadQuestionnaireForm = genLoadSamplerForm({
           frequency,
         })
       }
-      await saveQuestionnaire({
+      await saveOhip14Form({
         params: { code: sampler_code },
         body: {
           responses,
@@ -1373,7 +1369,7 @@ let loadS3Form = genLoadSamplerForm({
 
 Object.assign(window, {
   loadDemographicForm,
-  loadQuestionnaireForm,
+  loadOhip14Form,
   loadS1Form,
   loadS2Form,
   loadS3Form,
