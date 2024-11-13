@@ -25,7 +25,7 @@ export function getSamplerList(input: GetSamplerListInput): Promise<GetSamplerLi
 }
 export type GetSamplerListInput = {
   query: {
-    sampler_code: string
+    keyword: string
   }
 }
 export type GetSamplerListOutput = {

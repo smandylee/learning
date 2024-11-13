@@ -35,8 +35,8 @@ defAPI('GET', '/samplers/:code', {
   },
 })
 
-let select_sampler = db.prepare<
-  void[],
+let search_sampler = db.prepare<
+  { keyword: string },
   {
     id: number
     code: string
@@ -49,13 +49,17 @@ select
 , sampler_demographic.name_zh
 from sampler
 left join sampler_demographic on sampler.id = sampler_demographic.id
+where sampler.code like :keyword
+   or sampler_demographic.name_zh like :keyword
+order by sampler.id asc
+limit 10
 `)
 
 defAPI('GET', '/samplers', {
   name: 'getSamplerList',
   inputParser: object({
     query: object({
-      sampler_code: string(),
+      keyword: string(),
     }),
   }),
   outputParser: object({
@@ -70,10 +74,14 @@ defAPI('GET', '/samplers', {
   jwt: true,
   fn(input, jwt) {
     if (jwt.is_admin) {
-      return { samplers: select_sampler.all() }
+      return {
+        samplers: search_sampler.all({
+          keyword: '%' + input.query.keyword + '%',
+        }),
+      }
     }
 
-    let sampler = find(proxy.sampler, { code: input.query.sampler_code })
+    let sampler = find(proxy.sampler, { code: input.query.keyword })
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let id = sampler.id!

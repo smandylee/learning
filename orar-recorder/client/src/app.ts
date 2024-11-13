@@ -710,33 +710,11 @@ checkSpaceBtn.onclick = async () => {
 }
 // checkSpaceBtn.onclick(null as any)
 
-samplerBtn.onclick = async () => {
-  samplerDialog.open = true
-  samplerList.textContent = 'Loading...'
-
+async function searchSamplers() {
   let { samplers } = await getSamplerList({
-    query: { sampler_code: samplerInput.value },
+    query: { keyword: samplerListSearch.value },
   })
   samplers.sort((a, b) => a.id - b.id)
-
-  function searchSamplers() {
-    let search = samplerListSearch.value.toLowerCase().trim()
-    for (let sampler of samplers) {
-      let samplerItem = querySelector(
-        `.sampler-item[data-id="${sampler.id}"]`,
-        samplerList,
-      )
-      let matched =
-        sampler.code.includes(search) ||
-        sampler.name_zh?.toLowerCase()?.includes(search)
-      samplerItem.hidden = !matched
-    }
-  }
-  let searchTimer = setTimeout(searchSamplers)
-  samplerListSearch.oninput = () => {
-    clearTimeout(searchTimer)
-    searchTimer = setTimeout(searchSamplers, 200)
-  }
 
   samplerList.textContent = ''
   for (let sampler of samplers) {
@@ -750,6 +728,25 @@ samplerBtn.onclick = async () => {
 
     samplerList.appendChild(samplerItem)
   }
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+samplerListSearch.oninput = () => {
+  if (!samplerListSearch.value) {
+    return
+  }
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+  }
+  searchTimer = setTimeout(searchSamplers, 200)
+}
+
+samplerBtn.onclick = async () => {
+  samplerDialog.open = true
+  samplerList.textContent = 'Loading...'
+  samplerListSearch.value = samplerInput.value
+
+  await searchSamplers()
 }
 // samplerBtn.onclick(null as any)
 
