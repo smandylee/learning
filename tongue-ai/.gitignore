@@ -6,3 +6,4 @@ saved_models/
 image.jpeg
 image.png
 mobile_sam.pt
+clip/
