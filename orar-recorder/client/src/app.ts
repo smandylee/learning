@@ -58,7 +58,7 @@ import {
   tr,
 } from 'dom-proxy'
 import { submitError } from './error'
-import { getAvailableVideoSizes } from './camera'
+import { getAvailableVideoSizes, Size } from './camera'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -1542,8 +1542,51 @@ class ActionCamera {
     let resolutions = ['1920x1080', '2560x1440']
 
     const facingMode = front ? 'user' : 'environment'
-    let sizes = await getAvailableVideoSizes({ facingMode })
+    let accSizes: Size[] = []
+    let testingSize: Size | null = null
+    let testingError: Error | null = null
+    function reportProgress() {
+      let lines: string[] = []
+      if (testingSize) {
+        lines.push(`testing size: ${testingSize.width}x${testingSize.height}`)
+      }
+      if (testingError) {
+        lines.push(`testing error: ${testingError.message}`)
+      }
+      if (accSizes.length > 0) {
+        lines.push(
+          `available sizes: ${accSizes
+            .map(size => `${size.width}x${size.height}`)
+            .join(', ')}`,
+        )
+      }
+      setStatusMessage(lines.join(' | '))
+    }
+    setStatusMessage('testing camera size')
+    let sizes = await getAvailableVideoSizes({
+      facingMode,
+      onSize(size) {
+        accSizes.push(size)
+        reportProgress()
+      },
+      onTest(size) {
+        testingError = null
+        testingSize = size
+        reportProgress()
+      },
+      onError(error, size) {
+        testingError = error
+        testingSize = size
+        reportProgress()
+      },
+    })
     sizes.sort((a, b) => b.area - a.area)
+    console.log('sizes:', sizes)
+    setStatusMessage(
+      'available sizes: ' +
+        (sizes.map(size => `${size.width}x${size.height}`).join(', ') ||
+          'none?'),
+    )
     let testSize = { width: sizes[1].width, height: sizes[1].height + 10 }
 
     this.streamPromise = navigator.mediaDevices.getUserMedia({

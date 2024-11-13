@@ -1,4 +1,4 @@
-type Size = { width: number; height: number; area: number }
+export type Size = { width: number; height: number; area: number }
 
 let cache: {
   user: Size[] | null
@@ -10,6 +10,9 @@ let cache: {
 
 export async function getAvailableVideoSizes(options: {
   facingMode: 'user' | 'environment'
+  onSize?: (size: Size) => void
+  onTest?: (size: Size) => void
+  onError?: (error: Error, size: Size) => void
 }) {
   let sizes = cache[options.facingMode]
   if (!sizes) {
@@ -23,6 +26,7 @@ export async function measureAvailableVideoSizes(options: {
   facingMode: 'user' | 'environment'
   onSize?: (size: Size) => void
   onTest?: (size: Size) => void
+  onError?: (error: Error, size: Size) => void
 }) {
   let step = 10
 
@@ -41,6 +45,7 @@ export async function measureAvailableVideoSizes(options: {
       })
     } catch (error) {
       // not supported
+      options.onError?.(error as Error, size)
     }
   }
 
