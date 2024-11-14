@@ -33,6 +33,10 @@ import {
   saveSamplerS2Form,
   SaveSamplerS2FormInput,
   saveSamplerS3Form,
+  getSamplerTomForm,
+  GetSamplerTomFormOutput,
+  saveSamplerTomForm,
+  SaveSamplerTomFormInput,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -61,6 +65,7 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera'
+import { capitalize } from '@beenotung/tslib/string'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -153,6 +158,11 @@ ohip14FieldTemplate.remove()
 
 let eat10FieldTemplate = querySelector<HTMLDivElement>('.eat10Form .field')
 eat10FieldTemplate.remove()
+
+let tomFieldTemplate = querySelector<HTMLDivElement>(
+  '.tomForm .fieldList .field',
+)
+tomFieldTemplate.remove()
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -1420,6 +1430,94 @@ let loadS3Form = genLoadSamplerForm({
   }),
 })
 
+let loadTomForm = genLoadSamplerForm({
+  formName: 'Tom Form',
+  attach: ({ form, sampler_code }) => {
+    form.querySelectorAll<HTMLInputElement>('input[id]').forEach(input => {
+      input.name = input.id
+    })
+    let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
+    let keys: (keyof GetSamplerTomFormOutput['formData'])[] = [
+      'tongue_strength_score',
+      'tongue_rom_score',
+      'tongue_coordination_score',
+      'lips_strength_score',
+      'lips_rom_score',
+      'lips_coordination_score',
+      'jaw_strength_score',
+      'jaw_rom_score',
+      'jaw_coordination_score',
+      'articulation_score',
+      'prosody_score',
+      'resonance_score',
+      'phonation_score',
+      'respiration_score',
+      'oral_dysphagia_score',
+      'pharyngeal_dysphagia_score',
+    ]
+    return {
+      async loadFormData() {
+        fieldList.textContent = 'Loading...'
+
+        let json = await getSamplerTomForm({ params: { code: sampler_code } })
+
+        form.dysarthria_impairment_score.value =
+          json.formData.dysarthria_impairment_score
+        form.dysphagia_impairment_score.value =
+          json.formData.dysphagia_impairment_score
+
+        fieldList.textContent = ''
+
+        for (let key of keys) {
+          let field = tomFieldTemplate.cloneNode(true) as HTMLDivElement
+          querySelector<HTMLLabelElement>('.question', field).textContent = key
+            .replace('_rom', '_ROM')
+            .split('_')
+            .map(s => s[0].toUpperCase() + s.slice(1))
+            .join(' ')
+          field
+            .querySelectorAll<HTMLInputElement>('input[type="radio"]')
+            .forEach(input => (input.name = key))
+          fieldList.appendChild(field)
+          form[key].value = json.formData[key]
+        }
+      },
+      async saveFormData() {
+        function getValue(key: keyof SaveSamplerTomFormInput['body']) {
+          let value = form[key].value
+          if (value === '') return null
+          return value
+        }
+        await saveSamplerTomForm({
+          params: { code: sampler_code },
+          body: {
+            dysarthria_impairment_score: getValue(
+              'dysarthria_impairment_score',
+            ),
+            dysphagia_impairment_score: getValue('dysphagia_impairment_score'),
+            tongue_strength_score: getValue('tongue_strength_score'),
+            tongue_rom_score: getValue('tongue_rom_score'),
+            tongue_coordination_score: getValue('tongue_coordination_score'),
+            lips_strength_score: getValue('lips_strength_score'),
+            lips_rom_score: getValue('lips_rom_score'),
+            lips_coordination_score: getValue('lips_coordination_score'),
+            jaw_strength_score: getValue('jaw_strength_score'),
+            jaw_rom_score: getValue('jaw_rom_score'),
+            jaw_coordination_score: getValue('jaw_coordination_score'),
+            articulation_score: getValue('articulation_score'),
+            prosody_score: getValue('prosody_score'),
+            resonance_score: getValue('resonance_score'),
+            phonation_score: getValue('phonation_score'),
+            respiration_score: getValue('respiration_score'),
+            oral_dysphagia_score: getValue('oral_dysphagia_score'),
+            pharyngeal_dysphagia_score: getValue('pharyngeal_dysphagia_score'),
+          },
+        })
+      },
+    }
+  },
+})
+
 Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
@@ -1427,6 +1525,7 @@ Object.assign(window, {
   loadS1Form,
   loadS2Form,
   loadS3Form,
+  loadTomForm,
 })
 
 devBtn.onclick = () => {

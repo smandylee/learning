@@ -13,7 +13,14 @@ import {
 } from 'cast.ts'
 import { defModule } from '../api'
 import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
-import { proxy, S1Form, S2Form, S3Form, SamplerDemographic } from '../proxy'
+import {
+  proxy,
+  S1Form,
+  S2Form,
+  S3Form,
+  SamplerDemographic,
+  TomForm,
+} from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
 
@@ -90,6 +97,55 @@ defAPI('GET', '/samplers', {
 
     return {
       samplers: [{ id, code: sampler.code, name_zh }],
+    }
+  },
+})
+
+let tomScore = nullable(number({ min: -1, max: 5 }))
+
+let tomForm = object({
+  dysarthria_impairment_score: tomScore,
+  dysphagia_impairment_score: tomScore,
+  tongue_strength_score: tomScore,
+  tongue_rom_score: tomScore,
+  tongue_coordination_score: tomScore,
+  lips_strength_score: tomScore,
+  lips_rom_score: tomScore,
+  lips_coordination_score: tomScore,
+  jaw_strength_score: tomScore,
+  jaw_rom_score: tomScore,
+  jaw_coordination_score: tomScore,
+  articulation_score: tomScore,
+  prosody_score: tomScore,
+  resonance_score: tomScore,
+  phonation_score: tomScore,
+  respiration_score: tomScore,
+  oral_dysphagia_score: tomScore,
+  pharyngeal_dysphagia_score: tomScore,
+})
+
+let select_tom_form = db.prepare<{ code: string }, TomForm>(/*sql*/ `
+select
+  tom_form.*
+from sampler
+left join tom_form on sampler.id = tom_form.id
+where sampler.code = :code
+`)
+
+defAPI('GET', '/samplers/:code/tom', {
+  name: 'getSamplerTomForm',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: tomForm,
+  }),
+  jwt: true,
+  fn(input) {
+    let form = select_tom_form.get({ code: input.params.code })
+    if (!form) throw new HttpError(404, 'sampler not found')
+    return {
+      formData: form,
     }
   },
 })
@@ -773,6 +829,44 @@ defAPI('POST', '/samplers/:code/ohip14', {
         row.frequency = response.frequency
       }
     }
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/tom', {
+  name: 'saveSamplerTomForm',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: tomForm,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    let row: Omit<TomForm, 'id'> = {
+      dysarthria_impairment_score: input.body.dysarthria_impairment_score,
+      dysphagia_impairment_score: input.body.dysphagia_impairment_score,
+      tongue_strength_score: input.body.tongue_strength_score,
+      tongue_rom_score: input.body.tongue_rom_score,
+      tongue_coordination_score: input.body.tongue_coordination_score,
+      lips_strength_score: input.body.lips_strength_score,
+      lips_rom_score: input.body.lips_rom_score,
+      lips_coordination_score: input.body.lips_coordination_score,
+      jaw_strength_score: input.body.jaw_strength_score,
+      jaw_rom_score: input.body.jaw_rom_score,
+      jaw_coordination_score: input.body.jaw_coordination_score,
+      articulation_score: input.body.articulation_score,
+      prosody_score: input.body.prosody_score,
+      resonance_score: input.body.resonance_score,
+      phonation_score: input.body.phonation_score,
+      respiration_score: input.body.respiration_score,
+      oral_dysphagia_score: input.body.oral_dysphagia_score,
+      pharyngeal_dysphagia_score: input.body.pharyngeal_dysphagia_score,
+    }
+    saveForm(proxy.tom_form, sampler.id!, row)
     return {}
   },
 })

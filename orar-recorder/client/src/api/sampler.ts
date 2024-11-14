@@ -36,6 +36,39 @@ export type GetSamplerListOutput = {
   }>
 }
 
+// GET /api/samplers/:code/tom
+export function getSamplerTomForm(input: GetSamplerTomFormInput): Promise<GetSamplerTomFormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/tom`)
+}
+export type GetSamplerTomFormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerTomFormOutput = {
+  formData: {
+    dysarthria_impairment_score: null | number
+    dysphagia_impairment_score: null | number
+    tongue_strength_score: null | number
+    tongue_rom_score: null | number
+    tongue_coordination_score: null | number
+    lips_strength_score: null | number
+    lips_rom_score: null | number
+    lips_coordination_score: null | number
+    jaw_strength_score: null | number
+    jaw_rom_score: null | number
+    jaw_coordination_score: null | number
+    articulation_score: null | number
+    prosody_score: null | number
+    resonance_score: null | number
+    phonation_score: null | number
+    respiration_score: null | number
+    oral_dysphagia_score: null | number
+    pharyngeal_dysphagia_score: null | number
+  }
+}
+
 // GET /api/samplers/:code/ohip14
 export function getOhip14Form(input: GetOhip14FormInput): Promise<GetOhip14FormOutput & { error?: string }> {
   let { params } = input
@@ -326,4 +359,37 @@ export type SaveOhip14FormInput = {
   }
 }
 export type SaveOhip14FormOutput = {
+}
+
+// POST /api/samplers/:code/tom
+export function saveSamplerTomForm(input: SaveSamplerTomFormInput): Promise<SaveSamplerTomFormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/tom`, input.body)
+}
+export type SaveSamplerTomFormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    dysarthria_impairment_score: null | number
+    dysphagia_impairment_score: null | number
+    tongue_strength_score: null | number
+    tongue_rom_score: null | number
+    tongue_coordination_score: null | number
+    lips_strength_score: null | number
+    lips_rom_score: null | number
+    lips_coordination_score: null | number
+    jaw_strength_score: null | number
+    jaw_rom_score: null | number
+    jaw_coordination_score: null | number
+    articulation_score: null | number
+    prosody_score: null | number
+    resonance_score: null | number
+    phonation_score: null | number
+    respiration_score: null | number
+    oral_dysphagia_score: null | number
+    pharyngeal_dysphagia_score: null | number
+  }
+}
+export type SaveSamplerTomFormOutput = {
 }

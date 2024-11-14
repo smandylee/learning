@@ -1212,6 +1212,102 @@
               </div>
             </form>
           </details>
+          <details ontoggle="loadTomForm(event)">
+            <summary>TOM Form</summary>
+            <form class="tomForm">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save TOM Form</button>
+              </div>
+              <p>Clinical impression by ST in TOM scores</p>
+              <div class="field">
+                <label for="dysarthria_impairment_score"
+                  >Dysarthria - impairment (TOM)</label
+                >
+                <label class="inline-label">
+                  <span>Overall rating: </span>
+                  <input
+                    type="number"
+                    id="dysarthria_impairment_score"
+                    min="0"
+                    max="5"
+                    step="0.5"
+                  />
+                </label>
+                <p>0 (Severe)</p>
+                <p>1 (Severe/moderate)</p>
+                <p>2 (Moderate)</p>
+                <p>3 (Moderate/mild)</p>
+                <p>4 (Mild)</p>
+                <p>5 (NAD)</p>
+                <p>
+                  Identify a descriptor that is "best fit". Use 0.5 to indicate
+                  slightly better or worse than a descriptor.
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label for="dysphagia_impairment_score"
+                  >Dysphagia - impairment (TOM)</label
+                >
+                <label class="inline-label">
+                  <span>Overall rating: </span>
+                  <input
+                    type="number"
+                    id="dysphagia_impairment_score"
+                    min="0"
+                    max="5"
+                    step="0.5"
+                  />
+                </label>
+                <p>0 (Aphagia)</p>
+                <p>1 (Severe)</p>
+                <p>2 (Severe/moderate)</p>
+                <p>3 (Moderate)</p>
+                <p>4 (Mild)</p>
+                <p>5 (NAD)</p>
+                <p>
+                  Identify a descriptor that is "best fit". Use 0.5 to indicate
+                  slightly better or worse than a descriptor.
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="fieldList">
+                <div class="field">
+                  <label class="question">Tongue strength</label>
+                  <div class="radio-group">
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="5" />
+                      <span>5: NAD</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="4" />
+                      <span>4: mild</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="3" />
+                      <span>3: mild to moderate</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="2" />
+                      <span>2: moderate</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="1" />
+                      <span>1: moderate to severe</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="0" />
+                      <span>0: severe</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="tongue_strength" value="-1" />
+                      <span>unable to ax</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </details>
         </div>
       </dialog>
     </div>

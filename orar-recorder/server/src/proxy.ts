@@ -190,6 +190,29 @@ export type Eat10Response = {
   severity: ('0' | '1' | '2' | '3' | '4')
 }
 
+export type TomForm = {
+  id?: null | number
+  sampler?: Sampler
+  dysarthria_impairment_score: null | number
+  dysphagia_impairment_score: null | number
+  tongue_strength_score: null | number
+  tongue_rom_score: null | number
+  tongue_coordination_score: null | number
+  lips_strength_score: null | number
+  lips_rom_score: null | number
+  lips_coordination_score: null | number
+  jaw_strength_score: null | number
+  jaw_rom_score: null | number
+  jaw_coordination_score: null | number
+  articulation_score: null | number
+  prosody_score: null | number
+  resonance_score: null | number
+  phonation_score: null | number
+  respiration_score: null | number
+  oral_dysphagia_score: null | number
+  pharyngeal_dysphagia_score: null | number
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -208,6 +231,7 @@ export type DBProxy = {
   ohip14_response: Ohip14Response[]
   eat10_question: Eat10Question[]
   eat10_response: Eat10Response[]
+  tom_form: TomForm[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -271,6 +295,10 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['question', { field: 'question_id', table: 'eat10_question' }],
+    ],
+    tom_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
     ],
   },
 })
