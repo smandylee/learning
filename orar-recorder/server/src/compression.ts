@@ -40,27 +40,33 @@ export async function auto_compress() {
       }
       let outFile = join('uploads/sample', filenameParts.join('.') + '-out.mp4')
       let finalFile = join('uploads/sample', filenameParts.join('.') + '.mp4')
-      cli.write(`compress video: ${file.filename} (${format_byte(file.size)})`)
+      let inSize = file.size
+      let msg = `compress video: ${file.filename} (${format_byte(inSize)})`
+      cli.write(msg)
       file.compress_start_time = Date.now()
       await convertFile({
         inFile,
         outFile,
         onProgress(args) {
-          cli.update(
-            `compress video: ${file.filename} (${format_byte(
-              file.size,
-            )}) ${args.currentSeconds.toFixed(1)}/${args.totalSeconds.toFixed(
-              1,
-            )} seconds`,
-          )
+          let current = args.currentSeconds.toFixed(1)
+          let total = args.totalSeconds.toFixed(1)
+          cli.update(`${msg} ${current}/${total} seconds`)
         },
       })
-      let newSize = (await stat(outFile)).size
+      let outSize = (await stat(outFile)).size
+      let rate = inSize / outSize
+      cli.update(
+        `${msg} compressed to ${format_byte(outSize)} (${rate.toFixed(1)}x)`,
+      )
+      let should_replace = rate >= 1
       db.transaction(() => {
         file.compress_finish_time = Date.now()
-        file.compressed_size = newSize
+        file.compressed_size = outSize
+        file.final_size = should_replace ? outSize : inSize
       })()
-      if (finalFile == inFile) {
+      if (!should_replace) {
+        await unlink(outFile)
+      } else if (finalFile == inFile) {
         await rename(outFile, inFile)
       } else {
         await rename(outFile, finalFile)

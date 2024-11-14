@@ -12,3 +12,4 @@ dump.sql
 uploads/
 *.xlsx
 .~lock.*.xlsx#
+chart.png

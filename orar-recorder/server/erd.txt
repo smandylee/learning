@@ -38,6 +38,7 @@ original_filename text NULL
 compress_start_time integer NULL
 compress_finish_time integer NULL
 compressed_size integer NULL
+final_size integer NULL
 
 
 level
