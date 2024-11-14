@@ -146,6 +146,58 @@ defAPI('GET', '/samplers/:code/ohip14', {
   },
 })
 
+let select_eat10_questionnaire = db.prepare<
+  { sampler_id: number },
+  {
+    id: number
+    question: string
+    severity: '0' | '1' | '2' | '3' | '4' | null
+  }
+>(/*sql*/ `
+select
+  question.id
+, question.question
+, response.severity
+from eat10_question as question
+left join eat10_response as response on response.question_id = question.id and response.sampler_id = :sampler_id
+group by question.id
+`)
+
+defAPI('GET', '/samplers/:code/eat10', {
+  name: 'getEat10Form',
+  inputParser: object({
+    params: object({
+      code: string(),
+    }),
+  }),
+  outputParser: object({
+    questions: array(
+      object({
+        id: id(),
+        question: string(),
+        severity: nullable(
+          values([
+            '0' as const,
+            '1' as const,
+            '2' as const,
+            '3' as const,
+            '4' as const,
+          ]),
+        ),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let rows = select_eat10_questionnaire.all({ sampler_id: sampler.id! })
+    return {
+      questions: rows,
+    }
+  },
+})
+
 const demographicForm = object({
   // id: id(),
   code: string(),
@@ -631,6 +683,51 @@ defAPI('POST', '/samplers/demographic', {
       inclusion_in_main_study: input.body.inclusion_in_main_study,
     }
     saveForm(proxy.sampler_demographic, sampler.id!, row)
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/eat10', {
+  name: 'saveEat10Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: object({
+      responses: array(
+        object({
+          question_id: id(),
+          severity: values([
+            '0' as const,
+            '1' as const,
+            '2' as const,
+            '3' as const,
+            '4' as const,
+          ]),
+        }),
+      ),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    for (let response of input.body.responses) {
+      let row = find(proxy.eat10_response, {
+        sampler_id: sampler.id!,
+        question_id: response.question_id,
+      })
+      if (!row) {
+        proxy.eat10_response.push({
+          sampler_id: sampler.id!,
+          question_id: response.question_id,
+          severity: response.severity,
+        })
+        continue
+      }
+      if (row.severity != response.severity) {
+        row.severity = response.severity
+      }
+    }
     return {}
   },
 })

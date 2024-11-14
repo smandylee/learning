@@ -54,6 +54,24 @@ export type GetOhip14FormOutput = {
   }>
 }
 
+// GET /api/samplers/:code/eat10
+export function getEat10Form(input: GetEat10FormInput): Promise<GetEat10FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/eat10`)
+}
+export type GetEat10FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetEat10FormOutput = {
+  questions: Array<{
+    id: number
+    question: string
+    severity: null | ("0" | "1" | "2" | "3" | "4")
+  }>
+}
+
 // GET /api/samplers/:code/demographic
 export function getSamplerDemographicForm(input: GetSamplerDemographicFormInput): Promise<GetSamplerDemographicFormOutput & { error?: string }> {
   let { params } = input
@@ -270,6 +288,25 @@ export type SaveSamplerDemographicInput = {
   }
 }
 export type SaveSamplerDemographicOutput = {
+}
+
+// POST /api/samplers/:code/eat10
+export function saveEat10Form(input: SaveEat10FormInput): Promise<SaveEat10FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/eat10`, input.body)
+}
+export type SaveEat10FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    responses: Array<{
+      question_id: number
+      severity: "0" | "1" | "2" | "3" | "4"
+    }>
+  }
+}
+export type SaveEat10FormOutput = {
 }
 
 // POST /api/samplers/:code/ohip14

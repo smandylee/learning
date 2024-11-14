@@ -20,12 +20,14 @@ import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
   checkSamplerCode,
   getOhip14Form,
+  getEat10Form,
   getSamplerDemographicForm,
   getSamplerList,
   getSamplerS1Form,
   getSamplerS2Form,
   getSamplerS3Form,
   saveOhip14Form,
+  saveEat10Form,
   saveSamplerDemographic,
   saveSamplerS1Form,
   saveSamplerS2Form,
@@ -148,6 +150,9 @@ let demographicFormTemplate = querySelector<HTMLTemplateElement>(
 )
 let ohip14FieldTemplate = querySelector<HTMLDivElement>('.ohip14Form .field')
 ohip14FieldTemplate.remove()
+
+let eat10FieldTemplate = querySelector<HTMLDivElement>('.eat10Form .field')
+eat10FieldTemplate.remove()
 
 let cardListGroupItemTemplate = querySelector('.card-group-item', cardGroupList)
 let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
@@ -1031,8 +1036,56 @@ let loadDemographicForm = genLoadSamplerForm({
   },
 })
 
+let loadEat10Form = genLoadSamplerForm({
+  formName: 'EAT-10 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
+      try {
+        fieldList.textContent = 'Loading...'
+        let json = await getEat10Form({
+          params: { code: sampler_code },
+        })
+        fieldList.textContent = ''
+        for (let question of json.questions) {
+          let name = 'q' + question.id
+          let field = eat10FieldTemplate.cloneNode(true) as HTMLDivElement
+          querySelector<HTMLParagraphElement>('.question', field).textContent =
+            `[Q${question.id}] ${question.question}`
+          field.querySelectorAll('input').forEach(input => {
+            input.name = name
+          })
+          fieldList.appendChild(field)
+          form[name].value = question.severity
+        }
+      } catch (error) {
+        fieldList.textContent = String(error)
+      }
+    },
+    async saveFormData() {
+      let responses = []
+      let formData = new FormData(form)
+      for (let [name, value] of formData.entries()) {
+        // e.g. "q1" -> 1
+        let question_id = +name.slice(1)
+        let severity = value as any
+        responses.push({
+          question_id,
+          severity,
+        })
+      }
+      await saveEat10Form({
+        params: { code: sampler_code },
+        body: {
+          responses,
+        },
+      })
+    },
+  }),
+})
+
 let loadOhip14Form = genLoadSamplerForm({
-  formName: 'OHIP-14',
+  formName: 'OHIP-14 Form',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
@@ -1369,6 +1422,7 @@ let loadS3Form = genLoadSamplerForm({
 
 Object.assign(window, {
   loadDemographicForm,
+  loadEat10Form,
   loadOhip14Form,
   loadS1Form,
   loadS2Form,
