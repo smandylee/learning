@@ -6,7 +6,13 @@ import { db } from '../db'
 export let diskModule = defModule({ name: 'disk' })
 let { defAPI } = diskModule
 
-let select_overview = db.prepare(/* sql */ `
+let select_overview = db.prepare<
+  void[],
+  {
+    total_size: number
+    count: number
+  }
+>(/* sql */ `
 select
   sum(ifnull(compressed_size, size)) as total_size
 , count(sampler.id) as count
@@ -16,7 +22,15 @@ inner join sampler on sampler.id = action_sample.sampler_id
 where sampler_id >= 10
 `)
 
-let select_action = db.prepare(/* sql */ `
+let select_action = db.prepare<
+  void[],
+  {
+    id: number
+    name: string
+    total_size: number
+    count: number
+  }
+>(/* sql */ `
 select
   action.id
 , action.name
@@ -31,7 +45,16 @@ group by action.id
 order by action."order" asc
 `)
 
-let select_sampler = db.prepare(/* sql */ `
+let select_sampler = db.prepare<
+  void[],
+  {
+    id: number
+    code: string
+    name: string
+    total_size: number
+    count: number
+  }
+>(/* sql */ `
 select
   sampler.id
 , sampler.code
@@ -90,7 +113,7 @@ defAPI('GET', '/disk', {
     let available = parts[3]
     let actions = select_action.all()
     let samplers = jwt.is_admin ? select_sampler.all() : []
-    let overview = select_overview.get()
+    let overview = select_overview.get()!
     return {
       system: {
         size,
