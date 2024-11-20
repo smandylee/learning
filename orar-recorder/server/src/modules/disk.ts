@@ -14,7 +14,7 @@ let select_overview = db.prepare<
   }
 >(/* sql */ `
 select
-  sum(ifnull(compressed_size, size)) as total_size
+  ifnull(sum(ifnull(compressed_size,size)),0) as total_size
 , count(sampler.id) as count
 from file
 inner join action_sample on action_sample.file_id = file.id
