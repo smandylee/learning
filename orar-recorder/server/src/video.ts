@@ -28,17 +28,19 @@ export async function update_video_stats() {
       if (!existsSync(file)) continue
       let { seconds, resolution } = await scanVideo(file)
       db.transaction(() => {
-        row.duration = seconds
+        if (seconds) {
+          row.duration = seconds
+        }
         row.resolution = resolution
       })()
     }
+    is_running = false
+    setTimeout(update_video_stats, 1000)
   } catch (error) {
     console.error()
     console.error('failed to update video stats:', error)
-  } finally {
     is_running = false
   }
-  setTimeout(update_video_stats, 1000)
 }
 
 setTimeout(update_video_stats)
