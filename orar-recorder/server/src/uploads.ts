@@ -15,7 +15,7 @@ log.enabled = true
 
 let router = express.Router()
 
-let uploadDir = 'uploads'
+export let uploadDir = 'uploads'
 let apiPrefix = '/uploads'
 
 mkdirSync(join(uploadDir, 'action'), { recursive: true })

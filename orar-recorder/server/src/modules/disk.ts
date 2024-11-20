@@ -2,6 +2,7 @@ import { array, id, int, object, string } from 'cast.ts'
 import { defModule } from '../api'
 import { execSync } from 'child_process'
 import { db } from '../db'
+import { uploadDir } from '../uploads'
 
 export let diskModule = defModule({ name: 'disk' })
 let { defAPI } = diskModule
@@ -102,7 +103,7 @@ defAPI('GET', '/disk', {
   }),
   jwt: true,
   fn(input, jwt) {
-    let parts = execSync('df -h .')
+    let parts = execSync(`df -h ${uploadDir}`)
       .toString()
       .trim()
       .split('\n')[1]
