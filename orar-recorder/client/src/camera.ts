@@ -1,11 +1,13 @@
 export type Size = { width: number; height: number; area: number }
 
-let cache: {
-  user: Size[] | null
-  environment: Size[] | null
-} = {
-  user: null,
-  environment: null,
+let cache = {
+  get(facingMode: 'user' | 'environment'): Size[] | null {
+    let value = localStorage.getItem(facingMode)
+    return value ? JSON.parse(value) : null
+  },
+  set(facingMode: 'user' | 'environment', sizes: Size[]) {
+    localStorage.setItem(facingMode, JSON.stringify(sizes))
+  },
 }
 
 export async function getAvailableVideoSizes(options: {
@@ -14,10 +16,10 @@ export async function getAvailableVideoSizes(options: {
   onTest?: (size: Size) => void
   onError?: (error: Error, size: Size) => void
 }) {
-  let sizes = cache[options.facingMode]
+  let sizes = cache.get(options.facingMode)
   if (!sizes) {
     sizes = await measureAvailableVideoSizes(options)
-    cache[options.facingMode] = sizes
+    cache.set(options.facingMode, sizes)
   }
   return sizes
 }
