@@ -2,6 +2,7 @@ import { array, id, int, object, string } from 'cast.ts'
 import { defModule } from '../api'
 import { execSync } from 'child_process'
 import { db } from '../db'
+import { uploadDir } from '../uploads'
 
 export let diskModule = defModule({ name: 'disk' })
 let { defAPI } = diskModule
@@ -14,7 +15,7 @@ let select_overview = db.prepare<
   }
 >(/* sql */ `
 select
-  sum(ifnull(compressed_size, size)) as total_size
+  ifnull(sum(ifnull(compressed_size,size)),0) as total_size
 , count(sampler.id) as count
 from file
 inner join action_sample on action_sample.file_id = file.id
@@ -102,7 +103,7 @@ defAPI('GET', '/disk', {
   }),
   jwt: true,
   fn(input, jwt) {
-    let parts = execSync('df -h .')
+    let parts = execSync(`df -h ${uploadDir}`)
       .toString()
       .trim()
       .split('\n')[1]

@@ -9,13 +9,14 @@ import { HttpError } from './http.error'
 import { join } from 'path'
 import { values } from 'cast.ts'
 import { auto_compress } from './compression'
+import { update_video_stats } from './video'
 
 let log = debug('uploadFiles')
 log.enabled = true
 
 let router = express.Router()
 
-let uploadDir = 'uploads'
+export let uploadDir = 'uploads'
 let apiPrefix = '/uploads'
 
 mkdirSync(join(uploadDir, 'action'), { recursive: true })
@@ -83,11 +84,14 @@ router.post('/:folder', (req, res) => {
               compress_finish_time: null,
               compressed_size: null,
               final_size: null,
+              duration: null,
+              resolution: null,
             })
             return { id, ...row }
           }),
         })
         auto_compress()
+        update_video_stats()
       } catch (error) {
         end(500, { error: String(error) })
       }

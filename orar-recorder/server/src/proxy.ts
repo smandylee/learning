@@ -20,6 +20,8 @@ export type File = {
   compress_finish_time: null | number
   compressed_size: null | number
   final_size: null | number
+  duration: null | number
+  resolution: null | string
 }
 
 export type Level = {

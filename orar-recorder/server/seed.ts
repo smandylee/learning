@@ -109,6 +109,8 @@ async function main() {
     compress_finish_time: null,
     compressed_size: null,
     final_size: null,
+    duration: null,
+    resolution: null,
   }
   proxy.file[2] ||= {
     device_id: 1,
@@ -120,6 +122,8 @@ async function main() {
     compress_finish_time: null,
     compressed_size: null,
     final_size: null,
+    duration: null,
+    resolution: null,
   }
   proxy.file[3] ||= {
     device_id: 1,
@@ -131,6 +135,8 @@ async function main() {
     compress_finish_time: null,
     compressed_size: null,
     final_size: null,
+    duration: null,
+    resolution: null,
   }
 
   mkdirSync('uploads/action', { recursive: true })

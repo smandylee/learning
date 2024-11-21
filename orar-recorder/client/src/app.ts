@@ -1733,7 +1733,25 @@ class ActionCamera {
         (sizes.map(size => `${size.width}x${size.height}`).join(', ') ||
           'none?'),
     )
-    let testSize = { width: sizes[1].width, height: sizes[1].height + 10 }
+    function pickReferenceSize() {
+      if (sizes.length == 0) {
+        throw new Error('no available video resolutions')
+      }
+      let index = action.voice_only
+        ? // for voice-only actions, use lower resolution
+          2
+        : // for non voice-only actions, use higher resolution
+          1
+      while (index >= sizes.length) {
+        index--
+      }
+      return sizes[index]
+    }
+    let referenceSize = pickReferenceSize()
+    let testSize = {
+      width: referenceSize.width,
+      height: referenceSize.height + 10,
+    }
 
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: {
