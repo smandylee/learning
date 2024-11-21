@@ -23,3 +23,17 @@ technical-spec-draft.md
 *.zip
 /lib/tslib
 /lib
+
+# images
+yolo/image/*.jpg
+yolo/test
+yolo/train
+yolo/valid
+
+#label
+yolo/label/*.txt
+
+#model
+yolo/model/*.pt
+yolo/model/*.pth
+yolo/yolo11n.pt
