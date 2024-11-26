@@ -4,12 +4,17 @@ import { Link, Redirect } from '../components/router.js'
 import {
   DynamicContext,
   ExpressContext,
+  getContextFormBody,
   getContextSearchParams,
 } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { proxy, User } from '../../../db/proxy.js'
-import { eraseUserIdFromCookie, getAuthUserId } from '../auth/user.js'
+import {
+  eraseUserIdFromCookie,
+  getAuthUser,
+  getAuthUserId,
+} from '../auth/user.js'
 import { Router } from 'express'
 import { createUploadForm } from '../upload.js'
 import Style from '../components/style.js'

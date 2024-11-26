@@ -5,6 +5,7 @@ import Style from '../components/style.js'
 import {
   Context,
   DynamicContext,
+  ExpressContext,
   getContextFormBody,
   throwIfInAPI,
 } from '../context.js'
@@ -13,7 +14,7 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
-import { getAuthUser } from '../auth/user.js'
+import { eraseUserIdFromCookie, getAuthUser } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
@@ -89,15 +90,10 @@ function Main(attrs: {}, context: Context) {
           </ion-item>
         ))}
       </ion-list>
-      {user ? (
-        <Link href="/app/profile/add" tagName="ion-button">
-          {addPageTitle}
-        </Link>
-      ) : (
-        <p>
-          You can add app profile after <Link href="/register">register</Link>.
-        </p>
-      )}
+      <Link href="/app/profile/add" tagName="ion-button">
+        {addPageTitle}
+      </Link>
+      <ion-button href="/logout">Logout</ion-button>
     </>
   )
 }
@@ -227,6 +223,11 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
   )
 }
 
+function Logout(attrs: {}, context: ExpressContext) {
+  eraseUserIdFromCookie(context.res)
+  return <Redirect href="/" />
+}
+
 let routes = {
   '/app/profile': {
     title: title(pageTitle),
@@ -249,6 +250,12 @@ let routes = {
     title: apiEndpointTitle,
     description: 'TODO',
     node: <SubmitResult />,
+    streaming: false,
+  },
+  '/logout': {
+    title: apiEndpointTitle,
+    description: 'logout user session',
+    node: <Logout />,
     streaming: false,
   },
 } satisfies Routes

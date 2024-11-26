@@ -1,12 +1,16 @@
-import { title } from '../../config.js'
-import { Link } from '../components/router.js'
+import { apiEndpointTitle, title } from '../../config.js'
+import { find } from 'better-sqlite3-proxy'
+import { BackToLink } from '../components/back-to-link.js'
+import { Page } from '../components/page.js'
+import { Link, Redirect } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
+import { DynamicContext, ExpressContext } from '../context.js'
 import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-
-let pageTitle = 'Home'
+import { proxy } from '../../../db/proxy.js'
+import { writeUserIdToCookie } from '../auth/user.js'
 
 let style = Style(/* css */ `
 
@@ -27,10 +31,10 @@ let homePage = (
     <ion-content class="ion-padding">
       <h1>Choose your role</h1>
       <ion-list>
-        <Link tagName="ion-item" href="/app/clinician">
+        <Link tagName="ion-item" href="/role/clinician">
           Clinician
         </Link>
-        <Link tagName="ion-item" href="/app/patient">
+        <Link tagName="ion-item" href="/role/patient">
           Patient
         </Link>
       </ion-list>
@@ -42,11 +46,123 @@ let homePage = (
 // pre-render into html to reduce time to first contentful paint (FCP)
 homePage = prerender(homePage)
 
+let clinicianPage = (
+  <Page
+    id="ClinicianPage"
+    title="Clinician OnBoarding"
+    color="primary"
+    backHref="/"
+    backText="Role"
+    backColor="light"
+  >
+    <form method="GET" action="/role/submit">
+      <input type="hidden" name="role" value="clinician" />
+      <ion-list>
+        <ion-item>
+          <ion-input
+            label="Clinician Code"
+            label-placement="floating"
+            type="text"
+            inputmode="numeric"
+            name="code"
+          ></ion-input>
+        </ion-item>
+      </ion-list>
+      <div class="ion-text-center">
+        <ion-button type="submit">Continue</ion-button>
+      </div>
+    </form>
+  </Page>
+)
+
+let patientPage = (
+  <Page
+    id="PatientPage"
+    title="Patient OnBoarding"
+    color="primary"
+    backHref="/"
+    backText="Role"
+    backColor="light"
+  >
+    <form method="GET" action="/role/submit">
+      <input type="hidden" name="role" value="patient" />
+      <ion-list>
+        <ion-item>
+          <ion-input
+            label="Patient Code"
+            label-placement="floating"
+            type="text"
+            inputmode="numeric"
+            name="code"
+          ></ion-input>
+        </ion-item>
+      </ion-list>
+      <div class="ion-text-center">
+        <ion-button type="submit">Continue</ion-button>
+      </div>
+    </form>
+  </Page>
+)
+
+function Submit(attrs: {}, context: ExpressContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let code = params.get('code')
+  let role = params.get('role')
+  if (role === 'clinician') {
+    let clinician = find(proxy.clinician, { code })
+    if (!clinician) {
+      return (
+        <Page id="SubmitPage" title="Onboarding" backHref="/role/clinician">
+          <p class="error">Invalid clinician code</p>
+          <BackToLink title="Clinician Onboarding" href="/role/clinician" />
+        </Page>
+      )
+    }
+    writeUserIdToCookie(context.res, clinician.id!)
+    return <Redirect href="/app/home" />
+  } else if (role === 'patient') {
+    let patient = find(proxy.patient, { code })
+    if (!patient) {
+      return (
+        <Page id="SubmitPage" title="Onboarding" backHref="/role/patient">
+          <p class="error">Invalid patient code</p>
+          <BackToLink title="Patient Onboarding" href="/role/patient" />
+        </Page>
+      )
+    }
+    writeUserIdToCookie(context.res, patient.id!)
+    return <Redirect href="/app/home" />
+  } else {
+    return (
+      <Page id="SubmitPage" title="Onboarding" backHref="/role/clinician">
+        <p class="error">Invalid role</p>
+        <BackToLink title="Onboarding" href="/" />
+      </Page>
+    )
+  }
+}
+
 let routes = {
   '/': {
-    title: title(pageTitle),
-    description: 'Choose your role',
+    title: title('Get started'),
+    description: 'Get started on Orar App as a clinician or patient',
     node: homePage,
+  },
+  '/role/clinician': {
+    title: title('Clinician OnBoarding'),
+    description: 'Input your clinician code to continue',
+    node: clinicianPage,
+  },
+  '/role/patient': {
+    title: title('Patient OnBoarding'),
+    description: 'Input your patient code to continue',
+    node: patientPage,
+  },
+  '/role/submit': {
+    title: apiEndpointTitle,
+    description: 'Submit clinician or patient code',
+    node: <Submit />,
+    streaming: false,
   },
 } satisfies Routes
 

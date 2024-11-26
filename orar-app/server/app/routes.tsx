@@ -105,7 +105,7 @@ let routeDict = {
   },
   ...Login.routes,
   ...Register.routes,
-  ...Profile.routes,
+  // ...Profile.routes,
   ...VerificationCode.routes,
   ...AppHome.routes,
   ...AppCharacter.routes,
