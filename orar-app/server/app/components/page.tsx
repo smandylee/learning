@@ -1,7 +1,18 @@
-import { config } from '../../config.js'
+import { config, LayoutType } from '../../config.js'
 import { o } from '../jsx/jsx.js'
-import { Node, NodeList } from '../jsx/types.js'
+import { NodeList } from '../jsx/types.js'
 import { IonBackButton } from './ion-back-button.js'
+
+export type ThemeColor =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'light'
+  | 'medium'
+  | 'dark'
 
 type PageAttrs = {
   style?: string
@@ -9,18 +20,25 @@ type PageAttrs = {
   title?: string
   children?: NodeList
   backText?: string
-  backHref?: string
+  backHref?: string | false
+  backColor?: ThemeColor
   class?: string
+  color?: ThemeColor
 }
 
 function IonicPage(attrs: PageAttrs) {
+  let backHref = attrs.backHref ?? '/'
   return (
     <>
-      {attrs.backHref || attrs.title ? (
+      {backHref || attrs.title ? (
         <ion-header>
-          <ion-toolbar>
-            {attrs.backHref ? (
-              <IonBackButton href={attrs.backHref} backText={attrs.backText} />
+          <ion-toolbar color={attrs.color}>
+            {backHref ? (
+              <IonBackButton
+                href={backHref}
+                backText={attrs.backText}
+                color={attrs.backColor}
+              />
             ) : null}
             {attrs.title ? (
               <ion-title role="heading" aria-level="1">
