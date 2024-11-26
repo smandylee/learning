@@ -30,10 +30,10 @@ yolo/test
 yolo/train
 yolo/valid
 
-#label
+# ai label
 yolo/label/*.txt
 
-#model
+# ai model
 yolo/model/*.pt
 yolo/model/*.pth
 yolo/*.pt
