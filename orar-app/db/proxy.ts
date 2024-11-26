@@ -112,6 +112,7 @@ export type Address = {
   street: null | string
   district: null | string
   region: null | string
+  city: null | string
 }
 
 export type Patient = {

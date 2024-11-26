@@ -117,6 +117,21 @@ id integer PK FK >- user.id
 code text NULL unique
 
 
+address
+-------
+id integer PK
+room text NULL
+floor text NULL
+building text NULL
+phase text NULL
+estate text NULL
+street_number text NULL
+street text NULL
+district text NULL
+region text NULL
+city text NULL
+
+
 patient
 -------
 id integer PK FK >- user.id
@@ -133,20 +148,6 @@ first_name text NULL
 last_name text NULL
 tel text NULL
 email text NULL
-
-
-address
--------
-id integer PK
-room text NULL
-floor text NULL
-building text NULL
-phase text NULL
-estate text NULL
-street_number text NULL
-street text NULL
-district text NULL
-region text NULL
 
 
 # zoom: 1.000
@@ -169,6 +170,6 @@ region text NULL
 # verification_code (50, 550)
 # verification_attempt (50, 372)
 # clinician (875, 611)
+# address (1265, 918)
 # patient (879, 807)
 # relative (877, 1083)
-# address (1265, 918)
