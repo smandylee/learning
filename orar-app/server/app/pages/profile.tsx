@@ -8,7 +8,7 @@ import {
 } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-import { proxy } from '../../../db/proxy.js'
+import { proxy, User } from '../../../db/proxy.js'
 import { eraseUserIdFromCookie, getAuthUserId } from '../auth/user.js'
 import { Router } from 'express'
 import { createUploadForm } from '../upload.js'
@@ -16,6 +16,10 @@ import Style from '../components/style.js'
 import { renderError } from '../components/error.js'
 import { Raw } from '../components/raw.js'
 import { loadClientPlugin } from '../../client-plugin.js'
+import { formatTel } from '../components/tel.js'
+import { validateNickname, validateUsername } from '../validate/user.js'
+import { object, string } from 'cast.ts'
+import { MessageException } from '../../exception.js'
 
 let style = Style(/* css */ `
 #profile .avatar {
@@ -25,6 +29,29 @@ let style = Style(/* css */ `
 #profile #previewImg {
   max-width: 160px;
   max-height: 160px;
+}
+#profile .field {
+  display: inline-flex;
+  margin: 0.25rem 0;
+}
+#profile .field span {
+  display: inline-block;
+  min-width: 7.5rem;
+}
+#profile .field input {
+  max-width: 40vw;
+}
+#profile .divider {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 32rem;
+  opacity: 0.5;
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+#profile .divider hr {
+  flex-grow: 1;
 }
 `)
 
@@ -56,13 +83,25 @@ let ProfilePage = (_attrs: {}, context: DynamicContext) => {
   )
 }
 
+let toastPlugin = loadClientPlugin({ entryFile: 'dist/client/sweetalert.js' })
+
+function getDisplayName(user: User) {
+  return (
+    user.nickname ||
+    user.username ||
+    user.email ||
+    formatTel(user.tel) ||
+    `user-${user.id}`
+  )
+}
+
 function renderProfile(user_id: number, context: DynamicContext) {
   let user = proxy.user[user_id]
   let params = getContextSearchParams(context)
   let error = params?.get('error')
   return (
     <>
-      <p>Welcome back, {user.username || user.email}</p>
+      <p>Welcome back, {getDisplayName(user)}</p>
       <form
         method="POST"
         action="/avatar"
@@ -110,6 +149,7 @@ async function previewAvatar(input) {
   previewContainer.hidden = false
 }
 </script>
+${toastPlugin.script}
 `)}
       </form>
       <a href="/logout" rel="nofollow">
@@ -129,7 +169,7 @@ export function UserMessageInGuestView(attrs: { user_id: number }) {
   return (
     <>
       <p>
-        You have login as <b>{user.username || user.email}</b>.
+        You have login as <b>{getDisplayName(user)}</b>.
       </p>
       <p>
         You can go to <Link href="/app/profile">profile page</Link> to manage
@@ -172,13 +212,116 @@ function attachRoutes(app: Router) {
   })
 }
 
+let changeUsernameParser = object({
+  username: string(),
+})
+
+function ChangeUsername(attrs: {}, context: DynamicContext) {
+  let user = getAuthUser(context)
+  if (!user) throw 'not login'
+
+  let body = getContextFormBody(context)
+  let { username } = changeUsernameParser.parse(body)
+
+  if (user.username !== username) {
+    let result = validateUsername(username)
+    if (result.type === 'ok') {
+      user.username = username
+      if (context.type === 'ws') {
+        throw new MessageException([
+          'batch',
+          [
+            ['eval', `showToast('updated username','success')`],
+            [
+              'update-attrs',
+              'input[name="username"]',
+              {
+                'value': username,
+                'data-value': username,
+              },
+            ],
+            ['update-props', '#submitUsernameBtn', { disabled: true }],
+          ],
+        ])
+      }
+    } else {
+      if (context.type === 'ws') {
+        throw new MessageException([
+          'eval',
+          `showAlert(${JSON.stringify(result.text)},'warning')`,
+        ])
+      }
+    }
+  }
+
+  return <Redirect href="/profile" />
+}
+
+let changeNicknameParser = object({
+  nickname: string(),
+})
+
+function ChangeNickname(attrs: {}, context: DynamicContext) {
+  let user = getAuthUser(context)
+  if (!user) throw 'not login'
+
+  let body = getContextFormBody(context)
+  let { nickname } = changeNicknameParser.parse(body)
+
+  if (user.nickname !== nickname) {
+    let result = validateNickname(nickname)
+    if (result.type === 'ok') {
+      user.nickname = nickname
+      if (context.type === 'ws') {
+        throw new MessageException([
+          'batch',
+          [
+            ['eval', `showToast('updated nickname','success')`],
+            [
+              'update-attrs',
+              'input[name="nickname"]',
+              {
+                'value': nickname,
+                'data-value': nickname,
+              },
+            ],
+            ['update-props', '#submitNicknameBtn', { disabled: true }],
+          ],
+        ])
+      }
+    } else {
+      if (context.type === 'ws') {
+        throw new MessageException([
+          'eval',
+          `showAlert(${JSON.stringify(result.text)},'warning')`,
+        ])
+      }
+    }
+  }
+
+  return <Redirect href="/profile" />
+}
+
 let routes = {
   '/profile': {
     title: title('Profile Page'),
     description: `Manage your public profile and exclusive content`,
     menuText: 'Profile',
+    adminOnly: true,
     userOnly: true,
     node: <ProfilePage />,
+  },
+  '/profile/username/submit': {
+    title: apiEndpointTitle,
+    description: 'change username',
+    streaming: false,
+    node: <ChangeUsername />,
+  },
+  '/profile/nickname/submit': {
+    title: apiEndpointTitle,
+    description: 'change nickname',
+    streaming: false,
+    node: <ChangeNickname />,
   },
   '/logout': {
     title: apiEndpointTitle,

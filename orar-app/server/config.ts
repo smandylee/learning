@@ -23,6 +23,7 @@ export let config = {
   epoch,
   auto_open: !production && development && epoch === 1,
   client_target: 'es2020',
+  use_social_login: false,
 }
 
 const titleSuffix = ' | ' + config.site_name

@@ -30,7 +30,6 @@ export function newSingleFieldForm<
   label: string // full, for view & edit
   name?: Name
   placeholder?: string
-  autocomplete?: boolean // default: off
   oninput?: string
   onchange?: string
   submitButton?: string | false // default: Save, pass false to skip the button
@@ -56,7 +55,6 @@ export function newSingleFieldForm<
   } = attrs
   let method = attrs.method || 'POST'
   let name = attrs.name || 'input'
-  let autocomplete = attrs.autocomplete === true ? undefined : 'off'
   let submitButton = attrs.submitButton ?? 'Save'
   let updateParser: Parser<Input> =
     attrs.updateParser ||
@@ -78,6 +76,7 @@ export function newSingleFieldForm<
   function Form(attrs: {
     value: FieldValue
     type?: string
+    autocomplete?: boolean | string
     extraFields?: Node
     class?: string
     formId?: string
@@ -85,7 +84,7 @@ export function newSingleFieldForm<
     list?: string
     key?: string | number
   }) {
-    let { value, type, extraFields, key } = attrs
+    let { value, type, autocomplete, extraFields, key } = attrs
     let isKeyed = updateKeyField && key != undefined
     let updateMessageId = isKeyed
       ? `${defaultUpdateMessageId}-${key}`

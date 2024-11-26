@@ -19,6 +19,7 @@ import { getAuthUserId, writeUserIdToCookie } from '../auth/user.js'
 import Style from '../components/style.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { wsStatus } from '../components/ws-status.js'
+import { to_full_hk_mobile_phone } from '@beenotung/tslib'
 
 let style = Style(/* css */ `
 #login .field {
@@ -71,7 +72,7 @@ let guestView = (
     <div class="ion-text-center">Login / Register using Email or SMS</div>
     <form
       method="POST"
-      action="/verify/email/submit"
+      action="/verify/submit"
       onsubmit="emitForm(event)"
     >
       <ion-list inset mode="ios">
@@ -139,8 +140,11 @@ let guestView = (
 
 let codes: Record<string, string> = {
   not_found: 'user not found',
-  no_pw: 'password is not set, did you use social login?',
-  wrong: 'wrong username, email or password',
+  no_pw: config.use_social_login
+    ? 'password is not set, did you use email/sms verification or social login?'
+    : 'password is not set, did you use email/sms verification?',
+  wrong_email: 'wrong email or password',
+  wrong_id: 'wrong username, phone number or password',
   ok: 'login successfully',
 }
 
@@ -150,15 +154,24 @@ function Message(_attrs: {}, context: DynamicContext) {
   return <p class="error">{codes[code] || code}</p>
 }
 
+function findUser(loginId: string) {
+  if (loginId.includes('@')) {
+    return find(proxy.user, { email: loginId })
+  }
+  let tel = to_full_hk_mobile_phone(loginId)
+  return (
+    (tel ? find(proxy.user, { tel }) : null) ||
+    find(proxy.user, { username: loginId })
+  )
+}
+
 async function submit(context: ExpressContext) {
   try {
     let body = getContextFormBody(context) || {}
     let loginId = getStringCasual(body, 'loginId')
     let password = getStringCasual(body, 'password')
-    let user = find(
-      proxy.user,
-      loginId.includes('@') ? { email: loginId } : { username: loginId },
-    )
+    let user = findUser(loginId)
+
     if (!user || !user.id) {
       return <Redirect href="/login?code=not_found" />
     }
@@ -174,7 +187,11 @@ async function submit(context: ExpressContext) {
     })
 
     if (!matched) {
-      return <Redirect href="/login?code=wrong" />
+      return loginId.includes('@') ? (
+        <Redirect href="/login?code=wrong_email" />
+      ) : (
+        <Redirect href="/login?code=wrong_id" />
+      )
     }
 
     writeUserIdToCookie(context.res, user.id)
