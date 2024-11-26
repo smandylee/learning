@@ -54,6 +54,9 @@ export type User = {
   avatar: null | string
   is_admin: null | boolean
   nickname: null | string
+  first_name: null | string
+  last_name: null | string
+  gender: null | ('male' | 'female' | 'non-binary')
 }
 
 export type RequestLog = {
@@ -92,6 +95,44 @@ export type VerificationCode = {
   user?: User
 }
 
+export type Clinician = {
+  id?: null | number
+  user?: User
+  code: null | string
+}
+
+export type Address = {
+  id?: null | number
+  room: null | string
+  floor: null | string
+  building: null | string
+  phase: null | string
+  estate: null | string
+  street_number: null | string
+  street: null | string
+  district: null | string
+  region: null | string
+}
+
+export type Patient = {
+  id?: null | number
+  user?: User
+  code: null | string
+  address_id: null | number
+  address?: Address
+}
+
+export type Relative = {
+  id?: null | number
+  patient_id: number
+  patient?: Patient
+  relationship: null | string
+  first_name: null | string
+  last_name: null | string
+  tel: null | string
+  email: null | string
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -104,6 +145,10 @@ export type DBProxy = {
   request_log: RequestLog[]
   verification_attempt: VerificationAttempt[]
   verification_code: VerificationCode[]
+  clinician: Clinician[]
+  address: Address[]
+  patient: Patient[]
+  relative: Relative[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -134,6 +179,20 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['match', { field: 'match_id', table: 'verification_attempt' }],
       ['user', { field: 'user_id', table: 'user' }],
+    ],
+    clinician: [
+      /* foreign references */
+      ['user', { field: 'id', table: 'user' }],
+    ],
+    address: [],
+    patient: [
+      /* foreign references */
+      ['user', { field: 'id', table: 'user' }],
+      ['address', { field: 'address_id', table: 'address' }],
+    ],
+    relative: [
+      /* foreign references */
+      ['patient', { field: 'patient_id', table: 'patient' }],
     ],
   },
 })

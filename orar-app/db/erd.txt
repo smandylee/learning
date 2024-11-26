@@ -85,6 +85,9 @@ tel varchar(16) NULL unique
 avatar varchar(256) NULL
 is_admin boolean NULL
 nickname text NULL
+first_name text NULL
+last_name text NULL
+gender enum('male','female','non-binary') NULL
 
 
 verification_code
@@ -108,6 +111,44 @@ email varchar(320) NULL
 tel varchar(16) NULL
 
 
+clinician
+---------
+id integer PK FK >- user.id
+code text NULL unique
+
+
+patient
+-------
+id integer PK FK >- user.id
+code text NULL unique
+address_id integer NULL FK >- address.id
+
+
+relative
+--------
+id integer PK
+patient_id integer FK >- patient.id
+relationship text NULL
+first_name text NULL
+last_name text NULL
+tel text NULL
+email text NULL
+
+
+address
+-------
+id integer PK
+room text NULL
+floor text NULL
+building text NULL
+phase text NULL
+estate text NULL
+street_number text NULL
+street text NULL
+district text NULL
+region text NULL
+
+
 # zoom: 1.000
 # view: (0, 0)
 # text-bg: #6495ed
@@ -127,3 +168,7 @@ tel varchar(16) NULL
 # user (450, 680)
 # verification_code (50, 550)
 # verification_attempt (50, 372)
+# clinician (875, 611)
+# patient (879, 807)
+# relative (877, 1083)
+# address (1265, 918)
