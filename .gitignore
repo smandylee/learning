@@ -36,4 +36,4 @@ yolo/label/*.txt
 #model
 yolo/model/*.pt
 yolo/model/*.pth
-yolo/yolo11n.pt
+yolo/*.pt
