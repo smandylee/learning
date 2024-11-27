@@ -38,3 +38,7 @@ yolo/label/*.txt
 *.pth
 *.pb
 *.weights
+*.onnx
+*.tflite
+
+variables/

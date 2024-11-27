@@ -34,5 +34,3 @@ uploads/
 # data files
 data/*.tmp.*
 data/*.sql
-
-best_saved_model
