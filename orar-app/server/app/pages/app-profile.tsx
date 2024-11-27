@@ -15,12 +15,17 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
-import { eraseUserIdFromCookie, getAuthUser } from '../auth/user.js'
+import {
+  eraseUserIdFromCookie,
+  getAuthUser,
+  getAuthUserRole,
+} from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { proxy } from '../../../db/proxy.js'
 import { formatTel } from '../format/tel.js'
+import { BackToLink } from '../components/back-to-link.js'
 
 let pageTitle = 'Profile'
 let addPageTitle = 'Add App Profile'
@@ -41,25 +46,51 @@ let style = Style(/* css */ `
 let page = (
   <>
     {style}
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title role="heading" aria-level="1">
-          {pageTitle}
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <Header />
     <ion-content id="AppProfile" class="ion-padding" color="light">
       <Main />
     </ion-content>
-    <ion-footer>
-      {appIonTabBar}
-      {selectIonTab('profile')}
-    </ion-footer>
-    {fitIonFooter}
+    <Footer />
   </>
 )
 
-function Main(attrs: {}, context: Context) {
+function Header(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  return (
+    <ion-header>
+      <ion-toolbar color="primary">
+        {id ? (
+          <IonBackButton
+            href="/patient-list"
+            backText="Patients"
+            color="light"
+          />
+        ) : null}
+        <ion-title role="heading" aria-level="1">
+          {id ? `Patient Profile` : 'Profile'}
+        </ion-title>
+      </ion-toolbar>
+    </ion-header>
+  )
+}
+
+function Footer(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  if (id) return null
+  return (
+    <>
+      <ion-footer>
+        {appIonTabBar}
+        {selectIonTab('profile')}
+      </ion-footer>
+      {fitIonFooter}
+    </>
+  )
+}
+
+function Main(attrs: {}, context: DynamicContext) {
   let user = getAuthUser(context)
   if (!user) {
     return (
@@ -69,8 +100,22 @@ function Main(attrs: {}, context: Context) {
       </div>
     )
   }
-  let patient = proxy.patient[user.id!]
+  let role = getAuthUserRole(context)
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  if (role === 'clinician') {
+    user = proxy.user[id]
+  }
+  let patient = proxy.patient[user?.id!]
   if (!patient) {
+    if (id) {
+      return (
+        <div>
+          <p class="error">Patient #{id} is not found.</p>
+          <BackToLink title="Patient List" href="/patient-list" />
+        </div>
+      )
+    }
     return (
       <div>
         <p class="error">This is page is only for patient.</p>
@@ -109,7 +154,7 @@ function Main(attrs: {}, context: Context) {
       <ion-list inset mode="ios">
         <ion-list-header>Patient • {patient.code}</ion-list-header>
         <ion-item>
-          <b>Name</b>: {user.last_name}, {user.first_name}
+          <b>Name</b>: {user.last_name?.toUpperCase()} {user.first_name}
         </ion-item>
         <ion-item>
           <b>Gender</b>: {user.gender}
@@ -312,9 +357,15 @@ function Logout(attrs: {}, context: ExpressContext) {
 
 let routes = {
   '/app/profile': {
-    title: title(pageTitle),
-    description: 'TODO',
-    node: page,
+    resolve(context) {
+      let params = new URLSearchParams(context.routerMatch?.search)
+      let id = +params.get('id')!
+      return {
+        title: title(id ? `Patient Profile` : `Profile`),
+        description: 'TODO',
+        node: page,
+      }
+    },
   },
   '/app/profile/add': {
     title: title(addPageTitle),

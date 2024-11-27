@@ -1,3 +1,4 @@
+import PatientList from './pages/patient-list.js'
 import Home from './pages/home.js'
 import StatsDetail from './pages/stats-detail.js'
 import BookingList from './pages/booking-list.js'
@@ -82,6 +83,7 @@ export type Routes = Record<string, PageRoute>
 
 // TODO direct support alternative urls instead of having to repeat the entry
 let routeDict = {
+  ...PatientList.routes,
   ...Home.routes,
   ...StatsDetail.routes,
   ...BookingList.routes,

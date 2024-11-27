@@ -119,7 +119,7 @@ function Submit(attrs: {}, context: ExpressContext) {
       )
     }
     writeUserIdToCookie(context.res, clinician.id!)
-    return <Redirect href="/app/home" />
+    return <Redirect href="/patient-list" />
   } else if (role === 'patient') {
     let patient = find(proxy.patient, { code })
     if (!patient) {
