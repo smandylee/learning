@@ -34,6 +34,7 @@ yolo/valid
 yolo/label/*.txt
 
 # ai model
-yolo/model/*.pt
-yolo/model/*.pth
-yolo/*.pt
+*.pt
+*.pth
+*.pb
+*.weights
