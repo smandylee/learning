@@ -4,6 +4,7 @@ import {
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
 import * as tf from '@tensorflow/tfjs'
+import * as tflite from '@tensorflow/tfjs-tflite'
 
 type Win = {
   currentRound: number
@@ -12,7 +13,9 @@ let win = window as any as Win
 win.currentRound ||= 0
 
 let faceLandmarkerPromise = createFaceLandmarker()
-const modelPromise = tf.loadGraphModel('/models/best_saved_model/model.json')
+const modelPromise = await tflite.loadTFLiteModel(
+  'orar-app/best_saved_model/best_float32.tflite',
+)
 
 faceLandmarkerPromise
   .then(() => {
