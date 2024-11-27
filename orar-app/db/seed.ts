@@ -1,4 +1,4 @@
-import { seedRow } from 'better-sqlite3-proxy'
+import { find, seedRow } from 'better-sqlite3-proxy'
 import { proxy, User } from './proxy'
 
 // This file serve like the knex seed file.
@@ -16,6 +16,23 @@ function parseName(args: { name: string; id: number }) {
   let email = parts.join('').toLowerCase() + '@gmail.com'
   let tel = '+852' + (98765432 + args.id)
   return { last_name, first_name, email, tel }
+}
+
+function seedAddress(user_id: number) {
+  address_id++
+  proxy.address[address_id] = {
+    room: String((user_id % 20) + 1),
+    floor: String(((user_id + 3) % 20) + 1),
+    building: 'Happy House',
+    phase: String(((user_id + 6) % 5) + 1),
+    estate: 'Happy Estate',
+    street_number: String(((user_id + 9) % 10) + 1),
+    street: 'Happy Street',
+    district: 'Hung Hom',
+    region: 'Kowloon',
+    city: 'Hong Kong',
+  }
+  return address_id
 }
 
 function seedClinician(args: {
@@ -41,8 +58,9 @@ function seedClinician(args: {
     gender: args.gender,
   }
 
-  proxy.clinician[1] = {
+  proxy.clinician[user_id] = {
     code: args.code,
+    address_id: seedAddress(user_id),
   }
 }
 
@@ -71,26 +89,18 @@ function seedPatient(args: {
     gender: args.gender,
   }
 
-  address_id++
-  proxy.address[address_id] = {
-    room: String((user_id % 20) + 1),
-    floor: String(((user_id + 3) % 20) + 1),
-    building: 'Happy House',
-    phase: String(((user_id + 6) % 5) + 1),
-    estate: 'Happy Estate',
-    street_number: String(((user_id + 9) % 10) + 1),
-    street: 'Happy Street',
-    district: 'Hung Hom',
-    region: 'Kowloon',
-    city: 'Hong Kong',
+  {
+    let row = find(proxy.patient, { code: args.code })
+    if (row && row.id !== user_id) {
+      row.code = args.code + Math.random().toString(36).substring(2, 5)
+    }
   }
-
   proxy.patient[user_id] = {
     code: args.code,
     birthday_year: args.birthday[0],
     birthday_month: args.birthday[1],
     birthday_day: args.birthday[2],
-    address_id,
+    address_id: seedAddress(user_id),
   }
 
   for (let relative of args.relatives) {
@@ -114,6 +124,12 @@ seedClinician({
   code: '001',
   name: 'Helena Wong',
   gender: 'female',
+})
+
+seedClinician({
+  code: '002',
+  name: 'Victor Wang',
+  gender: 'male',
 })
 
 seedPatient({

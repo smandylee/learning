@@ -95,12 +95,6 @@ export type VerificationCode = {
   user?: User
 }
 
-export type Clinician = {
-  id?: null | number
-  user?: User
-  code: null | string
-}
-
 export type Address = {
   id?: null | number
   room: null | string
@@ -113,6 +107,14 @@ export type Address = {
   district: null | string
   region: null | string
   city: null | string
+}
+
+export type Clinician = {
+  id?: null | number
+  user?: User
+  code: null | string
+  address_id: null | number
+  address?: Address
 }
 
 export type Patient = {
@@ -149,8 +151,8 @@ export type DBProxy = {
   request_log: RequestLog[]
   verification_attempt: VerificationAttempt[]
   verification_code: VerificationCode[]
-  clinician: Clinician[]
   address: Address[]
+  clinician: Clinician[]
   patient: Patient[]
   relative: Relative[]
 }
@@ -184,11 +186,12 @@ export let proxy = proxySchema<DBProxy>({
       ['match', { field: 'match_id', table: 'verification_attempt' }],
       ['user', { field: 'user_id', table: 'user' }],
     ],
+    address: [],
     clinician: [
       /* foreign references */
       ['user', { field: 'id', table: 'user' }],
+      ['address', { field: 'address_id', table: 'address' }],
     ],
-    address: [],
     patient: [
       /* foreign references */
       ['user', { field: 'id', table: 'user' }],

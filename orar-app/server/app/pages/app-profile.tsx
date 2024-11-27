@@ -23,7 +23,7 @@ import {
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
-import { proxy } from '../../../db/proxy.js'
+import { Patient, proxy } from '../../../db/proxy.js'
 import { formatTel } from '../format/tel.js'
 import { BackToLink } from '../components/back-to-link.js'
 
@@ -90,39 +90,21 @@ function Footer(attrs: {}, context: DynamicContext) {
   )
 }
 
-function Main(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
-  if (!user) {
-    return (
-      <div>
-        <p>This page is only available to logged in users.</p>
-        <IonButton url="/login">Login / Register</IonButton>
-      </div>
-    )
-  }
-  let role = getAuthUserRole(context)
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let id = +params.get('id')!
-  if (role === 'clinician') {
-    user = proxy.user[id]
-  }
-  let patient = proxy.patient[user?.id!]
+function PatientProfile(
+  attrs: { patient_id: number },
+  context: DynamicContext,
+) {
+  let { patient_id } = attrs
+  let patient = proxy.patient[patient_id]
   if (!patient) {
-    if (id) {
-      return (
-        <div>
-          <p class="error">Patient #{id} is not found.</p>
-          <BackToLink title="Patient List" href="/patient-list" />
-        </div>
-      )
-    }
     return (
       <div>
-        <p class="error">This is page is only for patient.</p>
-        <IonButton url="/">Switch Role</IonButton>
+        <p class="error">Patient #{patient_id} is not found.</p>
+        <BackToLink title="Patient List" href="/patient-list" />
       </div>
     )
   }
+  let user = patient.user!
   let relatives = filter(proxy.relative, { patient_id: patient.id! })
   let address = proxy.address[patient.address_id!]
   return (
@@ -147,6 +129,7 @@ function Main(attrs: {}, context: DynamicContext) {
         <ion-button
           style="margin-top: 0.5rem; margin-bottom: -0.5rem"
           mode="md"
+          hidden
         >
           Edit
         </ion-button>
@@ -212,7 +195,9 @@ function Main(attrs: {}, context: DynamicContext) {
                 <a href={`mailto:${relative.email}`}>{relative.email}</a>
               </div>
             </div>
-            <ion-button slot="end">Edit</ion-button>
+            <ion-button slot="end" hidden>
+              Edit
+            </ion-button>
           </ion-item>
         ))}
       </ion-list>
@@ -222,6 +207,126 @@ function Main(attrs: {}, context: DynamicContext) {
         </ion-button>
       </div>
     </>
+  )
+}
+
+function ClinicianProfile(
+  attrs: {
+    clinician_id: number
+  },
+  context: DynamicContext,
+) {
+  let { clinician_id } = attrs
+  let clinician = proxy.clinician[clinician_id]
+  if (!clinician) {
+    return (
+      <div>
+        <p class="error">Clinician #{clinician_id} is not found.</p>
+        <IonButton url="/">Switch Role</IonButton>
+      </div>
+    )
+  }
+  let user = clinician.user!
+  let address = clinician.address!
+  return (
+    <>
+      <div
+        style="
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 1rem;
+        flex-direction: column;
+      "
+      >
+        <div
+          style="
+          background-color: white;
+          width: 100px;
+          height: 100px;
+          border-radius: 100%;
+        "
+        ></div>
+        <ion-button
+          style="margin-top: 0.5rem; margin-bottom: -0.5rem"
+          mode="md"
+          hidden
+        >
+          Edit
+        </ion-button>
+      </div>
+      <ion-list inset mode="ios">
+        <ion-list-header>Clinician • {clinician.code}</ion-list-header>
+        <ion-item>
+          <b>Name</b>: {user.last_name?.toUpperCase()} {user.first_name}
+        </ion-item>
+        <ion-item>
+          <b>Gender</b>: {user.gender}
+        </ion-item>
+        {address ? (
+          <ion-item>
+            <div class="ion-padding-vertical padding-half">
+              <b>Address</b>:
+              <div>
+                Room {address.room}, {address.floor}/F, {address.building}
+              </div>
+              <div>
+                Phase {address.phase}, {address.estate}
+              </div>
+              <div>
+                {address.street_number} {address.street}, {address.district}
+              </div>
+              <div>
+                {address.region}, {address.city}
+              </div>
+            </div>
+          </ion-item>
+        ) : null}
+      </ion-list>
+      <div class="ion-padding-horizontal">
+        <ion-button color="dark" href="/logout">
+          Logout
+        </ion-button>
+      </div>
+    </>
+  )
+}
+
+function Main(attrs: {}, context: DynamicContext) {
+  let user = getAuthUser(context)
+  if (!user) {
+    return (
+      <div>
+        <p>This page is only available to logged in users.</p>
+        <IonButton url="/login">Login / Register</IonButton>
+      </div>
+    )
+  }
+  let role = getAuthUserRole(context)
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  if (id && role === 'clinician') {
+    return <PatientProfile patient_id={id} />
+  }
+  if (id && role !== 'clinician') {
+    return (
+      <div>
+        <p class="error">Only clinicians can view patient profiles.</p>
+        <IonButton url="/">Switch Role</IonButton>
+      </div>
+    )
+  }
+  if (role === 'clinician') {
+    return <ClinicianProfile clinician_id={user.id!} />
+  }
+  if (role === 'patient') {
+    return <PatientProfile patient_id={user.id!} />
+  }
+  return (
+    <div>
+      <p class="error">This is page is only for clinicians and patients.</p>
+      <IonButton url="/">Switch Role</IonButton>
+    </div>
   )
 }
 

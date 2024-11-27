@@ -111,12 +111,6 @@ email varchar(320) NULL
 tel varchar(16) NULL
 
 
-clinician
----------
-id integer PK FK >- user.id
-code text NULL unique
-
-
 address
 -------
 id integer PK
@@ -130,6 +124,13 @@ street text NULL
 district text NULL
 region text NULL
 city text NULL
+
+
+clinician
+---------
+id integer PK FK >- user.id
+code text NULL unique
+address_id integer NULL FK >- address.id
 
 
 patient
@@ -172,7 +173,7 @@ email text NULL
 # user (450, 680)
 # verification_code (50, 550)
 # verification_attempt (50, 372)
+# address (1274, 744)
 # clinician (875, 611)
-# address (1265, 918)
-# patient (879, 807)
+# patient (870, 809)
 # relative (877, 1083)
