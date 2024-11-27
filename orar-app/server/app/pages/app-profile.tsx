@@ -107,6 +107,7 @@ function PatientProfile(
   let user = patient.user!
   let relatives = filter(proxy.relative, { patient_id: patient.id! })
   let address = proxy.address[patient.address_id!]
+  let reports = filter(proxy.diagnosis_report, { patient_id: patient.id! })
   return (
     <>
       <div
@@ -167,8 +168,14 @@ function PatientProfile(
         ) : null}
       </ion-list>
       <ion-list inset mode="ios">
+        <ion-list-header>Diagnosis Report</ion-list-header>
+        {mapArray(reports, report => (
+          <Link tagName="ion-item" href="#">
+            {report.diagnosis_time}
+          </Link>
+        ))}
         <Link tagName="ion-item" href="#">
-          Diagnosis Report
+          Perform diagnosis
         </Link>
       </ion-list>
       <ion-list inset mode="ios">
