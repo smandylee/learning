@@ -1,0 +1,2 @@
+# tensorflowjs_converter --input_format=tf_saved_model orar-app/best_saved_model orar-app/best_saved_model/tfjs_model
+$ tensorflowjs_converter --input_format=tflite --output_format=tfjs best_saved_model/best_float32.tflite best_saved_model/tfjs_model

@@ -2,6 +2,7 @@ import {
   FaceLandmarker,
   FilesetResolver,
   DrawingUtils,
+  Landmark,
 } from '@mediapipe/tasks-vision'
 import * as tf from '@tensorflow/tfjs'
 import * as tflite from '@tensorflow/tfjs-tflite'
@@ -41,7 +42,11 @@ async function createFaceLandmarker() {
   })
 }
 
-async function startWebcam() {
+async function startWebcam(args: {
+  mode: 'train' | 'predict'
+  onAngleChange: (angle: number) => void
+  onLandmarks: (landmarks: Landmark) => void
+}) {
   console.log('startWebcam')
   let stream = await navigator.mediaDevices.getUserMedia({ video: true })
   let video = document.getElementById('webcamVideo') as HTMLVideoElement

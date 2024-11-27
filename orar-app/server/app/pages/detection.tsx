@@ -56,7 +56,7 @@ let detectionPage = (
 
       {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
 
-      <ion-button onclick="startWebcam()">startWebcam</ion-button>
+      <ion-button onclick="startWebcam('train',123)">startWebcam</ion-button>
 
       <span id="counter"></span>
 
