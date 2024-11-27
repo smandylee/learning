@@ -5,7 +5,7 @@ import {
   Landmark,
 } from '@mediapipe/tasks-vision'
 import * as tf from '@tensorflow/tfjs'
-import * as tflite from '@tensorflow/tfjs-tflite'
+// import * as tflite from '@tensorflow/tfjs-tflite'
 
 type Win = {
   currentRound: number
@@ -14,9 +14,9 @@ let win = window as any as Win
 win.currentRound ||= 0
 
 let faceLandmarkerPromise = createFaceLandmarker()
-const modelPromise = await tflite.loadTFLiteModel(
-  'orar-app/best_saved_model/best_float32.tflite',
-)
+// const modelPromise = await tflite.loadTFLiteModel(
+//   'orar-app/best_saved_model/best_float32.tflite',
+// )
 
 faceLandmarkerPromise
   .then(() => {
@@ -75,7 +75,7 @@ async function loopWebcam(round: number) {
   const drawingUtils = new DrawingUtils(context)
 
   let faceLandmarker = await faceLandmarkerPromise
-  const model = await modelPromise
+  // const model = await modelPromise
 
   let startTimeMs = performance.now()
   let results = faceLandmarker.detectForVideo(video, startTimeMs)
@@ -83,20 +83,20 @@ async function loopWebcam(round: number) {
   // Capture video frame
   const videoFrame = tf.browser.fromPixels(video)
   // Preprocess frame
-  const resizedFrame = tf.image.resizeBilinear(videoFrame, [
-    inputHeight,
-    inputWidth,
-  ])
-  const normalizedFrame = resizedFrame.div(255.0).expandDims(0)
+  // const resizedFrame = tf.image.resizeBilinear(videoFrame, [
+  //   inputHeight,
+  //   inputWidth,
+  // ])
+  // const normalizedFrame = resizedFrame.div(255.0).expandDims(0)
 
   // Perform inference
-  const predictions = model.execute(normalizedFrame) as tf.Tensor
+  // const predictions = model.execute(normalizedFrame) as tf.Tensor
 
   // Process predictions
   // ...handle predictions...
 
   // Clean up tensors
-  tf.dispose([videoFrame, resizedFrame, normalizedFrame, predictions])
+  // tf.dispose([videoFrame, resizedFrame, normalizedFrame, predictions])
 
   // context.drawImage(video, 0, 0, canvas.width, canvas.height)
 
@@ -147,7 +147,7 @@ async function loopWebcam(round: number) {
     )
   }
 
-  emit('/webcam/landmarks', results.faceLandmarks)
+  // emit('/webcam/landmarks', results.faceLandmarks)
 
   requestAnimationFrame(() => loopWebcam(round))
 }
