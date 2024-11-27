@@ -3,6 +3,7 @@ import {
   FilesetResolver,
   DrawingUtils,
 } from '@mediapipe/tasks-vision'
+import * as tf from '@tensorflow/tfjs'
 
 type Win = {
   currentRound: number
@@ -11,6 +12,7 @@ let win = window as any as Win
 win.currentRound ||= 0
 
 let faceLandmarkerPromise = createFaceLandmarker()
+const modelPromise = tf.loadGraphModel('/models/best_saved_model/model.json')
 
 faceLandmarkerPromise
   .then(() => {
@@ -65,8 +67,28 @@ async function loopWebcam(round: number) {
   const drawingUtils = new DrawingUtils(context)
 
   let faceLandmarker = await faceLandmarkerPromise
+  const model = await modelPromise
+
   let startTimeMs = performance.now()
   let results = faceLandmarker.detectForVideo(video, startTimeMs)
+
+  // Capture video frame
+  const videoFrame = tf.browser.fromPixels(video)
+  // Preprocess frame
+  const resizedFrame = tf.image.resizeBilinear(videoFrame, [
+    inputHeight,
+    inputWidth,
+  ])
+  const normalizedFrame = resizedFrame.div(255.0).expandDims(0)
+
+  // Perform inference
+  const predictions = model.execute(normalizedFrame) as tf.Tensor
+
+  // Process predictions
+  // ...handle predictions...
+
+  // Clean up tensors
+  tf.dispose([videoFrame, resizedFrame, normalizedFrame, predictions])
 
   // context.drawImage(video, 0, 0, canvas.width, canvas.height)
 
