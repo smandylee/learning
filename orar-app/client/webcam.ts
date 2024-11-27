@@ -1,59 +1,33 @@
-import {
-  FaceLandmarker,
-  FilesetResolver,
-  DrawingUtils,
-  Landmark,
-} from '@mediapipe/tasks-vision'
 import * as tf from '@tensorflow/tfjs'
-import * as tflite from '@tensorflow/tfjs-tflite'
 
 type Win = {
   currentRound: number
 }
+
 let win = window as any as Win
 win.currentRound ||= 0
 
-let faceLandmarkerPromise = createFaceLandmarker()
-const modelPromise = await tflite.loadTFLiteModel(
-  'orar-app/best_saved_model/best_float32.tflite',
-)
-
-faceLandmarkerPromise
-  .then(() => {
-    console.log('AI ready')
-  })
-  .catch(error => {
-    console.log('AI error:', error)
-  })
-
-async function createFaceLandmarker() {
-  console.log('createFaceLandmarker() run successfully')
-  const filesetResolver = await FilesetResolver.forVisionTasks(
-    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm',
-  )
-  return await FaceLandmarker.createFromOptions(filesetResolver, {
-    baseOptions: {
-      modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-      delegate: 'GPU',
-    },
-    outputFaceBlendshapes: true,
-    runningMode: 'VIDEO',
-    numFaces: 1,
-  })
+async function loadModel() {
+  const modelPath =
+    'https://orar.blob.core.windows.net/orarmodel/web_model/model.json' // Adjusted path
+  const model = await tf.loadGraphModel(modelPath)
+  console.log('Model loaded')
+  return model
 }
 
-async function startWebcam(args: {
-  mode: 'train' | 'predict'
-  onAngleChange: (angle: number) => void
-  onLandmarks: (landmarks: Landmark) => void
-}) {
+async function startWebcam() {
   console.log('startWebcam')
   let stream = await navigator.mediaDevices.getUserMedia({ video: true })
   let video = document.getElementById('webcamVideo') as HTMLVideoElement
+
   video.srcObject = stream
   video.play()
-  win.currentRound++
-  await loopWebcam(win.currentRound)
+
+  // Wait for the video to be ready before starting the loop
+  video.addEventListener('loadeddata', async () => {
+    win.currentRound++
+    await loopWebcam(win.currentRound)
+  })
 }
 
 async function loopWebcam(round: number) {
@@ -62,96 +36,61 @@ async function loopWebcam(round: number) {
   }
 
   let video = document.getElementById('webcamVideo') as HTMLVideoElement
-  let videoRect = video.getBoundingClientRect()
-
-  console.log({ width: videoRect.width, height: videoRect.height })
-
   let canvas = document.getElementById('webcamCanvas') as HTMLCanvasElement
+
   let context = canvas.getContext('2d')!
 
-  canvas.width = videoRect.width
-  canvas.height = videoRect.height
+  // Set canvas dimensions based on video dimensions
+  canvas.width = video.videoWidth || 640 // Default to a width if not available
+  canvas.height = video.videoHeight || 480 // Default to a height if not available
 
-  const drawingUtils = new DrawingUtils(context)
+  const model = await loadModel() // Load model once before entering the loop
 
-  let faceLandmarker = await faceLandmarkerPromise
-  const model = await modelPromise
+  while (round === win.currentRound) {
+    context.clearRect(0, 0, canvas.width, canvas.height) // Clear canvas
 
-  let startTimeMs = performance.now()
-  let results = faceLandmarker.detectForVideo(video, startTimeMs)
+    // Convert video frame to tensor
+    const imgTensor = tf.browser.fromPixels(video)
+    const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
+    const inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
 
-  // Capture video frame
-  const videoFrame = tf.browser.fromPixels(video)
-  // Preprocess frame
-  const resizedFrame = tf.image.resizeBilinear(videoFrame, [
-    inputHeight,
-    inputWidth,
-  ])
-  const normalizedFrame = resizedFrame.div(255.0).expandDims(0)
+    // Get prediction results
+    const predictions = await model.predict(inputTensor).data()
 
-  // Perform inference
-  const predictions = model.execute(normalizedFrame) as tf.Tensor
+    // Assuming predictions is an array containing bounding boxes and scores
+    const boxes = predictions[0] // Adjust based on your model's output format
+    const scores = predictions[1] // Assuming second output is confidence scores
 
-  // Process predictions
-  // ...handle predictions...
+    for (let i = 0; i < boxes.length / 4; i++) {
+      const top = boxes[i * 4] * canvas.height // Convert relative coordinates to absolute
+      const left = boxes[i * 4 + 1] * canvas.width
+      const bottom = boxes[i * 4 + 2] * canvas.height
+      const right = boxes[i * 4 + 3] * canvas.width
 
-  // Clean up tensors
-  tf.dispose([videoFrame, resizedFrame, normalizedFrame, predictions])
+      const score = scores[i]
+      if (score > 0.5) {
+        // Confidence threshold
+        context.strokeStyle = 'red'
+        context.lineWidth = 2
+        context.strokeRect(left, top, right - left, bottom - top) // Draw bounding box
+        context.fillStyle = 'red'
+        context.fillText(
+          `Score: ${score.toFixed(2)}`,
+          left,
+          top > 10 ? top - 5 : 10,
+        ) // Display score above box
+      }
+    }
 
-  // context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    imgTensor.dispose() // Clean up tensor memory
+    resizedTensor.dispose() // Clean up tensor memory
+    inputTensor.dispose() // Clean up tensor memory
 
-  for (const landmarks of results.faceLandmarks) {
-    // break
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_TESSELATION,
-      { color: '#C0C0C070', lineWidth: 1 },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
-      { color: '#FF3030' },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW,
-      { color: '#FF3030' },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
-      { color: '#30FF30' },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
-      { color: '#30FF30' },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
-      { color: '#FF00FF' },
-    )
-    drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LIPS, {
-      color: '#E0E0E0',
-    })
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
-      { color: '#FF3030' },
-    )
-    drawingUtils.drawConnectors(
-      landmarks,
-      FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
-      { color: '#30FF30' },
-    )
+    await new Promise(requestAnimationFrame) // Wait for next frame
   }
-
-  emit('/webcam/landmarks', results.faceLandmarks)
-
-  requestAnimationFrame(() => loopWebcam(round))
 }
 
+// Expose startWebcam function to window object
 Object.assign(window, {
   startWebcam,
 })

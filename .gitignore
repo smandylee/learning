@@ -37,6 +37,7 @@ yolo/label/*.txt
 *.pt
 *.pth
 *.pb
+*.npy
 *.weights
 *.onnx
 *.tflite
