@@ -13,6 +13,14 @@ import { iife, Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { EarlyTerminate } from '../../exception.js'
 
+// ...existing code...
+;<head>
+  // ...existing code...
+  <script src="/path/to/node_modules/@tensorflow/tfjs-tflite/dist/tflite_web_api_client.js"></script>
+  // ...existing code...
+</head>
+// ...existing code...
+
 let style = Style(/* css */ `
 #detection {
 }
@@ -56,7 +64,7 @@ let detectionPage = (
 
       {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
 
-      <ion-button onclick="startWebcam('train',123)">startWebcam</ion-button>
+      <ion-button onclick="startWebcam()">startWebcam</ion-button>
 
       <span id="counter"></span>
 
