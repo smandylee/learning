@@ -66,10 +66,9 @@ app.use((error: HttpError, req: Request, res: Response, next: NextFunction) => {
   res.json({ error: String(error) })
 })
 
-const PORT = process.env.PORT || 8200 // Changed port number
-server.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`)
+server.listen(env.PORT, () => {
+  print(env.PORT)
   if (config.auto_open) {
-    open(`http://localhost:${PORT}`)
+    open(`http://localhost:${env.PORT}`)
   }
 })
