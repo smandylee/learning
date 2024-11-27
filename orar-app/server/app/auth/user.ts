@@ -26,11 +26,15 @@ export function getAuthUser(context: Context): User | null {
   return proxy.user[id] || null
 }
 
-export type AuthUserRole = 'guest' | 'admin' | 'user'
+export type AuthUserRole = 'guest' | 'admin' | 'user' | 'clinician' | 'patient'
 
 export function getAuthUserRole(context: Context): AuthUserRole {
   let user = getAuthUser(context)
-  return !user ? 'guest' : user.is_admin ? 'admin' : 'user'
+  if (!user) return 'guest'
+  if (user.id! in proxy.clinician) return 'clinician'
+  if (user.id! in proxy.patient) return 'patient'
+  if (user.is_admin) return 'admin'
+  return 'user'
 }
 
 export function writeUserIdToCookie(res: Response, user_id: number) {

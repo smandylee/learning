@@ -1,8 +1,35 @@
+import { proxy } from '../../../db/proxy.js'
+import { getAuthUser } from '../auth/user.js'
+import { Context } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { IonTabBar } from './ion-tab-bar.js'
 
-// The footer tab bar for the app
-export let appIonTabBar = (
+let clinician_tabs = (
+  <IonTabBar
+    tabs={[
+      {
+        tab: 'patients',
+        icon: 'happy',
+        label: 'Patients',
+        href: '/patient-list',
+      },
+      {
+        tab: 'bookings',
+        icon: 'calendar',
+        label: 'Bookings',
+        href: '/app/home',
+      },
+      {
+        tab: 'profile',
+        icon: 'person-circle',
+        label: 'Profile',
+        href: '/app/profile',
+      },
+    ]}
+  />
+)
+
+let patient_tabs = (
   <IonTabBar
     tabs={[
       {
@@ -26,3 +53,34 @@ export let appIonTabBar = (
     ]}
   />
 )
+
+let guest_tabs = (
+  <IonTabBar
+    tabs={[
+      {
+        tab: 'login',
+        icon: 'log-in',
+        label: 'Login',
+        href: '/',
+      },
+    ]}
+  />
+)
+
+let unknown_tabs = <IonTabBar tabs={[]} />
+
+function AppTabBar(attrs: {}, context: Context) {
+  let user = getAuthUser(context)
+  if (!user) {
+    return guest_tabs
+  }
+  if (user.id! in proxy.clinician) {
+    return clinician_tabs
+  }
+  if (user.id! in proxy.patient) {
+    return patient_tabs
+  }
+  return unknown_tabs
+}
+
+export let appIonTabBar = <AppTabBar />

@@ -119,6 +119,9 @@ export type Patient = {
   id?: null | number
   user?: User
   code: null | string
+  birthday_year: null | number
+  birthday_month: null | number
+  birthday_day: null | number
   address_id: null | number
   address?: Address
 }

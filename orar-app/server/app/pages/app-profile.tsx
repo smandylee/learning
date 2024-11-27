@@ -1,4 +1,5 @@
 import { o } from '../jsx/jsx.js'
+import { filter } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
@@ -14,10 +15,17 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
-import { eraseUserIdFromCookie, getAuthUser } from '../auth/user.js'
+import {
+  eraseUserIdFromCookie,
+  getAuthUser,
+  getAuthUserRole,
+} from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
+import { proxy } from '../../../db/proxy.js'
+import { formatTel } from '../format/tel.js'
+import { BackToLink } from '../components/back-to-link.js'
 
 let pageTitle = 'Profile'
 let addPageTitle = 'Add App Profile'
@@ -26,35 +34,63 @@ let style = Style(/* css */ `
 #AppProfile {
 
 }
+
+#AppProfile .relative-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+}
 `)
 
 let page = (
   <>
     {style}
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title role="heading" aria-level="1">
-          {pageTitle}
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <Header />
     <ion-content id="AppProfile" class="ion-padding" color="light">
       <Main />
     </ion-content>
-    <ion-footer>
-      {appIonTabBar}
-      {selectIonTab('profile')}
-    </ion-footer>
-    {fitIonFooter}
+    <Footer />
   </>
 )
 
-let items = [
-  { title: 'Android', slug: 'md' },
-  { title: 'iOS', slug: 'ios' },
-]
+function Header(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  return (
+    <ion-header>
+      <ion-toolbar color="primary">
+        {id ? (
+          <IonBackButton
+            href="/patient-list"
+            backText="Patients"
+            color="light"
+          />
+        ) : null}
+        <ion-title role="heading" aria-level="1">
+          {id ? `Patient Profile` : 'Profile'}
+        </ion-title>
+      </ion-toolbar>
+    </ion-header>
+  )
+}
 
-function Main(attrs: {}, context: Context) {
+function Footer(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  if (id) return null
+  return (
+    <>
+      <ion-footer>
+        {appIonTabBar}
+        {selectIonTab('profile')}
+      </ion-footer>
+      {fitIonFooter}
+    </>
+  )
+}
+
+function Main(attrs: {}, context: DynamicContext) {
   let user = getAuthUser(context)
   if (!user) {
     return (
@@ -64,13 +100,40 @@ function Main(attrs: {}, context: Context) {
       </div>
     )
   }
+  let role = getAuthUserRole(context)
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +params.get('id')!
+  if (role === 'clinician') {
+    user = proxy.user[id]
+  }
+  let patient = proxy.patient[user?.id!]
+  if (!patient) {
+    if (id) {
+      return (
+        <div>
+          <p class="error">Patient #{id} is not found.</p>
+          <BackToLink title="Patient List" href="/patient-list" />
+        </div>
+      )
+    }
+    return (
+      <div>
+        <p class="error">This is page is only for patient.</p>
+        <IonButton url="/">Switch Role</IonButton>
+      </div>
+    )
+  }
+  let relatives = filter(proxy.relative, { patient_id: patient.id! })
+  let address = proxy.address[patient.address_id!]
   return (
     <>
       <div
         style="
         display: flex;
         justify-content: center;
+        align-items: center;
         margin: 1rem;
+        flex-direction: column;
       "
       >
         <div
@@ -81,19 +144,83 @@ function Main(attrs: {}, context: Context) {
           border-radius: 100%;
         "
         ></div>
+        <ion-button
+          style="margin-top: 0.5rem; margin-bottom: -0.5rem"
+          mode="md"
+        >
+          Edit
+        </ion-button>
       </div>
       <ion-list inset mode="ios">
-        <ion-list-header>Patient • PX342P</ion-list-header>
-        {mapArray(items, item => (
+        <ion-list-header>Patient • {patient.code}</ion-list-header>
+        <ion-item>
+          <b>Name</b>: {user.last_name?.toUpperCase()} {user.first_name}
+        </ion-item>
+        <ion-item>
+          <b>Gender</b>: {user.gender}
+        </ion-item>
+        <ion-item>
+          <b>Birthday</b>: {patient.birthday_year}-{patient.birthday_month}-
+          {patient.birthday_day}
+        </ion-item>
+        {address ? (
           <ion-item>
-            {item.title} ({item.slug})
+            <div>
+              <b>Address</b>:
+              <div>
+                Room {address.room}, {address.floor}/F, {address.building}
+              </div>
+              <div>
+                Phase {address.phase}, {address.estate}
+              </div>
+              <div>
+                {address.street_number} {address.street}, {address.district}
+              </div>
+              <div>
+                {address.region}, {address.city}
+              </div>
+            </div>
+          </ion-item>
+        ) : null}
+      </ion-list>
+      <ion-list inset mode="ios">
+        <Link tagName="ion-item" href="#">
+          Diagnosis Report
+        </Link>
+      </ion-list>
+      <ion-list inset mode="ios">
+        <ion-list-header>
+          Relatives
+          <ion-button color="primary" size="small">
+            <ion-icon name="add" slot="start"></ion-icon>
+            Add
+          </ion-button>
+        </ion-list-header>
+        {mapArray(relatives, relative => (
+          <ion-item>
+            <div class="relative-info">
+              <ion-text color="primary">{relative.relationship}</ion-text>
+              <div>
+                {relative.last_name}, {relative.first_name}
+              </div>
+              <div>
+                <a href={`tel:${relative.tel}`}>
+                  {formatTel(relative.tel ?? '')}
+                </a>
+              </div>
+              <div>
+                <a href={`mailto:${relative.email}`}>{relative.email}</a>
+              </div>
+            </div>
+            <ion-button slot="end">Edit</ion-button>
           </ion-item>
         ))}
       </ion-list>
-      <Link href="/app/profile/add" tagName="ion-button">
-        {addPageTitle}
-      </Link>
-      <ion-button href="/logout">Logout</ion-button>
+      <div class="ion-padding-horizontal">
+        <ion-button color="dark" href="/logout">
+          Logout
+        </ion-button>
+      </div>
     </>
   )
 }
@@ -230,9 +357,15 @@ function Logout(attrs: {}, context: ExpressContext) {
 
 let routes = {
   '/app/profile': {
-    title: title(pageTitle),
-    description: 'TODO',
-    node: page,
+    resolve(context) {
+      let params = new URLSearchParams(context.routerMatch?.search)
+      let id = +params.get('id')!
+      return {
+        title: title(id ? `Patient Profile` : `Profile`),
+        description: 'TODO',
+        node: page,
+      }
+    },
   },
   '/app/profile/add': {
     title: title(addPageTitle),
