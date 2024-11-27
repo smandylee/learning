@@ -50,6 +50,7 @@ function seedPatient(args: {
   code: string
   name: string
   gender: 'male' | 'female' | 'non-binary'
+  birthday: [year: number, month: number, day: number]
   relatives: { name: string; relationship: string }[]
 }) {
   user_id++
@@ -86,6 +87,9 @@ function seedPatient(args: {
 
   proxy.patient[user_id] = {
     code: args.code,
+    birthday_year: args.birthday[0],
+    birthday_month: args.birthday[1],
+    birthday_day: args.birthday[2],
     address_id,
   }
 
@@ -107,7 +111,7 @@ function seedPatient(args: {
 }
 
 seedClinician({
-  code: 'AX342P',
+  code: '001',
   name: 'Helena Wong',
   gender: 'female',
 })
@@ -116,6 +120,7 @@ seedPatient({
   code: '001',
   name: 'Chan Man Tan',
   gender: 'male',
+  birthday: [1958, 12, 15],
   relatives: [
     { name: 'Chan Man Tim', relationship: 'Brother' },
     { name: 'Wong Wing Sum', relationship: 'Carer' },
@@ -126,6 +131,7 @@ seedPatient({
   code: '002',
   name: 'Wong Wing Yee',
   gender: 'female',
+  birthday: [1960, 1, 16],
   relatives: [{ name: 'Wong Wing Sum', relationship: 'Sister' }],
 })
 
@@ -133,6 +139,7 @@ seedPatient({
   code: '003',
   name: 'Lee Man Yee',
   gender: 'female',
+  birthday: [1976, 6, 13],
   relatives: [
     { name: 'Lee Man Wai', relationship: 'Brother' },
     { name: 'Wong Wai Man', relationship: 'Husband' },

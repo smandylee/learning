@@ -136,6 +136,9 @@ patient
 -------
 id integer PK FK >- user.id
 code text NULL unique
+birthday_year integer NULL
+birthday_month integer NULL
+birthday_day integer NULL
 address_id integer NULL FK >- address.id
 
 
