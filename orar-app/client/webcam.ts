@@ -284,6 +284,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     args?.onMouthOpenness(adjustedMouthOpenness)
 
     // TODO mouth openness v2
+    // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
     let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
     let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
     let mouthOpen = jawOpen.score - mouthClose.score
