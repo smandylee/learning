@@ -290,6 +290,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let mouthOpen = jawOpen.score - mouthClose.score
     // args?.onMouthOpenness(mouthOpen)
 
+    // TODO detect mouth left/right
+    // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+
     if ('tongue not ready') {
       await new Promise(requestAnimationFrame)
       continue
