@@ -1,1 +1,0 @@
-../../orar-recorder/client/src/camera.ts

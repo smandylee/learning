@@ -1,8 +1,4 @@
-import {
-  FaceLandmarker,
-  FilesetResolver,
-  DrawingUtils,
-} from '@mediapipe/tasks-vision'
+import { FaceLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import { checkVersion, registerDevice, reportError } from './api/device'
 import {
   addNewAction,
@@ -64,12 +60,15 @@ import {
   tr,
 } from 'dom-proxy'
 import { submitError } from './error'
-import { getAvailableVideoSizes, Size } from './camera'
+import { getAvailableVideoSizes, Size } from './camera-size'
 import { capitalize } from '@beenotung/tslib/string'
+import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
 
 let device_id_promise = autoLoadDeviceToken()
 
 let admin_password = new URLSearchParams(location.search).get('admin')
+
+let faceLandmarkerPromise = createFaceLandmarker()
 
 document.body.classList.add('non-admin')
 device_id_promise.then(async () => {
@@ -643,25 +642,6 @@ cameraControlBtn.addEventListener('click', () => {
     canvas.classList.remove('anti-mirror')
   }
 })
-
-let faceLandmarkerPromise = createFaceLandmarker()
-let runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'
-
-async function createFaceLandmarker() {
-  console.log('createFaceLandmarker() run successfully')
-  const filesetResolver = await FilesetResolver.forVisionTasks(
-    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm',
-  )
-  return await FaceLandmarker.createFromOptions(filesetResolver, {
-    baseOptions: {
-      modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
-      delegate: 'GPU',
-    },
-    outputFaceBlendshapes: true,
-    runningMode,
-    numFaces: 1,
-  })
-}
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
@@ -1847,12 +1827,7 @@ class ActionCamera {
     context.lineWidth = 5 // Set border width
     context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner)
 
-    if (runningMode === 'IMAGE') {
-      runningMode = 'VIDEO'
-      await faceLandmarker.setOptions({ runningMode: runningMode })
-    }
-    let startTimeMs = performance.now()
-    let results = faceLandmarker.detectForVideo(video, startTimeMs)
+    let results = await detectionFaceLandmarks(faceLandmarker, video)
 
     // context.clearRect(0, 0, canvas.width, canvas.height)
     let top = Number.MAX_SAFE_INTEGER

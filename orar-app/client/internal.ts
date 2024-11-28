@@ -1,5 +1,6 @@
 import type { ServerMessage } from './types'
 import type * as tf from '@tensorflow/tfjs'
+import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 
 export type WindowStub = {
   emit(...args: unknown[]): void
@@ -17,6 +18,7 @@ export type WindowStub = {
   _navigation_method_: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   ws_status?: HTMLElement
   tongue_model?: tf.GraphModel
+  face_landmarker?: FaceLandmarker
   camera_round?: number
 }
 

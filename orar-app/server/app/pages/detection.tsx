@@ -13,14 +13,6 @@ import { iife, Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { EarlyTerminate } from '../../exception.js'
 
-// ...existing code...
-;<head>
-  // ...existing code...
-  <script src="/path/to/node_modules/@tensorflow/tfjs-tflite/dist/tflite_web_api_client.js"></script>
-  // ...existing code...
-</head>
-// ...existing code...
-
 let style = Style(/* css */ `
 #detection {
 }
@@ -64,20 +56,27 @@ let detectionPage = (
 
       {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
 
-      <ion-button
-        onclick={
-          `startWebcam({` +
-          `  status: status_webcam,` +
-          `  facingMode: 'user',` +
-          `  video: webcamVideo,` +
-          `  canvas: webcamCanvas,` +
-          `})`
-        }
-      >
-        startWebcam
-      </ion-button>
+      <div class="ion-margin">
+        <ion-button
+          onclick={
+            `startWebcam({` +
+            `  status: status_webcam,` +
+            `  facingMode: 'user',` +
+            `  video: webcamVideo,` +
+            `  canvas: webcamCanvas,` +
+            `  onMouthOpenness: (value) => {` +
+            `    lip_distance.textContent = 'mouth openness: ' + value` +
+            `  }` +
+            `})`
+          }
+        >
+          Start Camera
+        </ion-button>
+      </div>
 
       <p id="status_webcam" class="ion-margin"></p>
+
+      <span id="lip_distance" class="ion-margin"></span>
 
       <span id="counter"></span>
 
@@ -102,25 +101,6 @@ let detectionPage = (
 )
 
 function Main(_attrs: {}, context: Context) {}
-
-// // Initialize necessary variables and elements
-// let video = document.createElement('video')
-// let canvas = document.createElement('canvas')
-// let context2D = canvas.getContext('2d')!
-// let actionCamera = new ActionCamera()
-
-// // Add video and canvas elements to the DOM
-// document.body.appendChild(video)
-// document.body.appendChild(canvas)
-
-// async function startRecordAction(action: SelectedAction) {
-//   setUIState('started')
-//   actionCamera.startCamera(action)
-//   cameraControlBtn.disabled = true
-//   playAudio('record-started.mp3')
-// }
-
-// startBtn.onclick = () => startRecordAction(action)
 
 function Submit(attrs: {}, context: WsContext) {
   console.dir(context.args?.[0], { depth: 20 })

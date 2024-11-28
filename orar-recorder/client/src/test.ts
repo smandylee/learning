@@ -1,4 +1,4 @@
-import { measureAvailableVideoSizes } from './camera'
+import { measureAvailableVideoSizes } from './camera-size'
 
 async function testSize() {
   testText.textContent = 'testing....'
