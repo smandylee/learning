@@ -177,6 +177,15 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // detect face landmarks
     let faceLandmarkResult = await detectionFaceLandmarks(faceLandmarker, video)
     context.clearRect(0, 0, canvas.width, canvas.height)
+
+    if (faceLandmarkResult.faceLandmarks.length === 0) {
+      // no face detected
+      status.textContent = `No face detected (${i})`
+      await new Promise(requestAnimationFrame)
+      continue
+    }
+    status.textContent = `Face detected (${i})`
+
     for (const landmarks of faceLandmarkResult.faceLandmarks) {
       // break
       // drawingUtils.drawConnectors(
