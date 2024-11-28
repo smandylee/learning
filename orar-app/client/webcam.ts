@@ -1,7 +1,11 @@
 import * as tf from '@tensorflow/tfjs'
 import { WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import {
+  createFaceLandmarker,
+  detectionFaceLandmarks,
+  getFaceBlendshape,
+} from './face-landmarker'
 import {
   DrawingUtils,
   FaceLandmarker,
@@ -9,6 +13,8 @@ import {
 } from '@mediapipe/tasks-vision'
 
 let win = window as any as WindowStub
+
+win.camera_round = (win.camera_round || 0) + 1
 
 async function loadTongueModel() {
   if (!win.tongue_model) {
@@ -266,11 +272,18 @@ async function loopWebcam(args: LoopWebcamArgs) {
       faceLandmarkResult.faceLandmarks[0][152],
     )
 
+    // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
+
+    // TODO mouth openness v1
     let baseLength = (jawLength + philtrumLength) / 2
-
     let adjustedMouthOpenness = lipDistance / baseLength
-
     args?.onMouthOpenness(adjustedMouthOpenness)
+
+    // TODO mouth openness v2
+    let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
+    let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
+    let mouthOpen = jawOpen.score - mouthClose.score
+    // args?.onMouthOpenness(mouthOpen)
 
     if ('tongue not ready') {
       await new Promise(requestAnimationFrame)
