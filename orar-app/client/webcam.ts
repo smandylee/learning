@@ -1,52 +1,121 @@
 import * as tf from '@tensorflow/tfjs'
+import { WindowStub } from './internal'
+import { getAvailableVideoSizes } from './camera'
 
-type Win = {
-  currentRound: number
-}
-
-let win = window as any as Win
-win.currentRound ||= 0
+let win = window as any as WindowStub
 
 async function loadModel() {
-  const modelPath =
-    'https://orar.blob.core.windows.net/orarmodel/web_model/model.json' // Adjusted path
-  const model = await tf.loadGraphModel(modelPath)
-  console.log('Model loaded')
-  return model
+  if (!win.tongue_model) {
+    const modelPath = '/saved_models/tongue_model/model.json'
+    win.tongue_model = await tf.loadGraphModel(modelPath)
+  }
+  return win.tongue_model
 }
 
-async function startWebcam() {
+async function startWebcam(args: {
+  status: HTMLElement
+  facingMode: 'user' | 'environment'
+  video: HTMLVideoElement
+  canvas: HTMLCanvasElement
+}) {
   console.log('startWebcam')
-  let stream = await navigator.mediaDevices.getUserMedia({ video: true })
-  let video = document.getElementById('webcamVideo') as HTMLVideoElement
+  let { status, facingMode, video, canvas } = args
+
+  let context = canvas.getContext('2d')
+  if (!context) {
+    status.textContent = '2D canvas not supported'
+    return
+  }
+
+  let modelPromise = loadModel()
+
+  status.textContent = 'Getting video sizes...'
+  let sizes = await getAvailableVideoSizes({
+    facingMode,
+    onTest(size) {
+      status.textContent = `Testing ${size.width}x${size.height}...`
+    },
+  })
+  sizes.sort((a, b) => b.area - a.area)
+  status.textContent = `Available sizes: ${sizes.map(s => `${s.width}x${s.height}`).join(', ')}`
+  if (sizes.length === 0) {
+    status.textContent = 'No available video sizes'
+    return
+  }
+  status.textContent = `Loading camera: ${sizes[0].width}x${sizes[0].height}...`
+  let testSize = sizes[1]
+  let streamPromise = navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode,
+      width: { min: testSize.width },
+      height: { min: testSize.height },
+    },
+    audio: true,
+  })
+  streamPromise.catch(err => {
+    status.textContent = `Error getting video stream: ${err.message}`
+  })
+  status.textContent = `Calibrating camera...`
+  let stream = await streamPromise
+  await new Promise(resolve => setTimeout(resolve, 2000))
+  status.textContent = `Loading video...`
 
   video.srcObject = stream
   video.play()
 
+  let current_round = win.camera_round || 0
+  current_round++
+  win.camera_round = current_round
+
   // Wait for the video to be ready before starting the loop
-  video.addEventListener('loadeddata', async () => {
-    win.currentRound++
-    await loopWebcam(win.currentRound)
+  args.video.onloadeddata = () => {
+    status.textContent = 'Loading model...'
+    modelPromise.then(model => {
+      status.textContent = 'Loaded model'
+      safeLoopWebcam({ current_round, context, model, ...args })
+    })
+    modelPromise.catch(err => {
+      status.textContent = `Error loading model: ${err.message}`
+    })
+  }
+}
+
+type LoopWebcamArgs = {
+  current_round: number
+  status: HTMLElement
+  video: HTMLVideoElement
+  canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
+  model: tf.GraphModel
+}
+
+function safeLoopWebcam(args: LoopWebcamArgs) {
+  loopWebcam(args).catch(err => {
+    args.status.textContent = `Error in webcam loop: ${err.message}`
   })
 }
 
-async function loopWebcam(round: number) {
-  if (round !== win.currentRound) {
+async function loopWebcam(args: LoopWebcamArgs) {
+  let { current_round, status, video, canvas, context, model } = args
+
+  if (current_round !== win.camera_round) {
+    // current has ended
     return
   }
 
-  let video = document.getElementById('webcamVideo') as HTMLVideoElement
-  let canvas = document.getElementById('webcamCanvas') as HTMLCanvasElement
+  if (!video.videoWidth || !video.videoHeight) {
+    // still loading?
+    status.textContent = 'Waiting for video to load...'
+    requestAnimationFrame(() => safeLoopWebcam(args))
+    return
+  }
 
-  let context = canvas.getContext('2d')!
+  status.textContent = `Detecting from webcam (${current_round})`
 
-  // Set canvas dimensions based on video dimensions
-  canvas.width = video.videoWidth || 640 // Default to a width if not available
-  canvas.height = video.videoHeight || 480 // Default to a height if not available
+  canvas.width = video.videoWidth
+  canvas.height = video.videoHeight
 
-  const model = await loadModel() // Load model once before entering the loop
-
-  while (round === win.currentRound) {
+  while (args.current_round === win.camera_round) {
     context.clearRect(0, 0, canvas.width, canvas.height) // Clear canvas
 
     // Convert video frame to tensor

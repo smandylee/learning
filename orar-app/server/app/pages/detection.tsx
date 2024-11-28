@@ -64,7 +64,20 @@ let detectionPage = (
 
       {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
 
-      <ion-button onclick="startWebcam()">startWebcam</ion-button>
+      <ion-button
+        onclick={
+          `startWebcam({` +
+          `  status: status_webcam,` +
+          `  facingMode: 'user',` +
+          `  video: webcamVideo,` +
+          `  canvas: webcamCanvas,` +
+          `})`
+        }
+      >
+        startWebcam
+      </ion-button>
+
+      <p id="status_webcam" class="ion-margin"></p>
 
       <span id="counter"></span>
 

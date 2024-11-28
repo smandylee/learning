@@ -34,3 +34,6 @@ uploads/
 # data files
 data/*.tmp.*
 data/*.sql
+
+# tensorflow models
+public/saved_models

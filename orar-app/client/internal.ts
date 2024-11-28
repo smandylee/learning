@@ -1,4 +1,5 @@
 import type { ServerMessage } from './types'
+import type * as tf from '@tensorflow/tfjs'
 
 export type WindowStub = {
   emit(...args: unknown[]): void
@@ -15,6 +16,8 @@ export type WindowStub = {
   _navigation_type_: 'static' | 'express' | 'ws'
   _navigation_method_: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   ws_status?: HTMLElement
+  tongue_model?: tf.GraphModel
+  camera_round?: number
 }
 
 export type LinkFlag = ['q', 'f', 'b']
