@@ -182,8 +182,24 @@ is_diagnosis boolean NULL
 is_training boolean NULL
 
 
+action_perform
+--------------
+id integer PK
+action_id integer FK >- action.id
+patient_id integer FK >- patient.id
+is_diagnosis boolean NULL
+is_training boolean NULL
+perform_time integer
+duration integer
+face_landmarks BLOB NULL
+face_blendshapes BLOB NULL
+facial_transformation_matrixes BLOB NULL
+tongue_landmarks BLOB NULL
+score real NULL
+
+
 # zoom: 1.000
-# view: (351, 734)
+# view: (413, 741)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -206,4 +222,5 @@ is_training boolean NULL
 # patient (870, 809)
 # diagnosis_report (398, 1084)
 # relative (877, 1083)
-# action (389, 748)
+# action (903, 1492)
+# action_perform (1265, 1380)

@@ -166,6 +166,23 @@ export type Action = {
   is_training: null | boolean
 }
 
+export type ActionPerform = {
+  id?: null | number
+  action_id: number
+  action?: Action
+  patient_id: number
+  patient?: Patient
+  is_diagnosis: null | boolean
+  is_training: null | boolean
+  perform_time: number
+  duration: number
+  face_landmarks: null | Buffer
+  face_blendshapes: null | Buffer
+  facial_transformation_matrixes: null | Buffer
+  tongue_landmarks: null | Buffer
+  score: null | number
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -184,6 +201,7 @@ export type DBProxy = {
   diagnosis_report: DiagnosisReport[]
   relative: Relative[]
   action: Action[]
+  action_perform: ActionPerform[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -235,5 +253,10 @@ export let proxy = proxySchema<DBProxy>({
       ['patient', { field: 'patient_id', table: 'patient' }],
     ],
     action: [],
+    action_perform: [
+      /* foreign references */
+      ['action', { field: 'action_id', table: 'action' }],
+      ['patient', { field: 'patient_id', table: 'patient' }],
+    ],
   },
 })

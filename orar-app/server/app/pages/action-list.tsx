@@ -18,12 +18,13 @@ import { getAuthUser } from '../auth/user.js'
 import { Action, proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { IonButton } from '../components/ion-button.js'
+import { db } from '../../../db/db.js'
 
 let pageTitle = 'Action List'
 let addPageTitle = 'Add Action List'
 
 let style = Style(/* css */ `
-#ActionList {
+#ActionList ion-badge {
 
 }
 .action--labels {
@@ -62,6 +63,19 @@ function Header(attrs: {}, context: DynamicContext) {
   )
 }
 
+let select_last_perform = db
+  .prepare<{ action_id: number; patient_id: number }, number>(
+    /* sql */ `
+select id
+from action_perform
+where action_id = :action_id
+  and patient_id = :patient_id
+order by perform_time desc
+limit 1
+`,
+  )
+  .pluck()
+
 function Main(attrs: {}, context: DynamicContext) {
   let user = getAuthUser(context)
   let params = new URLSearchParams(context.routerMatch?.search)
@@ -84,32 +98,62 @@ function Main(attrs: {}, context: DynamicContext) {
     <>
       <ion-list>
         <ion-list-header>Actions</ion-list-header>
-        {mapArray(actions, action => (
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title class="d-flex">
-                <span class="flex-grow">{action.name}</span>
+        {mapArray(actions, action => {
+          let last_perform_id = select_last_perform.get({
+            action_id: action.id!,
+            patient_id,
+          })
+          let last_perform = last_perform_id
+            ? proxy.action_perform[last_perform_id]
+            : null
+          return (
+            <ion-card>
+              <ion-card-header>
+                <ion-card-title class="d-flex">
+                  <span class="flex-grow" style="flex-shrink: 0">
+                    {action.name}
+                  </span>
+                  <div>
+                    {last_perform ? (
+                      <ion-badge color="success" fill="outline">
+                        Last score: {last_perform.score}
+                      </ion-badge>
+                    ) : (
+                      <ion-badge color="dark" fill="outline">
+                        Not performed
+                      </ion-badge>
+                    )}
+                  </div>
+                </ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                <div class="action--labels">
+                  {action.is_oral_motor ? (
+                    <ion-badge color="light">oral motor</ion-badge>
+                  ) : null}
+                  {action.is_tongue ? (
+                    <ion-badge color="light">tongue</ion-badge>
+                  ) : null}
+                  {action.is_speech ? (
+                    <ion-badge color="light">speech</ion-badge>
+                  ) : null}
+                </div>
+                <p>{action.desc}</p>
                 <Link
-                  href={`/app/action-list?patient=${patient_id}&type=${type}&action=${action.id}`}
+                  fill="block"
+                  class="ion-margin-top"
+                  color="primary"
+                  href={`/app/action?patient=${patient_id}&type=${type}&action=${action.id}`}
                   tagName="ion-button"
-                  size="small"
+                  shape="round"
                 >
-                  Perform
+                  <ion-icon name="play-outline" slot="start" />
+                  Perform Now
                 </Link>
-              </ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <div class="action--labels">
-                {action.is_oral_motor ? (
-                  <ion-badge>oral motor</ion-badge>
-                ) : null}
-                {action.is_tongue ? <ion-badge>tongue</ion-badge> : null}
-                {action.is_speech ? <ion-badge>speech</ion-badge> : null}
-              </div>
-              <p>{action.desc}</p>
-            </ion-card-content>
-          </ion-card>
-        ))}
+              </ion-card-content>
+            </ion-card>
+          )
+        })}
       </ion-list>
     </>
   )
