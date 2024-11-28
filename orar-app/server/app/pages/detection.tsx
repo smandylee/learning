@@ -57,21 +57,26 @@ let detectionPage = (
       {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
 
       <div class="ion-margin">
-        <ion-button
-          onclick={
-            `startWebcam({` +
-            `  status: status_webcam,` +
-            `  facingMode: 'user',` +
-            `  video: webcamVideo,` +
-            `  canvas: webcamCanvas,` +
-            `  onMouthOpenness: (value) => {` +
-            `    lip_distance.textContent = 'mouth openness: ' + value` +
-            `  }` +
-            `})`
+        <ion-button onclick={`toggleWebcam(this)`}>Start Camera</ion-button>
+        {Script(/* javascript */ `
+          function toggleWebcam(button) {
+            if (button.textContent === 'Start Camera') {
+              startWebcam({
+                status: status_webcam,
+                facingMode: 'user',
+                video: webcamVideo,
+                canvas: webcamCanvas,
+                onMouthOpenness: (value) => {
+                  lip_distance.textContent = 'mouth openness: ' + value
+                }
+              })
+              button.textContent = 'Stop Camera'
+            } else {
+              stopWebcam()
+              button.textContent = 'Start Camera'
+            }
           }
-        >
-          Start Camera
-        </ion-button>
+        `)}
       </div>
 
       <p id="status_webcam" class="ion-margin"></p>

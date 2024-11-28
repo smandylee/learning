@@ -31,6 +31,10 @@ async function loadFaceLandmarker() {
   return win.face_landmarker
 }
 
+function stopWebcam() {
+  win.camera_round = (win.camera_round || 0) + 1
+}
+
 async function startWebcam(args: {
   status: HTMLElement
   facingMode: 'user' | 'environment'
@@ -354,4 +358,5 @@ function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
 // Expose startWebcam function to window object
 Object.assign(window, {
   startWebcam,
+  stopWebcam,
 })
