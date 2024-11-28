@@ -169,12 +169,18 @@ function PatientProfile(
       </ion-list>
       <ion-list inset mode="ios">
         <ion-list-header>Diagnosis Report</ion-list-header>
+        {reports.length === 0 ? (
+          <ion-item>No diagnosis report.</ion-item>
+        ) : null}
         {mapArray(reports, report => (
           <Link tagName="ion-item" href="#">
             {report.diagnosis_time}
           </Link>
         ))}
-        <Link tagName="ion-item" href="#">
+        <Link
+          tagName="ion-item"
+          href={`/action-list?patient=${patient_id}&type=diagnose`}
+        >
           Perform diagnosis
         </Link>
       </ion-list>

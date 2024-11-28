@@ -132,7 +132,7 @@ export type DiagnosisReport = {
   id?: null | number
   patient_id: number
   patient?: Patient
-  diagnosis_time: null | number
+  diagnosis_time: number
   tongue_strength_score: null | number
   tongue_rom_score: null | number
   tongue_coordination_score: null | number
@@ -155,6 +155,17 @@ export type Relative = {
   email: null | string
 }
 
+export type Action = {
+  id?: null | number
+  name: null | string
+  desc: null | string
+  is_oral_motor: null | boolean
+  is_tongue: null | boolean
+  is_speech: null | boolean
+  is_diagnosis: null | boolean
+  is_training: null | boolean
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -172,6 +183,7 @@ export type DBProxy = {
   patient: Patient[]
   diagnosis_report: DiagnosisReport[]
   relative: Relative[]
+  action: Action[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -222,5 +234,6 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['patient', { field: 'patient_id', table: 'patient' }],
     ],
+    action: [],
   },
 })

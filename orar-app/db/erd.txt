@@ -170,6 +170,18 @@ tel text NULL
 email text NULL
 
 
+action
+------
+id integer PK
+name text NULL
+desc text NULL
+is_oral_motor boolean NULL
+is_tongue boolean NULL
+is_speech boolean NULL
+is_diagnosis boolean NULL
+is_training boolean NULL
+
+
 # zoom: 1.000
 # view: (351, 734)
 # text-bg: #6495ed
@@ -194,3 +206,4 @@ email text NULL
 # patient (870, 809)
 # diagnosis_report (398, 1084)
 # relative (877, 1083)
+# action (389, 748)

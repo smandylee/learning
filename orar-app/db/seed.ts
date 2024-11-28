@@ -1,5 +1,5 @@
 import { find, seedRow } from 'better-sqlite3-proxy'
-import { proxy, User } from './proxy'
+import { Action, proxy, User } from './proxy'
 
 // This file serve like the knex seed file.
 //
@@ -8,6 +8,7 @@ import { proxy, User } from './proxy'
 let user_id = 0
 let address_id = 0
 let relative_id = 0
+let action_id = 0
 
 function parseName(args: { name: string; id: number }) {
   let parts = args.name.split(' ')
@@ -120,6 +121,11 @@ function seedPatient(args: {
   }
 }
 
+function seedAction(action: Action) {
+  action_id++
+  proxy.action[action_id] = action
+}
+
 seedClinician({
   code: '001',
   name: 'Helena Wong',
@@ -160,4 +166,46 @@ seedPatient({
     { name: 'Lee Man Wai', relationship: 'Brother' },
     { name: 'Wong Wai Man', relationship: 'Husband' },
   ],
+})
+
+// TODO take reference on the 88 actions in orar-recorder
+
+seedAction({
+  name: '張開口',
+  desc: '盡量張大口，維持3至5秒。',
+  is_tongue: false,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+})
+
+seedAction({
+  name: '嘟嘴',
+  desc: '嘴巴盡量嘟起來，維持3至5秒。',
+  is_tongue: false,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+})
+
+seedAction({
+  name: '舌頭向上',
+  desc: '舌頭盡量向上，維持3至5秒。',
+  is_tongue: true,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+})
+
+seedAction({
+  name: '啊',
+  desc: '發出「啊」的聲音，維持3至5秒。',
+  is_tongue: false,
+  is_oral_motor: true,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
 })
