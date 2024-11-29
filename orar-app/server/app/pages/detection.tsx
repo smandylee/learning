@@ -128,11 +128,43 @@ function Detection(attrs: {}, context: DynamicContext) {
           <p>{action.desc}</p>
         </div>
 
+        <div
+          id="loadingBar"
+          class="ion-text-center ion-margin-horizontal"
+          style="
+            transition: height 0.3s;
+            overflow: hidden;
+            height: 4rem;
+          "
+        >
+          <p>(Loading script...)</p>
+          <ion-progress-bar type="indeterminate"></ion-progress-bar>
+        </div>
+
         <div class="ion-margin">
-          <ion-button onclick={`toggleWebcam(this)`}>Start Camera</ion-button>
-          {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
+          <ion-button
+            onclick={`toggleWebcam(this)`}
+            disabled
+            id="toggleWebcamButton"
+          >
+            Start Camera
+          </ion-button>
+          <ion-button onclick={`submit(this)`} disabled id="submitButton">
+            Upload Result
+          </ion-button>
+
+          {
+            loadClientPlugin({
+              // FIXME the file is 3.60MB, takes some time to load on mobile device
+              // TODO cache it
+              entryFile: 'dist/client/webcam.js',
+              async: true,
+              onload: `toggleWebcamButton.disabled = false; loadingBar.style.height = '0%'`,
+            }).node
+          }
           {Script(/* javascript */ `
           function toggleWebcam(button) {
+            submitButton.disabled = true
             if (button.textContent === 'Start Camera') {
               startWebcam({
                 status: status_webcam,
@@ -155,8 +187,14 @@ function Detection(attrs: {}, context: DynamicContext) {
               })
               button.textContent = 'Stop Camera'
             } else {
-              stopWebcam()
+              let result = stopWebcam()
               button.textContent = 'Start Camera'
+              if (result?.session.all_timestamps.length > 0) {
+                submitButton.disabled = false
+                submitButton.onclick = () => {
+                  console.log('submit', result.formData)
+                }
+              }
             }
           }
         `)}
@@ -169,8 +207,6 @@ function Detection(attrs: {}, context: DynamicContext) {
           <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
           <div id="scoreBarBackground"></div>
         </div>
-
-        <span id="counter"></span>
 
         <div style="position: relative;">
           <video id="webcamVideo" muted playsinline></video>
@@ -210,7 +246,7 @@ let routes = {
     menuUrl: '/detection',
     node: <Detection />,
   },
-  '/webcam/landmarks': {
+  '/detection/landmarks': {
     title: apiEndpointTitle,
     description: 'Face landmarks from mediapipe',
     node: <Submit />,

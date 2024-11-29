@@ -1,4 +1,4 @@
-import * as tf from '@tensorflow/tfjs'
+// import * as tf from '@tensorflow/tfjs'
 import { WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
 import {
@@ -64,13 +64,13 @@ win.camera_round = (win.camera_round || 0) + 1
 //   return area
 // }
 
-async function loadTongueModel() {
-  if (!win.tongue_model) {
-    const modelPath = '/saved_models/tongue_model/model.json'
-    win.tongue_model = await tf.loadGraphModel(modelPath)
-  }
-  return win.tongue_model
-}
+// async function loadTongueModel() {
+//   if (!win.tongue_model) {
+//     const modelPath = '/saved_models/tongue_model/model.json'
+//     win.tongue_model = await tf.loadGraphModel(modelPath)
+//   }
+//   return win.tongue_model
+// }
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
@@ -103,6 +103,7 @@ function stopWebcam() {
     new Blob([new Float32Array(session.all_face_blendshapes)], { type }),
   )
   // TODO send keypoints to server
+  return { session, formData }
 }
 
 type ActionId =
@@ -141,14 +142,14 @@ async function startWebcam(args: {
     return
   }
 
-  let tongueModelPromise = loadTongueModel()
+  // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
 
-  status.textContent = 'Loading tongue model...'
-  tongueModelPromise.catch(err => {
-    status.textContent = `Error loading tongue model: ${err.message}`
-  })
-  let tongueModel = await tongueModelPromise
+  // status.textContent = 'Loading tongue model...'
+  // tongueModelPromise.catch(err => {
+  //   status.textContent = `Error loading tongue model: ${err.message}`
+  // })
+  // let tongueModel = await tongueModelPromise
 
   status.textContent = 'Loading face landmarker...'
   faceLandmarkerPromise.catch(err => {
@@ -182,26 +183,32 @@ async function startWebcam(args: {
   streamPromise.catch(err => {
     status.textContent = `Error getting video stream: ${err.message}`
   })
-  status.textContent = `Calibrating camera...`
   let stream = await streamPromise
-  await new Promise(resolve => setTimeout(resolve, 2000))
-  status.textContent = `Loading video...`
 
   video.srcObject = stream
   video.play()
+  context.clearRect(0, 0, canvas.width, canvas.height)
 
-  // Wait for the video to be ready before starting the loop
-  args.video.onloadeddata = () => {
-    status.textContent = 'Loaded model'
-    safeLoopWebcam({
-      stream,
-      current_round,
-      context,
-      tongueModel,
-      faceLandmarker,
-      ...args,
-    })
+  status.textContent = `Loading video...`
+  await new Promise(resolve => (args.video.onloadedmetadata = resolve))
+
+  while (video.videoWidth === 0 || video.videoHeight === 0) {
+    status.textContent = 'Waiting for video to load...'
+    await new Promise(resolve => setTimeout(resolve))
   }
+
+  status.textContent = `Calibrating camera...`
+  await new Promise(resolve => setTimeout(resolve, 2000))
+
+  status.textContent = 'Camera ready.'
+  safeLoopWebcam({
+    stream,
+    current_round,
+    context,
+    // tongueModel,
+    faceLandmarker,
+    ...args,
+  })
 }
 
 type LoopWebcamArgs = {
@@ -212,7 +219,7 @@ type LoopWebcamArgs = {
   canvas: HTMLCanvasElement
   scoreBarIndex: HTMLElement
   context: CanvasRenderingContext2D
-  tongueModel: tf.GraphModel
+  // tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
   onMouthOpenness: (value: number) => void
   distortDegree: (value: number) => void
@@ -235,20 +242,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video,
     canvas,
     context,
-    tongueModel,
+    // tongueModel,
     faceLandmarker,
   } = args
 
   if (current_round !== win.camera_round) {
     // current has ended
     stopWebcam()
-    return
-  }
-
-  if (!video.videoWidth || !video.videoHeight) {
-    // still loading?
-    status.textContent = 'Waiting for video to load...'
-    requestAnimationFrame(() => safeLoopWebcam(args))
     return
   }
 
@@ -508,6 +508,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // detect tongue
 
+    /* TODO tongue keypoint detection
+
     // Convert video frame to tensor
     const imgTensor = tf.browser.fromPixels(video)
     const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
@@ -544,6 +546,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
     imgTensor.dispose() // Clean up tensor memory
     resizedTensor.dispose() // Clean up tensor memory
     inputTensor.dispose() // Clean up tensor memory
+
+    */
 
     await new Promise(requestAnimationFrame) // Wait for next frame
   }
