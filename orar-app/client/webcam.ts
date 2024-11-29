@@ -106,12 +106,14 @@ function stopWebcam() {
 }
 
 type ActionId =
-  /* open mouth */
+  /* mouth openness */
   | 1
-  /* jaw left */
+  /* jaw left&right */
   | 2
-  /* jaw right */
+  /* pout */
   | 3
+  /* grin */
+  | 4
 
 async function startWebcam(args: {
   status: HTMLElement
