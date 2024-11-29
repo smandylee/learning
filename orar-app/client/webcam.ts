@@ -55,6 +55,7 @@ function stopWebcam() {
     new Blob([new Float32Array(session.all_face_blendshapes)], { type }),
   )
   // TODO send keypoints to server
+  return { session, formData }
 }
 
 type ActionId =
@@ -129,26 +130,32 @@ async function startWebcam(args: {
   streamPromise.catch(err => {
     status.textContent = `Error getting video stream: ${err.message}`
   })
-  status.textContent = `Calibrating camera...`
   let stream = await streamPromise
-  await new Promise(resolve => setTimeout(resolve, 2000))
-  status.textContent = `Loading video...`
 
   video.srcObject = stream
   video.play()
+  context.clearRect(0, 0, canvas.width, canvas.height)
 
-  // Wait for the video to be ready before starting the loop
-  args.video.onloadeddata = () => {
-    status.textContent = 'Loaded model'
-    safeLoopWebcam({
-      stream,
-      current_round,
-      context,
-      tongueModel,
-      faceLandmarker,
-      ...args,
-    })
+  status.textContent = `Loading video...`
+  await new Promise(resolve => (args.video.onloadedmetadata = resolve))
+
+  while (video.videoWidth === 0 || video.videoHeight === 0) {
+    status.textContent = 'Waiting for video to load...'
+    await new Promise(resolve => setTimeout(resolve))
   }
+
+  status.textContent = `Calibrating camera...`
+  await new Promise(resolve => setTimeout(resolve, 2000))
+
+  status.textContent = 'Camera ready.'
+  safeLoopWebcam({
+    stream,
+    current_round,
+    context,
+    tongueModel,
+    faceLandmarker,
+    ...args,
+  })
 }
 
 type LoopWebcamArgs = {
@@ -186,13 +193,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
   if (current_round !== win.camera_round) {
     // current has ended
     stopWebcam()
-    return
-  }
-
-  if (!video.videoWidth || !video.videoHeight) {
-    // still loading?
-    status.textContent = 'Waiting for video to load...'
-    requestAnimationFrame(() => safeLoopWebcam(args))
     return
   }
 
