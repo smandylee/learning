@@ -137,7 +137,7 @@ num_of_times_of_stroke integer NULL
 hemiparesis enum('left','right','both') NULL
 stroke_subtype json NULL
 stroke_subtype_others text NULL
-use_of_denture_occlusion enum('nil','partial_upper','partial_lower','full') NULL
+use_of_denture_occlusion enum('nil','partial_upper','partial_lower','partial_upper_and_lower','full') NULL
 num_of_occluded_teeth_pair integer NULL
 moca_score real NULL
 moca_corrected_percentile enum('>16th','≤16th','≤7th','≤2nd') NULL

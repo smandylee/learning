@@ -124,7 +124,7 @@ export type SamplerDemographic = {
   hemiparesis: null | ('left' | 'right' | 'both')
   stroke_subtype: null | string // json
   stroke_subtype_others: null | string
-  use_of_denture_occlusion: null | ('nil' | 'partial_upper' | 'partial_lower' | 'full')
+  use_of_denture_occlusion: null | ('nil' | 'partial_upper' | 'partial_lower' | 'partial_upper_and_lower' | 'full')
   num_of_occluded_teeth_pair: null | number
   moca_score: null | number
   moca_corrected_percentile: null | ('>16th' | '≤16th' | '≤7th' | '≤2nd')

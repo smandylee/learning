@@ -351,6 +351,7 @@ const demographicForm = object({
       'nil' as const,
       'partial_upper' as const,
       'partial_lower' as const,
+      'partial_upper_and_lower' as const,
       'full' as const,
     ]),
   ),
