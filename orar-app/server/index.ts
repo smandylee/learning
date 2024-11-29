@@ -56,6 +56,10 @@ app.use(
   '/npm/datatables.net-dt',
   express.static('node_modules/datatables.net-dt'),
 )
+app.use(
+  '/npm/@mediapipe/tasks-vision',
+  express.static('node_modules/@mediapipe/tasks-vision'),
+)
 app.use(express.static('public'))
 
 app.use(express.json())
