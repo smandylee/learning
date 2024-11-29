@@ -57,12 +57,21 @@ function stopWebcam() {
   debugger
 }
 
+type ActionId =
+  /* open mouth */
+  | 1
+  /* jaw left */
+  | 2
+  /* jaw right */
+  | 3
+
 async function startWebcam(args: {
   status: HTMLElement
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
   onMouthOpenness: (value: number) => void
+  action_id: ActionId
 }) {
   stopWebcam()
   console.log('startWebcam')
@@ -151,6 +160,7 @@ type LoopWebcamArgs = {
   tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
   onMouthOpenness: (value: number) => void
+  action_id: ActionId
 }
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
