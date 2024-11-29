@@ -4,11 +4,11 @@ import { FilesetResolver } from '@mediapipe/tasks-vision'
 
 export async function createFaceLandmarker() {
   const filesetResolver = await FilesetResolver.forVisionTasks(
-    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm',
+    '/npm/@mediapipe/tasks-vision/wasm',
   )
   let faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
     baseOptions: {
-      modelAssetPath: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
+      modelAssetPath: `/saved_models/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,
       delegate: 'GPU',
     },
     outputFaceBlendshapes: true,

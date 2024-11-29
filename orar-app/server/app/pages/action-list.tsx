@@ -19,6 +19,7 @@ import { Action, proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { IonButton } from '../components/ion-button.js'
 import { db } from '../../../db/db.js'
+import { DetectionType } from './detection.js'
 
 let pageTitle = 'Action List'
 let addPageTitle = 'Add Action List'
@@ -80,7 +81,7 @@ function Main(attrs: {}, context: DynamicContext) {
   let user = getAuthUser(context)
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +params.get('patient')!
-  let type = params.get('type') as 'diagnose' | 'train'
+  let type = params.get('type') as DetectionType
   let patient = proxy.patient[patient_id]
   if (!patient) {
     return (
@@ -92,7 +93,7 @@ function Main(attrs: {}, context: DynamicContext) {
   }
   let query: Partial<Action> = {}
   if (type === 'diagnose') query.is_diagnosis = true
-  if (type === 'train') query.is_training = true
+  if (type === 'training') query.is_training = true
   let actions = filter(proxy.action, query)
   return (
     <>
@@ -143,7 +144,7 @@ function Main(attrs: {}, context: DynamicContext) {
                   fill="block"
                   class="ion-margin-top"
                   color="primary"
-                  href={`/app/action?patient=${patient_id}&type=${type}&action=${action.id}`}
+                  href={`/detection?patient=${patient_id}&type=${type}&action=${action.id}`}
                   tagName="ion-button"
                   shape="round"
                 >

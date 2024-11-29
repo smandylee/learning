@@ -81,18 +81,51 @@ async function loadFaceLandmarker() {
 
 function stopWebcam() {
   win.camera_round = (win.camera_round || 0) + 1
+  if (!win.camera_session) return
+  let session = win.camera_session
+  win.camera_session = undefined
+  session.camera_stream.getTracks().forEach(track => {
+    track.stop()
+    session.camera_stream.removeTrack(track)
+  })
+  let type = 'application/octet-stream'
+  let formData = new FormData()
+  formData.set(
+    'timestamps',
+    new Blob([new Float32Array(session.all_timestamps)], { type }),
+  )
+  formData.set(
+    'face_landmarks',
+    new Blob([new Float32Array(session.all_face_landmarks)], { type }),
+  )
+  formData.set(
+    'face_blendshapes',
+    new Blob([new Float32Array(session.all_face_blendshapes)], { type }),
+  )
+  // TODO send keypoints to server
 }
+
+type ActionId =
+  /* open mouth */
+  | 1
+  /* jaw left */
+  | 2
+  /* jaw right */
+  | 3
 
 async function startWebcam(args: {
   status: HTMLElement
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  scoreBarIndex: HTMLElement
   onMouthOpenness: (value: number) => void
   distortDegree: (value: number) => void
   poutDegree: (value: number) => void
   grinDegree: (value: number) => void
+  action_id: ActionId
 }) {
+  stopWebcam()
   console.log('startWebcam')
   let { status, facingMode, video, canvas } = args
 
@@ -159,6 +192,7 @@ async function startWebcam(args: {
   args.video.onloadeddata = () => {
     status.textContent = 'Loaded model'
     safeLoopWebcam({
+      stream,
       current_round,
       context,
       tongueModel,
@@ -169,10 +203,12 @@ async function startWebcam(args: {
 }
 
 type LoopWebcamArgs = {
+  stream: MediaStream
   current_round: number
   status: HTMLElement
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  scoreBarIndex: HTMLElement
   context: CanvasRenderingContext2D
   tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
@@ -180,11 +216,13 @@ type LoopWebcamArgs = {
   distortDegree: (value: number) => void
   poutDegree: (value: number) => void
   grinDegree: (value: number) => void
+  action_id: ActionId
 }
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
   loopWebcam(args).catch(err => {
     args.status.textContent = `Error in webcam loop: ${err.message}`
+    stopWebcam()
   })
 }
 
@@ -201,6 +239,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   if (current_round !== win.camera_round) {
     // current has ended
+    stopWebcam()
     return
   }
 
@@ -233,7 +272,21 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   let drawingUtils = new DrawingUtils(context)
 
+  // each frame: 1
+  let all_timestamps: number[] = []
+  // each frame: 478 x 3
+  let all_face_landmarks: number[] = []
+  // each frame: 52 x 1
+  let all_face_blendshapes: number[] = []
+  win.camera_session = {
+    camera_stream: args.stream,
+    all_timestamps,
+    all_face_landmarks,
+    all_face_blendshapes,
+  }
+
   let i = 0
+  let startTimeMs = performance.now()
   while (args.current_round === win.camera_round) {
     i++
     status.textContent = `Detecting from webcam (${i})`
@@ -249,6 +302,24 @@ async function loopWebcam(args: LoopWebcamArgs) {
       continue
     }
     status.textContent = `Face detected (${i})`
+
+    // store into buffer
+    {
+      let currentTimeMs = performance.now()
+      let timestamp = currentTimeMs - startTimeMs
+      all_timestamps.push(timestamp)
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      for (let i = 0; i < 478; i++) {
+        let faceLandmark = faceLandmarks[i]
+        all_face_landmarks.push(faceLandmark.x)
+        all_face_landmarks.push(faceLandmark.y)
+        all_face_landmarks.push(faceLandmark.z)
+      }
+      let faceBlendshapes = faceLandmarkResult.faceBlendshapes[0].categories
+      for (let i = 0; i < 52; i++) {
+        all_face_blendshapes.push(faceBlendshapes[i].score)
+      }
+    }
 
     for (const landmarks of faceLandmarkResult.faceLandmarks) {
       // break
@@ -410,6 +481,14 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let Grin = mouthWidth / cheekDistance
     args?.grinDegree(Grin)
 
+    let minScore = 0
+    let maxScore = 4.5
+    let score = adjustedMouthOpenness
+    let percentage = (score - minScore) / (maxScore - minScore)
+    if (percentage < 0) percentage = 0
+    if (percentage > 1) percentage = 1
+    args.scoreBarIndex.style.left = `${percentage * 100}%`
+
     // TODO mouth openness v2
     // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
     let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
@@ -466,6 +545,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     await new Promise(requestAnimationFrame) // Wait for next frame
   }
+
+  stopWebcam()
 }
 
 function calcMidpoint(

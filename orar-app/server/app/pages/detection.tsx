@@ -2,28 +2,37 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context, WsContext } from '../context.js'
-// import { mapArray } from '../components/fragment.js'
-import { appIonTabBar } from '../components/app-tab-bar.js'
-import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
+import { DynamicContext, WsContext } from '../context.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { IonButton } from '../components/ion-button.js'
-import { Link } from '../components/router.js'
-import { iife, Script } from '../components/script.js'
+import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
-import { EarlyTerminate } from '../../exception.js'
+import { proxy } from '../../../db/proxy.js'
+import { Page } from '../components/page.js'
+import { BackToLink } from '../components/back-to-link.js'
+import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { capitalize } from '@beenotung/tslib/string.js'
 
 let style = Style(/* css */ `
 #detection {
 }
-.tutorial-text {
-  font-size: 20px; /* 可以根据需要调整字体大小 */
-  color: #9b5cff; /* 文本颜色为白色 */
-}
-ion-text p{
+ion-text p {
   font-size: 15px;
   text-align: center;
-  
+}
+#scoreBar {
+  position: relative;
+}
+#scoreBarIndex {
+  position: absolute;
+  height: 1rem;
+  margin: 0.25rem 1rem;
+  transform: translateX(-50%);
+  top: 0;
+}
+#scoreBarBackground {
+  height: 1rem;
+  margin: 0.25rem 1rem;
+  background: linear-gradient(to right, #f00, #0f0);
 }
 #webcamVideo {
   border: 1px solid #9b5cff;
@@ -37,28 +46,92 @@ ion-text p{
 }
 `)
 
-let detectionPage = (
-  <>
-    {style}
-    <ion-header>
-      <ion-toolbar color="primary">
-        <IonBackButton href="/app/train" backText="Train" color="light" />
-        <ion-title>Detection</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content>
-      <ion-text color="primary">
-        <p>Please place your head inside the shaded area</p>
-        <div id="detection">
-          <Main />
+export type DetectionType = 'diagnose' | 'training'
+
+function Detection(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let patient_id = +params.get('patient')!
+  let type = params.get('type')! as DetectionType
+  let action_id = +params.get('action')!
+
+  let title = capitalize(type || 'detection')
+
+  if (type !== 'diagnose' && type !== 'training') {
+    if (patient_id) {
+      return (
+        <Page id="detection" title="Detection">
+          <p class="error">Invalid detection type</p>
+          <BackToLink
+            title="Patient Profile"
+            href={`/app/profile?patient=${patient_id}`}
+          />
+        </Page>
+      )
+    }
+    return (
+      <Page id="detection" title="Detection">
+        <p class="error">Invalid detection type</p>
+        <BackToLink title="Home Page" href="/" />
+      </Page>
+    )
+  }
+
+  let user = getAuthUser(context)
+  if (!user) {
+    return (
+      <Page id="detection" title={title}>
+        <p class="error">This page is only available to logged in users.</p>
+        <BackToLink title="Login" href="/" />
+      </Page>
+    )
+  }
+  let role = getAuthUserRole(context)
+  if (role === 'patient') patient_id = user.id!
+  let patient = patient_id ? proxy.patient[patient_id] : null
+  if (!patient) {
+    return (
+      <Page id="detection" title={title}>
+        <p class="error">Patient not found</p>
+        <BackToLink title="Patient List" href="/patient-list" />
+      </Page>
+    )
+  }
+
+  let action = proxy.action[action_id]
+  if (!action) {
+    return (
+      <Page id="detection" title={title}>
+        <p class="error">Action not found</p>
+        <BackToLink
+          title="Action List"
+          href={`/action-list?patient=${patient_id}&type=${type}`}
+        />
+      </Page>
+    )
+  }
+
+  return (
+    <>
+      {style}
+      <ion-header>
+        <ion-toolbar color="primary">
+          <IonBackButton
+            href={`/action-list?patient=${patient_id}&type=${type}`}
+            backText={title}
+            color="light"
+          />
+          <ion-title>{action.name}</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content id="detection">
+        <div class="ion-margin ion-text-center">
+          <p>{action.desc}</p>
         </div>
-      </ion-text>
 
-      {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
-
-      <div class="ion-margin">
-        <ion-button onclick={`toggleWebcam(this)`}>Start Camera</ion-button>
-        {Script(/* javascript */ `
+        <div class="ion-margin">
+          <ion-button onclick={`toggleWebcam(this)`}>Start Camera</ion-button>
+          {loadClientPlugin({ entryFile: 'dist/client/webcam.js' }).node}
+          {Script(/* javascript */ `
           function toggleWebcam(button) {
             if (button.textContent === 'Start Camera') {
               startWebcam({
@@ -66,6 +139,7 @@ let detectionPage = (
                 facingMode: 'user',
                 video: webcamVideo,
                 canvas: webcamCanvas,
+                scoreBarIndex: scoreBarIndex,
                 onMouthOpenness: (value) => {
                   lip_distance.textContent = 'mouth openness: ' + value
                 },
@@ -86,38 +160,42 @@ let detectionPage = (
             }
           }
         `)}
-      </div>
+        </div>
 
-      <p id="status_webcam" class="ion-margin"></p>
+        <p id="status_webcam" class="ion-margin"></p>
 
-      <span id="counter"></span>
-      <span id="lip_distance" class="ion-margin"></span>
+        <span id="lip_distance" class="ion-margin"></span>
+        <div id="scoreBar">
+          <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
+          <div id="scoreBarBackground"></div>
+        </div>
 
-      <div style="position: relative;">
-        <video id="webcamVideo" muted playsinline></video>
-        <canvas
-          style="
+        <span id="counter"></span>
+
+        <div style="position: relative;">
+          <video id="webcamVideo" muted playsinline></video>
+          <canvas
+            style="
             position: absolute;
             left: 0;
             top: 0;
         "
-          id="webcamCanvas"
-        ></canvas>
-      </div>
+            id="webcamCanvas"
+          ></canvas>
+        </div>
 
-      <p id="mouth" class="ion-margin"></p>
-      <p id="poutDegree" class="ion-margin"></p>
-      <p id="grinDegree" class="ion-margin"></p>
-    </ion-content>
-    <ion-footer>
-      {appIonTabBar}
-      {selectIonTab('train')}
-    </ion-footer>
-    {fitIonFooter}
-  </>
-)
-
-function Main(_attrs: {}, context: Context) {}
+        <p id="mouth" class="ion-margin"></p>
+        <p id="poutDegree" class="ion-margin"></p>
+        <p id="grinDegree" class="ion-margin"></p>
+      </ion-content>
+      {/* <ion-footer>
+        {appIonTabBar}
+        {selectIonTab('train')}
+      </ion-footer>
+      {fitIonFooter} */}
+    </>
+  )
+}
 
 function Submit(attrs: {}, context: WsContext) {
   console.dir(context.args?.[0], { depth: 20 })
@@ -130,7 +208,7 @@ let routes = {
     title: title('Detection'),
     description: 'TODO',
     menuUrl: '/detection',
-    node: detectionPage,
+    node: <Detection />,
   },
   '/webcam/landmarks': {
     title: apiEndpointTitle,

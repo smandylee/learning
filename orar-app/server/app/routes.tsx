@@ -27,7 +27,7 @@ import Register from './pages/register.js'
 import Profile from './pages/profile.js'
 import VerificationCode from './pages/verification-code.js'
 import type { MenuRoute } from './components/menu'
-import DemoToast from './pages/demo-toast.js'
+import DemoPlugin from './pages/demo-plugin.js'
 import AppHome from './pages/app-home.js'
 import AppAbout from './pages/app-about.js'
 import AppCharacter from './pages/app-character.js'
@@ -92,7 +92,7 @@ let routeDict = {
   ...BookingDetail.routes,
   ...Detection.routes,
   ...AppProfile.routes,
-  ...DemoToast.routes,
+  ...DemoPlugin.routes,
   ...UILanguage.routes,
   '/user-agents': {
     menuText: <Locale en="Visitor Stats" zh="訪客統計" />,

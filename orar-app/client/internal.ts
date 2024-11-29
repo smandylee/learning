@@ -20,6 +20,12 @@ export type WindowStub = {
   tongue_model?: tf.GraphModel
   face_landmarker?: FaceLandmarker
   camera_round?: number
+  camera_session?: {
+    camera_stream: MediaStream
+    all_timestamps: number[]
+    all_face_landmarks: number[]
+    all_face_blendshapes: number[]
+  }
 }
 
 export type LinkFlag = ['q', 'f', 'b']
