@@ -1,4 +1,4 @@
-import * as tf from '@tensorflow/tfjs'
+// import * as tf from '@tensorflow/tfjs'
 import { WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
 import {
@@ -64,13 +64,13 @@ win.camera_round = (win.camera_round || 0) + 1
 //   return area
 // }
 
-async function loadTongueModel() {
-  if (!win.tongue_model) {
-    const modelPath = '/saved_models/tongue_model/model.json'
-    win.tongue_model = await tf.loadGraphModel(modelPath)
-  }
-  return win.tongue_model
-}
+// async function loadTongueModel() {
+//   if (!win.tongue_model) {
+//     const modelPath = '/saved_models/tongue_model/model.json'
+//     win.tongue_model = await tf.loadGraphModel(modelPath)
+//   }
+//   return win.tongue_model
+// }
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
@@ -140,14 +140,14 @@ async function startWebcam(args: {
     return
   }
 
-  let tongueModelPromise = loadTongueModel()
+  // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
 
-  status.textContent = 'Loading tongue model...'
-  tongueModelPromise.catch(err => {
-    status.textContent = `Error loading tongue model: ${err.message}`
-  })
-  let tongueModel = await tongueModelPromise
+  // status.textContent = 'Loading tongue model...'
+  // tongueModelPromise.catch(err => {
+  //   status.textContent = `Error loading tongue model: ${err.message}`
+  // })
+  // let tongueModel = await tongueModelPromise
 
   status.textContent = 'Loading face landmarker...'
   faceLandmarkerPromise.catch(err => {
@@ -203,7 +203,7 @@ async function startWebcam(args: {
     stream,
     current_round,
     context,
-    tongueModel,
+    // tongueModel,
     faceLandmarker,
     ...args,
   })
@@ -217,7 +217,7 @@ type LoopWebcamArgs = {
   canvas: HTMLCanvasElement
   scoreBarIndex: HTMLElement
   context: CanvasRenderingContext2D
-  tongueModel: tf.GraphModel
+  // tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
   onMouthOpenness: (value: number) => void
   distortDegree: (value: number) => void
@@ -240,7 +240,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video,
     canvas,
     context,
-    tongueModel,
+    // tongueModel,
     faceLandmarker,
   } = args
 
@@ -506,6 +506,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // detect tongue
 
+    /* TODO tongue keypoint detection
+
     // Convert video frame to tensor
     const imgTensor = tf.browser.fromPixels(video)
     const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
@@ -542,6 +544,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
     imgTensor.dispose() // Clean up tensor memory
     resizedTensor.dispose() // Clean up tensor memory
     inputTensor.dispose() // Clean up tensor memory
+
+    */
 
     await new Promise(requestAnimationFrame) // Wait for next frame
   }
