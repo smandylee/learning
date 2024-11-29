@@ -19,6 +19,21 @@ ion-text p {
   font-size: 15px;
   text-align: center;
 }
+#scoreBar {
+  position: relative;
+}
+#scoreBarIndex {
+  position: absolute;
+  height: 1rem;
+  margin: 0.25rem 1rem;
+  transform: translateX(-50%);
+  top: 0;
+}
+#scoreBarBackground {
+  height: 1rem;
+  margin: 0.25rem 1rem;
+  background: linear-gradient(to right, #f00, #0f0);
+}
 #webcamVideo {
   border: 1px solid #9b5cff;
   width: 100%;
@@ -124,6 +139,7 @@ function Detection(attrs: {}, context: DynamicContext) {
                 facingMode: 'user',
                 video: webcamVideo,
                 canvas: webcamCanvas,
+                scoreBarIndex: scoreBarIndex,
                 onMouthOpenness: (value) => {
                   lip_distance.textContent = 'mouth openness: ' + value
                 }
@@ -140,6 +156,10 @@ function Detection(attrs: {}, context: DynamicContext) {
         <p id="status_webcam" class="ion-margin"></p>
 
         <span id="lip_distance" class="ion-margin"></span>
+        <div id="scoreBar">
+          <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
+          <div id="scoreBarBackground"></div>
+        </div>
 
         <span id="counter"></span>
 

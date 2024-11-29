@@ -54,7 +54,7 @@ function stopWebcam() {
     'face_blendshapes',
     new Blob([new Float32Array(session.all_face_blendshapes)], { type }),
   )
-  debugger
+  // TODO send keypoints to server
 }
 
 type ActionId =
@@ -70,6 +70,7 @@ async function startWebcam(args: {
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  scoreBarIndex: HTMLElement
   onMouthOpenness: (value: number) => void
   action_id: ActionId
 }) {
@@ -156,6 +157,7 @@ type LoopWebcamArgs = {
   status: HTMLElement
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  scoreBarIndex: HTMLElement
   context: CanvasRenderingContext2D
   tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
@@ -351,6 +353,14 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let baseLength = (jawLength + philtrumLength) / 2
     let adjustedMouthOpenness = lipDistance / baseLength
     args?.onMouthOpenness(adjustedMouthOpenness)
+
+    let minScore = 0
+    let maxScore = 4.5
+    let score = adjustedMouthOpenness
+    let percentage = (score - minScore) / (maxScore - minScore)
+    if (percentage < 0) percentage = 0
+    if (percentage > 1) percentage = 1
+    args.scoreBarIndex.style.left = `${percentage * 100}%`
 
     // TODO mouth openness v2
     // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
