@@ -141,7 +141,7 @@ function Detection(attrs: {}, context: DynamicContext) {
                 canvas: webcamCanvas,
                 scoreBarIndex: scoreBarIndex,
                 onMouthOpenness: (value) => {
-                  lip_distance.textContent = 'mouth openness: ' + value
+                  lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
                 },
                 distortDegree: (value) => {
                   mouth.textContent = 'distortion degree: ' + value
