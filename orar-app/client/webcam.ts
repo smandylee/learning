@@ -11,10 +11,58 @@ import {
   FaceLandmarker,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
+const { abs } = Math
 
 let win = window as any as WindowStub
 
 win.camera_round = (win.camera_round || 0) + 1
+
+// type Point = {
+//   x: number
+//   y: number
+// }
+
+// function triangleArea(p1: Point, p2: Point, p3: Point): number {
+//   return (
+//     Math.abs(
+//       p1.x * (p2.y - p3.y) + p2.x * (p3.y - p1.y) + p3.x * (p1.y - p2.y),
+//     ) / 2
+//   )
+// }
+
+// let lipsUpperOuter = [146, 61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291]
+// let lipsLowerOuter = [146, 91, 181, 84, 17, 314, 405, 321, 375, 291]
+// let lipsUpperInner = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]
+// let lipsLowerInner = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
+
+// let landmarks: Array<{ x: number; y: number }> = [] // Initialize landmarks
+
+// let upperOuterPoints = extractLipsCoordinates(landmarks, lipsUpperOuter)
+// let lowerOuterPoints = extractLipsCoordinates(landmarks, lipsLowerOuter)
+// let upperInnerPoints = extractLipsCoordinates(landmarks, lipsUpperInner)
+// let lowerInnerPoints = extractLipsCoordinates(landmarks, lipsLowerInner)
+
+// function extractLipsCoordinates(
+//   landmarks: Array<{ x: number; y: number }>,
+//   indices: number[],
+// ): Point[] {
+//   return indices.map(index => ({
+//     x: landmarks[index].x,
+//     y: landmarks[index].y,
+//   }))
+// }
+
+// let allOuterLipsPoints = [...upperOuterPoints, ...lowerOuterPoints]
+// let allInnerLipsPoints = [...upperInnerPoints, ...lowerInnerPoints]
+
+// function calArea(vertices: Point[]) {
+//   let n = vertices.length
+//   let area = 0
+//   for (let i = 1; i < n - 1; i++) {
+//     area += triangleArea(vertices[0], vertices[i], vertices[i + 1])
+//   }
+//   return area
+// }
 
 async function loadTongueModel() {
   if (!win.tongue_model) {
@@ -41,6 +89,9 @@ async function startWebcam(args: {
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
   onMouthOpenness: (value: number) => void
+  distortDegree: (value: number) => void
+  poutDegree: (value: number) => void
+  grinDegree: (value: number) => void
 }) {
   console.log('startWebcam')
   let { status, facingMode, video, canvas } = args
@@ -126,6 +177,9 @@ type LoopWebcamArgs = {
   tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
   onMouthOpenness: (value: number) => void
+  distortDegree: (value: number) => void
+  poutDegree: (value: number) => void
+  grinDegree: (value: number) => void
 }
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
@@ -256,6 +310,24 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // jaw top: 18
     // jaw bottom: 152
 
+    // cheek left: 291 367
+    // cheek right: 61 138
+
+    // mouth left: 61
+    // mouth right: 291
+
+    // eyes left: 33
+    // eyes right: 263
+
+    // mouth top: 0
+    // mouth bottom: 17
+
+    // inside mouth left: 78
+    // inside mouth right: 308
+
+    // inside mouth top: 13
+    // inside mouth bottom: 14
+
     let upperLip = calcMidpoint(
       faceLandmarkResult.faceLandmarks[0][11],
       faceLandmarkResult.faceLandmarks[0][12],
@@ -264,8 +336,45 @@ async function loopWebcam(args: LoopWebcamArgs) {
       faceLandmarkResult.faceLandmarks[0][15],
       faceLandmarkResult.faceLandmarks[0][16],
     )
-    let lipDistance = calcDistance(upperLip, lowerLip)
+    let leftCheekDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][291],
+      faceLandmarkResult.faceLandmarks[0][367],
+    )
+    let rightCheekDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][61],
+      faceLandmarkResult.faceLandmarks[0][138],
+    )
+    let eyesDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][33],
+      faceLandmarkResult.faceLandmarks[0][263],
+    )
+    // the whole cheek part including left and right cheek
+    let cheekDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][367],
+      faceLandmarkResult.faceLandmarks[0][138],
+    )
+    let mouthWidth = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][61],
+      faceLandmarkResult.faceLandmarks[0][291],
+    )
+    let mouthHeight = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][0],
+      faceLandmarkResult.faceLandmarks[0][17],
+    )
+    let insideMouthWidth = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][78],
+      faceLandmarkResult.faceLandmarks[0][308],
+    )
+    let insideMouthHeight = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][13],
+      faceLandmarkResult.faceLandmarks[0][14],
+    )
+    let mouthPiece = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][2],
+      faceLandmarkResult.faceLandmarks[0][152],
+    )
 
+    let lipDistance = calcDistance(upperLip, lowerLip)
     let philtrumLength = calcDistance(
       faceLandmarkResult.faceLandmarks[0][2],
       faceLandmarkResult.faceLandmarks[0][0],
@@ -279,9 +388,27 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
 
     // TODO mouth openness v1
+    // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
     let baseLength = (jawLength + philtrumLength) / 2
-    let adjustedMouthOpenness = lipDistance / baseLength
+    let adjustedMouthOpenness = insideMouthHeight / mouthPiece
     args?.onMouthOpenness(adjustedMouthOpenness)
+
+    // TODO detect the mouth left/right distortion
+    // left and right distortion has same effect as the distortion degree in positive enlarge
+    // use left cheek distance and right cheek distance
+    let Distortion = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+    args?.distortDegree(Distortion)
+
+    // TODO detect pout degree
+    // use inside mouth height and width, and mouth width and height
+    let Pout =
+      (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+    args?.poutDegree(Pout)
+
+    // TODO detect grin degree
+    // use mouth width and cheek distance
+    let Grin = mouthWidth / cheekDistance
+    args?.grinDegree(Grin)
 
     // TODO mouth openness v2
     // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
@@ -357,6 +484,15 @@ function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   let dy = p1.y - p2.y
   let dz = p1.z - p2.z
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+async function calArea(vertices: point[]) {
+  const n = vertices.length
+  let area = 0
+  for (let i = 1; i < n - 1; i++) {
+    area += triangleArea(vertices[0], vertices[i], vertices[i + 1])
+  }
+  return area
 }
 
 // Expose startWebcam function to window object

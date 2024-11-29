@@ -68,6 +68,15 @@ let detectionPage = (
                 canvas: webcamCanvas,
                 onMouthOpenness: (value) => {
                   lip_distance.textContent = 'mouth openness: ' + value
+                },
+                distortDegree: (value) => {
+                  mouth.textContent = 'distortion degree: ' + value
+                },
+                poutDegree: (value) => {
+                  poutDegree.textContent = 'pout degree: ' + value
+                },
+                grinDegree: (value) => {
+                  grinDegree.textContent = 'grin degree: ' + value
                 }
               })
               button.textContent = 'Stop Camera'
@@ -81,9 +90,8 @@ let detectionPage = (
 
       <p id="status_webcam" class="ion-margin"></p>
 
-      <span id="lip_distance" class="ion-margin"></span>
-
       <span id="counter"></span>
+      <span id="lip_distance" class="ion-margin"></span>
 
       <div style="position: relative;">
         <video id="webcamVideo" muted playsinline></video>
@@ -96,6 +104,10 @@ let detectionPage = (
           id="webcamCanvas"
         ></canvas>
       </div>
+
+      <p id="mouth" class="ion-margin"></p>
+      <p id="poutDegree" class="ion-margin"></p>
+      <p id="grinDegree" class="ion-margin"></p>
     </ion-content>
     <ion-footer>
       {appIonTabBar}
