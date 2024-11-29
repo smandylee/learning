@@ -310,8 +310,8 @@ function Main(attrs: {}, context: DynamicContext) {
   if (!user) {
     return (
       <div>
-        <p>This page is only available to logged in users.</p>
-        <IonButton url="/login">Login / Register</IonButton>
+        <p class="error">This page is only available to logged in users.</p>
+        <IonButton url="/">Login as Clinician or Patient</IonButton>
       </div>
     )
   }
