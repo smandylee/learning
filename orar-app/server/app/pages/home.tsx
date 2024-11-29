@@ -5,12 +5,12 @@ import { Page } from '../components/page.js'
 import { Link, Redirect } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
-import { DynamicContext, ExpressContext } from '../context.js'
+import { Context, DynamicContext, ExpressContext } from '../context.js'
 import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { proxy } from '../../../db/proxy.js'
-import { writeUserIdToCookie } from '../auth/user.js'
+import { getAuthUserRole, writeUserIdToCookie } from '../auth/user.js'
 
 let style = Style(/* css */ `
 
@@ -45,6 +45,17 @@ let homePage = (
 
 // pre-render into html to reduce time to first contentful paint (FCP)
 homePage = prerender(homePage)
+
+function Home(attrs: {}, context: Context) {
+  let role = getAuthUserRole(context)
+  if (role === 'clinician') {
+    return <Redirect href="/patient-list" />
+  } else if (role === 'patient') {
+    return <Redirect href="/app/home" />
+  } else {
+    return homePage
+  }
+}
 
 let clinicianPage = (
   <Page
@@ -146,7 +157,7 @@ let routes = {
   '/': {
     title: title('Get started'),
     description: 'Get started on Orar App as a clinician or patient',
-    node: homePage,
+    node: <Home />,
   },
   '/role/clinician': {
     title: title('Clinician OnBoarding'),
