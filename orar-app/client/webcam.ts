@@ -567,15 +567,6 @@ function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
 }
 
-async function calArea(vertices: point[]) {
-  const n = vertices.length
-  let area = 0
-  for (let i = 1; i < n - 1; i++) {
-    area += triangleArea(vertices[0], vertices[i], vertices[i + 1])
-  }
-  return area
-}
-
 // Expose startWebcam function to window object
 Object.assign(window, {
   startWebcam,
