@@ -16,14 +16,9 @@ import { EarlyTerminate } from '../../exception.js'
 let style = Style(/* css */ `
 #detection {
 }
-.tutorial-text {
-  font-size: 20px; /* 可以根据需要调整字体大小 */
-  color: #9b5cff; /* 文本颜色为白色 */
-}
-ion-text p{
+ion-text p {
   font-size: 15px;
   text-align: center;
-  
 }
 #webcamVideo {
   border: 1px solid #9b5cff;
