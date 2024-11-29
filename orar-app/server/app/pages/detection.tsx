@@ -174,6 +174,15 @@ function Detection(attrs: {}, context: DynamicContext) {
                 scoreBarIndex: scoreBarIndex,
                 onMouthOpenness: (value) => {
                   lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
+                },
+                distortDegree: (value) => {
+                  mouth.textContent = 'distortion degree: ' + value
+                },
+                poutDegree: (value) => {
+                  poutDegree.textContent = 'pout degree: ' + value
+                },
+                grinDegree: (value) => {
+                  grinDegree.textContent = 'grin degree: ' + value
                 }
               })
               button.textContent = 'Stop Camera'
@@ -210,6 +219,10 @@ function Detection(attrs: {}, context: DynamicContext) {
             id="webcamCanvas"
           ></canvas>
         </div>
+
+        <p id="mouth" class="ion-margin"></p>
+        <p id="poutDegree" class="ion-margin"></p>
+        <p id="grinDegree" class="ion-margin"></p>
       </ion-content>
       {/* <ion-footer>
         {appIonTabBar}
