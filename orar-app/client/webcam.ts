@@ -81,13 +81,16 @@ async function loadFaceLandmarker() {
 
 function stopWebcam() {
   win.camera_round = (win.camera_round || 0) + 1
+  if (win.camera_stream) {
+    win.camera_stream.getTracks().forEach(track => {
+      track.stop()
+      win.camera_stream?.removeTrack(track)
+    })
+    win.camera_stream = undefined
+  }
   if (!win.camera_session) return
   let session = win.camera_session
   win.camera_session = undefined
-  session.camera_stream.getTracks().forEach(track => {
-    track.stop()
-    session.camera_stream.removeTrack(track)
-  })
   let type = 'application/octet-stream'
   let formData = new FormData()
   formData.set(
@@ -197,6 +200,7 @@ async function startWebcam(args: {
     status.textContent = `Error getting video stream: ${err.message}`
   })
   let stream = await streamPromise
+  win.camera_stream = stream
 
   video.srcObject = stream
   video.play()
@@ -215,7 +219,6 @@ async function startWebcam(args: {
 
   status.textContent = 'Camera ready.'
   safeLoopWebcam({
-    stream,
     current_round,
     context,
     // tongueModel,
@@ -225,7 +228,6 @@ async function startWebcam(args: {
 }
 
 type LoopWebcamArgs = {
-  stream: MediaStream
   current_round: number
   status: HTMLElement
   video: HTMLVideoElement
@@ -295,7 +297,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
   // each frame: 52 x 1
   let all_face_blendshapes: number[] = []
   win.camera_session = {
-    camera_stream: args.stream,
     all_timestamps,
     all_face_landmarks,
     all_face_blendshapes,

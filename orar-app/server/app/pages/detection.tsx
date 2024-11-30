@@ -141,14 +141,21 @@ function Detection(attrs: {}, context: DynamicContext) {
         </div>
 
         <div class="ion-margin">
+          <ion-button onclick="toggleCameraDirection(this)">
+            <ion-icon name="camera-reverse" slot="start"></ion-icon>
+            <span>Front Camera</span>
+          </ion-button>
           <ion-button
-            onclick={`toggleWebcam(this)`}
+            onclick="toggleWebcam(this)"
             disabled
-            id="toggleWebcamButton"
+            id="toggleCameraButton"
+            data-facing-mode="user"
+            data-status="stop"
           >
             Start Camera
           </ion-button>
-          <ion-button onclick={`submit(this)`} disabled id="submitButton">
+          <div></div>
+          <ion-button onclick="submit(this)" disabled id="submitButton">
             Upload Result
           </ion-button>
 
@@ -158,52 +165,81 @@ function Detection(attrs: {}, context: DynamicContext) {
               // TODO cache it
               entryFile: 'dist/client/webcam.js',
               async: true,
-              onload: `toggleWebcamButton.disabled = false; loadingBar.style.height = '0%'`,
+              onload: `toggleCameraButton.disabled = false; loadingBar.style.height = '0%'`,
             }).node
           }
           {Script(/* javascript */ `
+          function toggleCameraDirection(button) {
+            let mode = toggleCameraButton.dataset.facingMode
+            let span = button.querySelector('span')
+            if (mode === 'user') {
+              span.textContent = 'Back Camera'
+              toggleCameraButton.dataset.facingMode = 'environment'
+            } else {
+              span.textContent = 'Front Camera'
+              toggleCameraButton.dataset.facingMode = 'user'
+            }
+            let status = toggleCameraButton.dataset.status
+            if (status === 'start') {
+              stopCamera()
+              setTimeout(() => {
+                startCamera()
+              }, 100)
+            }
+          }
           function toggleWebcam(button) {
             submitButton.disabled = true
-            if (button.textContent === 'Start Camera') {
-              startWebcam({
-                status: status_webcam,
-                facingMode: 'user',
-                video: webcamVideo,
-                canvas: webcamCanvas,
-                scoreBarIndex: scoreBarIndex,
-                onMouthOpenness: (value) => {
-                  lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
-                },
-                distortDegree: (value) => {
-                  mouth.textContent = 'distortion degree: ' + value
-                },
-                poutDegree: (value) => {
-                  poutDegree.textContent = 'pout degree: ' + value
-                },
-                grinDegree: (value) => {
-                  grinDegree.textContent = 'grin degree: ' + value
-                },
-                action_id: ${action_id},
-                onScore: (score) => {
-                  scoreSpan.textContent = score.toFixed(2)
-                  let min = ${action.min_score}
-                  let max = ${action.max_score}
-                  let range = max - min
-                  let percentage = (score - min) / range
-                  if (percentage < 0) percentage = 0
-                  if (percentage > 1) percentage = 1
-                  scoreBarIndex.style.left = percentage * 100 + '%'
-                },
-              })
-              button.textContent = 'Stop Camera'
+            let status = button.dataset.status
+            if (status === 'stop') {
+              startCamera()
             } else {
-              let result = stopWebcam()
-              button.textContent = 'Start Camera'
-              if (result?.session.all_timestamps.length > 0) {
-                submitButton.disabled = false
-                submitButton.onclick = () => {
-                  console.log('submit', result.formData)
-                }
+              stopCamera()
+            }
+          }
+          function startCamera() {
+            toggleCameraButton.dataset.status = 'start'
+            toggleCameraButton.textContent = 'Stop Camera'
+            submitButton.disabled = false
+            startWebcam({
+              status: status_webcam,
+              facingMode: toggleCameraButton.dataset.facingMode,
+              video: webcamVideo,
+              canvas: webcamCanvas,
+              scoreBarIndex: scoreBarIndex,
+              action_id: ${action_id},
+              onScore: (score) => {
+                scoreSpan.textContent = score.toFixed(2)
+                let min = ${action.min_score}
+                let max = ${action.max_score}
+                let range = max - min
+                let percentage = (score - min) / range
+                if (percentage < 0) percentage = 0
+                if (percentage > 1) percentage = 1
+                scoreBarIndex.style.left = percentage * 100 + '%'
+              },
+              onMouthOpenness: (value) => {
+                lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
+              },
+              distortDegree: (value) => {
+                mouth.textContent = 'distortion degree: ' + value.toFixed(2)
+              },
+              poutDegree: (value) => {
+                poutDegree.textContent = 'pout degree: ' + value.toFixed(2)
+              },
+              grinDegree: (value) => {
+                grinDegree.textContent = 'grin degree: ' + value.toFixed(2)
+              },
+            })
+          }
+          function stopCamera() {
+            let result = stopWebcam()
+            toggleCameraButton.dataset.status = 'stop'
+            toggleCameraButton.textContent = 'Start Camera'
+            let has_data = result?.session.all_timestamps.length > 0
+            submitButton.disabled = !has_data
+            if (has_data) {
+              submitButton.onclick = () => {
+                console.log('submit', result.formData)
               }
             }
           }
