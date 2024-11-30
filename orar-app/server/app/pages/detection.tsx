@@ -21,17 +21,16 @@ ion-text p {
 }
 #scoreBar {
   position: relative;
+  margin: 0.25rem 1rem;
 }
 #scoreBarIndex {
   position: absolute;
   height: 1rem;
-  margin: 0.25rem 1rem;
   transform: translateX(-50%);
   top: 0;
 }
 #scoreBarBackground {
   height: 1rem;
-  margin: 0.25rem 1rem;
   background: linear-gradient(to right, #f00, #0f0);
 }
 #webcamVideo {
@@ -183,7 +182,18 @@ function Detection(attrs: {}, context: DynamicContext) {
                 },
                 grinDegree: (value) => {
                   grinDegree.textContent = 'grin degree: ' + value
-                }
+                },
+                action_id: ${action_id},
+                onScore: (score) => {
+                  scoreSpan.textContent = score.toFixed(2)
+                  let min = ${action.min_score}
+                  let max = ${action.max_score}
+                  let range = max - min
+                  let percentage = (score - min) / range
+                  if (percentage < 0) percentage = 0
+                  if (percentage > 1) percentage = 1
+                  scoreBarIndex.style.left = percentage * 100 + '%'
+                },
               })
               button.textContent = 'Stop Camera'
             } else {
@@ -202,7 +212,10 @@ function Detection(attrs: {}, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
-        <span id="lip_distance" class="ion-margin"></span>
+        <div class="ion-margin-horizontal">
+          Score ({action.min_score} - {action.max_score}):{' '}
+          <span id="scoreSpan"></span>
+        </div>
         <div id="scoreBar">
           <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
           <div id="scoreBarBackground"></div>
@@ -220,9 +233,12 @@ function Detection(attrs: {}, context: DynamicContext) {
           ></canvas>
         </div>
 
-        <p id="mouth" class="ion-margin"></p>
-        <p id="poutDegree" class="ion-margin"></p>
-        <p id="grinDegree" class="ion-margin"></p>
+        <div class="error ion-margin ion-no-padding">
+          <p id="lip_distance" class="ion-margin"></p>
+          <p id="mouth" class="ion-margin"></p>
+          <p id="poutDegree" class="ion-margin"></p>
+          <p id="grinDegree" class="ion-margin"></p>
+        </div>
       </ion-content>
       {/* <ion-footer>
         {appIonTabBar}

@@ -178,6 +178,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
+  min_score: 0.01,
+  max_score: 0.5,
+  pass_score: 0.3,
 })
 
 seedAction({
@@ -188,6 +191,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
+  min_score: null,
+  max_score: null,
+  pass_score: null,
 })
 
 seedAction({
@@ -198,6 +204,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
+  min_score: null,
+  max_score: null,
+  pass_score: null,
 })
 
 seedAction({
@@ -208,4 +217,7 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
+  min_score: null,
+  max_score: null,
+  pass_score: null,
 })

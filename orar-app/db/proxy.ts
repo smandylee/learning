@@ -164,6 +164,9 @@ export type Action = {
   is_speech: null | boolean
   is_diagnosis: null | boolean
   is_training: null | boolean
+  min_score: null | number
+  max_score: null | number
+  pass_score: null | number
 }
 
 export type ActionPerform = {
@@ -176,9 +179,9 @@ export type ActionPerform = {
   is_training: null | boolean
   perform_time: number
   duration: number
+  timestamps: null | Buffer
   face_landmarks: null | Buffer
   face_blendshapes: null | Buffer
-  facial_transformation_matrixes: null | Buffer
   tongue_landmarks: null | Buffer
   score: null | number
 }

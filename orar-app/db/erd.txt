@@ -180,6 +180,9 @@ is_tongue boolean NULL
 is_speech boolean NULL
 is_diagnosis boolean NULL
 is_training boolean NULL
+min_score real NULL
+max_score real NULL
+pass_score real NULL
 
 
 action_perform

@@ -106,19 +106,27 @@ function stopWebcam() {
   return { session, formData }
 }
 
-type ActionId =
-  /* mouth openness */
-  /* 嘴巴开合 */
-  | 1
-  /* jaw left&right */
-  /* 嘴巴左右 */
-  | 2
-  /* pout */
-  /* 撅嘴 */
-  | 3
-  /* grin */
-  /* 咧嘴 */
-  | 4
+/* mouth openness */
+/* 嘴巴开合 */
+const OpenMouth = 1
+
+/* jaw left&right */
+/* 嘴巴左右 */
+const JawLeftRight = 2
+
+/* pout */
+/* 撅嘴 */
+const Pout = 3
+
+/* grin */
+/* 咧嘴 */
+const Grin = 4
+
+export type ActionId =
+  | typeof OpenMouth
+  | typeof JawLeftRight
+  | typeof Pout
+  | typeof Grin
 
 async function startWebcam(args: {
   status: HTMLElement
@@ -131,6 +139,7 @@ async function startWebcam(args: {
   poutDegree: (value: number) => void
   grinDegree: (value: number) => void
   action_id: ActionId
+  onScore: (score: number) => void
 }) {
   stopWebcam()
   console.log('startWebcam')
@@ -230,6 +239,7 @@ type LoopWebcamArgs = {
   poutDegree: (value: number) => void
   grinDegree: (value: number) => void
   action_id: ActionId
+  onScore: (score: number) => void
 }
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
@@ -462,13 +472,28 @@ async function loopWebcam(args: LoopWebcamArgs) {
       faceLandmarkResult.faceLandmarks[0][152],
     )
 
-    // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
+    switch (args.action_id) {
+      case OpenMouth: {
+        // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
 
-    // TODO mouth openness v1
-    // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
-    let baseLength = (jawLength + philtrumLength) / 2
-    let adjustedMouthOpenness = insideMouthHeight / mouthPiece
-    args?.onMouthOpenness(adjustedMouthOpenness)
+        // TODO mouth openness v1
+        // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
+        // let baseLength = (jawLength + philtrumLength) / 2
+        let adjustedMouthOpenness = insideMouthHeight / mouthPiece
+        args?.onMouthOpenness(adjustedMouthOpenness)
+        args?.onScore(adjustedMouthOpenness)
+
+        // TODO mouth openness v2
+        // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
+        // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
+        // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
+        // let mouthOpen = jawOpen.score - mouthClose.score
+        // args?.onMouthOpenness(mouthOpen)
+        break
+      }
+      default:
+        throw new Error(`Unknown action id: ${args.action_id}`)
+    }
 
     // TODO detect the mouth left/right distortion
     // left and right distortion has same effect as the distortion degree in positive enlarge
@@ -486,21 +511,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // use mouth width and cheek distance
     let Grin = mouthWidth / cheekDistance
     args?.grinDegree(Grin)
-
-    let minScore = 0
-    let maxScore = 4.5
-    let score = adjustedMouthOpenness
-    let percentage = (score - minScore) / (maxScore - minScore)
-    if (percentage < 0) percentage = 0
-    if (percentage > 1) percentage = 1
-    args.scoreBarIndex.style.left = `${percentage * 100}%`
-
-    // TODO mouth openness v2
-    // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
-    let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
-    let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
-    let mouthOpen = jawOpen.score - mouthClose.score
-    // args?.onMouthOpenness(mouthOpen)
 
     // TODO detect mouth left/right
     // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
