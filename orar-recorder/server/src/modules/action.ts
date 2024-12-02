@@ -253,6 +253,8 @@ defAPI('POST', '/actions/sample', {
       remark: null,
       upload_time: Date.now(),
       mark_final_time: null,
+      min_score: null,
+      max_score: null,
     })
     return {}
   },
@@ -285,6 +287,8 @@ defAPI('POST', '/actions/abort', {
       remark: null,
       upload_time: abort_time,
       mark_final_time: abort_time,
+      min_score: null,
+      max_score: null,
     })
 
     return { record_id, abort_time }
