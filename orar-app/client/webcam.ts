@@ -101,22 +101,7 @@ function stopWebcam() {
   if (!win.camera_session) return
   let session = win.camera_session
   win.camera_session = undefined
-  let type = 'application/octet-stream'
-  let formData = new FormData()
-  formData.set(
-    'timestamps',
-    new Blob([new Float32Array(session.all_timestamps)], { type }),
-  )
-  formData.set(
-    'face_landmarks',
-    new Blob([new Float32Array(session.all_face_landmarks)], { type }),
-  )
-  formData.set(
-    'face_blendshapes',
-    new Blob([new Float32Array(session.all_face_blendshapes)], { type }),
-  )
-  // TODO send keypoints to server
-  return { session, formData }
+  return { session }
 }
 
 /* mouth openness */
@@ -309,6 +294,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   let drawingUtils = new DrawingUtils(context)
 
+  let startTimeMs = performance.now()
+
   // each frame: 1
   let all_timestamps: number[] = []
   // each frame: 478 x 3
@@ -322,7 +309,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
   }
 
   let i = 0
-  let startTimeMs = performance.now()
   let accScore = scoreMin
 
   function onScore(score: number) {

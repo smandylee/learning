@@ -177,7 +177,7 @@ export type ActionPerform = {
   patient?: Patient
   is_diagnosis: null | boolean
   is_training: null | boolean
-  perform_time: number
+  submit_time: number
   duration: number
   timestamps: null | Buffer
   face_landmarks: null | Buffer

@@ -71,7 +71,7 @@ select id
 from action_perform
 where action_id = :action_id
   and patient_id = :patient_id
-order by perform_time desc
+order by submit_time desc
 limit 1
 `,
   )

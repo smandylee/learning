@@ -192,12 +192,12 @@ action_id integer FK >- action.id
 patient_id integer FK >- patient.id
 is_diagnosis boolean NULL
 is_training boolean NULL
-perform_time integer
+submit_time integer
 duration integer
-timestamps BLOB NULL
-face_landmarks BLOB NULL
-face_blendshapes BLOB NULL
-tongue_landmarks BLOB NULL
+timestamps blob NULL
+face_landmarks blob NULL
+face_blendshapes blob NULL
+tongue_landmarks blob NULL
 score real NULL
 
 

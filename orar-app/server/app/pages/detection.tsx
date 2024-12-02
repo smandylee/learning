@@ -11,6 +11,12 @@ import { Page } from '../components/page.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { capitalize } from '@beenotung/tslib/string.js'
+import { Router } from 'express'
+import { placeholderForAttachRoutes } from '../components/placeholder.js'
+import { toRouteUrl } from '../../url.js'
+import formidable, { Formidable } from 'formidable'
+import { ServerMessage } from '../../../client/types.js'
+import { readFileSync } from 'fs'
 
 let style = Style(/* css */ `
 #detection {
@@ -241,15 +247,39 @@ function Detection(attrs: {}, context: DynamicContext) {
             let result = stopWebcam()
             toggleCameraButton.dataset.status = 'stop'
             toggleCameraButton.textContent = 'Start Camera'
-            let has_data = result?.session.all_timestamps.length > 0
+            let session = result?.session
+            let has_data = session?.all_timestamps.length > 0
             submitButton.disabled = !has_data
-            if (has_data) {
-              submitButton.onclick = () => {
-                console.log('submit', result.formData)
-              }
+            if (!has_data) {
+              return
+            }
+            let score = scoreMaxSpan.textContent
+            let startTime = session.all_timestamps[0]
+            let endTime = session.all_timestamps[session.all_timestamps.length - 1]
+            let duration = endTime - startTime
+            submitButton.onclick = async () => {
+              let formData = new FormData()
+              let type = 'application/octet-stream'
+              formData.set('timestamps', new Blob([new Float32Array(session.all_timestamps)], { type }))
+              formData.set('face_landmarks', new Blob([new Float32Array(session.all_face_landmarks)], { type }))
+              formData.set('face_blendshapes', new Blob([new Float32Array(session.all_face_blendshapes)], { type }))
+              formData.set('score', score)
+              formData.set('action_id', ${action_id})
+              formData.set('patient_id', ${patient_id})
+              formData.set('type', '${type}')
+              formData.set('duration', duration)
+              debugger
+              let url = ${toRouteUrl(routes, '/detection/landmarks', { json: true })}
+              let res = await fetch(url, {
+                method: 'POST',
+                body: formData,
+              })
+              let json = await res.json()
+              onServerMessage(json.message)
             }
           }
         `)}
+          {loadClientPlugin({ entryFile: 'dist/client/sweetalert.js' }).node}
         </div>
 
         <p id="status_webcam" class="ion-margin"></p>
@@ -295,10 +325,85 @@ function Detection(attrs: {}, context: DynamicContext) {
   )
 }
 
-function Submit(attrs: {}, context: WsContext) {
-  console.dir(context.args?.[0], { depth: 20 })
-  context.ws.send(['update-text', '#counter', Date.now()])
-  // throw EarlyTerminate
+function attachRoutes(app: Router) {
+  let detectionParser = formidable({})
+  app.post('/detection/landmarks', async (req, res, next) => {
+    let message: ServerMessage
+    try {
+      let form = new Formidable({})
+      let [fields, files] = await form.parse(req)
+
+      function loadFile(field: string) {
+        let file = files[field]?.[0].filepath
+        if (!file) {
+          throw `missing blob field: "${field}"`
+        }
+        return readFileSync(file)
+      }
+      function loadField(field: string) {
+        let value = fields[field]?.[0]
+        if (typeof value === 'string') {
+          return value
+        }
+        throw `missing field: "${field}"`
+      }
+
+      let timestamps = loadFile('timestamps')
+      let face_landmarks = loadFile('face_landmarks')
+      let face_blendshapes = loadFile('face_blendshapes')
+      let score_str = loadField('score')
+      let action_id = +loadField('action_id')
+      let patient_id = +loadField('patient_id')
+      let type = loadField('type') as DetectionType
+      let duration = +loadField('duration')
+
+      if (score_str === '') {
+        throw `missing score`
+      }
+      let score = +score_str
+      if (Number.isNaN(score)) {
+        throw `invalid score: "${score_str}"`
+      }
+
+      let action = proxy.action[action_id]
+      if (!action) {
+        throw `action not found: #${action_id}`
+      }
+
+      let patient = proxy.patient[patient_id]
+      if (!patient) {
+        throw `patient not found: #${patient_id}`
+      }
+
+      if (type !== 'diagnose' && type !== 'training') {
+        throw `invalid detection type: "${type}"`
+      }
+
+      if (!duration) {
+        throw `invalid duration: "${duration}"`
+      }
+
+      proxy.action_perform.push({
+        action_id,
+        patient_id,
+        is_diagnosis: type === 'diagnose',
+        is_training: type === 'training',
+        submit_time: Date.now(),
+        duration,
+        timestamps,
+        face_landmarks,
+        face_blendshapes,
+        tongue_landmarks: null,
+        score,
+      })
+
+      console.dir({ fields, files }, { depth: 20 })
+      message = ['eval', `showToast('uploaded result', 'success')`]
+    } catch (error) {
+      message = ['eval', `showAlert(${JSON.stringify(String(error))}, 'error')`]
+    }
+    res.json({ message })
+  })
 }
 
 let routes = {
@@ -308,11 +413,7 @@ let routes = {
     menuUrl: '/detection',
     node: <Detection />,
   },
-  '/detection/landmarks': {
-    title: apiEndpointTitle,
-    description: 'Face landmarks from mediapipe',
-    node: <Submit />,
-  },
+  '/detection/landmarks': placeholderForAttachRoutes,
 } satisfies Routes
 
-export default { routes }
+export default { routes, attachRoutes }
