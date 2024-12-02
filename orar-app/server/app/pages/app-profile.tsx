@@ -192,6 +192,7 @@ function PatientProfile(
             Add
           </ion-button>
         </ion-list-header>
+        {relatives.length === 0 ? <ion-item>No relatives.</ion-item> : null}
         {mapArray(relatives, relative => (
           <ion-item>
             <div class="relative-info">
