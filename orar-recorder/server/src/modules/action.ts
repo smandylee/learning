@@ -20,6 +20,7 @@ import { writeFile } from 'fs/promises'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
+import { average, max, median, min } from '@beenotung/tslib/array'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -469,34 +470,51 @@ where action_id = :action_id
   and score_max is not null
 `)
 
-function getActionScoreRange(args: {
+export function getActionScoreRangeByAgeGroup(args: {
   action_id: number
   age_min: number
   age_max: number
 }) {
+  let scores: number[] = []
   let samplers = filter(proxy.sampler_demographic, { date_of_birth: notNull })
   for (let sampler of samplers) {
     let birth_time = new Date(sampler.date_of_birth!).getTime()
     for (let action_sample of filter(proxy.action_sample, {
       action_id: args.action_id,
       sampler_id: sampler.id!,
+      score_max: notNull,
     })) {
       let age = (action_sample.upload_time - birth_time) / YEAR
       if (age < args.age_min || age > args.age_max) continue
-      if (action_sample.score_min && action_sample.score_max) {
-        score_min = Math.min(score_min, action_sample.score_min)
-        score_max = Math.max(score_max, action_sample.score_max)
-      }
+      scores.push(action_sample.score_max!)
     }
   }
-
-  let row = select_action_score_range.get({ action_id: args.action_id })!
+  if (scores.length === 0) {
+    return null
+  }
   return {
-    ...args,
-    ...row,
+    min: min(scores),
+    max: max(scores),
+    average: average(scores),
+    median: median(scores),
   }
 }
 
-console.log(getActionScoreRange({ action_id: 3, age_min: 60, age_max: 70 }))
+function getActionScoreRange(args: { action_id: number }) {
+  let overall_range = select_action_score_range.get({
+    action_id: args.action_id,
+  })
+  console.log({ overall_range })
+  for (let age = 20; age < 80; age += 10) {
+    let range = getActionScoreRangeByAgeGroup({
+      action_id: args.action_id,
+      age_min: age,
+      age_max: age + 10,
+    })
+    console.log({ age: age + ' - ' + (age + 10), ...range })
+  }
+}
+
+// console.log(getActionScoreRange({ action_id: 3 }))
 
 actionModule.saveSDK()
