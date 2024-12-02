@@ -73,10 +73,10 @@ function submit(context: DynamicContext): ResolvedPageRoute {
 }
 
 let routes = {
-  '/set-lang/:lang': {
-    streaming: false,
-    resolve: submit,
-  },
+  // '/set-lang/:lang': {
+  //   streaming: false,
+  //   resolve: submit,
+  // },
 } satisfies Routes
 
 export default { routes }

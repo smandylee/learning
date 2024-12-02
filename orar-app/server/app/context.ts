@@ -107,6 +107,16 @@ export function getCookieLang(context: Context) {
   return getContextCookies(context)?.unsignedCookies.lang
 }
 
+export function setCookieLang(context: Context, lang: string) {
+  if (context.type === 'express') {
+    context.res.cookie('lang', lang)
+  }
+  let cookies = getContextCookies(context)?.unsignedCookies
+  if (cookies) {
+    cookies.lang = lang
+  }
+}
+
 export function getContextLanguage(context: Context): string | undefined {
   let lang = getContextCookies(context)?.unsignedCookies.lang
   if (lang) {

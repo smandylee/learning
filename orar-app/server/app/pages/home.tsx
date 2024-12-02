@@ -9,6 +9,8 @@ import {
   Context,
   DynamicContext,
   ExpressContext,
+  getContextLanguage,
+  setCookieLang,
   WsContext,
 } from '../context.js'
 import { prerender } from '../jsx/html.js'
@@ -16,8 +18,11 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { proxy } from '../../../db/proxy.js'
 import { getAuthUserRole, writeUserIdToCookie } from '../auth/user.js'
-import { EarlyTerminate } from '../../exception.js'
+import { EarlyTerminate, MessageException } from '../../exception.js'
 import { ServerMessage } from '../../../client/types.js'
+import { Locale } from '../components/locale.js'
+import { placeholderForAttachRoutes } from '../components/placeholder.js'
+import { Router } from 'express'
 
 let style = Style(/* css */ `
 
@@ -28,30 +33,36 @@ function initLanguageRadioGroup(){
   let radioGroup = document.getElementById('languageRadioGroup')
   radioGroup.addEventListener('ionChange', async (event) => {
     let lang = event.detail.value
+    document.cookie = 'lang=' + lang
     let url = '/set-lang/:lang'.replace(':lang', lang)
-    let res = await fetch(url)
-    let json = await res.json()
-    onServerMessage(json.message)
+    emit(url)
   })
 }
 initLanguageRadioGroup()
 `)
 
-function HomePage() {
+function HomePage(attrs: {}, context: Context) {
+  let lang = getContextLanguage(context)
   return (
     <>
       {style}
       <ion-header>
         <ion-toolbar color="primary">
           <ion-title role="heading" aria-level="1">
-            Orar App
+            <Locale en="Orar App" zh_hk="口復易" zh_cn="口复易" />
           </ion-title>
         </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
-        <h1>Choose your language</h1>
+        <h1>
+          <Locale
+            en="Choose your language"
+            zh_hk="選擇你的語言"
+            zh_cn="选择你的语言"
+          />
+        </h1>
         <ion-list>
-          <ion-radio-group id="languageRadioGroup">
+          <ion-radio-group id="languageRadioGroup" value={lang}>
             <ion-item>
               <ion-radio value="en">English</ion-radio>
             </ion-item>
@@ -64,13 +75,19 @@ function HomePage() {
           </ion-radio-group>
         </ion-list>
 
-        <h1>Choose your role</h1>
+        <h1>
+          <Locale
+            en="Choose your role"
+            zh_hk="選擇你的角色"
+            zh_cn="选择你的角色"
+          />
+        </h1>
         <ion-list>
           <Link tagName="ion-item" href="/role/clinician">
-            Clinician
+            <Locale en="Clinician" zh_hk="臨床人員" zh_cn="临床人员" />
           </Link>
           <Link tagName="ion-item" href="/role/patient">
-            Patient
+            <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
           </Link>
         </ion-list>
       </ion-content>
@@ -189,13 +206,16 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
   }
 }
 
-function SetLang(attrs: {}, context: ExpressContext) {
-  let message: ServerMessage
-  try {
-    let lang = context.routerMatch?.params?.lang
-  } catch (error) {}
-  message = ['eval', '']
-  context.res.json({ message })
+function SetLang(attrs: {}, context: WsContext) {
+  let lang = context.routerMatch?.params.lang
+  setCookieLang(context, lang)
+  throw new MessageException([
+    'batch',
+    [
+      ['add-class', 'body', 'no-animation'],
+      ['redirect', '/'],
+    ],
+  ])
 }
 
 let routes = {
@@ -208,7 +228,6 @@ let routes = {
     title: apiEndpointTitle,
     description: 'Set language',
     node: <SetLang />,
-    streaming: false,
   },
   '/role/clinician': {
     title: title('Clinician OnBoarding'),
