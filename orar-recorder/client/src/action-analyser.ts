@@ -17,20 +17,20 @@ export const JawLeft = 2
 /* 嘴巴右 */
 export const JawRight = 3
 
-/* pout */
-/* 撅嘴 */
-export const Pout = 4
-
 /* grin */
 /* 咧嘴 */
-export const Grin = 5
+export const Grin = 4
+
+/* pout */
+/* 撅嘴 */
+export const Pout = 5
 
 export type ActionId =
   | typeof OpenMouth
   | typeof JawLeft
   | typeof JawRight
-  | typeof Pout
   | typeof Grin
+  | typeof Pout
 
 export function calcActionScore(args: {
   action_id: ActionId
