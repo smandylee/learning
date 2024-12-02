@@ -1,5 +1,5 @@
 import { o } from '../jsx/jsx.js'
-import { filter } from 'better-sqlite3-proxy'
+import { count, filter } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
@@ -41,6 +41,13 @@ let style = Style(/* css */ `
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.5rem 0;
+}
+
+#AppProfile .relative-info a {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 `)
 
@@ -97,6 +104,7 @@ function PatientProfile(
   attrs: { patient_id: number },
   context: DynamicContext,
 ) {
+  let role = getAuthUserRole(context)
   let { patient_id } = attrs
   let patient = proxy.patient[patient_id]
   if (!patient) {
@@ -120,7 +128,10 @@ function PatientProfile(
   let relatives = filter(proxy.relative, { patient_id: patient.id! })
   let address = proxy.address[patient.address_id!]
   let reports = filter(proxy.diagnosis_report, { patient_id: patient.id! })
-
+  let training_records = count(proxy.action_perform, {
+    patient_id: patient.id!,
+    is_training: true,
+  })
   return (
     <>
       <div
@@ -218,22 +229,45 @@ function PatientProfile(
             {report.diagnosis_time}
           </Link>
         ))}
-        <Link
-          tagName="ion-item"
-          href={actionListUrl({ type: 'diagnose', patient: patient_id })}
-        >
-          <Locale en="Perform diagnosis" zh_hk="進行診斷" zh_cn="进行诊断" />
-        </Link>
+        {role === 'clinician' ? (
+          <Link
+            tagName="ion-item"
+            href={actionListUrl({ type: 'diagnose', patient: patient_id })}
+          >
+            <Locale en="Perform diagnosis" zh_hk="進行診斷" zh_cn="进行诊断" />
+          </Link>
+        ) : null}
       </ion-list>
       <ion-list inset mode="ios">
         <ion-list-header>
-          <Locale en="Training" zh_hk="訓練" zh_cn="训练" />
+          <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
+          <ion-button color="primary" size="small" href="#" disabled>
+            <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+          </ion-button>
         </ion-list-header>
+        <ion-item>
+          {training_records === 0 ? (
+            <Locale
+              en="No training record."
+              zh_hk="未有訓練紀錄。"
+              zh_cn="未有训练记录。"
+            />
+          ) : (
+            <>
+              <Locale
+                en={`Finished ${training_records} trainings`}
+                zh_hk={`已完成 ${training_records} 次訓練`}
+                zh_cn={`已完成 ${training_records} 次训练`}
+              />
+            </>
+          )}
+        </ion-item>
+        {/* TODO show patient's training record */}
       </ion-list>
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
-          <ion-button color="primary" size="small">
+          <ion-button color="primary" size="small" href="#" disabled>
             <ion-icon name="add" slot="start"></ion-icon>
             <Locale en="Add" zh_hk="添加" zh_cn="添加" />
           </ion-button>
@@ -250,11 +284,15 @@ function PatientProfile(
               <div>{relative.fullname || relative.nickname}</div>
               <div>
                 <a href={`tel:${relative.tel}`}>
-                  {formatTel(relative.tel ?? '')}
+                  <ion-icon name="call" slot="start"></ion-icon>
+                  <span>{formatTel(relative.tel ?? '')}</span>
                 </a>
               </div>
               <div>
-                <a href={`mailto:${relative.email}`}>{relative.email}</a>
+                <a href={`mailto:${relative.email}`}>
+                  <ion-icon name="mail" slot="start"></ion-icon>
+                  <span>{relative.email}</span>
+                </a>
               </div>
             </div>
             <ion-button slot="end" hidden>
