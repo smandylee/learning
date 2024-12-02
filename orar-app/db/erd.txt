@@ -173,8 +173,12 @@ email text NULL
 action
 ------
 id integer PK
-name text NULL
-desc text NULL
+name_en text NULL
+name_zh_hk text NULL
+name_zh_cn text NULL
+desc_en text NULL
+desc_zh_hk text NULL
+desc_zh_cn text NULL
 is_oral_motor boolean NULL
 is_tongue boolean NULL
 is_speech boolean NULL

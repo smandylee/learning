@@ -157,8 +157,12 @@ export type Relative = {
 
 export type Action = {
   id?: null | number
-  name: null | string
-  desc: null | string
+  name_en: null | string
+  name_zh_hk: null | string
+  name_zh_cn: null | string
+  desc_en: null | string
+  desc_zh_hk: null | string
+  desc_zh_cn: null | string
   is_oral_motor: null | boolean
   is_tongue: null | boolean
   is_speech: null | boolean
