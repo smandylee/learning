@@ -65,12 +65,22 @@ function Header(attrs: {}, context: DynamicContext) {
 }
 
 let select_last_perform = db
-  .prepare<{ action_id: number; patient_id: number }, number>(
+  .prepare<
+    {
+      action_id: number
+      patient_id: number
+      is_diagnosis: number
+      is_training: number
+    },
+    number
+  >(
     /* sql */ `
 select id
 from action_perform
 where action_id = :action_id
   and patient_id = :patient_id
+  and is_diagnosis = :is_diagnosis
+  and is_training = :is_training
 order by submit_time desc
 limit 1
 `,
@@ -100,10 +110,21 @@ function Main(attrs: {}, context: DynamicContext) {
       <ion-list>
         <ion-list-header>Actions</ion-list-header>
         {mapArray(actions, action => {
-          let last_perform_id = select_last_perform.get({
-            action_id: action.id!,
-            patient_id,
-          })
+          let filter =
+            type === 'diagnose'
+              ? {
+                  action_id: action.id!,
+                  patient_id,
+                  is_diagnosis: 1,
+                  is_training: 0,
+                }
+              : {
+                  action_id: action.id!,
+                  patient_id,
+                  is_diagnosis: 0,
+                  is_training: 1,
+                }
+          let last_perform_id = select_last_perform.get(filter)
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
