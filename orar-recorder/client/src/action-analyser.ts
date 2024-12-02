@@ -123,9 +123,10 @@ export function calcActionScore(args: {
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
       score =
-        leftCheekDistance > rightCheekDistance
-          ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+        rightCheekDistance > leftCheekDistance
+          ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
           : 0
+
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
@@ -136,8 +137,8 @@ export function calcActionScore(args: {
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
       score =
-        rightCheekDistance > leftCheekDistance
-          ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+        leftCheekDistance > rightCheekDistance
+          ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
           : 0
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right

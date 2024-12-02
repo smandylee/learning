@@ -540,6 +540,6 @@ function getActionScoreRange(args: { recorder_action_id: number }) {
 }
 
 // resetActionRange({ recorder_action_id: 6 })
-// console.log(getActionScoreRange({ recorder_action_id: 6 }))
+console.log(getActionScoreRange({ recorder_action_id: 4 }))
 
 actionModule.saveSDK()
