@@ -222,9 +222,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: null,
-  max_score: null,
-  pass_score: null,
+  min_score: 0,
+  max_score: 0.167,
+  pass_score: 0.05,
 })
 
 // action_id = 3
@@ -241,9 +241,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: null,
-  max_score: null,
-  pass_score: null,
+  min_score: 0,
+  max_score: 0.227,
+  pass_score: 0.03,
 })
 
 // action_id = 4
