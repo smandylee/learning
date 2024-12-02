@@ -1,5 +1,5 @@
 import { o } from '../jsx/jsx.js'
-import { filter } from 'better-sqlite3-proxy'
+import { count, filter } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
@@ -14,6 +14,8 @@ import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
 import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
+import { train_times } from './app-train.js'
+import { progressText } from '../format/progress.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -140,6 +142,11 @@ function Main(
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
+          let perform_count = count(proxy.action_perform, {
+            action_id: action.id!,
+            is_training: true,
+            patient_id,
+          })
           return (
             <ion-card>
               <ion-card-header>
@@ -151,29 +158,45 @@ function Main(
                       zh_cn={action.name_zh_cn}
                     />
                   </span>
-                  <div>
-                    {last_perform ? (
-                      <ion-badge color="success" fill="outline">
-                        <Locale
-                          en="Last score"
-                          zh_hk="上次分數"
-                          zh_cn="上次分数"
-                        />
-                        : {last_perform.score}
-                      </ion-badge>
-                    ) : (
-                      <ion-badge color="dark" fill="outline">
-                        <Locale
-                          en="Not performed"
-                          zh_hk="未進行"
-                          zh_cn="未进行"
-                        />
-                      </ion-badge>
-                    )}
-                  </div>
+                  {type === 'diagnose' ? (
+                    <div>
+                      {last_perform ? (
+                        <ion-badge color="success" fill="outline">
+                          <Locale
+                            en="Last score"
+                            zh_hk="上次分數"
+                            zh_cn="上次分数"
+                          />
+                          : {last_perform.score}
+                        </ion-badge>
+                      ) : (
+                        <ion-badge
+                          color="dark"
+                          fill="outline"
+                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                        >
+                          <Locale
+                            en="Not performed"
+                            zh_hk="未進行"
+                            zh_cn="未进行"
+                          />
+                        </ion-badge>
+                      )}
+                    </div>
+                  ) : null}
                 </ion-card-title>
               </ion-card-header>
               <ion-card-content>
+                {type === 'training' ? (
+                  <div>
+                    <ion-badge
+                      color={perform_count >= train_times ? 'success' : 'light'}
+                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                    >
+                      {progressText({ perform_count }, context)}
+                    </ion-badge>
+                  </div>
+                ) : null}
                 {role === 'clinician' ? (
                   <div class="action--labels">
                     {action.is_oral_motor ? (
@@ -213,6 +236,7 @@ function Main(
                   })}
                   tagName="ion-button"
                   shape="round"
+                  style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                 >
                   <ion-icon name="play-outline" slot="start" />
                   <Locale

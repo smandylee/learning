@@ -1,8 +1,9 @@
 import { o } from '../jsx/jsx.js'
+import { count } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
-import { apiEndpointTitle, title } from '../../config.js'
+import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, toExpressContext, WsContext } from '../context.js'
+import { DynamicContext, toExpressContext } from '../context.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -10,7 +11,6 @@ import { proxy } from '../../../db/proxy.js'
 import { Page } from '../components/page.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
-import { capitalize } from '@beenotung/tslib/string.js'
 import { Router } from 'express'
 import { placeholderForAttachRoutes } from '../components/placeholder.js'
 import { toRouteUrl } from '../../url.js'
@@ -19,9 +19,14 @@ import { ServerMessage } from '../../../client/types.js'
 import { readFileSync } from 'fs'
 import { actionListUrl } from './action-list.js'
 import { Locale } from '../components/locale.js'
+import { train_times } from './app-train.js'
+import { progressText } from '../format/progress.js'
 
 let style = Style(/* css */ `
 #detection {
+}
+ion-content ion-button {
+  font-size: 1.25rem;
 }
 
 [data-facing-mode="user"] .back-camera {
@@ -138,6 +143,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     )
   }
 
+  let perform_count = count(proxy.action_perform, {
+    action_id,
+    patient_id,
+    is_training: true,
+  })
+
   return (
     <>
       {style}
@@ -158,15 +169,29 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         </ion-toolbar>
       </ion-header>
       <ion-content id="detection">
-        <div class="ion-margin ion-text-center">
-          <p>
-            <Locale
-              en={action.desc_en}
-              zh_hk={action.desc_zh_hk}
-              zh_cn={action.desc_zh_cn}
-            />
-          </p>
-        </div>
+        <p class="ion-margin-horizontal" style="font-size: 1.5rem">
+          <Locale
+            en={action.desc_en}
+            zh_hk={action.desc_zh_hk}
+            zh_cn={action.desc_zh_cn}
+          />
+        </p>
+
+        {type === 'training' ? (
+          <div
+            class="ion-margin-horizontal ion-text-center"
+            style="font-size: 1.5rem"
+          >
+            <span id="performProgressSpan">
+              {progressText({ perform_count }, context)}
+            </span>
+            <ion-progress-bar
+              id="performProgressBar"
+              style="margin-top: 0.25rem"
+              value={perform_count / train_times}
+            ></ion-progress-bar>
+          </div>
+        ) : null}
 
         <div
           id="loadingBar"
@@ -345,7 +370,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 function attachRoutes(app: Router) {
   let detectionParser = formidable({})
   app.post('/detection/landmarks', async (req, res, next) => {
-    let message: ServerMessage
+    let messages: ServerMessage[] = []
     try {
       let form = new Formidable({})
       let [fields, files] = await form.parse(req)
@@ -424,11 +449,33 @@ function attachRoutes(app: Router) {
         context,
       )
 
-      message = ['eval', `showToast(${JSON.stringify(msg)}, 'success')`]
+      messages.push(['eval', `showToast(${JSON.stringify(msg)}, 'success')`])
+      messages.push(['update-props', '#submitButton', { disabled: true }])
+
+      if (type === 'training') {
+        let perform_count = count(proxy.action_perform, {
+          action_id,
+          patient_id,
+          is_training: true,
+        })
+        messages.push([
+          'update-text',
+          '#performProgressSpan',
+          progressText({ perform_count }, context),
+        ])
+        messages.push([
+          'update-props',
+          '#performProgressBar',
+          { value: perform_count / train_times },
+        ])
+      }
     } catch (error) {
-      message = ['eval', `showAlert(${JSON.stringify(String(error))}, 'error')`]
+      messages.push([
+        'eval',
+        `showAlert(${JSON.stringify(String(error))}, 'error')`,
+      ])
     }
-    res.json({ message })
+    res.json({ message: ['batch', messages] })
   })
 }
 
