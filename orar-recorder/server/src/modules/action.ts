@@ -366,7 +366,11 @@ if (!existsSync(videosDir)) {
 // orar-recorder action_id -> orar-app action_id
 
 let action_mapping: Record<number, number> = {}
-action_mapping[3] = 1
+action_mapping[3] = 1 // open jaw wide
+action_mapping[4] = 2 // jaw left
+action_mapping[5] = 3 // jaw right
+action_mapping[6] = 4 // Lip retraction
+action_mapping[7] = 5 // Lip protrusion
 
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
