@@ -10,13 +10,15 @@ let address_id = 0
 let relative_id = 0
 let action_id = 0
 
-function parseName(args: { name: string; id: number }) {
-  let parts = args.name.split(' ')
-  let last_name = parts[0]
-  let first_name = parts.slice(1).join(' ')
+type Gender = 'male' | 'female' | 'non-binary' | null
+
+function parseName(args: { fullname: string; id: number }) {
+  let fullname = args.fullname
+  let parts = fullname.split(' ')
   let email = parts.join('').toLowerCase() + '@gmail.com'
   let tel = '+852' + (98765432 + args.id)
-  return { last_name, first_name, email, tel }
+  let nickname = null
+  return { fullname, nickname, email, tel }
 }
 
 function seedAddress(user_id: number) {
@@ -42,20 +44,19 @@ function seedClinician(args: {
   gender: User['gender']
 }) {
   user_id++
-  let { last_name, first_name, email, tel } = parseName({
-    name: args.name,
+  let info = parseName({
+    fullname: args.name,
     id: user_id,
   })
   proxy.user[user_id] = {
     username: 'clinician' + args.code,
     password_hash: null,
-    email,
-    tel,
+    email: info.email,
+    tel: info.tel,
     avatar: null,
     is_admin: null,
-    nickname: args.name,
-    first_name,
-    last_name,
+    nickname: info.nickname,
+    fullname: info.fullname,
     gender: args.gender,
   }
 
@@ -68,25 +69,24 @@ function seedClinician(args: {
 function seedPatient(args: {
   code: string
   name: string
-  gender: 'male' | 'female' | 'non-binary'
+  gender: Gender
   birthday: [year: number, month: number, day: number]
-  relatives: { name: string; relationship: string }[]
+  relatives: { name: string; relationship: string; gender: Gender }[]
 }) {
   user_id++
-  let { last_name, first_name, email, tel } = parseName({
-    name: args.name,
+  let info = parseName({
+    fullname: args.name,
     id: user_id,
   })
   proxy.user[user_id] = {
     username: 'patient' + args.code,
     password_hash: null,
-    email,
-    tel,
+    email: info.email,
+    tel: info.tel,
     avatar: null,
     is_admin: null,
-    nickname: args.name,
-    first_name,
-    last_name,
+    nickname: info.nickname,
+    fullname: info.fullname,
     gender: args.gender,
   }
 
@@ -106,17 +106,17 @@ function seedPatient(args: {
 
   for (let relative of args.relatives) {
     relative_id++
-    let { last_name, first_name, email, tel } = parseName({
-      name: relative.name,
+    let info = parseName({
+      fullname: relative.name,
       id: relative_id,
     })
     proxy.relative[relative_id] = {
       patient_id: user_id,
       relationship: relative.relationship,
-      first_name,
-      last_name,
-      tel,
-      email,
+      nickname: info.nickname,
+      fullname: info.fullname,
+      tel: info.tel,
+      email: info.email,
     }
   }
 }
@@ -144,8 +144,8 @@ seedPatient({
   gender: 'male',
   birthday: [1958, 12, 15],
   relatives: [
-    { name: 'Chan Man Tim', relationship: 'Brother' },
-    { name: 'Wong Wing Sum', relationship: 'Carer' },
+    { name: 'Chan Man Tim', relationship: 'Brother', gender: 'male' },
+    { name: 'Wong Wing Sum', relationship: 'Carer', gender: 'female' },
   ],
 })
 
@@ -154,7 +154,9 @@ seedPatient({
   name: 'Wong Wing Yee',
   gender: 'female',
   birthday: [1960, 1, 16],
-  relatives: [{ name: 'Wong Wing Sum', relationship: 'Sister' }],
+  relatives: [
+    { name: 'Wong Wing Sum', relationship: 'Sister', gender: 'female' },
+  ],
 })
 
 seedPatient({
@@ -163,9 +165,17 @@ seedPatient({
   gender: 'female',
   birthday: [1976, 6, 13],
   relatives: [
-    { name: 'Lee Man Wai', relationship: 'Brother' },
-    { name: 'Wong Wai Man', relationship: 'Husband' },
+    { name: 'Lee Man Wai', relationship: 'Brother', gender: 'male' },
+    { name: 'Wong Wai Man', relationship: 'Husband', gender: 'male' },
   ],
+})
+
+seedPatient({
+  code: '134',
+  name: 'Chiu',
+  gender: 'male',
+  birthday: [1980, 1, 1],
+  relatives: [],
 })
 
 // TODO take reference on the 88 actions in orar-recorder

@@ -28,6 +28,7 @@ import { formatTel } from '../format/tel.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { Locale } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
+import { getUserNickname } from '../format/nickname.js'
 
 let pageTitle = 'Profile'
 let addPageTitle = 'Add App Profile'
@@ -154,9 +155,15 @@ function PatientProfile(
         </ion-list-header>
         <ion-item>
           <b>
-            <Locale en="Name" zh_hk="姓名" zh_cn="姓名" />
+            <Locale en="Nickname" zh_hk="稱呼" zh_cn="称呼" />
           </b>
-          : {user.last_name?.toUpperCase()} {user.first_name}
+          : {getUserNickname(user, context)}
+        </ion-item>
+        <ion-item>
+          <b>
+            <Locale en="Full Name" zh_hk="全名" zh_cn="全名" />
+          </b>
+          : {user.fullname}
         </ion-item>
         <ion-item>
           <b>
@@ -241,9 +248,7 @@ function PatientProfile(
           <ion-item>
             <div class="relative-info">
               <ion-text color="primary">{relative.relationship}</ion-text>
-              <div>
-                {relative.last_name}, {relative.first_name}
-              </div>
+              <div>{relative.fullname || relative.nickname}</div>
               <div>
                 <a href={`tel:${relative.tel}`}>
                   {formatTel(relative.tel ?? '')}

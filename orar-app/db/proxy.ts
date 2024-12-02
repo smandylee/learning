@@ -54,8 +54,7 @@ export type User = {
   avatar: null | string
   is_admin: null | boolean
   nickname: null | string
-  first_name: null | string
-  last_name: null | string
+  fullname: null | string
   gender: null | ('male' | 'female' | 'non-binary')
 }
 
@@ -149,8 +148,8 @@ export type Relative = {
   patient_id: number
   patient?: Patient
   relationship: null | string
-  first_name: null | string
-  last_name: null | string
+  nickname: null | string
+  fullname: null | string
   tel: null | string
   email: null | string
 }

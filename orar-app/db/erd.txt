@@ -85,8 +85,7 @@ tel varchar(16) NULL unique
 avatar varchar(256) NULL
 is_admin boolean NULL
 nickname text NULL
-first_name text NULL
-last_name text NULL
+fullname text NULL
 gender enum('male','female','non-binary') NULL
 
 
@@ -164,8 +163,8 @@ relative
 id integer PK
 patient_id integer FK >- patient.id
 relationship text NULL
-first_name text NULL
-last_name text NULL
+nickname text NULL
+fullname text NULL
 tel text NULL
 email text NULL
 
