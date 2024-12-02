@@ -204,7 +204,7 @@ seedAction({
   is_training: true,
   min_score: 0.01,
   max_score: 0.5,
-  pass_score: 0.3,
+  pass_score: 0.4,
 })
 
 seedAction({
