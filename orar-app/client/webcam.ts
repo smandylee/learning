@@ -453,7 +453,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
         break
       }
       default:
-        throw new Error(`Unknown action id: ${args.action_id}`)
+        onScore(score)
+      // TODO add real-time bio feedback
+      // throw new Error(`Unknown action id: ${args.action_id}`)
     }
 
     // detect tongue
