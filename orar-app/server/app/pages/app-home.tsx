@@ -1,11 +1,15 @@
 import { title } from '../../config.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
+import { mapArray } from '../components/fragment.js'
 import { IonButton } from '../components/ion-button.js'
+import { Locale } from '../components/locale.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
+import { Context } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
+import Home from './home.js'
 
 let pageTitle = 'Home'
 
@@ -13,11 +17,6 @@ let style = Style(/* css */ `
 /* This explicit height is necessary when using ion-menu */
 #main-content {
   height: 100%;
-}
-
-.list-right{
-  position: absolute;
-  right:0;  top: -5px;
 }
 
 .list-left{
@@ -102,27 +101,32 @@ let style = Style(/* css */ `
   border-radius: 20px;
 }
 
-.seeall{
+/* TODO don't use absolute position for the see-all buttons */
+h2 {
+  display: flex;
+  align-items: center;
+}
+h2 span {
+}
+h2 .see-all {
   position: absolute;
   right: 0;
-  bottom: 210px;
 }
 
-ion-item{
+ion-item {
   margin: 0.5rem 0;
 }
 
-ion-card-title{
+ion-card-title {
   font-size: 1.5rem;
 }
 
-ion-card-subtitle{
-  font-size: 9px;
+ion-card-subtitle {
+  font-size: 1.2rem;
 }
 
-ion-card{
-  margin: 0.5rem 1rem;
-  margin-bottom: 15px;
+.card-row ion-card {
+  margin: 0.25rem;
 }
 `)
 
@@ -140,31 +144,41 @@ function selectMenu(event, flag) {
 let highest_streak = '3 Days'
 let next_session = '59min'
 
-let homePage = (
-  <>
-    {style}
-    <ion-content color="light">
-      <ion-list inset class="ion-padding">
-        <ion-label color="primary">
-          <h2>Stats</h2>
-        </ion-label>
-        <IonButton class="list-right" fill="clear" url="/stats-detail">
-          see more
-        </IonButton>
-        <ion-card color="light">
-          <ion-card-content>
-            <div>
-              <canvas id="myChart"></canvas>
-            </div>
-            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-            <script>
-              {`var ctx = document.getElementById('myChart');
+function HomePage(attrs: {}, context: Context) {
+  return (
+    <>
+      {style}
+      <ion-content color="light">
+        <ion-list inset class="ion-padding">
+          <h2>
+            <span>
+              <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
+            </span>
+            <IonButton
+              class="see-all"
+              fill="clear"
+              url="/stats-detail"
+              disabled
+            >
+              <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
+            </IonButton>
+          </h2>
+          <ion-card color="light">
+            <ion-card-content>
+              <div>
+                <canvas id="myChart"></canvas>
+              </div>
+              <script src="/npm/chart.js/dist/chart.umd.js"></script>
+              <script>
+                {
+                  /* javascript */ `var ctx = document.getElementById('myChart');
   new Chart(ctx, {
     type: 'line',
     data: {
-      labels: 'daily process',
+      labels: ['11-20', '11-21', '11-22', '11-23', '11-24', '11-25'],
       datasets: [{
-        data: [12, 19, 3, 5, 2, 3],
+        label: '${Locale({ en: 'Daily Process', zh_hk: '每日進度', zh_cn: '每日进度' }, context)}',
+        data: [5,6.5,6,6.5,7,8],
         borderWidth: 1
       }]
     },
@@ -175,25 +189,34 @@ let homePage = (
         }
       }
     }
-  });`}
-            </script>
-          </ion-card-content>
-        </ion-card>
-        <div class="d-flex">
-          <ion-card color="light">
-            <ion-card-header align="center">
-              <ion-card-title>{highest_streak}</ion-card-title>
-              <ion-card-subtitle>Highest Streak</ion-card-subtitle>
-            </ion-card-header>
+  });`
+                }
+              </script>
+            </ion-card-content>
           </ion-card>
-          <ion-card color="light">
-            <ion-card-header align="center">
-              <ion-card-title>{next_session}</ion-card-title>
-              <ion-card-subtitle>Next Session</ion-card-subtitle>
-            </ion-card-header>
-          </ion-card>
-        </div>
-        {/* <ion-text class="list-left">
+          <div class="d-flex card-row">
+            <ion-card color="light">
+              <ion-card-header align="center">
+                <ion-card-title>{highest_streak}</ion-card-title>
+                <ion-card-subtitle>
+                  <Locale
+                    en="Highest Streak"
+                    zh_hk="最高連續紀錄"
+                    zh_cn="最高连续记录"
+                  />
+                </ion-card-subtitle>
+              </ion-card-header>
+            </ion-card>
+            <ion-card color="light">
+              <ion-card-header align="center">
+                <ion-card-title>{next_session}</ion-card-title>
+                <ion-card-subtitle>
+                  <Locale en="Next Session" zh_hk="下次預約" zh_cn="下次预约" />
+                </ion-card-subtitle>
+              </ion-card-header>
+            </ion-card>
+          </div>
+          {/* <ion-text class="list-left">
           <h1>Stats</h1>
         </ion-text>
         <ion-fab slot="fixed" vertical="top" horizontal="end">
@@ -201,39 +224,49 @@ let homePage = (
             see all
           </IonButton>
         </ion-fab> */}
-        <ion-label color="primary" class="list-left">
-          <h2>Bookings</h2>
-        </ion-label>
-        <IonButton fill="clear" url="/booking-list" class="seeall">
-          see all
-        </IonButton>
-        <ion-item color="light">xx</ion-item>
-        <ion-item color="light">xx</ion-item>
-        <ion-item color="light">xx</ion-item>
-        <ion-item color="light">xx</ion-item>
-      </ion-list>
+          <h2>
+            <span>
+              <Locale en="Appointments" zh_hk="預約" zh_cn="预约" />
+            </span>
+            <IonButton
+              fill="clear"
+              url="/booking-list"
+              class="see-all"
+              disabled
+            >
+              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+            </IonButton>
+          </h2>
+          {mapArray([10, 17, 24, 31], date => (
+            <ion-item color="light">
+              2024-12-{date} 10:00{' '}
+              <Locale en="Follow-up" zh_hk="覆診" zh_cn="复诊" />
+            </ion-item>
+          ))}
+        </ion-list>
 
-      <ion-fab vertical="bottom" horizontal="end">
-        <ion-fab-button>
-          <ion-icon name="mail"></ion-icon>
-        </ion-fab-button>
-      </ion-fab>
-    </ion-content>
+        <ion-fab vertical="bottom" horizontal="end" hidden>
+          <ion-fab-button>
+            <ion-icon name="mail"></ion-icon>
+          </ion-fab-button>
+        </ion-fab>
+      </ion-content>
 
-    <ion-footer>
-      {appIonTabBar}
-      {selectIonTab('home')}
-    </ion-footer>
-    {fitIonFooter}
-    {script}
-  </>
-)
+      <ion-footer>
+        {appIonTabBar}
+        {selectIonTab('home')}
+      </ion-footer>
+      {fitIonFooter}
+      {script}
+    </>
+  )
+}
 
 let routes = {
   '/app/home': {
     title: title(pageTitle),
     description: 'Home',
-    node: homePage,
+    node: <HomePage />,
   },
 } satisfies Routes
 
