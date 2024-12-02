@@ -152,9 +152,12 @@ export type MarkActionSampleFinalOutput = {
 
 // GET /api/actions/analysis
 export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/analysis`)
+  return call('GET', api_origin + `/actions/analysis?` + toParams(input.query))
 }
 export type GetVideoForAnalysisInput = {
+  query: {
+    recorder_action_id: number
+  }
 }
 export type GetVideoForAnalysisOutput = {
   video: null | ({

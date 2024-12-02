@@ -50,9 +50,13 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   return { score_min, score_max }
 }
 
+let checking_recorder_action_id = 6
+
 async function local_analysis() {
   for (;;) {
-    let json = await getVideoForAnalysis({})
+    let json = await getVideoForAnalysis({
+      query: { recorder_action_id: checking_recorder_action_id },
+    })
     if (!json.video) {
       break
     }
@@ -80,7 +84,9 @@ async function upload_to_remote() {
 
   for (;;) {
     switchToRemoteServer()
-    let json = await getVideoForAnalysis({})
+    let json = await getVideoForAnalysis({
+      query: { recorder_action_id: checking_recorder_action_id },
+    })
     if (!json.video) {
       break
     }

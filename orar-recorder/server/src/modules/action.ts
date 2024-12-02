@@ -372,11 +372,13 @@ action_mapping[5] = 3 // jaw right
 action_mapping[6] = 4 // pout | Lip retraction
 action_mapping[7] = 5 // grin | Lip protrusion
 
-let checking_recorder_action_id = 3
-
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
-  inputParser: object({}),
+  inputParser: object({
+    query: object({
+      recorder_action_id: id(),
+    }),
+  }),
   outputParser: object({
     video: nullable(
       object({
@@ -389,7 +391,7 @@ defAPI('GET', '/actions/analysis', {
   jwt: true,
   role: 'admin',
   async fn(input, jwt) {
-    let recorder_action_id = checking_recorder_action_id
+    let recorder_action_id = input.query.recorder_action_id
     let app_action_id = action_mapping[recorder_action_id]
     if (!app_action_id) {
       throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
