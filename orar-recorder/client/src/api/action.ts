@@ -177,3 +177,18 @@ export type SaveAnalysisResultInput = {
 }
 export type SaveAnalysisResultOutput = {
 }
+
+// GET /api/actions/analysis/:action_sample_id
+export function getAnalysisResult(input: GetAnalysisResultInput): Promise<GetAnalysisResultOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/actions/analysis/${params.action_sample_id}`)
+}
+export type GetAnalysisResultInput = {
+  params: {
+    action_sample_id: number
+  }
+}
+export type GetAnalysisResultOutput = {
+  score_min: number
+  score_max: number
+}

@@ -7,6 +7,7 @@ npm run build
 npx tsc
 
 rsync -SavLP \
+  --exclude public/videos \
   package.json \
   tsconfig.json \
   dist \

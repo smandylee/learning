@@ -1,5 +1,11 @@
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
-import { getVideoForAnalysis, saveAnalysisResult } from './api/action'
+import {
+  getAnalysisResult,
+  getVideoForAnalysis,
+  saveAnalysisResult,
+} from './api/action'
+import { checkAdminPassword } from './api/auth'
+import { switchToLocalServer, switchToRemoteServer } from './api/utils'
 import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
 
 let faceLandmarkerPromise = createFaceLandmarker()
@@ -44,7 +50,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   return { score_min, score_max }
 }
 
-async function main() {
+async function local_analysis() {
   for (;;) {
     let json = await getVideoForAnalysis({})
     if (!json.video) {
@@ -64,4 +70,43 @@ async function main() {
   }
 }
 
-main()
+async function upload_to_remote() {
+  let admin_password = new URLSearchParams(location.search).get('admin')
+  if (!admin_password) {
+    throw new Error('missing admin password')
+  }
+  switchToRemoteServer()
+  await checkAdminPassword({ body: { password: admin_password } })
+
+  for (;;) {
+    switchToRemoteServer()
+    let json = await getVideoForAnalysis({})
+    if (!json.video) {
+      break
+    }
+
+    switchToLocalServer()
+    let { score_min, score_max } = await getAnalysisResult({
+      params: { action_sample_id: json.video.action_sample_id },
+    })
+
+    switchToRemoteServer()
+    await saveAnalysisResult({
+      body: {
+        action_sample_id: json.video.action_sample_id,
+        score_min,
+        score_max,
+      },
+    })
+  }
+  switchToLocalServer()
+}
+
+async function main() {
+  await local_analysis()
+  await upload_to_remote()
+}
+
+if (location.origin.includes('localhost')) {
+  main()
+}

@@ -3,6 +3,14 @@ import { showError } from '../alert'
 
 export let server_origin = location.origin
 
+export function switchToRemoteServer() {
+  server_origin = 'https://orar.feelingss.ai'
+}
+
+export function switchToLocalServer() {
+  server_origin = location.origin
+}
+
 export type JWTPayload = {
   id: number
   is_admin: boolean

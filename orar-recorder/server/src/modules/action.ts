@@ -18,6 +18,7 @@ import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { downloadFile } from '@beenotung/tslib/file'
 import { writeFile } from 'fs/promises'
+import { env } from '../env'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -375,12 +376,14 @@ defAPI('GET', '/actions/analysis', {
   jwt: true,
   role: 'admin',
   async fn(input, jwt) {
-    let row = select_action_for_analysis.get({ action_id: 3 })
+    let recorder_action_id = 3
+    let app_action_id = 1
+    let row = select_action_for_analysis.get({ action_id: recorder_action_id })
     if (!row) {
       return { video: null }
     }
     let file = join(videosDir, row.filename)
-    if (!existsSync(file)) {
+    if (env.NODE_ENV === 'development' && !existsSync(file)) {
       // download video
       let url = `https://orar.feelingss.ai/uploads/sample/${row.filename}`
       console.log()
@@ -392,7 +395,7 @@ defAPI('GET', '/actions/analysis', {
     }
     return {
       video: {
-        action_id: 1,
+        action_id: app_action_id,
         action_sample_id: row.action_sample_id,
         filename: row.filename,
       },
@@ -420,6 +423,27 @@ defAPI('POST', '/actions/analysis', {
       row.score_max = input.body.score_max
     })()
     return {}
+  },
+})
+
+defAPI('GET', '/actions/analysis/:action_sample_id', {
+  name: 'getAnalysisResult',
+  inputParser: object({
+    params: object({ action_sample_id: id() }),
+  }),
+  outputParser: object({
+    score_min: float(),
+    score_max: float(),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let row = proxy.action_sample[input.params.action_sample_id]
+    if (!row) throw new HttpError(404, 'record not found')
+    return {
+      score_min: row.score_min!,
+      score_max: row.score_max!,
+    }
   },
 })
 
