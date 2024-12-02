@@ -1,20 +1,18 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
+import { count, filter } from 'better-sqlite3-proxy'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
 import { Context } from '../context.js'
-// import { mapArray } from '../components/fragment.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Locale } from '../components/locale.js'
 import { Link } from '../components/router.js'
-import { toRouteUrl } from '../../url.js'
-import actionList, { actionListUrl } from './action-list.js'
+import { actionListUrl } from './action-list.js'
 import { getAuthUser } from '../auth/user.js'
-import { Page } from '../components/page.js'
-import { User } from '../../../db/proxy.js'
-import { BackToLink } from '../components/back-to-link.js'
+import { proxy, User } from '../../../db/proxy.js'
+import { db } from '../../../db/db.js'
 
 let style = Style(/* css */ `
 #train {
@@ -65,23 +63,73 @@ ion-card-subtitle {
 
 `)
 
+let select_training_action = db.prepare<
+  {
+    patient_id: number
+    count: number
+  },
+  {
+    action_id: number
+    count: number
+  }
+>(/* sql */ `
+select
+  action.id as action_id
+, count(action_perform.id) as count
+from action
+left join action_perform on action.id = action_perform.action_id
+where action.is_training = 1
+  and (action_perform.is_training = 1 or action_perform.id is null)
+  and (patient_id = :patient_id or :patient_id is null)
+group by action.id
+`)
+
+export let train_times = 3
+
 function TrainingPage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
   let { title } = attrs
 
-  let to_do_count = 10
-  let done_count = 3
-  // to_do_count = 0
-
   function render_status(user: User) {
-    if (to_do_count === 0 && done_count === 0) {
+    let done_action_count = 0
+    let incomplete_action_count = 0
+
+    let done_times_count = 0
+    let incomplete_times_count = 0
+
+    let actions = filter(proxy.action, { is_training: true })
+    for (let action of actions) {
+      let perform_count = count(proxy.action_perform, {
+        action_id: action.id!,
+        is_training: true,
+        patient_id: user.id!,
+      })
+      done_times_count += Math.min(perform_count, train_times)
+      if (perform_count < train_times) {
+        incomplete_action_count++
+        incomplete_times_count += train_times - perform_count
+      } else {
+        done_action_count++
+      }
+    }
+
+    console.log({
+      done_action_count,
+      incomplete_action_count,
+      done_times_count,
+      incomplete_times_count,
+    })
+
+    // to_do_count = 0
+
+    if (incomplete_action_count === 0 && done_action_count === 0) {
       return (
         <p>
           <Locale en="No training assigned" zh_hk="未有訓練" zh_cn="没有训练" />
         </p>
       )
     }
-    if (to_do_count === 0 && done_count > 0) {
+    if (incomplete_action_count === 0 && done_action_count > 0) {
       return (
         <>
           <p>
@@ -96,19 +144,21 @@ function TrainingPage(attrs: { title: string }, context: Context) {
     }
     return (
       <>
-        <ion-progress-bar value={done_count / (to_do_count + done_count)} />
+        <ion-progress-bar
+          value={done_times_count / (incomplete_times_count + done_times_count)}
+        />
         <p>
           <Locale
-            en={`Completed ${done_count} actions`}
-            zh_hk={`已完成 ${done_count} 個動作`}
-            zh_cn={`已完成 ${done_count} 个动作`}
+            en={`Completed ${done_action_count} actions`}
+            zh_hk={`已完成 ${done_action_count} 個動作`}
+            zh_cn={`已完成 ${done_action_count} 个动作`}
           />
         </p>
         <p>
           <Locale
-            en={`Pending ${to_do_count} actions`}
-            zh_hk={`還有 ${to_do_count} 個動作`}
-            zh_cn={`还剩 ${to_do_count} 个动作`}
+            en={`Pending ${incomplete_action_count} actions`}
+            zh_hk={`還有 ${incomplete_action_count} 個動作`}
+            zh_cn={`还剩 ${incomplete_action_count} 个动作`}
           />
         </p>
         <div class="ion-text-center">
