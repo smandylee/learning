@@ -12,10 +12,10 @@ let action_id = 0
 
 type Gender = 'male' | 'female' | 'non-binary' | null
 
-function parseName(args: { fullname: string; id: number }) {
+function parseName(args: { fullname: string; id: number; code: string }) {
   let fullname = args.fullname
   let parts = fullname.split(' ')
-  let email = parts.join('').toLowerCase() + '@gmail.com'
+  let email = parts.join('').toLowerCase() + '.' + args.code + '@gmail.com'
   let tel = '+852' + (98765432 + args.id)
   let nickname = null
   return { fullname, nickname, email, tel }
@@ -47,6 +47,7 @@ function seedClinician(args: {
   let info = parseName({
     fullname: args.name,
     id: user_id,
+    code: args.code,
   })
   proxy.user[user_id] = {
     username: 'clinician' + args.code,
@@ -77,6 +78,7 @@ function seedPatient(args: {
   let info = parseName({
     fullname: args.name,
     id: user_id,
+    code: args.code,
   })
   proxy.user[user_id] = {
     username: 'patient' + args.code,
@@ -109,6 +111,7 @@ function seedPatient(args: {
     let info = parseName({
       fullname: relative.name,
       id: relative_id,
+      code: args.code + '.' + relative_id,
     })
     proxy.relative[relative_id] = {
       patient_id: user_id,
@@ -136,6 +139,18 @@ seedClinician({
   code: '002',
   name: 'Victor Wang',
   gender: 'male',
+})
+
+seedClinician({
+  code: '003',
+  name: 'Wong Wing Yee',
+  gender: 'female',
+})
+
+seedClinician({
+  code: '004',
+  name: 'Lee Man Yee',
+  gender: 'female',
 })
 
 seedPatient({
@@ -170,13 +185,39 @@ seedPatient({
   ],
 })
 
-seedPatient({
-  code: '134',
-  name: 'Chiu',
-  gender: 'male',
-  birthday: [1980, 1, 1],
-  relatives: [],
-})
+function seedTrialUser(args: { code: string; name: string }) {
+  seedPatient({
+    code: args.code,
+    name: args.name,
+    gender: 'male',
+    birthday: [1980, 1, 1],
+    relatives: [],
+  })
+}
+
+/* 2024-12-03 */
+seedTrialUser({ code: '134', name: 'Chiu' })
+seedTrialUser({ code: '135', name: 'Wong' })
+seedTrialUser({ code: '139', name: 'Chow' })
+seedTrialUser({ code: '142', name: 'Chow' })
+
+/* 2024-12-04 */
+seedTrialUser({ code: '092', name: 'Chan' })
+seedTrialUser({ code: '128', name: 'Chow' })
+seedTrialUser({ code: '077', name: 'Li' })
+
+/* 2024-12-05 */
+seedTrialUser({ code: '132', name: 'Wong' })
+seedTrialUser({ code: '120', name: 'Wong' })
+seedTrialUser({ code: '099', name: 'Lin' })
+seedTrialUser({ code: '137', name: 'Yan' })
+seedTrialUser({ code: '035', name: 'Zhao' })
+
+/* 2024-12-06 */
+seedTrialUser({ code: '122', name: 'Ng' })
+seedTrialUser({ code: '125', name: 'Chan' })
+seedTrialUser({ code: '124', name: 'Chan' })
+seedTrialUser({ code: '131', name: 'Kwan' })
 
 // TODO take reference on the 88 actions in orar-recorder
 
