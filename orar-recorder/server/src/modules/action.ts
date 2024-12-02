@@ -361,6 +361,11 @@ if (!existsSync(videosDir)) {
   mkdirSync(videosDir)
 }
 
+// orar-recorder action_id -> orar-app action_id
+
+let action_mapping: Record<number, number> = {}
+action_mapping[3] = 1
+
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
   inputParser: object({}),
@@ -377,8 +382,8 @@ defAPI('GET', '/actions/analysis', {
   role: 'admin',
   async fn(input, jwt) {
     let recorder_action_id = 3
-    let app_action_id = 1
-    let row = select_action_for_analysis.get({ action_id: recorder_action_id })
+    let app_action_id = action_mapping[recorder_action_id]
+    let row = select_action_for_analysis.get({ action_id: app_action_id })
     if (!row) {
       return { video: null }
     }
