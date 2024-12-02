@@ -63,6 +63,7 @@ import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
 import { capitalize } from '@beenotung/tslib/string'
 import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import './video-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
 

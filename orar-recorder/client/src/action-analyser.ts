@@ -27,7 +27,7 @@ export type ActionId =
   | typeof Pout
   | typeof Grin
 
-export async function calcActionScore(args: {
+export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
 }) {

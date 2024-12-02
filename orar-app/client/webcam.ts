@@ -318,7 +318,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
     status.textContent = `Face detected (${i})`
 
-    let result = await calcActionScore({
+    let result = calcActionScore({
       action_id: args.action_id,
       faceLandmarkResult,
     })
