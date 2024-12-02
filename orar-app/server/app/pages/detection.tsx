@@ -268,7 +268,6 @@ function Detection(attrs: {}, context: DynamicContext) {
               formData.set('patient_id', ${patient_id})
               formData.set('type', '${type}')
               formData.set('duration', duration)
-              debugger
               let url = ${toRouteUrl(routes, '/detection/landmarks', { json: true })}
               let res = await fetch(url, {
                 method: 'POST',

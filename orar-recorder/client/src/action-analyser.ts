@@ -1,0 +1,164 @@
+import {
+  FaceLandmarker,
+  FaceLandmarkerResult,
+  NormalizedLandmark,
+} from '@mediapipe/tasks-vision'
+import { detectionFaceLandmarks } from './face-landmarker'
+
+let { abs } = Math
+
+/* mouth openness */
+/* 嘴巴开合 */
+export const OpenMouth = 1
+
+/* jaw left&right */
+/* 嘴巴左右 */
+export const JawLeftRight = 2
+
+/* pout */
+/* 撅嘴 */
+export const Pout = 3
+
+/* grin */
+/* 咧嘴 */
+export const Grin = 4
+
+export type ActionId =
+  | typeof OpenMouth
+  | typeof JawLeftRight
+  | typeof Pout
+  | typeof Grin
+
+export async function calcActionScore(args: {
+  action_id: ActionId
+  faceLandmarkResult: FaceLandmarkerResult
+}) {
+  let { action_id, faceLandmarkResult } = args
+
+  let upperLip = calcMidpoint(
+    faceLandmarkResult.faceLandmarks[0][11],
+    faceLandmarkResult.faceLandmarks[0][12],
+  )
+  let lowerLip = calcMidpoint(
+    faceLandmarkResult.faceLandmarks[0][15],
+    faceLandmarkResult.faceLandmarks[0][16],
+  )
+  let leftCheekDistance = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][291],
+    faceLandmarkResult.faceLandmarks[0][367],
+  )
+  let rightCheekDistance = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][61],
+    faceLandmarkResult.faceLandmarks[0][138],
+  )
+  let eyesDistance = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][33],
+    faceLandmarkResult.faceLandmarks[0][263],
+  )
+  // the whole cheek part including left and right cheek
+  let cheekDistance = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][367],
+    faceLandmarkResult.faceLandmarks[0][138],
+  )
+  let mouthWidth = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][61],
+    faceLandmarkResult.faceLandmarks[0][291],
+  )
+  let mouthHeight = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][0],
+    faceLandmarkResult.faceLandmarks[0][17],
+  )
+  let insideMouthWidth = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][78],
+    faceLandmarkResult.faceLandmarks[0][308],
+  )
+  let insideMouthHeight = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][13],
+    faceLandmarkResult.faceLandmarks[0][14],
+  )
+  let mouthPiece = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][2],
+    faceLandmarkResult.faceLandmarks[0][152],
+  )
+
+  let lipDistance = calcDistance(upperLip, lowerLip)
+  let philtrumLength = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][2],
+    faceLandmarkResult.faceLandmarks[0][0],
+  )
+
+  let jawLength = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][18],
+    faceLandmarkResult.faceLandmarks[0][152],
+  )
+
+  let score: number
+
+  switch (action_id) {
+    case OpenMouth: {
+      // mouth openness
+
+      // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
+
+      // mouth openness v1
+      // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
+      // let baseLength = (jawLength + philtrumLength) / 2
+
+      // mouth openness v2
+      // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
+      // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
+      // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
+      // let mouthOpen = jawOpen.score - mouthClose.score
+
+      // mouth openness v3
+      score = insideMouthHeight / mouthPiece
+
+      break
+    }
+    case JawLeftRight: {
+      // TODO detect the mouth left/right distortion
+      // left and right distortion has same effect as the distortion degree in positive enlarge
+      // use left cheek distance and right cheek distance
+      score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // TODO detect mouth left/right
+      // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+      break
+    }
+    case Pout: {
+      // TODO detect pout degree
+      // use inside mouth height and width, and mouth width and height
+      score =
+        (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+      break
+    }
+    case Grin: {
+      // TODO detect grin degree
+      // use mouth width and cheek distance
+      score = mouthWidth / cheekDistance
+      break
+    }
+    default: {
+      throw new Error(`Unknown action id: ${action_id}`)
+    }
+  }
+
+  return { faceLandmarkResult, score, upperLip, lowerLip }
+}
+
+function calcMidpoint(
+  p1: NormalizedLandmark,
+  p2: NormalizedLandmark,
+): NormalizedLandmark {
+  let x = (p1.x + p2.x) / 2
+  let y = (p1.y + p2.y) / 2
+  let z = (p1.z + p2.z) / 2
+  let visibility = (p1.visibility + p2.visibility) / 2
+  return { x, y, z, visibility }
+}
+
+function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
+  let dx = p1.x - p2.x
+  let dy = p1.y - p2.y
+  let dz = p1.z - p2.z
+  return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}

@@ -18,6 +18,7 @@ import {
   FaceLandmarker,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
+import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 const { abs } = Math
 
 let win = window as any as WindowStub
@@ -103,28 +104,6 @@ function stopWebcam() {
   win.camera_session = undefined
   return { session }
 }
-
-/* mouth openness */
-/* 嘴巴开合 */
-const OpenMouth = 1
-
-/* jaw left&right */
-/* 嘴巴左右 */
-const JawLeftRight = 2
-
-/* pout */
-/* 撅嘴 */
-const Pout = 3
-
-/* grin */
-/* 咧嘴 */
-const Grin = 4
-
-export type ActionId =
-  | typeof OpenMouth
-  | typeof JawLeftRight
-  | typeof Pout
-  | typeof Grin
 
 async function startWebcam(args: StartWebcamArgs) {
   stopWebcam()
@@ -343,6 +322,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
     status.textContent = `Face detected (${i})`
 
+    let result = await calcActionScore({
+      action_id: args.action_id,
+      faceLandmarkResult,
+    })
+    let { score, upperLip, lowerLip } = result
+
     // store into buffer
     {
       let currentTimeMs = performance.now()
@@ -439,77 +424,11 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // inside mouth top: 13
     // inside mouth bottom: 14
 
-    let upperLip = calcMidpoint(
-      faceLandmarkResult.faceLandmarks[0][11],
-      faceLandmarkResult.faceLandmarks[0][12],
-    )
-    let lowerLip = calcMidpoint(
-      faceLandmarkResult.faceLandmarks[0][15],
-      faceLandmarkResult.faceLandmarks[0][16],
-    )
-    let leftCheekDistance = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][291],
-      faceLandmarkResult.faceLandmarks[0][367],
-    )
-    let rightCheekDistance = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][61],
-      faceLandmarkResult.faceLandmarks[0][138],
-    )
-    let eyesDistance = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][33],
-      faceLandmarkResult.faceLandmarks[0][263],
-    )
-    // the whole cheek part including left and right cheek
-    let cheekDistance = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][367],
-      faceLandmarkResult.faceLandmarks[0][138],
-    )
-    let mouthWidth = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][61],
-      faceLandmarkResult.faceLandmarks[0][291],
-    )
-    let mouthHeight = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][0],
-      faceLandmarkResult.faceLandmarks[0][17],
-    )
-    let insideMouthWidth = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][78],
-      faceLandmarkResult.faceLandmarks[0][308],
-    )
-    let insideMouthHeight = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][13],
-      faceLandmarkResult.faceLandmarks[0][14],
-    )
-    let mouthPiece = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][2],
-      faceLandmarkResult.faceLandmarks[0][152],
-    )
-
-    let lipDistance = calcDistance(upperLip, lowerLip)
-    let philtrumLength = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][2],
-      faceLandmarkResult.faceLandmarks[0][0],
-    )
-
-    let jawLength = calcDistance(
-      faceLandmarkResult.faceLandmarks[0][18],
-      faceLandmarkResult.faceLandmarks[0][152],
-    )
-
     switch (args.action_id) {
       case OpenMouth: {
         let { apple } = args
 
-        // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
-
-        // TODO mouth openness v1
-        // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
-        // let baseLength = (jawLength + philtrumLength) / 2
-        let adjustedMouthOpenness = insideMouthHeight / mouthPiece
-        args?.onMouthOpenness(adjustedMouthOpenness)
-
         // calc mouth openness score
-        let score = adjustedMouthOpenness
         let percentage = onScore(score)
 
         // [bio-feedback] move to center of mouth, not top of lisp
@@ -530,41 +449,11 @@ async function loopWebcam(args: LoopWebcamArgs) {
         oklab_to_rgb(oklab, rgb)
         apple.style.backgroundColor = rgb_to_css_string(rgb)
 
-        // TODO mouth openness v2
-        // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
-        // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
-        // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
-        // let mouthOpen = jawOpen.score - mouthClose.score
         // args?.onMouthOpenness(mouthOpen)
         break
       }
       default:
         throw new Error(`Unknown action id: ${args.action_id}`)
-    }
-
-    // TODO detect the mouth left/right distortion
-    // left and right distortion has same effect as the distortion degree in positive enlarge
-    // use left cheek distance and right cheek distance
-    let Distortion = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
-    args?.distortDegree(Distortion)
-
-    // TODO detect pout degree
-    // use inside mouth height and width, and mouth width and height
-    let Pout =
-      (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
-    args?.poutDegree(Pout)
-
-    // TODO detect grin degree
-    // use mouth width and cheek distance
-    let Grin = mouthWidth / cheekDistance
-    args?.grinDegree(Grin)
-
-    // TODO detect mouth left/right
-    // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
-
-    if ('tongue not ready') {
-      await new Promise(requestAnimationFrame)
-      continue
     }
 
     // detect tongue
@@ -614,24 +503,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
   }
 
   stopWebcam()
-}
-
-function calcMidpoint(
-  p1: NormalizedLandmark,
-  p2: NormalizedLandmark,
-): NormalizedLandmark {
-  let x = (p1.x + p2.x) / 2
-  let y = (p1.y + p2.y) / 2
-  let z = (p1.z + p2.z) / 2
-  let visibility = (p1.visibility + p2.visibility) / 2
-  return { x, y, z, visibility }
-}
-
-function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
-  let dx = p1.x - p2.x
-  let dy = p1.y - p2.y
-  let dz = p1.z - p2.z
-  return Math.sqrt(dx * dx + dy * dy + dz * dz)
 }
 
 // Expose startWebcam function to window object
