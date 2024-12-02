@@ -14,6 +14,10 @@ import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
 import { filter, find, notNull } from 'better-sqlite3-proxy'
+import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
+import { join } from 'path'
+import { downloadFile } from '@beenotung/tslib/file'
+import { writeFile } from 'fs/promises'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -253,8 +257,8 @@ defAPI('POST', '/actions/sample', {
       remark: null,
       upload_time: Date.now(),
       mark_final_time: null,
-      min_score: null,
-      max_score: null,
+      score_min: null,
+      score_max: null,
     })
     return {}
   },
@@ -287,8 +291,8 @@ defAPI('POST', '/actions/abort', {
       remark: null,
       upload_time: abort_time,
       mark_final_time: abort_time,
-      min_score: null,
-      max_score: null,
+      score_min: null,
+      score_max: null,
     })
 
     return { record_id, abort_time }
@@ -334,21 +338,88 @@ defAPI('PATCH', '/actions/:record_id/final', {
   },
 })
 
-defAPI('GET', '/actions/for-analysis', {
+let select_action_for_analysis = db.prepare<
+  { action_id: number },
+  { action_sample_id: number; filename: string }
+>(/* sql */ `
+select
+  action_sample.id as action_sample_id
+, file.filename
+from action_sample
+inner join sampler on sampler.id = action_sample.sampler_id
+inner join sampler_demographic on sampler_demographic.id = sampler.id
+inner join file on file.id = action_sample.file_id
+where sampler_demographic.date_of_birth is not null
+  and action_sample.action_id = :action_id
+  and action_sample.score_min is null
+  and action_sample.score_max is null
+`)
+
+let videosDir = 'public/videos'
+if (!existsSync(videosDir)) {
+  mkdirSync(videosDir)
+}
+
+defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
   inputParser: object({}),
   outputParser: object({
     video: nullable(
       object({
         action_id: id(),
+        action_sample_id: id(),
         filename: string(),
       }),
     ),
   }),
   jwt: true,
   role: 'admin',
+  async fn(input, jwt) {
+    let row = select_action_for_analysis.get({ action_id: 3 })
+    if (!row) {
+      return { video: null }
+    }
+    let file = join(videosDir, row.filename)
+    if (!existsSync(file)) {
+      // download video
+      let url = `https://orar.feelingss.ai/uploads/sample/${row.filename}`
+      console.log()
+      console.log('downloading:', row.filename)
+      let res = await fetch(url)
+      let buffer = await res.arrayBuffer()
+      await writeFile(file, Buffer.from(buffer))
+      console.log('downloaded:', row.filename)
+    }
+    return {
+      video: {
+        action_id: 1,
+        action_sample_id: row.action_sample_id,
+        filename: row.filename,
+      },
+    }
+  },
+})
+
+defAPI('POST', '/actions/analysis', {
+  name: 'saveAnalysisResult',
+  inputParser: object({
+    body: object({
+      action_sample_id: id(),
+      score_min: float(),
+      score_max: float(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
   fn(input, jwt) {
-    return { video: null }
+    let row = proxy.action_sample[input.body.action_sample_id]
+    if (!row) throw new HttpError(404, 'record not found')
+    db.transaction(() => {
+      row.score_min = input.body.score_min
+      row.score_max = input.body.score_max
+    })()
+    return {}
   },
 })
 

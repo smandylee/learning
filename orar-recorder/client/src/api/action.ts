@@ -150,15 +150,30 @@ export type MarkActionSampleFinalInput = {
 export type MarkActionSampleFinalOutput = {
 }
 
-// GET /api/actions/for-analysis
+// GET /api/actions/analysis
 export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/for-analysis`)
+  return call('GET', api_origin + `/actions/analysis`)
 }
 export type GetVideoForAnalysisInput = {
 }
 export type GetVideoForAnalysisOutput = {
   video: null | ({
     action_id: number
+    action_sample_id: number
     filename: string
   })
+}
+
+// POST /api/actions/analysis
+export function saveAnalysisResult(input: SaveAnalysisResultInput): Promise<SaveAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/analysis`, input.body)
+}
+export type SaveAnalysisResultInput = {
+  body: {
+    action_sample_id: number
+    score_min: number
+    score_max: number
+  }
+}
+export type SaveAnalysisResultOutput = {
 }
