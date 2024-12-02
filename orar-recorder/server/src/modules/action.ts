@@ -366,20 +366,11 @@ if (!existsSync(videosDir)) {
 // orar-recorder action_id -> orar-app action_id
 
 let action_mapping: Record<number, number> = {}
-// open jaw wide function in action.db
-// action_mapping[3] = 1
-
-// jaw left function in action.db
-// action_mapping[4] = 2
-
-// jaw right function in action.db
-// action_mapping[5] = 3
-
-// pout function in action.db
-// action_mapping[6] = 4
-
-// grin function in action.db
-// action_mapping[7] = 5
+action_mapping[3] = 1 // open jaw wide
+action_mapping[4] = 2 // jaw left
+action_mapping[5] = 3 // jaw right
+action_mapping[6] = 4 // pout | Lip retraction
+action_mapping[7] = 5 // grin | Lip protrusion
 
 let checking_recorder_action_id = 3
 
