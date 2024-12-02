@@ -141,23 +141,13 @@ export type ActionId =
   | typeof Pout
   | typeof Grin
 
-async function startWebcam(args: {
-  status: HTMLElement
-  facingMode: 'user' | 'environment'
-  video: HTMLVideoElement
-  canvas: HTMLCanvasElement
-  scoreBarIndex: HTMLElement
-  apple: HTMLElement
-  onMouthOpenness: (value: number) => void
-  distortDegree: (value: number) => void
-  poutDegree: (value: number) => void
-  grinDegree: (value: number) => void
-  action_id: ActionId
-  onScore: (score: number) => void
-}) {
+async function startWebcam(args: StartWebcamArgs) {
   stopWebcam()
   console.log('startWebcam')
   let { status, facingMode, video, canvas } = args
+
+  args.scoreMaxSpan.textContent = ''
+  args.scoreSpan.textContent = ''
 
   let current_round = win.camera_round || 0
   current_round++
@@ -238,22 +228,28 @@ async function startWebcam(args: {
   })
 }
 
-type LoopWebcamArgs = {
-  current_round: number
+type StartWebcamArgs = {
   status: HTMLElement
+  facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  scoreMaxSpan: HTMLElement
   scoreBarIndex: HTMLElement
+  scoreSpan: HTMLElement
+  scoreMin: number
+  scoreMax: number
   apple: HTMLElement
-  context: CanvasRenderingContext2D
-  // tongueModel: tf.GraphModel
-  faceLandmarker: FaceLandmarker
+  action_id: ActionId
   onMouthOpenness: (value: number) => void
   distortDegree: (value: number) => void
   poutDegree: (value: number) => void
   grinDegree: (value: number) => void
-  action_id: ActionId
-  onScore: (score: number) => void
+}
+type LoopWebcamArgs = StartWebcamArgs & {
+  current_round: number
+  context: CanvasRenderingContext2D
+  // tongueModel: tf.GraphModel
+  faceLandmarker: FaceLandmarker
 }
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
@@ -272,7 +268,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
     context,
     // tongueModel,
     faceLandmarker,
+    scoreMin,
+    scoreMax,
+    scoreMaxSpan,
+    scoreSpan,
+    scoreBarIndex,
   } = args
+  let scoreRange = scoreMax - scoreMin
 
   if (current_round !== win.camera_round) {
     // current has ended
@@ -317,6 +319,24 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   let i = 0
   let startTimeMs = performance.now()
+  let accScore = scoreMin
+
+  function onScore(score: number) {
+    if (score > accScore) {
+      accScore = score
+      scoreMaxSpan.textContent = score.toFixed(2)
+    }
+    scoreSpan.textContent = score.toFixed(2)
+
+    // calc percentage
+    let percentage = (score - scoreMin) / scoreRange
+    if (percentage < 0) percentage = 0
+    if (percentage > 1) percentage = 1
+    scoreBarIndex.style.left = `${percentage * 100}%`
+
+    return percentage
+  }
+
   while (args.current_round === win.camera_round) {
     i++
     status.textContent = `Detecting from webcam (${i})`
@@ -488,6 +508,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     switch (args.action_id) {
       case OpenMouth: {
+        let { apple } = args
+
         // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
 
         // TODO mouth openness v1
@@ -495,27 +517,25 @@ async function loopWebcam(args: LoopWebcamArgs) {
         // let baseLength = (jawLength + philtrumLength) / 2
         let adjustedMouthOpenness = insideMouthHeight / mouthPiece
         args?.onMouthOpenness(adjustedMouthOpenness)
-        args?.onScore(adjustedMouthOpenness)
+
+        // calc mouth openness score
         let score = adjustedMouthOpenness
-        let min = 0
-        let max = 0.5
+        let percentage = onScore(score)
 
-        let { apple } = args
-
-        // move to center of mouth, not top of lisp
+        // [bio-feedback] move to center of mouth, not top of lisp
         let x = (upperLip.x + lowerLip.x) / 2
         let y = (upperLip.y + lowerLip.y) / 2
         apple.style.left = `${x * videoRect.width}px`
         apple.style.top = `${y * videoRect.height}px`
 
-        // adjust height based on mouth openness
+        // [bio-feedback] adjust height based on mouth openness
         let height = lowerLip.y - upperLip.y
         let size = (height / 2) * videoRect.height
         apple.style.setProperty('--size', `${size}px`)
 
-        // adjust color based on mouth openness
+        // [bio-feedback] adjust color based on mouth openness
         oklab.L = 0.71
-        oklab.a = ((score - min) / (max - min)) * range.a.range + range.a.min
+        oklab.a = percentage * range.a.range + range.a.min
         oklab.b = range.b.max
         oklab_to_rgb(oklab, rgb)
         apple.style.backgroundColor = rgb_to_css_string(rgb)

@@ -217,18 +217,12 @@ function Detection(attrs: {}, context: DynamicContext) {
               video: webcamVideo,
               canvas: webcamCanvas,
               scoreBarIndex: scoreBarIndex,
+              scoreMaxSpan: scoreMaxSpan,
+              scoreSpan: scoreSpan,
               apple: apple,
               action_id: ${action_id},
-              onScore: (score) => {
-                scoreSpan.textContent = score.toFixed(2)
-                let min = ${action.min_score}
-                let max = ${action.max_score}
-                let range = max - min
-                let percentage = (score - min) / range
-                if (percentage < 0) percentage = 0
-                if (percentage > 1) percentage = 1
-                scoreBarIndex.style.left = percentage * 100 + '%'
-              },
+              scoreMin: ${action.min_score},
+              scoreMax: ${action.max_score},
               onMouthOpenness: (value) => {
                 lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
               },
@@ -260,6 +254,9 @@ function Detection(attrs: {}, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
+        <div class="ion-margin-horizontal">
+          Score (max): <span id="scoreMaxSpan"></span>
+        </div>
         <div class="ion-margin-horizontal">
           Score ({action.min_score} - {action.max_score}):{' '}
           <span id="scoreSpan"></span>
