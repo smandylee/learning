@@ -103,6 +103,10 @@ export function getContextSearchParams(
   return new URLSearchParams(search)
 }
 
+export function getCookieLang(context: Context) {
+  return getContextCookies(context)?.unsignedCookies.lang
+}
+
 export function getContextLanguage(context: Context): string | undefined {
   let lang = getContextCookies(context)?.unsignedCookies.lang
   if (lang) {
