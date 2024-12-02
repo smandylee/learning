@@ -250,7 +250,7 @@ seedAction({
   desc_en:
     'Please pull your lips outwards as much as possible and hold this position for 5 seconds.',
   desc_zh_hk: '請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。',
-  desc_zh_cn: '请尽量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。',
+  desc_zh_cn: '请尽量展开嘴唇，想像发出「伊」音时的口型，并维持此动作5秒。',
   is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
@@ -268,7 +268,7 @@ seedAction({
   desc_en:
     'Please push your lips outwards as much as possible and hold this position for 5 seconds.',
   desc_zh_hk: '請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。',
-  desc_zh_cn: '请尽量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。',
+  desc_zh_cn: '请尽量嘟起嘴唇，想像吹蜡烛时的嘴型，并维持此动作5秒。',
   is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
