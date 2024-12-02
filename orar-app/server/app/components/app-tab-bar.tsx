@@ -3,6 +3,7 @@ import { getAuthUser } from '../auth/user.js'
 import { Context } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { IonTabBar } from './ion-tab-bar.js'
+import { Locale } from './locale.js'
 
 let clinician_tabs = (
   <IonTabBar
@@ -10,19 +11,19 @@ let clinician_tabs = (
       {
         tab: 'patients',
         icon: 'happy',
-        label: 'Patients',
+        label: <Locale en="Patients" zh_hk="病人" zh_cn="病人" />,
         href: '/patient-list',
       },
       {
         tab: 'bookings',
         icon: 'calendar',
-        label: 'Bookings',
+        label: <Locale en="Bookings" zh_hk="預約" zh_cn="预约" />,
         href: '/app/home',
       },
       {
         tab: 'profile',
         icon: 'person-circle',
-        label: 'Profile',
+        label: <Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />,
         href: '/app/profile',
       },
     ]}
@@ -35,19 +36,19 @@ let patient_tabs = (
       {
         tab: 'train',
         icon: 'chatbox',
-        label: 'Train',
+        label: <Locale en="Train" zh_hk="訓練" zh_cn="训练" />,
         href: '/app/train',
       },
       {
         tab: 'home',
         icon: 'home',
-        label: 'Home',
+        label: <Locale en="Home" zh_hk="主頁" zh_cn="主页" />,
         href: '/app/home',
       },
       {
         tab: 'profile',
         icon: 'happy',
-        label: 'Profile',
+        label: <Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />,
         href: '/app/profile',
       },
     ]}
@@ -60,7 +61,7 @@ let guest_tabs = (
       {
         tab: 'login',
         icon: 'log-in',
-        label: 'Login',
+        label: <Locale en="Login" zh_hk="登入" zh_cn="登录" />,
         href: '/',
       },
     ]}

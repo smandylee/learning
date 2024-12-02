@@ -139,34 +139,43 @@ let clinicianPage = (
   </Page>
 )
 
-let patientPage = (
-  <Page
-    id="PatientPage"
-    title="Patient OnBoarding"
-    color="primary"
-    backHref="/"
-    backText="Role"
-    backColor="light"
-  >
-    <form method="GET" action="/role/submit">
-      <input type="hidden" name="role" value="patient" />
-      <ion-list>
-        <ion-item>
-          <ion-input
-            label="Patient Code"
-            label-placement="floating"
-            type="text"
-            inputmode="numeric"
-            name="code"
-          ></ion-input>
-        </ion-item>
-      </ion-list>
-      <div class="ion-text-center">
-        <ion-button type="submit">Continue</ion-button>
-      </div>
-    </form>
-  </Page>
-)
+function PatientPage(attrs: {}, context: Context) {
+  return (
+    <Page
+      id="PatientPage"
+      title={
+        <Locale en="Patient OnBoarding" zh_hk="病人登入" zh_cn="病人登入" />
+      }
+      color="primary"
+      backHref="/"
+      backText={<Locale en="Role" zh_hk="角色選擇" zh_cn="角色选择" />}
+      backColor="light"
+    >
+      <form method="GET" action="/role/submit">
+        <input type="hidden" name="role" value="patient" />
+        <ion-list>
+          <ion-item>
+            <ion-input
+              label={Locale(
+                { en: 'Patient Code', zh_hk: '病人代碼', zh_cn: '病人代码' },
+                context,
+              )}
+              label-placement="floating"
+              type="text"
+              inputmode="numeric"
+              name="code"
+            ></ion-input>
+          </ion-item>
+        </ion-list>
+        <div class="ion-text-center">
+          <ion-button type="submit">
+            <Locale en="Continue" zh_hk="繼續" zh_cn="继续" />
+          </ion-button>
+        </div>
+      </form>
+    </Page>
+  )
+}
 
 function SubmitRole(attrs: {}, context: ExpressContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
@@ -237,7 +246,7 @@ let routes = {
   '/role/patient': {
     title: title('Patient OnBoarding'),
     description: 'Input your patient code to continue',
-    node: patientPage,
+    node: <PatientPage />,
   },
   '/role/submit': {
     title: apiEndpointTitle,
