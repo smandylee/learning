@@ -16,10 +16,10 @@ import { HttpError } from '../http.error'
 import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { downloadFile } from '@beenotung/tslib/file'
 import { writeFile } from 'fs/promises'
 import { env } from '../env'
 import httpStatus from 'http-status'
+import { YEAR } from '@beenotung/tslib/time'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -455,5 +455,48 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
     }
   },
 })
+
+let select_action_score_range = db.prepare<
+  { action_id: number },
+  { score_min: number; score_max: number }
+>(/* sql */ `
+select
+  min(score_min) as min_score
+, max(score_max) as max_score
+from action_sample
+where action_id = :action_id
+  and score_min is not null
+  and score_max is not null
+`)
+
+function getActionScoreRange(args: {
+  action_id: number
+  age_min: number
+  age_max: number
+}) {
+  let samplers = filter(proxy.sampler_demographic, { date_of_birth: notNull })
+  for (let sampler of samplers) {
+    let birth_time = new Date(sampler.date_of_birth!).getTime()
+    for (let action_sample of filter(proxy.action_sample, {
+      action_id: args.action_id,
+      sampler_id: sampler.id!,
+    })) {
+      let age = (action_sample.upload_time - birth_time) / YEAR
+      if (age < args.age_min || age > args.age_max) continue
+      if (action_sample.score_min && action_sample.score_max) {
+        score_min = Math.min(score_min, action_sample.score_min)
+        score_max = Math.max(score_max, action_sample.score_max)
+      }
+    }
+  }
+
+  let row = select_action_score_range.get({ action_id: args.action_id })!
+  return {
+    ...args,
+    ...row,
+  }
+}
+
+console.log(getActionScoreRange({ action_id: 3, age_min: 60, age_max: 70 }))
 
 actionModule.saveSDK()
