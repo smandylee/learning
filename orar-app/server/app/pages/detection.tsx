@@ -210,7 +210,7 @@ function Detection(attrs: {}, context: DynamicContext) {
           function startCamera() {
             toggleCameraButton.dataset.status = 'start'
             toggleCameraButton.textContent = 'Stop Camera'
-            submitButton.disabled = false
+            submitButton.disabled = true
             startWebcam({
               status: status_webcam,
               facingMode: toggleCameraButton.dataset.facingMode,

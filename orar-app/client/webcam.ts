@@ -146,18 +146,23 @@ async function startWebcam(args: StartWebcamArgs) {
   console.log('startWebcam')
   let { status, facingMode, video, canvas } = args
 
-  args.scoreMaxSpan.textContent = ''
-  args.scoreSpan.textContent = ''
-
+  // increment camera round, to stop previous round
   let current_round = win.camera_round || 0
   current_round++
   win.camera_round = current_round
+
+  // reset state
+  args.scoreMaxSpan.textContent = ''
+  args.scoreSpan.textContent = ''
+  args.scoreBarIndex.style.left = '0%'
+  args.apple.style.setProperty('--size', '0px')
 
   let context = canvas.getContext('2d')
   if (!context) {
     status.textContent = '2D canvas not supported'
     return
   }
+  context.clearRect(0, 0, canvas.width, canvas.height)
 
   // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
@@ -205,7 +210,6 @@ async function startWebcam(args: StartWebcamArgs) {
 
   video.srcObject = stream
   video.play()
-  context.clearRect(0, 0, canvas.width, canvas.height)
 
   status.textContent = `Loading video...`
   await new Promise(resolve => (args.video.onloadedmetadata = resolve))
