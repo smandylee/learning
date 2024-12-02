@@ -144,10 +144,18 @@ function selectMenu(event, flag) {
 let highest_streak = '3 Days'
 let next_session = '59min'
 
-function HomePage(attrs: {}, context: Context) {
+function HomePage(attrs: { title: string }, context: Context) {
   return (
     <>
       {style}
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title role="heading" aria-level="1">
+            <Locale en="Orar App" zh_hk="口復易" zh_cn="口复易" /> -{' '}
+            {attrs.title}
+          </ion-title>
+        </ion-toolbar>
+      </ion-header>
       <ion-content color="light">
         <ion-list inset class="ion-padding">
           <h2>
@@ -264,9 +272,14 @@ function HomePage(attrs: {}, context: Context) {
 
 let routes = {
   '/app/home': {
-    title: title(pageTitle),
-    description: 'Home',
-    node: <HomePage />,
+    resolve(context) {
+      let t = Locale({ en: 'Home', zh_hk: '主頁', zh_cn: '主页' }, context)
+      return {
+        title: title(t),
+        description: 'home page with stats and appointments',
+        node: <HomePage title={t} />,
+      }
+    },
   },
 } satisfies Routes
 
