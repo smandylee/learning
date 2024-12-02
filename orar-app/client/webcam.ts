@@ -208,10 +208,6 @@ type StartWebcamArgs = {
   scoreMax: number
   apple: HTMLElement
   action_id: ActionId
-  onMouthOpenness: (value: number) => void
-  distortDegree: (value: number) => void
-  poutDegree: (value: number) => void
-  grinDegree: (value: number) => void
 }
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number

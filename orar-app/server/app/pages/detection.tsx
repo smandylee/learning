@@ -229,18 +229,6 @@ function Detection(attrs: {}, context: DynamicContext) {
               action_id: ${action_id},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
-              onMouthOpenness: (value) => {
-                lip_distance.textContent = 'mouth openness: ' + value.toFixed(2)
-              },
-              distortDegree: (value) => {
-                mouth.textContent = 'distortion degree: ' + value.toFixed(2)
-              },
-              poutDegree: (value) => {
-                poutDegree.textContent = 'pout degree: ' + value.toFixed(2)
-              },
-              grinDegree: (value) => {
-                grinDegree.textContent = 'grin degree: ' + value.toFixed(2)
-              },
             })
           }
           function stopCamera() {
