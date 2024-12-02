@@ -334,15 +334,30 @@ function ClinicianProfile(
           {clinician.code}
         </ion-list-header>
         <ion-item>
-          <b>Name</b>: {user.last_name?.toUpperCase()} {user.first_name}
+          <b>
+            <Locale en="Nickname" zh_hk="稱呼" zh_cn="称呼" />
+          </b>
+          : {getUserNickname(user, context)}
         </ion-item>
         <ion-item>
-          <b>Gender</b>: {user.gender}
+          <b>
+            <Locale en="Full Name" zh_hk="全名" zh_cn="全名" />
+          </b>
+          : {user.fullname}
+        </ion-item>
+        <ion-item>
+          <b>
+            <Locale en="Gender" zh_hk="性別" zh_cn="性别" />
+          </b>
+          : {translateGender(user.gender, context)}
         </ion-item>
         {address ? (
           <ion-item>
             <div class="ion-padding-vertical padding-half">
-              <b>Address</b>:
+              <b>
+                <Locale en="Address" zh_hk="地址" zh_cn="地址" />
+              </b>
+              :
               <div>
                 Room {address.room}, {address.floor}/F, {address.building}
               </div>
@@ -361,7 +376,7 @@ function ClinicianProfile(
       </ion-list>
       <div class="ion-padding-horizontal">
         <ion-button color="dark" href="/logout">
-          Logout
+          <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
         </ion-button>
       </div>
     </>
@@ -416,8 +431,16 @@ function Main(attrs: {}, context: DynamicContext) {
   }
   return (
     <div>
-      <p class="error">This is page is only for clinicians and patients.</p>
-      <IonButton url="/">Switch Role</IonButton>
+      <p class="error">
+        <Locale
+          en="This is page is only for clinicians and patients."
+          zh_hk="此頁只供臨床醫師及病人使用。"
+          zh_cn="此页只供临床医生及患者使用。"
+        />
+      </p>
+      <IonButton url="/logout">
+        <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换角色" />
+      </IonButton>
     </div>
   )
 }
