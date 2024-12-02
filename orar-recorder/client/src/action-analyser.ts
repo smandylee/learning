@@ -9,27 +9,24 @@ let { abs } = Math
 /* 嘴巴开合 */
 export const OpenMouth = 1
 
-/* jaw left&right */
-/* 嘴巴左右 */
-export const JawLeftRight = 2
+/* jaw left */
+/* 嘴巴左 */
 export const JawLeft = 2
+
+/* jaw right */
+/* 嘴巴右 */
 export const JawRight = 3
 
 /* pout */
 /* 撅嘴 */
-// Lip retraction
-// 請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。
 export const Pout = 4
 
 /* grin */
 /* 咧嘴 */
-// Lip protrusion
-// 請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。
 export const Grin = 5
 
 export type ActionId =
   | typeof OpenMouth
-  | typeof JawLeftRight
   | typeof JawLeft
   | typeof JawRight
   | typeof Pout
@@ -121,11 +118,28 @@ export function calcActionScore(args: {
 
       break
     }
-    case JawLeftRight: {
+    case JawLeft: {
       // TODO detect the mouth left/right distortion
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
-      score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      score =
+        leftCheekDistance > rightCheekDistance
+          ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+          : 0
+      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // TODO detect mouth left/right
+      // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+      break
+    }
+    case JawRight: {
+      // TODO detect the mouth left/right distortion
+      // left and right distortion has same effect as the distortion degree in positive enlarge
+      // use left cheek distance and right cheek distance
+      score =
+        rightCheekDistance > leftCheekDistance
+          ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+          : 0
+      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
       break
@@ -134,7 +148,8 @@ export function calcActionScore(args: {
       // TODO detect pout degree
       // use inside mouth height and width, and mouth width and height
       score =
-        (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+        1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+
       break
     }
     case Grin: {
