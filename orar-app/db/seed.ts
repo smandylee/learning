@@ -189,6 +189,7 @@ Lip protrusion
 
 */
 
+// action_id = 1
 seedAction({
   name_en: 'Open jaw wide',
   name_zh_hk: '張開口',
@@ -207,6 +208,7 @@ seedAction({
   pass_score: 0.4,
 })
 
+// action_id = 2
 seedAction({
   name_en: 'Jaw left',
   name_zh_hk: '向左歪嘴',
@@ -225,6 +227,7 @@ seedAction({
   pass_score: null,
 })
 
+// action_id = 3
 seedAction({
   name_en: 'Jaw right',
   name_zh_hk: '向右歪嘴',
@@ -243,6 +246,7 @@ seedAction({
   pass_score: null,
 })
 
+// action_id = 4
 seedAction({
   name_en: 'Lip retraction',
   name_zh_hk: '嘴唇回縮',
@@ -256,11 +260,12 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: null,
-  max_score: null,
-  pass_score: null,
+  min_score: 0,
+  max_score: 0.6,
+  pass_score: 0.45,
 })
 
+// action_id = 5
 seedAction({
   name_en: 'Lip protrusion',
   name_zh_hk: '嘟嘴',
@@ -274,7 +279,7 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: null,
-  max_score: null,
-  pass_score: null,
+  min_score: 0.2,
+  max_score: 0.55,
+  pass_score: 0.45,
 })

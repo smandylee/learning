@@ -372,6 +372,8 @@ action_mapping[5] = 3 // jaw right
 action_mapping[6] = 4 // Lip retraction
 action_mapping[7] = 5 // Lip protrusion
 
+let checking_recorder_action_id = 3
+
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
   inputParser: object({}),
@@ -387,7 +389,7 @@ defAPI('GET', '/actions/analysis', {
   jwt: true,
   role: 'admin',
   async fn(input, jwt) {
-    let recorder_action_id = 3
+    let recorder_action_id = checking_recorder_action_id
     let app_action_id = action_mapping[recorder_action_id]
     if (!app_action_id) {
       throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
@@ -504,14 +506,30 @@ export function getActionScoreRangeByAgeGroup(args: {
   }
 }
 
-function getActionScoreRange(args: { action_id: number }) {
+let reset_action_range = db.prepare<{ action_id: number }, void>(/* sql */ `
+update action_sample
+set score_min = null
+  , score_max = null
+where action_id = :action_id
+`)
+
+// TODO need to reset on remote server as well
+function resetActionRange(args: { recorder_action_id: number }) {
+  reset_action_range.run({ action_id: args.recorder_action_id })
+}
+
+function getActionScoreRange(args: { recorder_action_id: number }) {
   let overall_range = select_action_score_range.get({
-    action_id: args.action_id,
+    action_id: args.recorder_action_id,
   })
-  console.log({ overall_range })
+  console.log({
+    ...args,
+    app_action_id: action_mapping[args.recorder_action_id],
+    overall_range,
+  })
   for (let age = 20; age < 80; age += 10) {
     let range = getActionScoreRangeByAgeGroup({
-      action_id: args.action_id,
+      action_id: args.recorder_action_id,
       age_min: age,
       age_max: age + 10,
     })
@@ -519,6 +537,7 @@ function getActionScoreRange(args: { action_id: number }) {
   }
 }
 
-// console.log(getActionScoreRange({ action_id: 3 }))
+// resetActionRange({ recorder_action_id: 6 })
+// console.log(getActionScoreRange({ recorder_action_id: 6 }))
 
 actionModule.saveSDK()
