@@ -198,7 +198,10 @@ function TrainingPage(attrs: { title: string }, context: Context) {
 let routes = {
   '/app/train': {
     resolve(context) {
-      let t = Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
+      let t = Locale(
+        { en: 'Training Progress', zh_hk: '訓練進度', zh_cn: '训练进度' },
+        context,
+      )
       return {
         title: title(t),
         description: 'training action list',

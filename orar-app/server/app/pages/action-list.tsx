@@ -33,6 +33,7 @@ function ActionListPage(
   attrs: { title: string; params: URLSearchParams },
   context: DynamicContext,
 ) {
+  let role = getAuthUserRole(context)
   let { title, params } = attrs
   let patient_id = +params.get('patient')!
   return (
@@ -40,10 +41,16 @@ function ActionListPage(
       {style}
       <ion-header>
         <ion-toolbar>
-          <IonBackButton
-            href={`/app/profile?id=${patient_id}`}
-            backText={<Locale en="Patient" zh_hk="病人" zh_cn="病人" />}
-          />
+          {role === 'clinician' ? (
+            <Link href={`/app/profile?id=${patient_id}`}>
+              <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
+            </Link>
+          ) : (
+            <IonBackButton
+              href={`/app/train`}
+              backText={<Locale en="Progress" zh_hk="進度" zh_cn="进度" />}
+            />
+          )}
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
