@@ -28,6 +28,7 @@ import { formatTel } from '../format/tel.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { Locale } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
+import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
 
 let pageTitle = 'Profile'
@@ -122,6 +123,7 @@ function PatientProfile(
   let relatives = filter(proxy.relative, { patient_id: patient.id! })
   let address = proxy.address[patient.address_id!]
   let reports = filter(proxy.diagnosis_report, { patient_id: patient.id! })
+
   return (
     <>
       <div
@@ -221,7 +223,7 @@ function PatientProfile(
         ))}
         <Link
           tagName="ion-item"
-          href={`/action-list?patient=${patient_id}&type=diagnose`}
+          href={actionListUrl({ type: 'diagnose', patient: patient_id })}
         >
           <Locale en="Perform diagnosis" zh_hk="進行診斷" zh_cn="进行诊断" />
         </Link>

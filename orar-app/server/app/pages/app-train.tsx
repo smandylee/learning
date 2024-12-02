@@ -8,6 +8,13 @@ import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Locale } from '../components/locale.js'
+import { Link } from '../components/router.js'
+import { toRouteUrl } from '../../url.js'
+import actionList, { actionListUrl } from './action-list.js'
+import { getAuthUser } from '../auth/user.js'
+import { Page } from '../components/page.js'
+import { User } from '../../../db/proxy.js'
+import { BackToLink } from '../components/back-to-link.js'
 
 let style = Style(/* css */ `
 #train {
@@ -58,13 +65,15 @@ ion-card-subtitle {
 
 `)
 
-function Page(attrs: { title: string }, context: Context) {
+function TrainingPage(attrs: { title: string }, context: Context) {
+  let user = getAuthUser(context)
   let { title } = attrs
+
   let to_do_count = 10
   let done_count = 3
   // to_do_count = 0
 
-  function render_status() {
+  function render_status(user: User) {
     if (to_do_count === 0 && done_count === 0) {
       return (
         <p>
@@ -102,6 +111,43 @@ function Page(attrs: { title: string }, context: Context) {
             zh_cn={`还剩 ${to_do_count} 个动作`}
           />
         </p>
+        <div class="ion-text-center">
+          <Link
+            tagName="ion-button"
+            href={actionListUrl({ type: 'training', patient: user.id! })}
+            size="large"
+            color="primary"
+          >
+            <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
+          </Link>
+        </div>
+      </>
+    )
+  }
+
+  function main() {
+    if (!user) {
+      return (
+        <>
+          <p class="error">
+            <Locale
+              en="This page is only available to logged in users"
+              zh_hk="此頁面只限已登入用戶使用"
+              zh_cn="此页面仅限已登录用户使用"
+            />
+          </p>
+          <Link href="/" tagName="ion-button" is-back>
+            <Locale en="Login" zh_hk="登入" zh_cn="登录" />
+          </Link>
+        </>
+      )
+    }
+    return (
+      <>
+        <h1>
+          <Locale en="Today's Training" zh_hk="今日訓練" zh_cn="今日训练" />
+        </h1>
+        <div style="font-size: 1.5rem">{render_status(user)}</div>
       </>
     )
   }
@@ -136,11 +182,8 @@ function Page(attrs: { title: string }, context: Context) {
         </ion-card>
       </div>
 
-      <ion-content class="ion-padding">
-        <h1>
-          <Locale en="Today's Training" zh_hk="今日訓練" zh_cn="今日训练" />
-        </h1>
-        <div style="font-size: 1.5rem">{render_status()}</div>
+      <ion-content id="train" class="ion-padding">
+        {main()}
       </ion-content>
 
       <ion-footer>
@@ -159,7 +202,7 @@ let routes = {
       return {
         title: title(t),
         description: 'training action list',
-        node: <Page title={t} />,
+        node: <TrainingPage title={t} />,
       }
     },
   },

@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, WsContext } from '../context.js'
+import { DynamicContext, toExpressContext, WsContext } from '../context.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -17,14 +17,27 @@ import { toRouteUrl } from '../../url.js'
 import formidable, { Formidable } from 'formidable'
 import { ServerMessage } from '../../../client/types.js'
 import { readFileSync } from 'fs'
+import { actionListUrl } from './action-list.js'
+import { Locale } from '../components/locale.js'
 
 let style = Style(/* css */ `
 #detection {
 }
-ion-text p {
-  font-size: 15px;
-  text-align: center;
+
+[data-facing-mode="user"] .back-camera {
+  display: none;
 }
+[data-facing-mode="environment"] .front-camera {
+  display: none;
+}
+
+[data-status="start"] .start-camera {
+  display: none;
+}
+[data-status="stop"] .stop-camera {
+  display: none;
+}
+
 #scoreBar {
   position: relative;
   margin: 0.25rem 1rem;
@@ -64,18 +77,17 @@ ion-text p {
 
 export type DetectionType = 'diagnose' | 'training'
 
-function Detection(attrs: {}, context: DynamicContext) {
+function Detection(attrs: { title: string }, context: DynamicContext) {
+  let { title } = attrs
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +params.get('patient')!
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
 
-  let title = capitalize(type || 'detection')
-
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
       return (
-        <Page id="detection" title="Detection">
+        <Page id="detection" title={title}>
           <p class="error">Invalid detection type</p>
           <BackToLink
             title="Patient Profile"
@@ -85,7 +97,7 @@ function Detection(attrs: {}, context: DynamicContext) {
       )
     }
     return (
-      <Page id="detection" title="Detection">
+      <Page id="detection" title={title}>
         <p class="error">Invalid detection type</p>
         <BackToLink title="Home Page" href="/" />
       </Page>
@@ -120,7 +132,7 @@ function Detection(attrs: {}, context: DynamicContext) {
         <p class="error">Action not found</p>
         <BackToLink
           title="Action List"
-          href={`/action-list?patient=${patient_id}&type=${type}`}
+          href={actionListUrl({ type, patient: patient_id })}
         />
       </Page>
     )
@@ -132,16 +144,28 @@ function Detection(attrs: {}, context: DynamicContext) {
       <ion-header>
         <ion-toolbar color="primary">
           <IonBackButton
-            href={`/action-list?patient=${patient_id}&type=${type}`}
+            href={actionListUrl({ type, patient: patient_id })}
             backText={title}
             color="light"
           />
-          <ion-title>{action.name}</ion-title>
+          <ion-title>
+            <Locale
+              en={action.name_en}
+              zh_hk={action.name_zh_hk}
+              zh_cn={action.name_zh_cn}
+            />
+          </ion-title>
         </ion-toolbar>
       </ion-header>
       <ion-content id="detection">
         <div class="ion-margin ion-text-center">
-          <p>{action.desc}</p>
+          <p>
+            <Locale
+              en={action.desc_en}
+              zh_hk={action.desc_zh_hk}
+              zh_cn={action.desc_zh_cn}
+            />
+          </p>
         </div>
 
         <div
@@ -158,22 +182,40 @@ function Detection(attrs: {}, context: DynamicContext) {
         </div>
 
         <div class="ion-margin">
-          <ion-button onclick="toggleCameraDirection(this)">
+          <ion-button
+            onclick="toggleCameraDirection(this)"
+            id="cameraDirectionButton"
+            data-facing-mode="user"
+          >
             <ion-icon name="camera-reverse" slot="start"></ion-icon>
-            <span>Front Camera</span>
+            <span class="front-camera">
+              <Locale en="Front Camera" zh_hk="前鏡頭" zh_cn="前摄像头" />
+            </span>
+            <span class="back-camera">
+              <Locale en="Back Camera" zh_hk="後鏡頭" zh_cn="后摄像头" />
+            </span>
           </ion-button>
           <ion-button
             onclick="toggleWebcam(this)"
             disabled
-            id="toggleCameraButton"
-            data-facing-mode="user"
+            id="cameraStateButton"
             data-status="stop"
           >
-            Start Camera
+            <ion-icon name="play" class="start-camera" slot="start"></ion-icon>
+            <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
+            <span class="start-camera">
+              <Locale en="Start Camera" zh_hk="開始鏡頭" zh_cn="开始摄像头" />
+            </span>
+            <span class="stop-camera">
+              <Locale en="Stop Camera" zh_hk="停止鏡頭" zh_cn="停止摄像头" />
+            </span>
           </ion-button>
           <div></div>
           <ion-button onclick="submit(this)" disabled id="submitButton">
-            Upload Result
+            <ion-icon name="cloud-upload" slot="start"></ion-icon>
+            <span>
+              <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
+            </span>
           </ion-button>
 
           {
@@ -182,21 +224,18 @@ function Detection(attrs: {}, context: DynamicContext) {
               // TODO cache it
               entryFile: 'dist/client/webcam.js',
               async: true,
-              onload: `toggleCameraButton.disabled = false; loadingBar.style.height = '0%'`,
+              onload: `cameraStateButton.disabled = false; loadingBar.style.height = '0%'`,
             }).node
           }
           {Script(/* javascript */ `
           function toggleCameraDirection(button) {
-            let mode = toggleCameraButton.dataset.facingMode
-            let span = button.querySelector('span')
+            let mode = cameraDirectionButton.dataset.facingMode
             if (mode === 'user') {
-              span.textContent = 'Back Camera'
-              toggleCameraButton.dataset.facingMode = 'environment'
+              cameraDirectionButton.dataset.facingMode = 'environment'
             } else {
-              span.textContent = 'Front Camera'
-              toggleCameraButton.dataset.facingMode = 'user'
+              cameraDirectionButton.dataset.facingMode = 'user'
             }
-            let status = toggleCameraButton.dataset.status
+            let status = cameraStateButton.dataset.status
             if (status === 'start') {
               stopCamera()
               setTimeout(() => {
@@ -214,12 +253,11 @@ function Detection(attrs: {}, context: DynamicContext) {
             }
           }
           function startCamera() {
-            toggleCameraButton.dataset.status = 'start'
-            toggleCameraButton.textContent = 'Stop Camera'
+            cameraStateButton.dataset.status = 'start'
             submitButton.disabled = true
             startWebcam({
               status: status_webcam,
-              facingMode: toggleCameraButton.dataset.facingMode,
+              facingMode: cameraDirectionButton.dataset.facingMode,
               video: webcamVideo,
               canvas: webcamCanvas,
               scoreBarIndex: scoreBarIndex,
@@ -233,8 +271,7 @@ function Detection(attrs: {}, context: DynamicContext) {
           }
           function stopCamera() {
             let result = stopWebcam()
-            toggleCameraButton.dataset.status = 'stop'
-            toggleCameraButton.textContent = 'Start Camera'
+            cameraStateButton.dataset.status = 'stop'
             let session = result?.session
             let has_data = session?.all_timestamps.length > 0
             submitButton.disabled = !has_data
@@ -377,8 +414,17 @@ function attachRoutes(app: Router) {
         score,
       })
 
-      console.dir({ fields, files }, { depth: 20 })
-      message = ['eval', `showToast('uploaded result', 'success')`]
+      let context = toExpressContext(req, res, next)
+      let msg = Locale(
+        {
+          en: 'Uploaded successfully',
+          zh_hk: '上傳結果成功',
+          zh_cn: '上传结果成功',
+        },
+        context,
+      )
+
+      message = ['eval', `showToast(${JSON.stringify(msg)}, 'success')`]
     } catch (error) {
       message = ['eval', `showAlert(${JSON.stringify(String(error))}, 'error')`]
     }
@@ -388,12 +434,29 @@ function attachRoutes(app: Router) {
 
 let routes = {
   '/detection': {
-    title: title('Detection'),
-    description: 'TODO',
-    menuUrl: '/detection',
-    node: <Detection />,
+    resolve(context) {
+      let params = new URLSearchParams(context.routerMatch?.search)
+      let type = params.get('type')! as DetectionType
+      let t =
+        type === 'diagnose'
+          ? Locale({ en: 'Diagnosis', zh_hk: '診斷', zh_cn: '诊断' }, context)
+          : Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
+      return {
+        title: title(t),
+        description: 'detect with facial AI',
+        node: <Detection title={t} />,
+      }
+    },
   },
   '/detection/landmarks': placeholderForAttachRoutes,
 } satisfies Routes
+
+export function detectionUrl(query: {
+  patient: number
+  action: number
+  type: DetectionType
+}) {
+  return toRouteUrl(routes, '/detection', { query })
+}
 
 export default { routes, attachRoutes }

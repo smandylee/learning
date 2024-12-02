@@ -7,12 +7,13 @@ import { DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Link } from '../components/router.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { Action, proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { db } from '../../../db/db.js'
-import { DetectionType } from './detection.js'
+import { DetectionType, detectionUrl } from './detection.js'
 import { Locale } from '../components/locale.js'
+import { toRouteUrl } from '../../url.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -22,6 +23,9 @@ let style = Style(/* css */ `
   display: flex;
   gap: 0.25rem;
   padding-bottom: 0.25rem;
+}
+#ActionList ion-card-title {
+  flex-wrap: wrap;
 }
 `)
 
@@ -85,6 +89,7 @@ function Main(
 ) {
   let { title, params, patient_id } = attrs
   let user = getAuthUser(context)
+  let role = getAuthUserRole(context)
   let type = params.get('type') as DetectionType
   let patient = proxy.patient[patient_id]
   if (!patient) {
@@ -142,45 +147,72 @@ function Main(
                   <div>
                     {last_perform ? (
                       <ion-badge color="success" fill="outline">
-                        Last score: {last_perform.score}
+                        <Locale
+                          en="Last score"
+                          zh_hk="上次分數"
+                          zh_cn="上次分数"
+                        />
+                        : {last_perform.score}
                       </ion-badge>
                     ) : (
                       <ion-badge color="dark" fill="outline">
-                        Not performed
+                        <Locale
+                          en="Not performed"
+                          zh_hk="未進行"
+                          zh_cn="未进行"
+                        />
                       </ion-badge>
                     )}
                   </div>
                 </ion-card-title>
               </ion-card-header>
               <ion-card-content>
-                <div class="action--labels">
-                  {action.is_oral_motor ? (
-                    <ion-badge color="light">oral motor</ion-badge>
-                  ) : null}
-                  {action.is_tongue ? (
-                    <ion-badge color="light">tongue</ion-badge>
-                  ) : null}
-                  {action.is_speech ? (
-                    <ion-badge color="light">speech</ion-badge>
-                  ) : null}
-                </div>
-                <p>
-                  <Locale
-                    en={action.desc_en}
-                    zh_hk={action.desc_zh_hk}
-                    zh_cn={action.desc_zh_cn}
-                  />
-                </p>
+                {role === 'clinician' ? (
+                  <div class="action--labels">
+                    {action.is_oral_motor ? (
+                      <ion-badge color="light">
+                        <Locale en="Oral motor" zh_hk="口肌" zh_cn="口肌" />
+                      </ion-badge>
+                    ) : null}
+                    {action.is_tongue ? (
+                      <ion-badge color="light">
+                        <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
+                      </ion-badge>
+                    ) : null}
+                    {action.is_speech ? (
+                      <ion-badge color="light">
+                        <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
+                      </ion-badge>
+                    ) : null}
+                  </div>
+                ) : null}
+                {role === 'clinician' ? (
+                  <p>
+                    <Locale
+                      en={action.desc_en}
+                      zh_hk={action.desc_zh_hk}
+                      zh_cn={action.desc_zh_cn}
+                    />
+                  </p>
+                ) : null}
                 <Link
                   fill="block"
                   class="ion-margin-top"
                   color="primary"
-                  href={`/detection?patient=${patient_id}&type=${type}&action=${action.id}`}
+                  href={detectionUrl({
+                    patient: patient_id,
+                    action: action.id!,
+                    type,
+                  })}
                   tagName="ion-button"
                   shape="round"
                 >
                   <ion-icon name="play-outline" slot="start" />
-                  Perform Now
+                  <Locale
+                    en="Choose Action"
+                    zh_hk="選擇動作"
+                    zh_cn="选择动作"
+                  />
                 </Link>
               </ion-card-content>
             </ion-card>
@@ -208,5 +240,9 @@ let routes = {
     },
   },
 } satisfies Routes
+
+export function actionListUrl(query: { type: DetectionType; patient: number }) {
+  return toRouteUrl(routes, '/action-list', { query })
+}
 
 export default { routes }
