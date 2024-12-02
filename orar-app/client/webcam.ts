@@ -2,6 +2,13 @@
 import { WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
 import {
+  new_oklab,
+  new_rgb,
+  oklab_to_rgb,
+  range,
+  rgb_to_css_string,
+} from 'oklab.ts/dist/oklab'
+import {
   createFaceLandmarker,
   detectionFaceLandmarks,
   getFaceBlendshape,
@@ -16,6 +23,9 @@ const { abs } = Math
 let win = window as any as WindowStub
 
 win.camera_round = (win.camera_round || 0) + 1
+
+let oklab = new_oklab()
+let rgb = new_rgb()
 
 // type Point = {
 //   x: number
@@ -137,6 +147,7 @@ async function startWebcam(args: {
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
   scoreBarIndex: HTMLElement
+  apple: HTMLElement
   onMouthOpenness: (value: number) => void
   distortDegree: (value: number) => void
   poutDegree: (value: number) => void
@@ -233,6 +244,7 @@ type LoopWebcamArgs = {
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
   scoreBarIndex: HTMLElement
+  apple: HTMLElement
   context: CanvasRenderingContext2D
   // tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
@@ -287,6 +299,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video.style.width = `${adjustedWidth}px`
     canvas.style.width = `${adjustedWidth}px`
   }
+  videoRect = video.getBoundingClientRect()
 
   let drawingUtils = new DrawingUtils(context)
 
@@ -483,6 +496,29 @@ async function loopWebcam(args: LoopWebcamArgs) {
         let adjustedMouthOpenness = insideMouthHeight / mouthPiece
         args?.onMouthOpenness(adjustedMouthOpenness)
         args?.onScore(adjustedMouthOpenness)
+        let score = adjustedMouthOpenness
+        let min = 0
+        let max = 0.5
+
+        let { apple } = args
+
+        // move to center of mouth, not top of lisp
+        let x = (upperLip.x + lowerLip.x) / 2
+        let y = (upperLip.y + lowerLip.y) / 2
+        apple.style.left = `${x * videoRect.width}px`
+        apple.style.top = `${y * videoRect.height}px`
+
+        // adjust height based on mouth openness
+        let height = lowerLip.y - upperLip.y
+        let size = (height / 2) * videoRect.height
+        apple.style.setProperty('--size', `${size}px`)
+
+        // adjust color based on mouth openness
+        oklab.L = 0.71
+        oklab.a = ((score - min) / (max - min)) * range.a.range + range.a.min
+        oklab.b = range.b.max
+        oklab_to_rgb(oklab, rgb)
+        apple.style.backgroundColor = rgb_to_css_string(rgb)
 
         // TODO mouth openness v2
         // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose

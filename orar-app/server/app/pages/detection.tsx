@@ -43,6 +43,17 @@ ion-text p {
   width: 100%;
   height: 40dvh;
 }
+#apple {
+  --size: 0px;
+  width: var(--size);
+  height: var(--size);
+  background-color: #f00;
+  border-radius: 50%;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
 `)
 
 export type DetectionType = 'diagnose' | 'training'
@@ -206,6 +217,7 @@ function Detection(attrs: {}, context: DynamicContext) {
               video: webcamVideo,
               canvas: webcamCanvas,
               scoreBarIndex: scoreBarIndex,
+              apple: apple,
               action_id: ${action_id},
               onScore: (score) => {
                 scoreSpan.textContent = score.toFixed(2)
@@ -267,6 +279,7 @@ function Detection(attrs: {}, context: DynamicContext) {
         "
             id="webcamCanvas"
           ></canvas>
+          <div id="apple"></div>
         </div>
 
         <div class="error ion-margin ion-no-padding">
