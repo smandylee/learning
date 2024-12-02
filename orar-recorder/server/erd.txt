@@ -106,6 +106,8 @@ action_id integer FK >0- action.id
 remark text NULL
 upload_time integer
 mark_final_time integer NULL
+min_score real NULL
+max_score real NULL
 
 
 sampler_demographic

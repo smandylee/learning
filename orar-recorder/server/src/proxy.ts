@@ -93,6 +93,8 @@ export type ActionSample = {
   remark: null | string
   upload_time: number
   mark_final_time: null | number
+  min_score: null | number
+  max_score: null | number
 }
 
 export type SamplerDemographic = {
