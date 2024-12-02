@@ -170,9 +170,33 @@ seedPatient({
 
 // TODO take reference on the 88 actions in orar-recorder
 
+/*
+
+Open jaw wide
+請盡量張開你的嘴巴，並維持此動作5秒。
+
+Jaw left
+請將你的下巴橫向滑至你的左手邊，並維持此動作5秒。
+
+Jaw right
+請將你的下巴橫向滑至你的右手邊，並維持此動作5秒。
+
+Lip retraction
+請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。
+
+Lip protrusion
+請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。
+
+*/
+
 seedAction({
-  name: '張開口',
-  desc: '盡量張大口，維持3至5秒。',
+  name_en: 'Open jaw wide',
+  name_zh_hk: '張開口',
+  name_zh_cn: '张开口',
+  desc_en:
+    'Please open your mouth as wide as possible and hold this position for 5 seconds.',
+  desc_zh_hk: '請盡量張開你的嘴巴，並維持此動作5秒。',
+  desc_zh_cn: '请尽量张开你的嘴巴，并维持此动作5秒。',
   is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
@@ -184,8 +208,13 @@ seedAction({
 })
 
 seedAction({
-  name: '嘟嘴',
-  desc: '嘴巴盡量嘟起來，維持3至5秒。',
+  name_en: 'Jaw left',
+  name_zh_hk: '向左歪嘴',
+  name_zh_cn: '向左歪嘴',
+  desc_en:
+    'Please slide your jaw horizontally to your left side and hold this position for 5 seconds.',
+  desc_zh_hk: '請將你的下巴橫向滑至你的左手邊，並維持此動作5秒。',
+  desc_zh_cn: '请将你的下巴横向滑至你的左手边，并维持此动作5秒。',
   is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
@@ -197,9 +226,14 @@ seedAction({
 })
 
 seedAction({
-  name: '舌頭向上',
-  desc: '舌頭盡量向上，維持3至5秒。',
-  is_tongue: true,
+  name_en: 'Jaw right',
+  name_zh_hk: '向右歪嘴',
+  name_zh_cn: '向右歪嘴',
+  desc_en:
+    'Please slide your jaw horizontally to your right side and hold this position for 5 seconds.',
+  desc_zh_hk: '請將你的下巴橫向滑至你的右手邊，並維持此動作5秒。',
+  desc_zh_cn: '请将你的下巴横向滑至你的右手边，并维持此动作5秒。',
+  is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -210,11 +244,34 @@ seedAction({
 })
 
 seedAction({
-  name: '啊',
-  desc: '發出「啊」的聲音，維持3至5秒。',
+  name_en: 'Lip retraction',
+  name_zh_hk: '嘴唇回縮',
+  name_zh_cn: '嘴唇回缩',
+  desc_en:
+    'Please pull your lips outwards as much as possible and hold this position for 5 seconds.',
+  desc_zh_hk: '請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。',
+  desc_zh_cn: '请尽量展開嘴唇，想像發出「伊」音時的口型，並維持此動作5秒。',
   is_tongue: false,
   is_oral_motor: true,
-  is_speech: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: null,
+  max_score: null,
+  pass_score: null,
+})
+
+seedAction({
+  name_en: 'Lip protrusion',
+  name_zh_hk: '嘟嘴',
+  name_zh_cn: '嘟嘴',
+  desc_en:
+    'Please push your lips outwards as much as possible and hold this position for 5 seconds.',
+  desc_zh_hk: '請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。',
+  desc_zh_cn: '请尽量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作5秒。',
+  is_tongue: false,
+  is_oral_motor: true,
+  is_speech: false,
   is_diagnosis: true,
   is_training: true,
   min_score: null,
