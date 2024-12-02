@@ -221,6 +221,11 @@ function PatientProfile(
       </ion-list>
       <ion-list inset mode="ios">
         <ion-list-header>
+          <Locale en="Training" zh_hk="訓練" zh_cn="训练" />
+        </ion-list-header>
+      </ion-list>
+      <ion-list inset mode="ios">
+        <ion-list-header>
           <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
           <ion-button color="primary" size="small">
             <ion-icon name="add" slot="start"></ion-icon>

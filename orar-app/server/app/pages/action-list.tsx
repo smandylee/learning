@@ -38,7 +38,7 @@ function ActionListPage(
         <ion-toolbar>
           <IonBackButton
             href={`/app/profile?id=${patient_id}`}
-            backText="Patient"
+            backText={<Locale en="Patient" zh_hk="病人" zh_cn="病人" />}
           />
           <ion-title role="heading" aria-level="1">
             {title}
@@ -46,7 +46,7 @@ function ActionListPage(
         </ion-toolbar>
       </ion-header>
       <ion-content id="ActionList" class="ion-padding">
-        <Main params={params} patient_id={patient_id} />
+        <Main title={title} params={params} patient_id={patient_id} />
       </ion-content>
     </>
   )
@@ -77,12 +77,13 @@ limit 1
 
 function Main(
   attrs: {
+    title: string
     params: URLSearchParams
     patient_id: number
   },
   context: DynamicContext,
 ) {
-  let { params, patient_id } = attrs
+  let { title, params, patient_id } = attrs
   let user = getAuthUser(context)
   let type = params.get('type') as DetectionType
   let patient = proxy.patient[patient_id]
@@ -101,7 +102,13 @@ function Main(
   return (
     <>
       <ion-list>
-        <ion-list-header>Actions</ion-list-header>
+        <ion-list-header>
+          <Locale
+            en={title + ' Actions'}
+            zh_hk={title + '動作'}
+            zh_cn={title + '动作'}
+          />
+        </ion-list-header>
         {mapArray(actions, action => {
           let filter =
             type === 'diagnose'
@@ -188,11 +195,14 @@ let routes = {
   '/action-list': {
     resolve(context) {
       let params = new URLSearchParams(context.routerMatch?.search)
-      let type = params.get('type') as 'diagnose' | 'train'
-      let t = type === 'diagnose' ? 'Diagnosis' : 'Training'
+      let type = params.get('type') as DetectionType
+      let t =
+        type === 'diagnose'
+          ? Locale({ en: 'Diagnosis', zh_hk: '診斷', zh_cn: '诊断' }, context)
+          : Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
       return {
         title: title(t),
-        description: 'TODO',
+        description: 'show list of actions for diagnosis or training',
         node: <ActionListPage title={t} params={params} />,
       }
     },
