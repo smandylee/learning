@@ -471,6 +471,7 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
 
 function Logout(attrs: {}, context: ExpressContext) {
   eraseUserIdFromCookie(context.res)
+  context.res.clearCookie('lang')
   return <Redirect href="/" />
 }
 

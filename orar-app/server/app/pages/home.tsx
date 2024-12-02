@@ -5,46 +5,82 @@ import { Page } from '../components/page.js'
 import { Link, Redirect } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
-import { Context, DynamicContext, ExpressContext } from '../context.js'
+import {
+  Context,
+  DynamicContext,
+  ExpressContext,
+  WsContext,
+} from '../context.js'
 import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { proxy } from '../../../db/proxy.js'
 import { getAuthUserRole, writeUserIdToCookie } from '../auth/user.js'
+import { EarlyTerminate } from '../../exception.js'
+import { ServerMessage } from '../../../client/types.js'
 
 let style = Style(/* css */ `
 
 `)
 
 let script = Script(/* javascript */ `
-
+function initLanguageRadioGroup(){
+  let radioGroup = document.getElementById('languageRadioGroup')
+  radioGroup.addEventListener('ionChange', async (event) => {
+    let lang = event.detail.value
+    let url = '/set-lang/:lang'.replace(':lang', lang)
+    let res = await fetch(url)
+    let json = await res.json()
+    onServerMessage(json.message)
+  })
+}
+initLanguageRadioGroup()
 `)
 
-let homePage = (
-  <>
-    {style}
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Orar App</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="ion-padding">
-      <h1>Choose your role</h1>
-      <ion-list>
-        <Link tagName="ion-item" href="/role/clinician">
-          Clinician
-        </Link>
-        <Link tagName="ion-item" href="/role/patient">
-          Patient
-        </Link>
-      </ion-list>
-    </ion-content>
-    {script}
-  </>
-)
+function HomePage() {
+  return (
+    <>
+      {style}
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title role="heading" aria-level="1">
+            Orar App
+          </ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <h1>Choose your language</h1>
+        <ion-list>
+          <ion-radio-group id="languageRadioGroup">
+            <ion-item>
+              <ion-radio value="en">English</ion-radio>
+            </ion-item>
+            <ion-item>
+              <ion-radio value="zh_hk">繁體中文</ion-radio>
+            </ion-item>
+            <ion-item>
+              <ion-radio value="zh_cn">简体中文</ion-radio>
+            </ion-item>
+          </ion-radio-group>
+        </ion-list>
+
+        <h1>Choose your role</h1>
+        <ion-list>
+          <Link tagName="ion-item" href="/role/clinician">
+            Clinician
+          </Link>
+          <Link tagName="ion-item" href="/role/patient">
+            Patient
+          </Link>
+        </ion-list>
+      </ion-content>
+      {script}
+    </>
+  )
+}
 
 // pre-render into html to reduce time to first contentful paint (FCP)
-homePage = prerender(homePage)
+// homePage = prerender(homePage)
 
 function Home(attrs: {}, context: Context) {
   let role = getAuthUserRole(context)
@@ -53,7 +89,7 @@ function Home(attrs: {}, context: Context) {
   } else if (role === 'patient') {
     return <Redirect href="/app/home" />
   } else {
-    return homePage
+    return <HomePage />
   }
 }
 
@@ -115,7 +151,7 @@ let patientPage = (
   </Page>
 )
 
-function Submit(attrs: {}, context: ExpressContext) {
+function SubmitRole(attrs: {}, context: ExpressContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
   let code = params.get('code')
   let role = params.get('role')
@@ -153,11 +189,26 @@ function Submit(attrs: {}, context: ExpressContext) {
   }
 }
 
+function SetLang(attrs: {}, context: ExpressContext) {
+  let message: ServerMessage
+  try {
+    let lang = context.routerMatch?.params?.lang
+  } catch (error) {}
+  message = ['eval', '']
+  context.res.json({ message })
+}
+
 let routes = {
   '/': {
     title: title('Get started'),
     description: 'Get started on Orar App as a clinician or patient',
     node: <Home />,
+  },
+  '/set-lang/:lang': {
+    title: apiEndpointTitle,
+    description: 'Set language',
+    node: <SetLang />,
+    streaming: false,
   },
   '/role/clinician': {
     title: title('Clinician OnBoarding'),
@@ -172,7 +223,7 @@ let routes = {
   '/role/submit': {
     title: apiEndpointTitle,
     description: 'Submit clinician or patient code',
-    node: <Submit />,
+    node: <SubmitRole />,
     streaming: false,
   },
 } satisfies Routes

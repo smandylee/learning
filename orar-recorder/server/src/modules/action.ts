@@ -330,4 +330,22 @@ defAPI('PATCH', '/actions/:record_id/final', {
   },
 })
 
+defAPI('GET', '/actions/for-analysis', {
+  name: 'getVideoForAnalysis',
+  inputParser: object({}),
+  outputParser: object({
+    video: nullable(
+      object({
+        action_id: id(),
+        filename: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input, jwt) {
+    return { video: null }
+  },
+})
+
 actionModule.saveSDK()

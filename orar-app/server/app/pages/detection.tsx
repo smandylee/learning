@@ -295,13 +295,6 @@ function Detection(attrs: {}, context: DynamicContext) {
           ></canvas>
           <div id="apple"></div>
         </div>
-
-        <div class="error ion-margin ion-no-padding">
-          <p id="lip_distance" class="ion-margin"></p>
-          <p id="mouth" class="ion-margin"></p>
-          <p id="poutDegree" class="ion-margin"></p>
-          <p id="grinDegree" class="ion-margin"></p>
-        </div>
       </ion-content>
       {/* <ion-footer>
         {appIonTabBar}
