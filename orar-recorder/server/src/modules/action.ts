@@ -19,6 +19,7 @@ import { join } from 'path'
 import { downloadFile } from '@beenotung/tslib/file'
 import { writeFile } from 'fs/promises'
 import { env } from '../env'
+import httpStatus from 'http-status'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -383,7 +384,10 @@ defAPI('GET', '/actions/analysis', {
   async fn(input, jwt) {
     let recorder_action_id = 3
     let app_action_id = action_mapping[recorder_action_id]
-    let row = select_action_for_analysis.get({ action_id: app_action_id })
+    if (!app_action_id) {
+      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
+    }
+    let row = select_action_for_analysis.get({ action_id: recorder_action_id })
     if (!row) {
       return { video: null }
     }
