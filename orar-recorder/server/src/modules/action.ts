@@ -21,6 +21,7 @@ import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
+import { count } from 'console'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -505,6 +506,7 @@ export function getActionScoreRangeByAgeGroup(args: {
     max: max(scores),
     average: average(scores),
     median: median(scores),
+    count: scores.length,
   }
 }
 
