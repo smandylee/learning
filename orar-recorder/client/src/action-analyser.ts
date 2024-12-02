@@ -1,9 +1,7 @@
 import {
-  FaceLandmarker,
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
-import { detectionFaceLandmarks } from './face-landmarker'
 
 let { abs } = Math
 
