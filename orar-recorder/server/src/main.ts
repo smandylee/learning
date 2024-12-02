@@ -15,6 +15,10 @@ let app = express()
 app.use(cors())
 app.use(express.static('public'))
 app.use('/file', express.static('uploads'))
+app.use(
+  '/npm/@mediapipe/tasks-vision',
+  express.static('node_modules/@mediapipe/tasks-vision'),
+)
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 
