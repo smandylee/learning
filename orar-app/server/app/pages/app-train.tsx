@@ -1,4 +1,5 @@
 import { o } from '../jsx/jsx.js'
+import { TimezoneDate } from 'timezone-date.ts'
 import { Routes } from '../routes.js'
 import { count, filter } from 'better-sqlite3-proxy'
 import { title } from '../../config.js'
@@ -9,7 +10,11 @@ import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Locale } from '../components/locale.js'
 import { Link } from '../components/router.js'
-import { actionListUrl } from './action-list.js'
+import {
+  actionListUrl,
+  count_action_perform,
+  get_date_start_time,
+} from './action-list.js'
 import { getAuthUser } from '../auth/user.js'
 import { proxy, User } from '../../../db/proxy.js'
 import { db } from '../../../db/db.js'
@@ -63,27 +68,6 @@ ion-card-subtitle {
 
 `)
 
-let select_training_action = db.prepare<
-  {
-    patient_id: number
-    count: number
-  },
-  {
-    action_id: number
-    count: number
-  }
->(/* sql */ `
-select
-  action.id as action_id
-, count(action_perform.id) as count
-from action
-left join action_perform on action.id = action_perform.action_id
-where action.is_training = 1
-  and (action_perform.is_training = 1 or action_perform.id is null)
-  and (patient_id = :patient_id or :patient_id is null)
-group by action.id
-`)
-
 export let train_times = 3
 
 function TrainingPage(attrs: { title: string }, context: Context) {
@@ -97,13 +81,14 @@ function TrainingPage(attrs: { title: string }, context: Context) {
     let done_times_count = 0
     let incomplete_times_count = 0
 
-    let actions = filter(proxy.action, { is_training: true })
-    for (let action of actions) {
-      let perform_count = count(proxy.action_perform, {
-        action_id: action.id!,
-        is_training: true,
-        patient_id: user.id!,
-      })
+    let rows = count_action_perform.all({
+      patient_id: user.id!,
+      date_start_time: get_date_start_time(),
+      is_training: 1,
+      is_diagnosis: 0,
+    })
+    for (let row of rows) {
+      let perform_count = row.perform_count
       done_times_count += Math.min(perform_count, train_times)
       if (perform_count < train_times) {
         incomplete_action_count++
@@ -112,15 +97,6 @@ function TrainingPage(attrs: { title: string }, context: Context) {
         done_action_count++
       }
     }
-
-    console.log({
-      done_action_count,
-      incomplete_action_count,
-      done_times_count,
-      incomplete_times_count,
-    })
-
-    // to_do_count = 0
 
     if (incomplete_action_count === 0 && done_action_count === 0) {
       return (

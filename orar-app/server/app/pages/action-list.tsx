@@ -16,6 +16,7 @@ import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
 import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
+import { TimezoneDate } from 'timezone-date.ts'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -88,6 +89,38 @@ limit 1
   )
   .pluck()
 
+export let count_action_perform = db.prepare<
+  {
+    patient_id: number
+    date_start_time: number
+    is_training: number
+    is_diagnosis: number
+  },
+  {
+    action_id: number
+    perform_count: number
+  }
+>(/* sql */ `
+select
+	action.id as action_id
+, count(action_perform.id) as perform_count
+from action
+left join action_perform
+ on action_perform.action_id = action.id
+and action_perform.is_training = :is_training
+and action_perform.is_diagnosis = :is_diagnosis
+and patient_id = :patient_id
+and submit_time >= :date_start_time
+group by action.id
+`)
+
+export function get_date_start_time() {
+  let date_start = new TimezoneDate()
+  date_start.timezone = +8
+  date_start.setHours(0, 0, 0, 0)
+  return date_start.getTime()
+}
+
 function Main(
   attrs: {
     title: string
@@ -109,10 +142,12 @@ function Main(
       </div>
     )
   }
-  let query: Partial<Action> = {}
-  if (type === 'diagnose') query.is_diagnosis = true
-  if (type === 'training') query.is_training = true
-  let actions = filter(proxy.action, query)
+  let actions = count_action_perform.all({
+    patient_id,
+    date_start_time: get_date_start_time(),
+    is_training: type === 'training' ? 1 : 0,
+    is_diagnosis: type === 'diagnose' ? 1 : 0,
+  })
   return (
     <>
       <ion-list>
@@ -123,30 +158,17 @@ function Main(
             zh_cn={title + '动作'}
           />
         </ion-list-header>
-        {mapArray(actions, action => {
-          let filter =
-            type === 'diagnose'
-              ? {
-                  action_id: action.id!,
-                  patient_id,
-                  is_diagnosis: 1,
-                  is_training: 0,
-                }
-              : {
-                  action_id: action.id!,
-                  patient_id,
-                  is_diagnosis: 0,
-                  is_training: 1,
-                }
-          let last_perform_id = select_last_perform.get(filter)
+        {mapArray(actions, ({ action_id, perform_count }) => {
+          let action = proxy.action[action_id]
+          let last_perform_id = select_last_perform.get({
+            action_id,
+            patient_id,
+            is_diagnosis: type === 'diagnose' ? 1 : 0,
+            is_training: type === 'training' ? 1 : 0,
+          })
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
-          let perform_count = count(proxy.action_perform, {
-            action_id: action.id!,
-            is_training: true,
-            patient_id,
-          })
           return (
             <ion-card>
               <ion-card-header>
