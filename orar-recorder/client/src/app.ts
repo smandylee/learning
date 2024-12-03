@@ -1915,6 +1915,10 @@ class ActionCamera {
     }
 
     let target_duration = Math.ceil(selectedAction!.duration * 1.5)
+    if (!target_duration) {
+      showError('target duration not set')
+      return
+    }
     let duration = this.recorder?.getDuration() || 0
 
     countDown.textContent = String(
@@ -2002,7 +2006,9 @@ class ActionCamera {
   async startRecorder(action: SelectedAction) {
     this.stopRecorder('cancel')
     if (!this.streamPromise) return
+    setBoundingBoxMessage('waiting video stream')
     let stream = await this.streamPromise
+    setBoundingBoxMessage('')
     this.recorder = new ActionRecorder(action, stream)
   }
 
