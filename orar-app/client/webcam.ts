@@ -225,6 +225,7 @@ type LoopWebcamArgs = StartWebcamArgs & {
 
 function safeLoopWebcam(args: LoopWebcamArgs) {
   loopWebcam(args).catch(err => {
+    console.error(err)
     args.status.textContent = `Error in webcam loop: ${err.message}`
     stopWebcam()
   })

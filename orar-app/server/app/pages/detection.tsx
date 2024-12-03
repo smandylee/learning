@@ -308,6 +308,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               onFinish: result => {
                 stopCamera()
                 onFinish(result)
+                submitButton.onclick()
               },
             })
           }
@@ -469,7 +470,10 @@ function attachRoutes(app: Router) {
         context,
       )
 
-      messages.push(['eval', `showToast(${JSON.stringify(msg)}, 'success')`])
+      messages.push([
+        'eval',
+        `showToast(${JSON.stringify(msg)}, 'success', 'center')`,
+      ])
       messages.push(['update-props', '#submitButton', { disabled: true }])
 
       if (type === 'training') {
