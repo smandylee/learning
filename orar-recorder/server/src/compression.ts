@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'fs'
 import { format_byte } from '@beenotung/tslib/format'
 import { convertFile, estimateOutSize } from 'ffmpeg-progress'
 import { rename, stat, unlink } from 'fs/promises'
+import { env } from './env'
 
 let select_file = db
   .prepare<void[], number>(
@@ -23,6 +24,7 @@ where mimetype like 'video/%'
 let is_running = false
 
 export async function auto_compress() {
+  if (env.NODE_ENV === 'development') return
   if (is_running) return
   let cli = new ProgressCli({ out: process.stderr })
   try {
