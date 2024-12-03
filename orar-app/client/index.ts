@@ -256,3 +256,21 @@ function upload(url: string, formData: FormData) {
   })
 }
 win.upload = upload
+
+declare function showAlert(title: string, icon: string): void
+
+win.fetch_json = (input, init) => {
+  return fetch(input, init)
+    .then(res => res.json().catch(error => ({ error: res.statusText })))
+    .catch(res => ({ error: String(res) }))
+    .then(json => {
+      if (json.error) {
+        if (showAlert) {
+          showAlert(json.error, 'error')
+        } else {
+          alert(json.error)
+        }
+      }
+      return json
+    })
+}

@@ -14,6 +14,7 @@ export type WindowStub = {
   uploadForm(event: Event): Promise<Response>
   upload(url: string, formData: FormData): Promise<Response>
   remount(): void
+  fetch_json(input: RequestInfo | URL, init?: RequestInit): Promise<any>
   _navigation_type_: 'static' | 'express' | 'ws'
   _navigation_method_: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   ws_status?: HTMLElement
