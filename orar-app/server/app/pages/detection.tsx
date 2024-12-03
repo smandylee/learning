@@ -39,6 +39,13 @@ ion-content ion-button {
   display: none;
 }
 
+[data-facing-mode="user"] #webcamOutput {
+  transform: scaleX(-1);
+}
+[data-facing-mode="environment"] #webcamOutput {
+  transform: scaleX(1);
+}
+
 [data-status="start"] .start-camera {
   display: none;
 }
@@ -194,7 +201,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           </ion-title>
         </ion-toolbar>
       </ion-header>
-      <ion-content id="detection">
+      <ion-content id="detection" data-facing-mode="user">
         <p class="ion-margin-horizontal" style="font-size: 1.5rem">
           <Locale
             en={action.desc_en}
@@ -237,7 +244,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <ion-button
             onclick="toggleCameraDirection(this)"
             id="cameraDirectionButton"
-            data-facing-mode="user"
           >
             <ion-icon name="camera-reverse" slot="start"></ion-icon>
             <span class="front-camera">
@@ -307,11 +313,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             webcamVideo.play()
           }
           function toggleCameraDirection(button) {
-            let mode = cameraDirectionButton.dataset.facingMode
+            let mode = detection.dataset.facingMode
             if (mode === 'user') {
-              cameraDirectionButton.dataset.facingMode = 'environment'
+              detection.dataset.facingMode = 'environment'
             } else {
-              cameraDirectionButton.dataset.facingMode = 'user'
+              detection.dataset.facingMode = 'user'
             }
             let status = cameraStateButton.dataset.status
             if (status === 'start') {
@@ -334,7 +340,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           function resetCamera() {
             let args = {
               status: status_webcam,
-              facingMode: cameraDirectionButton.dataset.facingMode,
+              facingMode: detection.dataset.facingMode,
               video: webcamVideo,
               canvas: webcamCanvas,
               scoreBarIndex: scoreBarIndex,
@@ -432,7 +438,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="scoreBarBackground"></div>
         </div>
 
-        <div style="position: relative; text-align: center">
+        <div style="position: relative; text-align: center" id="webcamOutput">
           <video id="webcamVideo" muted playsinline></video>
           <canvas
             style="
