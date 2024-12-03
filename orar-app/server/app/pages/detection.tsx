@@ -69,6 +69,7 @@ ion-content ion-button {
   border: 1px solid #9b5cff;
   width: 100%;
   height: 40dvh;
+  pointer-events: none;
 }
 #apple {
   --size: 0px;
@@ -263,7 +264,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
             </span>
           </ion-button>
-
+          <ion-button onclick="playDemo()" id="demoButton">
+            <ion-icon name="videocam" slot="start"></ion-icon>
+            <span>
+              <Locale en="Demonstrate" zh_hk="示範" zh_cn="示范" />
+            </span>
+          </ion-button>
           {
             loadClientPlugin({
               // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -274,6 +280,19 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             }).node
           }
           {Script(/* javascript */ `
+          function playDemo() {
+            if (webcamVideo.src && !webcamVideo.paused) {
+              webcamVideo.pause()
+              return
+            }
+            resetCamera()
+            cameraStateButton.dataset.status = 'stop'
+            webcamVideo.srcObject = null
+            webcamVideo.src = '/demo/${action_id}.mp4'
+            webcamVideo.muted = false
+            webcamVideo.controls = true
+            webcamVideo.play()
+          }
           function toggleCameraDirection(button) {
             let mode = cameraDirectionButton.dataset.facingMode
             if (mode === 'user') {
@@ -299,10 +318,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               stopCamera()
             }
           }
-          function startCamera() {
-            cameraStateButton.dataset.status = 'start'
-            submitButton.disabled = true
-            startWebcam({
+          function resetCamera() {
+            let args = {
               status: status_webcam,
               facingMode: cameraDirectionButton.dataset.facingMode,
               video: webcamVideo,
@@ -332,7 +349,16 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                 onFinish(result)
                 submitButton.onclick()
               },
-            })
+            }
+            resetWebcam(args)
+            return args
+          }
+          function startCamera() {
+            webcamVideo.removeAttribute('src')
+            let args = resetCamera()
+            cameraStateButton.dataset.status = 'start'
+            submitButton.disabled = true
+            startWebcam(args)
           }
           function stopCamera() {
             let result = stopWebcam()
@@ -405,11 +431,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="apple"></div>
         </div>
       </ion-content>
-      {/* <ion-footer>
-        {appIonTabBar}
-        {selectIonTab('train')}
-      </ion-footer>
-      {fitIonFooter} */}
     </>
   )
 }

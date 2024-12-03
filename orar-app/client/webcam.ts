@@ -105,10 +105,10 @@ function stopWebcam() {
   return { session }
 }
 
-async function startWebcam(args: StartWebcamArgs) {
+function resetWebcam(args: StartWebcamArgs) {
   stopWebcam()
-  console.log('startWebcam')
-  let { status, facingMode, video, canvas } = args
+
+  let { status, canvas } = args
 
   // increment camera round, to stop previous round
   let current_round = win.camera_round || 0
@@ -127,6 +127,17 @@ async function startWebcam(args: StartWebcamArgs) {
     return
   }
   context.clearRect(0, 0, canvas.width, canvas.height)
+
+  return { current_round, context }
+}
+
+async function startWebcam(args: StartWebcamArgs) {
+  let webcam = resetWebcam(args)
+  if (!webcam) {
+    return
+  }
+  let { current_round, context } = webcam
+  let { status, facingMode, video } = args
 
   // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
@@ -532,6 +543,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
 // Expose startWebcam function to window object
 Object.assign(window, {
+  resetWebcam,
   startWebcam,
   stopWebcam,
 })

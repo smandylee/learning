@@ -37,3 +37,6 @@ data/*.sql
 
 # tensorflow models
 public/saved_models
+
+# demo videos
+public/demo/*.mp4
