@@ -21,11 +21,13 @@ export type WindowStub = {
   face_landmarker?: FaceLandmarker
   camera_round?: number
   camera_stream?: MediaStream
-  camera_session?: {
-    all_timestamps: number[]
-    all_face_landmarks: number[]
-    all_face_blendshapes: number[]
-  }
+  camera_session?: CameraSession
+}
+
+export type CameraSession = {
+  all_timestamps: number[]
+  all_face_landmarks: number[]
+  all_face_blendshapes: number[]
 }
 
 export type LinkFlag = ['q', 'f', 'b']

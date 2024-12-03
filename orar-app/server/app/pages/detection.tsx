@@ -292,10 +292,30 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               action_id: ${action_id},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
+              // TODO use duration from action
+              duration: 5000,
+              words: ${JSON.stringify({
+                remaining: Locale(
+                  { en: 'Remaining', zh_hk: '剩餘', zh_cn: '剩余' },
+                  context,
+                ),
+                seconds: Locale({ en: 's', zh_hk: '秒', zh_cn: '秒' }, context),
+                time_up: Locale(
+                  { en: "Time's up!", zh_hk: '時間到!', zh_cn: '时间到!' },
+                  context,
+                ),
+              })},
+              onFinish: result => {
+                stopCamera()
+                onFinish(result)
+              },
             })
           }
           function stopCamera() {
             let result = stopWebcam()
+            onFinish(result)
+          }
+          function onFinish(result) {
             cameraStateButton.dataset.status = 'stop'
             let session = result?.session
             let has_data = session?.all_timestamps.length > 0
@@ -333,10 +353,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
-        <div class="ion-margin-horizontal">
+        <div class="ion-margin-horizontal" hidden>
           Score (max): <span id="scoreMaxSpan"></span>
         </div>
-        <div class="ion-margin-horizontal">
+        <div class="ion-margin-horizontal" hidden>
           Score ({action.min_score} - {action.max_score}):{' '}
           <span id="scoreSpan"></span>
         </div>

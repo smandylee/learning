@@ -1,5 +1,5 @@
 // import * as tf from '@tensorflow/tfjs'
-import { WindowStub } from './internal'
+import { CameraSession, WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
 import {
   new_oklab,
@@ -208,6 +208,13 @@ type StartWebcamArgs = {
   scoreMax: number
   apple: HTMLElement
   action_id: ActionId
+  duration: number
+  onFinish: (args: { session: CameraSession }) => void
+  words: {
+    remaining: string
+    seconds: string
+    time_up: string
+  }
 }
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
@@ -286,6 +293,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
   let i = 0
   let accScore = scoreMin
 
+  // TODO only increment when score > passing threshold
+  let accDuration = 0
+
   function onScore(score: number) {
     if (score > accScore) {
       accScore = score
@@ -325,9 +335,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let { score, upperLip, lowerLip } = result
 
     // store into buffer
+    let currentTimeMs = performance.now()
+    let timestamp = currentTimeMs - startTimeMs
     {
-      let currentTimeMs = performance.now()
-      let timestamp = currentTimeMs - startTimeMs
       all_timestamps.push(timestamp)
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
       for (let i = 0; i < 478; i++) {
@@ -340,6 +350,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
       for (let i = 0; i < 52; i++) {
         all_face_blendshapes.push(faceBlendshapes[i].score)
       }
+    }
+
+    let remains = args.duration - timestamp
+    if (remains > 0) {
+      status.textContent = `${args.words.remaining}: ${(remains / 1000).toFixed(1)} ${args.words.seconds}`
+    } else {
+      status.textContent = args.words.time_up
     }
 
     for (const landmarks of faceLandmarkResult.faceLandmarks) {
@@ -496,6 +513,14 @@ async function loopWebcam(args: LoopWebcamArgs) {
     inputTensor.dispose() // Clean up tensor memory
 
     */
+
+    if (timestamp >= args.duration) {
+      let result = stopWebcam()
+      if (result) {
+        args.onFinish(result)
+      }
+      return
+    }
 
     await new Promise(requestAnimationFrame) // Wait for next frame
   }
