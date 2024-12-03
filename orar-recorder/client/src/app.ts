@@ -1785,6 +1785,7 @@ class ActionCamera {
       let stream = await p
       for (let track of stream.getTracks()) {
         track.stop()
+        stream.removeTrack(track)
       }
     }
   }
