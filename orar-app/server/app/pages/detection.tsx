@@ -266,11 +266,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
             </span>
           </ion-button>
-          <ion-button
-            onclick="playDemo()"
-            id="demoButton"
-            hidden={has_demo ? undefined : ''}
-          >
+          <ion-button onclick="playDemo()" hidden={has_demo ? undefined : ''}>
             <ion-icon name="videocam" slot="start"></ion-icon>
             <span>
               <Locale en="Demonstrate" zh_hk="示範" zh_cn="示范" />
