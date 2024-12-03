@@ -1666,6 +1666,9 @@ class ActionCamera {
   async startCamera(action: SelectedAction) {
     await this.stopCurrentStream()
 
+    setBoundingBoxMessage('Loading face detector...')
+    let faceLandmarker = await faceLandmarkerPromise
+
     let resolutions = ['1920x1080', '2560x1440']
 
     const facingMode = front ? 'user' : 'environment'
@@ -1755,7 +1758,7 @@ class ActionCamera {
     video.onloadeddata = () => {
       countDownContainer.hidden = false
       setBoundingBoxMessage('')
-      this.detectFace(action)
+      this.detectFace(faceLandmarker, action)
     }
     video.srcObject = stream
     canvas.height = parseFloat(video.style.height)
@@ -1787,8 +1790,7 @@ class ActionCamera {
     }
   }
 
-  async detectFace(action: SelectedAction) {
-    let faceLandmarker = await faceLandmarkerPromise
+  async detectFace(faceLandmarker: FaceLandmarker, action: SelectedAction) {
     let videoRect = video.getBoundingClientRect()
 
     // canvas.width = video.videoWidth
@@ -1992,7 +1994,9 @@ class ActionCamera {
       // }
     }
 
-    this.detectFaceTimer = requestAnimationFrame(() => this.detectFace(action))
+    this.detectFaceTimer = requestAnimationFrame(() =>
+      this.detectFace(faceLandmarker, action),
+    )
   }
 
   async startRecorder(action: SelectedAction) {
