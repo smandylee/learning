@@ -2,6 +2,7 @@ import {
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
+import { getFaceBlendshape } from './face-landmarker'
 
 let { abs } = Math
 
@@ -145,18 +146,21 @@ export function calcActionScore(args: {
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
       break
     }
-    case Pout: {
-      // TODO detect pout degree
-      // use inside mouth height and width, and mouth width and height
-      score =
-        1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
-
-      break
-    }
     case Grin: {
       // TODO detect grin degree
       // use mouth width and cheek distance
       score = mouthWidth / cheekDistance
+      break
+    }
+    case Pout: {
+      // TODO detect pout degree
+      // use inside mouth height and width, and mouth width and height
+      // score =
+      //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+
+      let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
+      score = mouthPucker.score
+
       break
     }
     default: {
