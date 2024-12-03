@@ -44,9 +44,9 @@ function ActionListPage(
       <ion-header>
         <ion-toolbar>
           {role === 'clinician' ? (
-            <Link href={`/app/profile?id=${patient_id}`}>
+            <IonBackButton href={`/app/profile?id=${patient_id}`}>
               <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
-            </Link>
+            </IonBackButton>
           ) : (
             <IonBackButton
               href={`/app/train`}
