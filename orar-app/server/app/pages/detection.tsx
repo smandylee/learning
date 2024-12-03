@@ -350,7 +350,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             let startTime = session.all_timestamps[0]
             let endTime = session.all_timestamps[session.all_timestamps.length - 1]
             let duration = endTime - startTime
-            submitButton.onclick = async () => {
+            submitButton.onclick = () => {
               let formData = new FormData()
               let type = 'application/octet-stream'
               formData.set('timestamps', new Blob([new Float32Array(session.all_timestamps)], { type }))
@@ -362,12 +362,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               formData.set('type', '${type}')
               formData.set('duration', duration)
               let url = ${toRouteUrl(routes, '/detection/landmarks', { json: true })}
-              let res = await fetch(url, {
+              fetch_json(url, {
                 method: 'POST',
                 body: formData,
               })
-              let json = await res.json()
-              onServerMessage(json.message)
             }
           }
         `)}
