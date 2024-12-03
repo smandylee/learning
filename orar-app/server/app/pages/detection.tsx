@@ -170,7 +170,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     is_training: true,
   })
 
-  let has_demo = existsSync(`public/demo/${action_id}.mp4`)
+  let has_video = existsSync(`public/demo/${action_id}.mp4`)
+  let has_image = existsSync(`public/demo/${action_id}.png`)
+  let has_demo = has_video || has_image
+  let use_poster = !has_video && has_image
 
   return (
     <>
@@ -283,12 +286,20 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           }
           {Script(/* javascript */ `
           function playDemo() {
+            cameraStateButton.dataset.status = 'stop'
+            if (${use_poster}) {
+              if (webcamVideo.srcObject) {
+                resetCamera()
+                webcamVideo.srcObject = null
+              }
+              webcamVideo.poster = '/demo/${action_id}.png'
+              return
+            }
             if (webcamVideo.src && !webcamVideo.paused) {
               webcamVideo.pause()
               return
             }
             resetCamera()
-            cameraStateButton.dataset.status = 'stop'
             webcamVideo.srcObject = null
             webcamVideo.src = '/demo/${action_id}.mp4'
             webcamVideo.muted = false
@@ -357,6 +368,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           }
           function startCamera() {
             webcamVideo.removeAttribute('src')
+            webcamVideo.removeAttribute('poster')
             let args = resetCamera()
             cameraStateButton.dataset.status = 'start'
             submitButton.disabled = true

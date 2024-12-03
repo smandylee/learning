@@ -40,3 +40,4 @@ public/saved_models
 
 # demo videos
 public/demo/*.mp4
+public/demo/*.png
