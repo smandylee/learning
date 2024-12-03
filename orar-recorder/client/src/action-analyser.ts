@@ -123,27 +123,39 @@ export function calcActionScore(args: {
       // TODO detect the mouth left/right distortion
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
-      score =
-        rightCheekDistance > leftCheekDistance
-          ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
-          : 0
+
+      // score =
+      //   rightCheekDistance > leftCheekDistance
+      //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+      //     : 0
 
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+
+      let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
+      let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
+      score = jawLeft.score + mouthLeft.score
+
       break
     }
     case JawRight: {
       // TODO detect the mouth left/right distortion
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
-      score =
-        leftCheekDistance > rightCheekDistance
-          ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
-          : 0
+      // score =
+      //   leftCheekDistance > rightCheekDistance
+      //     ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      //     : 0
+
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+
+      let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
+      let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
+      score = jawRight.score + mouthRight.score
+
       break
     }
     case Grin: {
