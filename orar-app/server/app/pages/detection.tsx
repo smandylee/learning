@@ -16,7 +16,7 @@ import { placeholderForAttachRoutes } from '../components/placeholder.js'
 import { toRouteUrl } from '../../url.js'
 import formidable, { Formidable } from 'formidable'
 import { ServerMessage } from '../../../client/types.js'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { actionListUrl } from './action-list.js'
 import { Locale } from '../components/locale.js'
 import { train_times } from './app-train.js'
@@ -170,6 +170,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     is_training: true,
   })
 
+  let has_demo = existsSync(`public/demo/${action_id}.mp4`)
+
   return (
     <>
       {style}
@@ -264,7 +266,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
             </span>
           </ion-button>
-          <ion-button onclick="playDemo()" id="demoButton">
+          <ion-button
+            onclick="playDemo()"
+            id="demoButton"
+            hidden={has_demo ? undefined : ''}
+          >
             <ion-icon name="videocam" slot="start"></ion-icon>
             <span>
               <Locale en="Demonstrate" zh_hk="示範" zh_cn="示范" />
