@@ -78,6 +78,23 @@ ion-content ion-button {
   top: 0;
   transform: translate(-50%, -50%);
 }
+.jump-shaking {
+  animation: jump-shaking 1.25s 1;
+  display: inline-block;
+}
+@keyframes jump-shaking {
+  0% { transform: translateX(0) }
+  10% { transform: translateY(-9px) }
+  20% { transform: translateY(-9px) rotate(17deg) }
+  30% { transform: translateY(-9px) rotate(-17deg) }
+  40% { transform: translateY(-9px) rotate(17deg) }
+  50% { transform: translateY(-9px) rotate(-17deg) }
+  60% { transform: translateY(-9px) rotate(17deg) }
+  70% { transform: translateY(-9px) rotate(-17deg) }
+  80% { transform: translateY(-9px) rotate(17deg) }
+  90% { transform: translateY(-9px) rotate(-17deg) }
+  100% { transform: translateY(0) rotate(0) }
+}
 `)
 
 export type DetectionType = 'diagnose' | 'training'
@@ -189,6 +206,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               id="performProgressBar"
               style="margin-top: 0.25rem"
               value={perform_count / train_times}
+              color={perform_count >= train_times ? 'success' : 'primary'}
             ></ion-progress-bar>
           </div>
         ) : null}
@@ -269,6 +287,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             }
           }
           function toggleWebcam(button) {
+            performProgressSpan.classList.remove('jump-shaking')
             submitButton.disabled = true
             let status = button.dataset.status
             if (status === 'stop') {
@@ -389,8 +408,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 }
 
 function attachRoutes(app: Router) {
-  let detectionParser = formidable({})
-  app.post('/detection/landmarks', async (req, res, next) => {
+  let url = '/detection/landmarks' satisfies keyof typeof routes
+  app.post(url, async (req, res, next) => {
     let messages: ServerMessage[] = []
     try {
       let form = new Formidable({})
@@ -461,19 +480,18 @@ function attachRoutes(app: Router) {
       })
 
       let context = toExpressContext(req, res, next)
-      let msg = Locale(
-        {
-          en: 'Uploaded successfully',
-          zh_hk: '上傳結果成功',
-          zh_cn: '上传结果成功',
-        },
-        context,
-      )
-
-      messages.push([
-        'eval',
-        `showToast(${JSON.stringify(msg)}, 'success', 'center')`,
-      ])
+      // let msg = Locale(
+      //   {
+      //     en: 'Uploaded successfully',
+      //     zh_hk: '上傳結果成功',
+      //     zh_cn: '上传结果成功',
+      //   },
+      //   context,
+      // )
+      // messages.push([
+      //   'eval',
+      //   `showToast(${JSON.stringify(msg)}, 'success', 'center')`,
+      // ])
       messages.push(['update-props', '#submitButton', { disabled: true }])
 
       if (type === 'training') {
@@ -490,8 +508,12 @@ function attachRoutes(app: Router) {
         messages.push([
           'update-props',
           '#performProgressBar',
-          { value: perform_count / train_times },
+          {
+            value: perform_count / train_times,
+            color: perform_count >= train_times ? 'success' : 'primary',
+          },
         ])
+        messages.push(['add-class', '#performProgressSpan', 'jump-shaking'])
       }
     } catch (error) {
       messages.push([
