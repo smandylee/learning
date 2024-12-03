@@ -129,38 +129,39 @@ function TrainingPage(attrs: { title: string }, context: Context) {
         </p>
       )
     }
-    if (incomplete_action_count === 0 && done_action_count > 0) {
-      return (
-        <>
-          <p>
-            <Locale
-              en="Finished all actions"
-              zh_hk="已完成所有動作"
-              zh_cn="已完成所有动作"
-            />
-          </p>
-        </>
-      )
-    }
     return (
       <>
         <ion-progress-bar
           value={done_times_count / (incomplete_times_count + done_times_count)}
         />
-        <p>
-          <Locale
-            en={`Completed ${done_action_count} actions`}
-            zh_hk={`已完成 ${done_action_count} 個動作`}
-            zh_cn={`已完成 ${done_action_count} 个动作`}
-          />
-        </p>
-        <p>
-          <Locale
-            en={`Pending ${incomplete_action_count} actions`}
-            zh_hk={`還有 ${incomplete_action_count} 個動作`}
-            zh_cn={`还剩 ${incomplete_action_count} 个动作`}
-          />
-        </p>
+        {incomplete_action_count === 0 && done_action_count > 0 ? (
+          <>
+            <p>
+              <Locale
+                en="Finished all actions"
+                zh_hk="已完成所有動作"
+                zh_cn="已完成所有动作"
+              />
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              <Locale
+                en={`Completed ${done_action_count} actions`}
+                zh_hk={`已完成 ${done_action_count} 個動作`}
+                zh_cn={`已完成 ${done_action_count} 个动作`}
+              />
+            </p>
+            <p>
+              <Locale
+                en={`Pending ${incomplete_action_count} actions`}
+                zh_hk={`還有 ${incomplete_action_count} 個動作`}
+                zh_cn={`还剩 ${incomplete_action_count} 个动作`}
+              />
+            </p>
+          </>
+        )}
         <div class="ion-text-center">
           <Link
             tagName="ion-button"
@@ -168,7 +169,15 @@ function TrainingPage(attrs: { title: string }, context: Context) {
             size="large"
             color="primary"
           >
-            <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
+            {done_times_count > 0 ? (
+              <Locale
+                en="Continue Training"
+                zh_hk="繼續訓練"
+                zh_cn="继续训练"
+              />
+            ) : (
+              <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
+            )}
           </Link>
         </div>
       </>
