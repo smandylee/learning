@@ -385,7 +385,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="scoreBarBackground"></div>
         </div>
 
-        <div style="position: relative;">
+        <div style="position: relative; text-align: center">
           <video id="webcamVideo" muted playsinline></video>
           <canvas
             style="

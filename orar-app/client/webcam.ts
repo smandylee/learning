@@ -274,6 +274,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     canvas.style.width = `${adjustedWidth}px`
   }
   videoRect = video.getBoundingClientRect()
+  canvas.style.left = videoRect.left + 'px'
 
   let drawingUtils = new DrawingUtils(context)
 
@@ -448,7 +449,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
         // [bio-feedback] move to center of mouth, not top of lisp
         let x = (upperLip.x + lowerLip.x) / 2
         let y = (upperLip.y + lowerLip.y) / 2
-        apple.style.left = `${x * videoRect.width}px`
+        apple.style.left = `${x * videoRect.width + videoRect.left}px`
         apple.style.top = `${y * videoRect.height}px`
 
         // [bio-feedback] adjust height based on mouth openness
