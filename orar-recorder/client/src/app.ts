@@ -1737,6 +1737,7 @@ class ActionCamera {
       height: referenceSize.height + 10,
     }
 
+    setBoundingBoxMessage('loading camera...')
     this.streamPromise = navigator.mediaDevices.getUserMedia({
       video: {
         facingMode,
@@ -1749,12 +1750,10 @@ class ActionCamera {
       submitError(error)
       showError(String(error))
     })
+    let stream = await this.streamPromise
 
     await new Promise(resolve => setTimeout(resolve, 2000))
 
-    setBoundingBoxMessage('loading camera...')
-
-    let stream = await this.streamPromise
     video.onloadeddata = () => {
       countDownContainer.hidden = false
       setBoundingBoxMessage('')
