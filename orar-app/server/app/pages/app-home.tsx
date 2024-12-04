@@ -12,7 +12,7 @@ import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import Home from './home.js'
 
-let pageTitle = 'Home'
+let sz = env.MODE === 'SZ-demo'
 
 let style = Style(/* css */ `
 /* This explicit height is necessary when using ion-menu */
@@ -163,14 +163,16 @@ function HomePage(attrs: { title: string }, context: Context) {
             <span>
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
-            {/* <IonButton
-              class="see-all"
-              fill="clear"
-              url="/stats-detail"
-              disabled
-            >
-              <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
-            </IonButton> */}
+            {sz ? null : (
+              <IonButton
+                class="see-all"
+                fill="clear"
+                url="/stats-detail"
+                disabled
+              >
+                <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
+              </IonButton>
+            )}
           </h2>
           <ion-card color="light">
             <ion-card-content>
