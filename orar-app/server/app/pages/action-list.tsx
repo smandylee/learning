@@ -261,11 +261,19 @@ function Main(
                   style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                 >
                   <ion-icon name="play-outline" slot="start" />
-                  <Locale
-                    en="Choose Action"
-                    zh_hk="選擇動作"
-                    zh_cn="选择动作"
-                  />
+                  {type === 'training' ? (
+                    <Locale
+                      en="Start Training"
+                      zh_hk="開始練習"
+                      zh_cn="开始训练"
+                    />
+                  ) : (
+                    <Locale
+                      en="Start Diagnosis"
+                      zh_hk="開始診斷"
+                      zh_cn="开始诊断"
+                    />
+                  )}
                 </Link>
               </ion-card-content>
             </ion-card>
