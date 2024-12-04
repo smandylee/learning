@@ -12,6 +12,7 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
+import { Locale } from '../components/locale.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -33,7 +34,7 @@ let page = (
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title role="heading" aria-level="1">
-          {pageTitle}
+          {<Locale en="Patients" zh_hk="病人" zh_cn="病人" />}
         </ion-title>
       </ion-toolbar>
     </ion-header>
@@ -57,7 +58,17 @@ function Main(attrs: {}, context: Context) {
   let user = getAuthUser(context)
   let role = getAuthUserRole(context)
   if (role !== 'clinician') {
-    return <p class="error">This page is only available to clinicians.</p>
+    return (
+      <p class="error">
+        {
+          <Locale
+            en="This page is only available to clinicians"
+            zh_hk="此頁面僅供臨床醫生使用"
+            zh_cn="此页面仅供临床医生使用"
+          />
+        }
+      </p>
+    )
   }
   let patients = proxy.patient
   return (
@@ -72,13 +83,18 @@ function Main(attrs: {}, context: Context) {
               onclick="emitHref(event)"
             >
               <div>
-                <div>Patient • {patient.code}</div>
+                <div>
+                  {<Locale en="Patient" zh_hk="病人" zh_cn="病人" />} •{' '}
+                  {patient.code}
+                </div>
                 <b>
-                  {gender === 'male'
-                    ? 'Mr. '
-                    : gender === 'female'
-                      ? 'Ms. '
-                      : ''}
+                  {gender === 'male' ? (
+                    <Locale en="Mr. " zh_hk="先生" zh_cn="先生" />
+                  ) : gender === 'female' ? (
+                    <Locale en="Ms. " zh_hk="女士" zh_cn="女士" />
+                  ) : (
+                    ''
+                  )}
                   {user.last_name?.toUpperCase()} {user.first_name}
                 </b>
               </div>
@@ -88,11 +104,21 @@ function Main(attrs: {}, context: Context) {
       </ion-list>
       {user ? (
         <Link href="/patient-list/add" tagName="ion-button">
-          {addPageTitle}
+          {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
         </Link>
       ) : (
         <p>
-          You can add patient list after <Link href="/register">register</Link>.
+          {
+            <Locale
+              en="You can add patient list after"
+              zh_hk="您可以在病人列表後"
+              zh_cn="您可以在病人列表后"
+            />
+          }{' '}
+          <Link href="/register">
+            {<Locale en="register" zh_hk="註冊" zh_cn="注册" />}
+          </Link>
+          .
         </p>
       )}
     </>
@@ -111,7 +137,7 @@ let addPage = (
       <ion-toolbar>
         <IonBackButton href="/patient-list" backText={pageTitle} />
         <ion-title role="heading" aria-level="1">
-          {addPageTitle}
+          {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
         </ion-title>
       </ion-toolbar>
     </ion-header>
@@ -125,34 +151,62 @@ let addPage = (
           <ion-item>
             <ion-input
               name="title"
-              label="Title*:"
+              label={<Locale en="Title*:" zh_hk="稱呼*:" zh_cn="称呼*:" />}
               label-placement="floating"
               required
               minlength="3"
               maxlength="50"
             />
           </ion-item>
-          <p class="hint">(3-50 characters)</p>
+          <p class="hint">
+            {
+              <Locale
+                en="(3-50 characters)"
+                zh_hk="(3-50個字符)"
+                zh_cn="(3-50个字符)"
+              />
+            }
+          </p>
           <ion-item>
             <ion-input
               name="slug"
-              label="Slug*: (unique url)"
+              label={
+                <Locale
+                  en="Slug*: (unique url)"
+                  zh_hk="標識符*: (特別定位符)"
+                  zh_cn="标识符*: (特别定位符)"
+                />
+              }
               label-placement="floating"
               required
               pattern="(\w|-|\.){1,32}"
             />
           </ion-item>
           <p class="hint">
-            (1-32 characters of: <code>a-z A-Z 0-9 - _ .</code>)
+            {
+              <Locale
+                en="(1-32 characters of: a-z A-Z 0-9 - _ .)"
+                zh_hk="(1-32個字符,包括: a-z A-Z 0-9 - _ .)"
+                zh_cn="(3-50个字符,包括: a-z A-Z 0-9 - _ .)"
+              />
+            }
           </p>
         </ion-list>
         <div style="margin-inline-start: 1rem">
-          <ion-button type="submit">Submit</ion-button>
+          <ion-button type="submit">
+            {<Locale en="Submit" zh_hk="提交" zh_cn="提交" />}
+          </ion-button>
         </div>
         <p>
-          Remark:
+          {<Locale en="Remark" zh_hk="備註" zh_cn="备注" />}
           <br />
-          *: mandatory fields
+          {
+            <Locale
+              en="* Required field"
+              zh_hk="*: 必填欄位"
+              zh_cn="*: 必填栏位"
+            />
+          }
         </p>
         <p id="add-message"></p>
       </form>
@@ -205,7 +259,13 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
         <ion-toolbar>
           <IonBackButton href="/patient-list/add" backText="Form" />
           <ion-title role="heading" aria-level="1">
-            Submitted {pageTitle}
+            {
+              <Locale
+                en="Submitted Patients"
+                zh_hk="病人已提交"
+                zh_cn="病人已提交"
+              />
+            }
           </ion-title>
         </ion-toolbar>
       </ion-header>
@@ -214,9 +274,24 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
           renderError(error, context)
         ) : (
           <>
-            <p>Your submission is received (#{id}).</p>
+            <p>
+              {
+                <Locale
+                  en="Your submission is received"
+                  zh_hk="已收到您的提交"
+                  zh_cn="已收到您的提交"
+                />
+              }{' '}
+              (#{id}).
+            </p>
             <Link href="/patient-list" tagName="ion-button">
-              Back to {pageTitle}
+              {
+                <Locale
+                  en="Back to Patients"
+                  zh_hk="返回病人界面"
+                  zh_cn="返回病人界面"
+                />
+              }
             </Link>
           </>
         )}

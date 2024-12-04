@@ -113,7 +113,13 @@ function Home(attrs: {}, context: Context) {
 let clinicianPage = (
   <Page
     id="ClinicianPage"
-    title="Clinician OnBoarding"
+    title={
+      <Locale
+        en="Clinician OnBoarding"
+        zh_hk="臨床人員登錄"
+        zh_cn="临床人员登录"
+      />
+    }
     color="primary"
     backHref="/"
     backText="Role"
@@ -124,7 +130,13 @@ let clinicianPage = (
       <ion-list>
         <ion-item>
           <ion-input
-            label="Clinician Code"
+            label={
+              <Locale
+                en="Clinician Code"
+                zh_hk="臨床人員代碼"
+                zh_cn="临床人员代码"
+              />
+            }
             label-placement="floating"
             type="text"
             inputmode="numeric"
@@ -133,7 +145,9 @@ let clinicianPage = (
         </ion-item>
       </ion-list>
       <div class="ion-text-center">
-        <ion-button type="submit">Continue</ion-button>
+        <ion-button type="submit">
+          {<Locale en="Continue" zh_hk="繼續" zh_cn="继续" />}
+        </ion-button>
       </div>
     </form>
   </Page>
@@ -185,9 +199,30 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
     let clinician = find(proxy.clinician, { code })
     if (!clinician) {
       return (
-        <Page id="SubmitPage" title="Onboarding" backHref="/role/clinician">
-          <p class="error">Invalid clinician code</p>
-          <BackToLink title="Clinician Onboarding" href="/role/clinician" />
+        <Page
+          id="SubmitPage"
+          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
+          backHref="/role/clinician"
+        >
+          <p class="error">
+            {
+              <Locale
+                en="Invalid clinician code"
+                zh_hk="臨床人員編號錯誤"
+                zh_cn="临床人员编号错误"
+              />
+            }
+          </p>
+          <BackToLink
+            title={
+              <Locale
+                en="Clinician Onboarding"
+                zh_hk="臨床人員登錄"
+                zh_cn="临床人员登录"
+              />
+            }
+            href="/role/clinician"
+          />
         </Page>
       )
     }
@@ -197,9 +232,30 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
     let patient = find(proxy.patient, { code })
     if (!patient) {
       return (
-        <Page id="SubmitPage" title="Onboarding" backHref="/role/patient">
-          <p class="error">Invalid patient code</p>
-          <BackToLink title="Patient Onboarding" href="/role/patient" />
+        <Page
+          id="SubmitPage"
+          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
+          backHref="/role/patient"
+        >
+          <p class="error">
+            {
+              <Locale
+                en="Invalid patient code"
+                zh_hk="病人編號錯誤"
+                zh_cn="病人编号错误"
+              />
+            }
+          </p>
+          <BackToLink
+            title={
+              <Locale
+                en="Patient Onboarding"
+                zh_hk="病人登錄"
+                zh_cn="病人登录"
+              />
+            }
+            href="/role/patient"
+          />
         </Page>
       )
     }
@@ -207,9 +263,16 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
     return <Redirect href="/app/home" />
   } else {
     return (
-      <Page id="SubmitPage" title="Onboarding" backHref="/role/clinician">
+      <Page
+        id="SubmitPage"
+        title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
+        backHref="/role/clinician"
+      >
         <p class="error">Invalid role</p>
-        <BackToLink title="Onboarding" href="/" />
+        <BackToLink
+          title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
+          href="/"
+        />
       </Page>
     )
   }
