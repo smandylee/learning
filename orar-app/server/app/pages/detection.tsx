@@ -21,9 +21,9 @@ import { actionListUrl } from './action-list.js'
 import { Locale } from '../components/locale.js'
 import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
+import { env } from '../../env.js'
 
-let mode = 'dev'
-mode = 'prod'
+let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
 #detection {
@@ -351,7 +351,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${mode === 'dev' ? 100000 : 5000},
+              duration: ${dev ? 100000 : 5000},
               words: ${JSON.stringify({
                 remaining: Locale(
                   { en: 'Remaining', zh_hk: '剩餘', zh_cn: '剩余' },
@@ -420,16 +420,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
-        <div
-          class="ion-margin-horizontal"
-          hidden={mode === 'dev' ? undefined : ''}
-        >
+        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
           Score (max): <span id="scoreMaxSpan"></span>
         </div>
-        <div
-          class="ion-margin-horizontal"
-          hidden={mode === 'dev' ? undefined : ''}
-        >
+        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
           Score ({action.min_score} - {action.max_score}):{' '}
           <span id="scoreSpan"></span>
         </div>

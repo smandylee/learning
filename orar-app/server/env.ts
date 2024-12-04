@@ -6,6 +6,7 @@ loadEnv()
 
 export let env = {
   NODE_ENV: 'development' as 'development' | 'production',
+  MODE: 'dev' as 'dev' | 'trial' | 'SZ-demo',
   PORT: 8100,
   COOKIE_SECRET: '',
   EPOCH: 1, // to distinct initial run or restart in serve mode
