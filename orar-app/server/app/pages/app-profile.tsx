@@ -30,6 +30,7 @@ import { Locale } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
 import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
+import { env } from '../../env.js'
 
 let style = Style(/* css */ `
 #AppProfile {
@@ -211,33 +212,39 @@ function PatientProfile(
           </ion-item>
         ) : null}
       </ion-list>
-      <ion-list inset mode="ios">
-        <ion-list-header>
-          <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
-        </ion-list-header>
-        {reports.length === 0 ? (
-          <ion-item>
-            <Locale
-              en="No diagnosis report."
-              zh_hk="未有診斷報告。"
-              zh_cn="未有诊断报告。"
-            />
-          </ion-item>
-        ) : null}
-        {mapArray(reports, report => (
-          <Link tagName="ion-item" href="#">
-            {report.diagnosis_time}
-          </Link>
-        ))}
-        {role === 'clinician' ? (
-          <Link
-            tagName="ion-item"
-            href={actionListUrl({ type: 'diagnose', patient: patient_id })}
-          >
-            <Locale en="Perform diagnosis" zh_hk="進行診斷" zh_cn="进行诊断" />
-          </Link>
-        ) : null}
-      </ion-list>
+      {env.MODE === 'SZ-demo' ? null : (
+        <ion-list inset mode="ios">
+          <ion-list-header>
+            <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
+          </ion-list-header>
+          {reports.length === 0 ? (
+            <ion-item>
+              <Locale
+                en="No diagnosis report."
+                zh_hk="未有診斷報告。"
+                zh_cn="未有诊断报告。"
+              />
+            </ion-item>
+          ) : null}
+          {mapArray(reports, report => (
+            <Link tagName="ion-item" href="#">
+              {report.diagnosis_time}
+            </Link>
+          ))}
+          {role === 'clinician' ? (
+            <Link
+              tagName="ion-item"
+              href={actionListUrl({ type: 'diagnose', patient: patient_id })}
+            >
+              <Locale
+                en="Perform diagnosis"
+                zh_hk="進行診斷"
+                zh_cn="进行诊断"
+              />
+            </Link>
+          ) : null}
+        </ion-list>
+      )}
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
@@ -264,43 +271,49 @@ function PatientProfile(
         </ion-item>
         {/* TODO show patient's training record */}
       </ion-list>
-      <ion-list inset mode="ios">
-        <ion-list-header>
-          <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
-          <ion-button color="primary" size="small" href="#" disabled>
-            <ion-icon name="add" slot="start"></ion-icon>
-            <Locale en="Add" zh_hk="添加" zh_cn="添加" />
-          </ion-button>
-        </ion-list-header>
-        {relatives.length === 0 ? (
-          <ion-item>
-            <Locale en="No relatives." zh_hk="未有親屬。" zh_cn="未有亲属。" />
-          </ion-item>
-        ) : null}
-        {mapArray(relatives, relative => (
-          <ion-item>
-            <div class="relative-info">
-              <ion-text color="primary">{relative.relationship}</ion-text>
-              <div>{relative.fullname || relative.nickname}</div>
-              <div>
-                <a href={`tel:${relative.tel}`}>
-                  <ion-icon name="call" slot="start"></ion-icon>
-                  <span>{formatTel(relative.tel ?? '')}</span>
-                </a>
-              </div>
-              <div>
-                <a href={`mailto:${relative.email}`}>
-                  <ion-icon name="mail" slot="start"></ion-icon>
-                  <span>{relative.email}</span>
-                </a>
-              </div>
-            </div>
-            <ion-button slot="end" hidden>
-              <Locale en="Edit" zh_hk="編輯" zh_cn="编辑" />
+      {env.MODE === 'SZ-demo' ? null : (
+        <ion-list inset mode="ios">
+          <ion-list-header>
+            <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
+            <ion-button color="primary" size="small" href="#" disabled>
+              <ion-icon name="add" slot="start"></ion-icon>
+              <Locale en="Add" zh_hk="添加" zh_cn="添加" />
             </ion-button>
-          </ion-item>
-        ))}
-      </ion-list>
+          </ion-list-header>
+          {relatives.length === 0 ? (
+            <ion-item>
+              <Locale
+                en="No relatives."
+                zh_hk="未有親屬。"
+                zh_cn="未有亲属。"
+              />
+            </ion-item>
+          ) : null}
+          {mapArray(relatives, relative => (
+            <ion-item>
+              <div class="relative-info">
+                <ion-text color="primary">{relative.relationship}</ion-text>
+                <div>{relative.fullname || relative.nickname}</div>
+                <div>
+                  <a href={`tel:${relative.tel}`}>
+                    <ion-icon name="call" slot="start"></ion-icon>
+                    <span>{formatTel(relative.tel ?? '')}</span>
+                  </a>
+                </div>
+                <div>
+                  <a href={`mailto:${relative.email}`}>
+                    <ion-icon name="mail" slot="start"></ion-icon>
+                    <span>{relative.email}</span>
+                  </a>
+                </div>
+              </div>
+              <ion-button slot="end" hidden>
+                <Locale en="Edit" zh_hk="編輯" zh_cn="编辑" />
+              </ion-button>
+            </ion-item>
+          ))}
+        </ion-list>
+      )}
       <div class="ion-padding-horizontal">
         <ion-button color="dark" href="/logout" fill="block">
           <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
