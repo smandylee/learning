@@ -1,0 +1,4 @@
+user=USER
+host=feelingss.ai
+root_dir=/home/USER/orar-sz
+pm2_name="orar-sz"

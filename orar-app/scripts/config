@@ -1,4 +1,9 @@
-user=USER
-host=feelingss.ai
-root_dir=/home/USER/orar-app
-pm2_name="orar-app"
+read -p "target [app/sz]: " target
+if [ "$target" == "app" ]; then
+  source scripts/config.app
+elif [ "$target" == "sz" ]; then
+  source scripts/config.sz
+else
+  echo >&2 "Error: invalid target"
+  exit 1
+fi
