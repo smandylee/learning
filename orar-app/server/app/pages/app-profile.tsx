@@ -275,10 +275,10 @@ function PatientProfile(
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
-            <ion-button color="primary" size="small" href="#" disabled>
+            {/* <ion-button color="primary" size="small" href="#" disabled>
               <ion-icon name="add" slot="start"></ion-icon>
               <Locale en="Add" zh_hk="添加" zh_cn="添加" />
-            </ion-button>
+            </ion-button> */}
           </ion-list-header>
           {relatives.length === 0 ? (
             <ion-item>
