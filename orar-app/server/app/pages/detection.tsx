@@ -17,7 +17,11 @@ import { toRouteUrl } from '../../url.js'
 import formidable, { Formidable } from 'formidable'
 import { ServerMessage } from '../../../client/types.js'
 import { existsSync, readFileSync } from 'fs'
-import { actionListUrl } from './action-list.js'
+import {
+  actionListUrl,
+  count_action_perform,
+  get_date_start_time,
+} from './action-list.js'
 import { Locale } from '../components/locale.js'
 import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
@@ -171,11 +175,15 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     )
   }
 
-  let perform_count = count(proxy.action_perform, {
-    action_id,
-    patient_id,
-    is_training: true,
-  })
+  let perform_count =
+    count_action_perform
+      .all({
+        patient_id,
+        is_training: type === 'training' ? 1 : 0,
+        is_diagnosis: type === 'diagnose' ? 1 : 0,
+        date_start_time: get_date_start_time(),
+      })
+      .find(row => row.action_id === action_id)?.perform_count || 0
 
   let has_video = existsSync(`public/demo/${action_id}.mp4`)
   let has_image = existsSync(`public/demo/${action_id}.png`)
