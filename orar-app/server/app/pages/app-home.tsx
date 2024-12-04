@@ -1,4 +1,5 @@
 import { title } from '../../config.js'
+import { env } from '../../env.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { mapArray } from '../components/fragment.js'
 import { IonButton } from '../components/ion-button.js'
@@ -219,30 +220,38 @@ function HomePage(attrs: { title: string }, context: Context) {
               <ion-card-header align="center">
                 <ion-card-title>{next_session}</ion-card-title>
                 <ion-card-subtitle>
-                  <Locale en="Next Session" zh_hk="下次預約" zh_cn="下次预约" />
+                  <Locale
+                    en="Next Training"
+                    zh_hk="下次練習"
+                    zh_cn="下次练习"
+                  />
                 </ion-card-subtitle>
               </ion-card-header>
             </ion-card>
           </div>
-          <h2>
-            <span>
-              <Locale en="Appointments" zh_hk="預約" zh_cn="预约" />
-            </span>
-            <IonButton
-              fill="clear"
-              url="/booking-list"
-              class="see-all"
-              disabled
-            >
-              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-            </IonButton>
-          </h2>
-          {mapArray([10, 17, 24, 31], date => (
-            <ion-item color="light">
-              2024-12-{date} 10:00{' '}
-              <Locale en="Follow-up" zh_hk="覆診" zh_cn="复诊" />
-            </ion-item>
-          ))}
+          {env.MODE === 'SZ-demo' ? null : (
+            <>
+              <h2>
+                <span>
+                  <Locale en="Appointments" zh_hk="預約" zh_cn="预约" />
+                </span>
+                <IonButton
+                  fill="clear"
+                  url="/booking-list"
+                  class="see-all"
+                  disabled
+                >
+                  <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+                </IonButton>
+              </h2>
+              {mapArray([10, 17, 24, 31], date => (
+                <ion-item color="light">
+                  2024-12-{date} 10:00{' '}
+                  <Locale en="Follow-up" zh_hk="覆診" zh_cn="复诊" />
+                </ion-item>
+              ))}
+            </>
+          )}
         </ion-list>
 
         <ion-fab vertical="bottom" horizontal="end" hidden>
