@@ -110,48 +110,51 @@ function Home(attrs: {}, context: Context) {
   }
 }
 
-let clinicianPage = (
-  <Page
-    id="ClinicianPage"
-    title={
-      <Locale
-        en="Clinician OnBoarding"
-        zh_hk="臨床人員登錄"
-        zh_cn="临床人员登录"
-      />
-    }
-    color="primary"
-    backHref="/"
-    backText="Role"
-    backColor="light"
-  >
-    <form method="GET" action="/role/submit">
-      <input type="hidden" name="role" value="clinician" />
-      <ion-list>
-        <ion-item>
-          <ion-input
-            label={
-              <Locale
-                en="Clinician Code"
-                zh_hk="臨床人員代碼"
-                zh_cn="临床人员代码"
-              />
-            }
-            label-placement="floating"
-            type="text"
-            inputmode="numeric"
-            name="code"
-          ></ion-input>
-        </ion-item>
-      </ion-list>
-      <div class="ion-text-center">
-        <ion-button type="submit">
-          {<Locale en="Continue" zh_hk="繼續" zh_cn="继续" />}
-        </ion-button>
-      </div>
-    </form>
-  </Page>
-)
+function ClinicianPage(attrs: {}, context: Context) {
+  return (
+    <Page
+      id="ClinicianPage"
+      title={
+        <Locale
+          en="Clinician OnBoarding"
+          zh_hk="臨床人員登錄"
+          zh_cn="临床人员登录"
+        />
+      }
+      color="primary"
+      backHref="/"
+      backText="Role"
+      backColor="light"
+    >
+      <form method="GET" action="/role/submit">
+        <input type="hidden" name="role" value="clinician" />
+        <ion-list>
+          <ion-item>
+            <ion-input
+              label={Locale(
+                {
+                  en: 'Clinician Code',
+                  zh_hk: '臨床人員代碼',
+                  zh_cn: '临床人员代码',
+                },
+                context,
+              )}
+              label-placement="floating"
+              type="text"
+              inputmode="numeric"
+              name="code"
+            ></ion-input>
+          </ion-item>
+        </ion-list>
+        <div class="ion-text-center">
+          <ion-button type="submit">
+            {<Locale en="Continue" zh_hk="繼續" zh_cn="继续" />}
+          </ion-button>
+        </div>
+      </form>
+    </Page>
+  )
+}
 
 function PatientPage(attrs: {}, context: Context) {
   return (
@@ -304,7 +307,7 @@ let routes = {
   '/role/clinician': {
     title: title('Clinician OnBoarding'),
     description: 'Input your clinician code to continue',
-    node: clinicianPage,
+    node: <ClinicianPage />,
   },
   '/role/patient': {
     title: title('Patient OnBoarding'),

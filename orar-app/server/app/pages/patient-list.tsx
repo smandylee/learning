@@ -125,99 +125,105 @@ function Main(attrs: {}, context: Context) {
   )
 }
 
-let addPage = (
-  <>
-    {Style(/* css */ `
+function AddPageContent(attrs: {}, context: Context) {
+  return (
+    <>
+      {Style(/* css */ `
 #AddPatientList .hint {
   margin-inline-start: 1rem;
   margin-block: 0.25rem;
 }
 `)}
-    <ion-header>
-      <ion-toolbar>
-        <IonBackButton href="/patient-list" backText={pageTitle} />
-        <ion-title role="heading" aria-level="1">
-          {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content id="AddPatientList" class="ion-padding">
-      <form
-        method="POST"
-        action="/patient-list/add/submit"
-        onsubmit="emitForm(event)"
-      >
-        <ion-list>
-          <ion-item>
-            <ion-input
-              name="title"
-              label={<Locale en="Title*:" zh_hk="稱呼*:" zh_cn="称呼*:" />}
-              label-placement="floating"
-              required
-              minlength="3"
-              maxlength="50"
-            />
-          </ion-item>
-          <p class="hint">
-            {
-              <Locale
-                en="(3-50 characters)"
-                zh_hk="(3-50個字符)"
-                zh_cn="(3-50个字符)"
+      <ion-header>
+        <ion-toolbar>
+          <IonBackButton href="/patient-list" backText={pageTitle} />
+          <ion-title role="heading" aria-level="1">
+            {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
+          </ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content id="AddPatientList" class="ion-padding">
+        <form
+          method="POST"
+          action="/patient-list/add/submit"
+          onsubmit="emitForm(event)"
+        >
+          <ion-list>
+            <ion-item>
+              <ion-input
+                name="title"
+                label={Locale(
+                  { en: 'Title*:', zh_hk: '稱呼*:', zh_cn: '称呼*:' },
+                  context,
+                )}
+                label-placement="floating"
+                required
+                minlength="3"
+                maxlength="50"
               />
-            }
-          </p>
-          <ion-item>
-            <ion-input
-              name="slug"
-              label={
+            </ion-item>
+            <p class="hint">
+              {
                 <Locale
-                  en="Slug*: (unique url)"
-                  zh_hk="標識符*: (特別定位符)"
-                  zh_cn="标识符*: (特别定位符)"
+                  en="(3-50 characters)"
+                  zh_hk="(3-50個字符)"
+                  zh_cn="(3-50个字符)"
                 />
               }
-              label-placement="floating"
-              required
-              pattern="(\w|-|\.){1,32}"
-            />
-          </ion-item>
-          <p class="hint">
+            </p>
+            <ion-item>
+              <ion-input
+                name="slug"
+                label={Locale(
+                  {
+                    en: 'Slug*: (unique url)',
+                    zh_hk: '標識符*: (特別定位符)',
+                    zh_cn: '标识符*: (特别定位符)',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+                required
+                pattern="(\w|-|\.){1,32}"
+              />
+            </ion-item>
+            <p class="hint">
+              {
+                <Locale
+                  en="(1-32 characters of: a-z A-Z 0-9 - _ .)"
+                  zh_hk="(1-32個字符,包括: a-z A-Z 0-9 - _ .)"
+                  zh_cn="(3-50个字符,包括: a-z A-Z 0-9 - _ .)"
+                />
+              }
+            </p>
+          </ion-list>
+          <div style="margin-inline-start: 1rem">
+            <ion-button type="submit">
+              {<Locale en="Submit" zh_hk="提交" zh_cn="提交" />}
+            </ion-button>
+          </div>
+          <p>
+            {<Locale en="Remark" zh_hk="備註" zh_cn="备注" />}
+            <br />
             {
               <Locale
-                en="(1-32 characters of: a-z A-Z 0-9 - _ .)"
-                zh_hk="(1-32個字符,包括: a-z A-Z 0-9 - _ .)"
-                zh_cn="(3-50个字符,包括: a-z A-Z 0-9 - _ .)"
+                en="* Required field"
+                zh_hk="*: 必填欄位"
+                zh_cn="*: 必填栏位"
               />
             }
           </p>
-        </ion-list>
-        <div style="margin-inline-start: 1rem">
-          <ion-button type="submit">
-            {<Locale en="Submit" zh_hk="提交" zh_cn="提交" />}
-          </ion-button>
-        </div>
-        <p>
-          {<Locale en="Remark" zh_hk="備註" zh_cn="备注" />}
-          <br />
-          {
-            <Locale
-              en="* Required field"
-              zh_hk="*: 必填欄位"
-              zh_cn="*: 必填栏位"
-            />
-          }
-        </p>
-        <p id="add-message"></p>
-      </form>
-    </ion-content>
-  </>
-)
+          <p id="add-message"></p>
+        </form>
+      </ion-content>
+    </>
+  )
+}
 
 function AddPage(attrs: {}, context: DynamicContext) {
   let user = getAuthUser(context)
   if (!user) return <Redirect href="/login" />
-  return addPage
+  return <AddPageContent />
 }
 
 let submitParser = object({
