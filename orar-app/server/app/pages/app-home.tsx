@@ -224,14 +224,6 @@ function HomePage(attrs: { title: string }, context: Context) {
               </ion-card-header>
             </ion-card>
           </div>
-          {/* <ion-text class="list-left">
-          <h1>Stats</h1>
-        </ion-text>
-        <ion-fab slot="fixed" vertical="top" horizontal="end">
-          <IonButton fill="clear" url="/stats-detail">
-            see all
-          </IonButton>
-        </ion-fab> */}
           <h2>
             <span>
               <Locale en="Appointments" zh_hk="預約" zh_cn="预约" />
