@@ -248,9 +248,9 @@ function PatientProfile(
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
-          <ion-button color="primary" size="small" href="#" disabled>
+          {/* <ion-button color="primary" size="small" href="#" disabled>
             <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-          </ion-button>
+          </ion-button> */}
         </ion-list-header>
         <ion-item>
           {training_records === 0 ? (
