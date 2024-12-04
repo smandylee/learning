@@ -142,8 +142,8 @@ function selectMenu(event, flag) {
 }
 `)
 
-let highest_streak = '3 Days'
-let next_session = '59min'
+// let highest_streak = '3 Days'
+// let next_session = '59min'
 
 function HomePage(attrs: { title: string }, context: Context) {
   return (
@@ -163,14 +163,14 @@ function HomePage(attrs: { title: string }, context: Context) {
             <span>
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
-            <IonButton
+            {/* <IonButton
               class="see-all"
               fill="clear"
               url="/stats-detail"
               disabled
             >
               <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
-            </IonButton>
+            </IonButton> */}
           </h2>
           <ion-card color="light">
             <ion-card-content>
@@ -206,7 +206,9 @@ function HomePage(attrs: { title: string }, context: Context) {
           <div class="d-flex card-row">
             <ion-card color="light">
               <ion-card-header align="center">
-                <ion-card-title>{highest_streak}</ion-card-title>
+                <ion-card-title>
+                  <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
+                </ion-card-title>
                 <ion-card-subtitle>
                   <Locale
                     en="Highest Streak"
@@ -218,7 +220,9 @@ function HomePage(attrs: { title: string }, context: Context) {
             </ion-card>
             <ion-card color="light">
               <ion-card-header align="center">
-                <ion-card-title>{next_session}</ion-card-title>
+                <ion-card-title>
+                  <Locale en="59 min" zh_hk="59分鐘" zh_cn="59分钟" />
+                </ion-card-title>
                 <ion-card-subtitle>
                   <Locale
                     en="Next Training"
