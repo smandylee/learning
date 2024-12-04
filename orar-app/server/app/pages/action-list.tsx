@@ -158,7 +158,7 @@ function Main(
             zh_cn={title + '动作'}
           />
         </ion-list-header>
-        {mapArray(actions, ({ action_id, perform_count }) => {
+        {mapArray(actions, ({ action_id, perform_count }, index) => {
           let action = proxy.action[action_id]
           let last_perform_id = select_last_perform.get({
             action_id,
@@ -174,6 +174,8 @@ function Main(
               <ion-card-header>
                 <ion-card-title class="d-flex">
                   <span class="flex-grow" style="flex-shrink: 0">
+                    <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                    {index + 1}:{' '}
                     <Locale
                       en={action.name_en}
                       zh_hk={action.name_zh_hk}
