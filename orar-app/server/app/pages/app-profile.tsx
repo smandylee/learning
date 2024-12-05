@@ -32,6 +32,8 @@ import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
 import { env } from '../../env.js'
 
+let dev = env.MODE === 'dev'
+
 let style = Style(/* css */ `
 #AppProfile {
 
@@ -248,9 +250,11 @@ function PatientProfile(
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
-          {/* <ion-button color="primary" size="small" href="#" disabled>
-            <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-          </ion-button> */}
+          {!dev ? null : (
+            <ion-button color="primary" size="small" href="#" disabled>
+              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+            </ion-button>
+          )}
         </ion-list-header>
         <ion-item>
           {training_records === 0 ? (
@@ -275,10 +279,12 @@ function PatientProfile(
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
-            {/* <ion-button color="primary" size="small" href="#" disabled>
-              <ion-icon name="add" slot="start"></ion-icon>
-              <Locale en="Add" zh_hk="添加" zh_cn="添加" />
-            </ion-button> */}
+            {!dev ? null : (
+              <ion-button color="primary" size="small" href="#" disabled>
+                <ion-icon name="add" slot="start"></ion-icon>
+                <Locale en="Add" zh_hk="添加" zh_cn="添加" />
+              </ion-button>
+            )}
           </ion-list-header>
           {relatives.length === 0 ? (
             <ion-item>
