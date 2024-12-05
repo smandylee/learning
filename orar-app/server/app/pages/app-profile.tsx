@@ -24,7 +24,6 @@ import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Patient, proxy } from '../../../db/proxy.js'
-import { formatTel } from '../format/tel.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { Locale } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
@@ -33,6 +32,7 @@ import { getUserNickname } from '../format/nickname.js'
 import { env } from '../../env.js'
 import { trainListUrl } from './train-list.js'
 import { diagnoseListUrl } from './diagnose-list.js'
+import { formatTelWithRegion } from '../components/tel.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -309,7 +309,7 @@ function PatientProfile(
                 <div>
                   <a href={`tel:${relative.tel}`}>
                     <ion-icon name="call" slot="start"></ion-icon>
-                    <span>{formatTel(relative.tel ?? '')}</span>
+                    <span>{formatTelWithRegion(relative.tel ?? '')}</span>
                   </a>
                 </div>
                 <div>

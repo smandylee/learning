@@ -10,3 +10,7 @@ export function formatTel(tel: string | null): string | null {
   tel = tel.replace('+852', '')
   return tel.slice(0, 4) + ' ' + tel.slice(4)
 }
+
+export function formatTelWithRegion(tel: string) {
+  return tel.replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2-$3')
+}
