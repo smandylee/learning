@@ -14,9 +14,9 @@ import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
 import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
-import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
+import { getTrainingTimes } from '../store/training.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -159,6 +159,10 @@ function Main(
           />
         </ion-list-header>
         {mapArray(actions, ({ action_id, perform_count }, index) => {
+          let train_times = getTrainingTimes({
+            patient_id,
+            action_id,
+          })
           let action = proxy.action[action_id]
           let last_perform_id = select_last_perform.get({
             action_id,
@@ -217,7 +221,7 @@ function Main(
                       color={perform_count >= train_times ? 'success' : 'light'}
                       style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                     >
-                      {progressText({ perform_count }, context)}
+                      {progressText({ perform_count, train_times }, context)}
                     </ion-badge>
                   </div>
                 ) : null}

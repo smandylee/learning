@@ -1,12 +1,11 @@
 import { Locale } from '../components/locale.js'
 import { Context } from '../context.js'
-import { train_times } from '../pages/app-train.js'
 
 export function progressText(
-  args: { perform_count: number },
+  args: { perform_count: number; train_times: number },
   context: Context,
 ): string {
-  let { perform_count } = args
+  let { perform_count, train_times } = args
   let status =
     perform_count >= train_times
       ? Locale({ en: 'Completed', zh_hk: '已完成', zh_cn: '已完成' }, context)

@@ -23,9 +23,9 @@ import {
   get_date_start_time,
 } from './action-list.js'
 import { Locale } from '../components/locale.js'
-import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
 import { env } from '../../env.js'
+import { getTrainingTimes } from '../store/training.js'
 
 let dev = env.MODE === 'dev'
 
@@ -138,6 +138,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
 
+  let train_times = getTrainingTimes({
+    patient_id,
+    action_id,
+  })
+
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
       return (
@@ -241,7 +246,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             style="font-size: 1.5rem"
           >
             <span id="performProgressSpan">
-              {progressText({ perform_count }, context)}
+              {progressText({ perform_count, train_times }, context)}
             </span>
             <ion-progress-bar
               id="performProgressBar"
@@ -548,22 +553,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   },
                   context,
                 ),
-                screen_not_wide_enough: Locale(
-                  {
-                    en: 'Screen is not wide enough',
-                    zh_hk: '屏幕不夠寬',
-                    zh_cn: '屏幕不够宽',
-                  },
-                  context,
-                ),
-                screen_not_tall_enough: Locale(
-                  {
-                    en: 'Screen is not tall enough',
-                    zh_hk: '屏幕不夠高',
-                    zh_cn: '屏幕不够高',
-                  },
-                  context,
-                ),
               })},
               onFinish: result => {
                 stopCamera()
@@ -724,6 +713,11 @@ function attachRoutes(app: Router) {
         throw `invalid duration: "${duration}"`
       }
 
+      let train_times = getTrainingTimes({
+        patient_id,
+        action_id,
+      })
+
       proxy.action_perform.push({
         action_id,
         patient_id,
@@ -766,7 +760,7 @@ function attachRoutes(app: Router) {
         messages.push([
           'update-text',
           '#performProgressSpan',
-          progressText({ perform_count }, context),
+          progressText({ perform_count, train_times }, context),
         ])
         messages.push([
           'update-props',

@@ -241,8 +241,6 @@ type StartWebcamArgs = {
     waiting_for_video_to_load: string
     camera_ready: string
     error_in_webcam_loop: string
-    screen_not_wide_enough: string
-    screen_not_tall_enough: string
   }
 }
 type LoopWebcamArgs = StartWebcamArgs & {
@@ -291,13 +289,11 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   if (widthRatio > heightRatio) {
     // screen is not wide enough
-    console.log(args.words.screen_not_wide_enough)
     let adjustedHeight = video.videoHeight / widthRatio
     video.style.height = `${adjustedHeight}px`
     canvas.style.height = `${adjustedHeight}px`
   } else if (heightRatio > widthRatio) {
     // screen is not tall enough
-    console.log(args.words.screen_not_tall_enough)
     let adjustedWidth = video.videoWidth / heightRatio
     video.style.width = `${adjustedWidth}px`
     canvas.style.width = `${adjustedWidth}px`
