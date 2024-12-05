@@ -57,6 +57,19 @@ ion-content ion-button {
   display: none;
 }
 
+[data-status="upload"] .uploading,
+[data-status="upload"] .uploaded {
+  display: none;
+}
+[data-status="uploading"] .upload,
+[data-status="uploading"] .uploaded {
+  display: none;
+}
+[data-status="uploaded"] .upload,
+[data-status="uploaded"] .uploading {
+  display: none;
+}
+
 #scoreBar {
   margin: 0.25rem 1rem;
   --size: 2rem;
@@ -281,10 +294,25 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             </span>
           </ion-button>
           <div></div>
-          <ion-button onclick="submit(this)" disabled id="submitButton">
+          <ion-button
+            onclick="submit(this)"
+            disabled
+            id="submitButton"
+            data-status="upload"
+          >
             <ion-icon name="cloud-upload" slot="start"></ion-icon>
-            <span>
+            <span class="upload">
               <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
+            </span>
+            <span class="uploading">
+              <Locale en="Uploading..." zh_hk="上傳中..." zh_cn="上传中..." />
+            </span>
+            <span class="uploaded">
+              <Locale
+                en="Uploaded Result"
+                zh_hk="已上傳結果"
+                zh_cn="已上传结果"
+              />
             </span>
           </ion-button>
           <ion-button onclick="playDemo()" hidden={has_demo ? undefined : ''}>
@@ -396,6 +424,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             let args = resetCamera()
             cameraStateButton.dataset.status = 'start'
             submitButton.disabled = true
+            submitButton.dataset.status = 'upload'
             startWebcam(args)
           }
           function stopCamera() {
@@ -415,6 +444,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             let endTime = session.all_timestamps[session.all_timestamps.length - 1]
             let duration = endTime - startTime
             submitButton.onclick = () => {
+              submitButton.disabled = true
+              submitButton.dataset.status = 'uploading'
               let formData = new FormData()
               let type = 'application/octet-stream'
               formData.set('timestamps', new Blob([new Float32Array(session.all_timestamps)], { type }))
@@ -429,6 +460,13 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               fetch_json(url, {
                 method: 'POST',
                 body: formData,
+              }).then(json => {
+                if (json.error) {
+                  submitButton.disabled = false
+                  submitButton.dataset.status = 'upload'
+                } else {
+                  submitButton.dataset.status = 'uploaded'
+                }
               })
             }
           }
@@ -472,6 +510,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 function attachRoutes(app: Router) {
   let url = '/detection/landmarks' satisfies keyof typeof routes
   app.post(url, async (req, res, next) => {
+    // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
       let form = new Formidable({})
