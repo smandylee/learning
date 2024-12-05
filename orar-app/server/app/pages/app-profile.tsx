@@ -273,7 +273,7 @@ function PatientProfile(
           {training_records === 0 ? (
             <Locale
               en="No training record."
-              zh_hk="未有訓練紀錄���"
+              zh_hk="未有訓練紀錄。"
               zh_cn="未有训练记录。"
             />
           ) : (
