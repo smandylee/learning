@@ -18,6 +18,7 @@ import {
 import { getAuthUser } from '../auth/user.js'
 import { proxy, User } from '../../../db/proxy.js'
 import { db } from '../../../db/db.js'
+import { getTrainingTimes } from '../store/training.js'
 
 let style = Style(/* css */ `
 #train {
@@ -68,8 +69,6 @@ ion-card-subtitle {
 
 `)
 
-export let train_times = 3
-
 function TrainingPage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
   let { title } = attrs
@@ -88,6 +87,10 @@ function TrainingPage(attrs: { title: string }, context: Context) {
       is_diagnosis: 0,
     })
     for (let row of rows) {
+      let train_times = getTrainingTimes({
+        patient_id: user.id!,
+        action_id: row.action_id,
+      })
       let perform_count = row.perform_count
       done_times_count += Math.min(perform_count, train_times)
       if (perform_count < train_times) {

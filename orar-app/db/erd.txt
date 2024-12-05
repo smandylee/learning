@@ -204,6 +204,14 @@ tongue_landmarks blob NULL
 score real NULL
 
 
+training_plan
+-------------
+id integer PK
+patient_id integer FK >- patient.id
+action_id integer FK >- action.id
+train_times integer
+
+
 # zoom: 1.000
 # view: (413, 741)
 # text-bg: #6495ed

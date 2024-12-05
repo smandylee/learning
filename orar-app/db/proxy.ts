@@ -189,6 +189,15 @@ export type ActionPerform = {
   score: null | number
 }
 
+export type TrainingPlan = {
+  id?: null | number
+  patient_id: number
+  patient?: Patient
+  action_id: number
+  action?: Action
+  train_times: number
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -208,6 +217,7 @@ export type DBProxy = {
   relative: Relative[]
   action: Action[]
   action_perform: ActionPerform[]
+  training_plan: TrainingPlan[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -263,6 +273,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['action', { field: 'action_id', table: 'action' }],
       ['patient', { field: 'patient_id', table: 'patient' }],
+    ],
+    training_plan: [
+      /* foreign references */
+      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['action', { field: 'action_id', table: 'action' }],
     ],
   },
 })
