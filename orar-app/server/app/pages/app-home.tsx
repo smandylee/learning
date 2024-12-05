@@ -313,22 +313,21 @@ function HomePage(attrs: { title: string }, context: Context) {
               ) : (
                 <>
                   <div>
-                    <canvas id="statsChart"></canvas>
+                    {ChartScript}
+                    <Chart
+                      canvas_id="statsChart"
+                      dataset_labels={Locale(
+                        {
+                          en: 'Daily Process',
+                          zh_hk: '每日進度',
+                          zh_cn: '每日进度',
+                        },
+                        context,
+                      )}
+                      data_labels={score_labels}
+                      data={score_values}
+                    />
                   </div>
-                  {ChartScript}
-                  <Chart
-                    canvas_id="statsChart"
-                    dataset_labels={Locale(
-                      {
-                        en: 'Daily Process',
-                        zh_hk: '每日進度',
-                        zh_cn: '每日进度',
-                      },
-                      context,
-                    )}
-                    data_labels={score_labels}
-                    data={score_values}
-                  />
                 </>
               )}
             </ion-card-content>

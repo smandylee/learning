@@ -5,11 +5,12 @@ export let ChartScript = <script src="/npm/chart.js/dist/chart.umd.js"></script>
 
 export function Chart(attrs: {
   canvas_id: string
+  skip_canvas?: boolean
   dataset_labels: string
   data_labels: string[]
   data: number[]
 }) {
-  return Script(/* javascript */ `
+  let script = Script(/* javascript */ `
     (function(){
       const canvas_id = ${JSON.stringify(attrs.canvas_id)}
       const ctx = document.getElementById(canvas_id)
@@ -41,4 +42,10 @@ export function Chart(attrs: {
       })
     })();
   `)
+  return (
+    <>
+      {attrs.skip_canvas ? null : <canvas id={attrs.canvas_id} />}
+      {script}
+    </>
+  )
 }
