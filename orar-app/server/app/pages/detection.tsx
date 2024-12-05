@@ -427,6 +427,46 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   { en: "Time's up!", zh_hk: '時間到!', zh_cn: '时间到!' },
                   context,
                 ),
+                no_face: Locale(
+                  {
+                    en: 'No face detected',
+                    zh_hk: '未偵測到面部',
+                    zh_cn: '未检测到面部',
+                  },
+                  context,
+                ),
+                calibrating: Locale(
+                  {
+                    en: 'Calibrating camera...',
+                    zh_hk: '正在校準鏡頭...',
+                    zh_cn: '正在校准摄像头...',
+                  },
+                  context,
+                ),
+                detecting: Locale(
+                  {
+                    en: 'Detecting from camera...',
+                    zh_hk: '正在從鏡頭偵測...',
+                    zh_cn: '正在从摄像头检测...',
+                  },
+                  context,
+                ),
+                loading_facial_models: Locale(
+                  {
+                    en: 'Loading facial models...',
+                    zh_hk: '正在加載面部模型...',
+                    zh_cn: '正在加载面部模型...',
+                  },
+                  context,
+                ),
+                getting_video_sizes: Locale(
+                  {
+                    en: 'Getting camera resolution...',
+                    zh_hk: '正在取得鏡頭解析度...',
+                    zh_cn: '正在取得摄像头分辨率...',
+                  },
+                  context,
+                ),
               })},
               onFinish: result => {
                 stopCamera()

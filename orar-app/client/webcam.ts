@@ -148,13 +148,13 @@ async function startWebcam(args: StartWebcamArgs) {
   // })
   // let tongueModel = await tongueModelPromise
 
-  status.textContent = 'Loading face landmarker...'
+  status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
     status.textContent = `Error loading face landmarker: ${err.message}`
   })
   let faceLandmarker = await faceLandmarkerPromise
 
-  status.textContent = 'Getting video sizes...'
+  status.textContent = args.words.getting_video_sizes
   let sizes = await getAvailableVideoSizes({
     facingMode,
     onTest(size) {
@@ -194,7 +194,7 @@ async function startWebcam(args: StartWebcamArgs) {
     await new Promise(resolve => setTimeout(resolve))
   }
 
-  status.textContent = `Calibrating camera...`
+  status.textContent = args.words.calibrating
   await new Promise(resolve => setTimeout(resolve, 2000))
 
   status.textContent = 'Camera ready.'
@@ -225,6 +225,11 @@ type StartWebcamArgs = {
     remaining: string
     seconds: string
     time_up: string
+    no_face: string
+    calibrating: string
+    detecting: string
+    loading_facial_models: string
+    getting_video_sizes: string
   }
 }
 type LoopWebcamArgs = StartWebcamArgs & {
@@ -289,7 +294,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   let drawingUtils = new DrawingUtils(context)
 
-  let startTimeMs = performance.now()
+  let startTimeMs = 0
 
   // each frame: 1
   let all_timestamps: number[] = []
@@ -329,7 +334,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   while (args.current_round === win.camera_round) {
     i++
-    status.textContent = `Detecting from webcam (${i})`
+    status.textContent = args.words.detecting
 
     // detect face landmarks
     let faceLandmarkResult = await detectionFaceLandmarks(faceLandmarker, video)
@@ -337,11 +342,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     if (faceLandmarkResult.faceLandmarks.length === 0) {
       // no face detected
-      status.textContent = `No face detected (${i})`
+      status.textContent = args.words.no_face
       await new Promise(requestAnimationFrame)
       continue
     }
-    status.textContent = `Face detected (${i})`
+
+    startTimeMs ||= performance.now()
 
     let result = calcActionScore({
       action_id: args.action_id,
