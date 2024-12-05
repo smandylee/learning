@@ -393,6 +393,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             }
           }
           function toggleWebcam(button) {
+            let performProgressSpan = document.getElementById('performProgressSpan')
             performProgressSpan?.classList.remove('jump-shaking')
             submitButton.disabled = true
             let status = button.dataset.status

@@ -7,9 +7,14 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
-import { proxy } from '../../../db/proxy.js'
-import { count_action_perform, get_date_start_time } from './action-list.js'
+import { proxy, ActionPerform } from '../../../db/proxy.js'
+import { count_action_perform } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
+import { trainListUrl } from './train-list.js'
+
+type PerformWithTrainingFlag = ActionPerform & {
+  is_training_score?: boolean
+}
 
 let style = Style(/* css */ `
 .diagnose-card {
@@ -19,6 +24,13 @@ let style = Style(/* css */ `
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  justify-content: space-between;
+}
+.diagnose-score {
+  flex: 1;
+}
+.train-button {
+  margin-left: auto;
 }
 `)
 
@@ -33,19 +45,41 @@ function DiagnoseList(attrs: {}, context: Context) {
 
   if (!patient_id) return null
 
-  let date_start_time = get_date_start_time()
   let actions = proxy.action
 
-  // 获取每个动作的最新诊断记录
+  // 获取每个动作的最新诊断记录和训练记录
   let latest_performs = actions.map(action => {
-    let performs = proxy.action_perform.filter(
+    // 获取诊断记录
+    let diagnose_performs = proxy.action_perform.filter(
       perform =>
         perform.action_id === action.id &&
         perform.patient_id === patient_id &&
         perform.is_diagnosis,
     )
-    return performs.sort((a, b) => b.submit_time - a.submit_time)[0]
-  })
+    let last_diagnose = diagnose_performs.sort(
+      (a, b) => b.submit_time - a.submit_time,
+    )[0]
+
+    // 如果没有诊断记录，获取训练记录
+    if (!last_diagnose?.score) {
+      let training_performs = proxy.action_perform.filter(
+        perform =>
+          perform.action_id === action.id &&
+          perform.patient_id === patient_id &&
+          perform.is_training,
+      )
+      let last_training = training_performs.sort(
+        (a, b) => b.submit_time - a.submit_time,
+      )[0]
+      if (last_training?.score) {
+        return {
+          ...last_training,
+          is_training_score: true,
+        }
+      }
+    }
+    return last_diagnose
+  }) as PerformWithTrainingFlag[]
 
   return (
     <>
@@ -65,6 +99,8 @@ function DiagnoseList(attrs: {}, context: Context) {
       <ion-content class="ion-padding">
         {mapArray(actions, (action, index) => {
           let last_perform = latest_performs[index]
+          let has_previous_score = last_perform?.score != null
+          let is_training_score = last_perform?.is_training_score
 
           return (
             <ion-card class="diagnose-card">
@@ -80,19 +116,42 @@ function DiagnoseList(attrs: {}, context: Context) {
 
               <ion-card-content>
                 <div class="diagnose-stats">
-                  {last_perform ? (
-                    <ion-badge color="success">
-                      <Locale en="Score" zh_hk="分數" zh_cn="分数" />:{' '}
-                      {Math.round(last_perform.score * 100)}
-                    </ion-badge>
-                  ) : (
-                    <ion-badge color="medium">
-                      <Locale
-                        en="Not diagnosed"
-                        zh_hk="未診斷"
-                        zh_cn="未诊断"
-                      />
-                    </ion-badge>
+                  <div class="diagnose-score">
+                    {has_previous_score ? (
+                      <ion-badge
+                        color={is_training_score ? 'warning' : 'success'}
+                      >
+                        {is_training_score ? (
+                          <Locale
+                            en="Last Training"
+                            zh_hk="上次訓練"
+                            zh_cn="上次训练"
+                          />
+                        ) : (
+                          <Locale en="Score" zh_hk="分數" zh_cn="分数" />
+                        )}
+                        : {Math.round(last_perform.score! * 100)}
+                      </ion-badge>
+                    ) : (
+                      <ion-badge color="medium">
+                        <Locale
+                          en="Not diagnosed"
+                          zh_hk="未診斷"
+                          zh_cn="未诊断"
+                        />
+                      </ion-badge>
+                    )}
+                  </div>
+                  {has_previous_score && (
+                    <ion-button
+                      class="train-button"
+                      size="small"
+                      href={trainListUrl(patient_id)}
+                      color="tertiary"
+                    >
+                      <ion-icon name="barbell-outline" slot="start"></ion-icon>
+                      <Locale en="Train" zh_hk="訓練" zh_cn="训练" />
+                    </ion-button>
                   )}
                 </div>
               </ion-card-content>
