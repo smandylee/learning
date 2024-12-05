@@ -23,6 +23,9 @@ import { ServerMessage } from '../../../client/types.js'
 import { Locale } from '../components/locale.js'
 import { placeholderForAttachRoutes } from '../components/placeholder.js'
 import { Router } from 'express'
+import { env } from '../../env.js'
+
+let sz = env.MODE === 'SZ-demo'
 
 let style = Style(/* css */ `
 
@@ -83,9 +86,11 @@ function HomePage(attrs: {}, context: Context) {
           />
         </h1>
         <ion-list>
-          <Link tagName="ion-item" href="/role/clinician">
-            <Locale en="Clinician" zh_hk="臨床人員" zh_cn="临床人员" />
-          </Link>
+          {sz ? null : (
+            <Link tagName="ion-item" href="/role/clinician">
+              <Locale en="Clinician" zh_hk="臨床人員" zh_cn="临床人员" />
+            </Link>
+          )}
           <Link tagName="ion-item" href="/role/patient">
             <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
           </Link>
