@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
@@ -34,7 +34,7 @@ let style = Style(/* css */ `
 }
 `)
 
-function DiagnoseList(attrs: {}, context: Context) {
+function DiagnoseList(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +(params.get('patient') || '')
   let user = getAuthUser(context)
@@ -86,10 +86,21 @@ function DiagnoseList(attrs: {}, context: Context) {
       {style}
       <ion-header>
         <ion-toolbar>
-          <IonBackButton
-            href={patient_id === user?.id ? '/' : '/patient-list'}
-            backText={patient_id === user?.id ? 'Home' : 'Patients'}
-          />
+          {patient_id === user?.id ? (
+            <IonBackButton
+              href="/app/profile"
+              backText={
+                <Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />
+              }
+            />
+          ) : (
+            <IonBackButton
+              href="/patient-list"
+              backText={
+                <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
+              }
+            />
+          )}
           <ion-title role="heading" aria-level="1">
             <Locale en="Diagnosis Records" zh_hk="診斷紀錄" zh_cn="诊断记录" />
           </ion-title>
@@ -171,8 +182,8 @@ let routes = {
   },
 } satisfies Routes
 
-export function diagnoseListUrl(patient: number) {
-  return toRouteUrl(routes, '/diagnose-list', { query: { patient } })
+export function diagnoseListUrl(query: { patient: number }) {
+  return toRouteUrl(routes, '/diagnose-list', { query })
 }
 
 export default { routes }

@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
@@ -12,6 +12,8 @@ import { count_action_perform, get_date_start_time } from './action-list.js'
 import { progressText } from '../format/progress.js'
 import { toRouteUrl } from '../../url.js'
 import { getTrainingTimes } from '../store/training.js'
+import { IonButton } from '../components/ion-button.js'
+import { trainSpecificUrl } from './train-specific.js'
 
 let style = Style(/* css */ `
 .train-card {
@@ -31,7 +33,7 @@ let style = Style(/* css */ `
 }
 `)
 
-function TrainList(attrs: {}, context: Context) {
+function TrainList(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +(params.get('patient') || '')
   let user = getAuthUser(context)
@@ -57,10 +59,21 @@ function TrainList(attrs: {}, context: Context) {
       {style}
       <ion-header>
         <ion-toolbar>
-          <IonBackButton
-            href={patient_id === user?.id ? '/' : '/patient-list'}
-            backText={patient_id === user?.id ? 'Home' : 'Patients'}
-          />
+          {patient_id === user?.id ? (
+            <IonBackButton
+              href="/app/profile"
+              backText={
+                <Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />
+              }
+            />
+          ) : (
+            <IonBackButton
+              href="/patient-list"
+              backText={
+                <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
+              }
+            />
+          )}
           <ion-title role="heading" aria-level="1">
             <Locale en="Training Records" zh_hk="訓練紀錄" zh_cn="训练记录" />
           </ion-title>
@@ -74,7 +87,7 @@ function TrainList(attrs: {}, context: Context) {
               ?.perform_count || 0
           let train_times = getTrainingTimes({
             patient_id,
-            action_id: action.id,
+            action_id: action.id!,
           })
 
           return (
@@ -102,13 +115,16 @@ function TrainList(attrs: {}, context: Context) {
                       {progressText({ perform_count, train_times }, context)}
                     </div>
                   </div>
-                  <ion-button
+                  <IonButton
                     size="small"
-                    href={`/train-specific?action=${action.id}&patient=${patient_id}`}
+                    url={trainSpecificUrl({
+                      action: action.id!,
+                      patient: patient_id,
+                    })}
                   >
                     <ion-icon name="bar-chart-outline" slot="start"></ion-icon>
                     <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
-                  </ion-button>
+                  </IonButton>
                 </div>
               </ion-card-content>
             </ion-card>

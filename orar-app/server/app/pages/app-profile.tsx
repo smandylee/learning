@@ -219,15 +219,7 @@ function PatientProfile(
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
-            <ion-button
-              color="primary"
-              size="small"
-              href={diagnoseListUrl(patient_id)}
-            >
-              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-            </ion-button>
           </ion-list-header>
-
           {reports.length === 0 ? (
             <ion-item>
               <Locale
@@ -260,13 +252,14 @@ function PatientProfile(
         <ion-list-header>
           <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
           {env.MODE === 'SZ-demo' ? null : (
-            <ion-button
+            <IonButton
               color="primary"
               size="small"
-              href={trainListUrl(patient_id)}
+              url={trainListUrl(patient_id)}
+              disabled={training_records === 0}
             >
               <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-            </ion-button>
+            </IonButton>
           )}
         </ion-list-header>
         <ion-item>
@@ -293,10 +286,10 @@ function PatientProfile(
           <ion-list-header>
             <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
             {!dev ? null : (
-              <ion-button color="primary" size="small" href="#" disabled>
+              <IonButton color="primary" size="small" url="#" disabled>
                 <ion-icon name="add" slot="start"></ion-icon>
                 <Locale en="Add" zh_hk="添加" zh_cn="添加" />
-              </ion-button>
+              </IonButton>
             )}
           </ion-list-header>
           {relatives.length === 0 ? (
@@ -326,9 +319,9 @@ function PatientProfile(
                   </a>
                 </div>
               </div>
-              <ion-button slot="end" hidden>
+              <IonButton slot="end" hidden url="#">
                 <Locale en="Edit" zh_hk="編輯" zh_cn="编辑" />
-              </ion-button>
+              </IonButton>
             </ion-item>
           ))}
         </ion-list>
@@ -355,9 +348,9 @@ function ClinicianProfile(
       <div>
         <p class="error">
           <Locale
-            en={`Clinician #${clinician_id} not found.`}
-            zh_hk={`找不到臨床醫師 #${clinician_id}。`}
-            zh_cn={`找不到临床医生 #${clinician_id}。`}
+            en={`Clinician #${clinician_id} is not found.`}
+            zh_hk={`臨床醫師 #${clinician_id} 不存在。`}
+            zh_cn={`临床医生 #${clinician_id} 不存在。`}
           />
         </p>
         <IonButton url="/logout">

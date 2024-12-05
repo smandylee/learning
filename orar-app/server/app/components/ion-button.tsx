@@ -14,6 +14,8 @@ export function IonButton(
     shape?: 'round'
     fill?: 'clear' | 'outline' | 'solid'
     size?: 'small' | 'default' | 'large'
+    slot?: 'start' | 'end'
+    hidden?: boolean | undefined
   } & object,
 ) {
   let { url, children, disabled, ...rest } = attrs

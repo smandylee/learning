@@ -14,6 +14,7 @@ export type LinkAttrs = {
   'onclick'?: never
   [name: string]: unknown
   'children'?: NodeList
+  'hidden'?: boolean | undefined
 }
 
 export function Link(attrs: LinkAttrs) {
@@ -23,6 +24,7 @@ export function Link(attrs: LinkAttrs) {
     'no-animation': fast,
     'is-back': back,
     children,
+    hidden,
     ...aAttrs
   } = attrs
   const tagName = _tagName || 'a'
@@ -35,7 +37,11 @@ export function Link(attrs: LinkAttrs) {
     console.warn('Link attrs:', attrs)
     console.warn(new Error('Link with empty content'))
   }
-  return [tagName, { onclick, ...aAttrs }, children]
+  return [
+    tagName,
+    { onclick, hidden: hidden ? '' : undefined, ...aAttrs },
+    children,
+  ]
 }
 
 export function Redirect(

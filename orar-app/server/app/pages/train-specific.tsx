@@ -133,8 +133,8 @@ let routes = {
   },
 } satisfies Routes
 
-export function trainSpecificUrl(action: number, patient: number) {
-  return toRouteUrl(routes, '/train-specific', { query: { action, patient } })
+export function trainSpecificUrl(query: { action: number; patient: number }) {
+  return toRouteUrl(routes, '/train-specific', { query })
 }
 
 export default { routes }
