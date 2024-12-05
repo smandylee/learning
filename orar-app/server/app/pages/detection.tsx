@@ -467,6 +467,102 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   },
                   context,
                 ),
+                no_canvas: Locale(
+                  {
+                    en: '2D canvas not supported',
+                    zh_hk: '2D 繪圖不支援',
+                    zh_cn: '2D 绘图不支持',
+                  },
+                  context,
+                ),
+                error_loading_facial_models: Locale(
+                  {
+                    en: 'Error loading facial models',
+                    zh_hk: '加載面部模型時出錯',
+                    zh_cn: '加载面部模型时出错',
+                  },
+                  context,
+                ),
+                available_sizes: Locale(
+                  {
+                    en: 'Available sizes',
+                    zh_hk: '可用的解析度',
+                    zh_cn: '可用的分辨率',
+                  },
+                  context,
+                ),
+                no_available_sizes: Locale(
+                  {
+                    en: 'No available video sizes',
+                    zh_hk: '沒有可用的視頻解析度',
+                    zh_cn: '没有可用的视频分辨率',
+                  },
+                  context,
+                ),
+                loading_camera: Locale(
+                  {
+                    en: 'Loading camera...',
+                    zh_hk: '正在加載鏡頭...',
+                    zh_cn: '正在加载摄像头...',
+                  },
+                  context,
+                ),
+                error_getting_video_stream: Locale(
+                  {
+                    en: 'Error getting video stream',
+                    zh_hk: '取得視頻時出錯',
+                    zh_cn: '取得视频时出错',
+                  },
+                  context,
+                ),
+                loading_video: Locale(
+                  {
+                    en: 'Loading video...',
+                    zh_hk: '正在加載視頻...',
+                    zh_cn: '正在加载视频...',
+                  },
+                  context,
+                ),
+                waiting_for_video_to_load: Locale(
+                  {
+                    en: 'Waiting for video to load...',
+                    zh_hk: '等待視頻加載...',
+                    zh_cn: '等待视频加载...',
+                  },
+                  context,
+                ),
+                camera_ready: Locale(
+                  {
+                    en: 'Camera ready.',
+                    zh_hk: '鏡頭準備就緒。',
+                    zh_cn: '摄像头准备就绪。',
+                  },
+                  context,
+                ),
+                error_in_webcam_loop: Locale(
+                  {
+                    en: 'Error in webcam loop',
+                    zh_hk: '鏡頭循環時出錯',
+                    zh_cn: '摄像头循环时出错',
+                  },
+                  context,
+                ),
+                screen_not_wide_enough: Locale(
+                  {
+                    en: 'Screen is not wide enough',
+                    zh_hk: '屏幕不夠寬',
+                    zh_cn: '屏幕不够宽',
+                  },
+                  context,
+                ),
+                screen_not_tall_enough: Locale(
+                  {
+                    en: 'Screen is not tall enough',
+                    zh_hk: '屏幕不夠高',
+                    zh_cn: '屏幕不够高',
+                  },
+                  context,
+                ),
               })},
               onFinish: result => {
                 stopCamera()

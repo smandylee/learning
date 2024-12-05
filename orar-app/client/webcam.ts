@@ -19,7 +19,7 @@ import {
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
-const { abs } = Math
+// const { abs } = Math
 
 let win = window as any as WindowStub
 
@@ -123,7 +123,7 @@ function resetWebcam(args: StartWebcamArgs) {
 
   let context = canvas.getContext('2d')
   if (!context) {
-    status.textContent = '2D canvas not supported'
+    status.textContent = args.words.no_canvas
     return
   }
   context.clearRect(0, 0, canvas.width, canvas.height)
@@ -150,7 +150,7 @@ async function startWebcam(args: StartWebcamArgs) {
 
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
-    status.textContent = `Error loading face landmarker: ${err.message}`
+    status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
   })
   let faceLandmarker = await faceLandmarkerPromise
 
@@ -158,16 +158,16 @@ async function startWebcam(args: StartWebcamArgs) {
   let sizes = await getAvailableVideoSizes({
     facingMode,
     onTest(size) {
-      status.textContent = `Testing ${size.width}x${size.height}...`
+      status.textContent = `${args.words.testing} ${size.width}x${size.height}...`
     },
   })
   sizes.sort((a, b) => b.area - a.area)
-  status.textContent = `Available sizes: ${sizes.map(s => `${s.width}x${s.height}`).join(', ')}`
+  status.textContent = `${args.words.available_sizes}: ${sizes.map(s => `${s.width}x${s.height}`).join(', ')}`
   if (sizes.length === 0) {
-    status.textContent = 'No available video sizes'
+    status.textContent = args.words.no_available_sizes
     return
   }
-  status.textContent = `Loading camera: ${sizes[0].width}x${sizes[0].height}...`
+  status.textContent = `${args.words.loading_camera}: ${sizes[0].width}x${sizes[0].height}...`
   let testSize = sizes[1]
   let streamPromise = navigator.mediaDevices.getUserMedia({
     video: {
@@ -178,7 +178,7 @@ async function startWebcam(args: StartWebcamArgs) {
     audio: true,
   })
   streamPromise.catch(err => {
-    status.textContent = `Error getting video stream: ${err.message}`
+    status.textContent = `${args.words.error_getting_video_stream}: ${err.message}`
   })
   let stream = await streamPromise
   win.camera_stream = stream
@@ -186,18 +186,18 @@ async function startWebcam(args: StartWebcamArgs) {
   video.srcObject = stream
   video.play()
 
-  status.textContent = `Loading video...`
+  status.textContent = args.words.loading_video
   await new Promise(resolve => (args.video.onloadedmetadata = resolve))
 
   while (video.videoWidth === 0 || video.videoHeight === 0) {
-    status.textContent = 'Waiting for video to load...'
+    status.textContent = args.words.waiting_for_video_to_load
     await new Promise(resolve => setTimeout(resolve))
   }
 
   status.textContent = args.words.calibrating
   await new Promise(resolve => setTimeout(resolve, 2000))
 
-  status.textContent = 'Camera ready.'
+  status.textContent = args.words.camera_ready
   safeLoopWebcam({
     current_round,
     context,
@@ -229,7 +229,20 @@ type StartWebcamArgs = {
     calibrating: string
     detecting: string
     loading_facial_models: string
+    error_loading_facial_models: string
+    no_canvas: string
     getting_video_sizes: string
+    testing: string
+    available_sizes: string
+    no_available_sizes: string
+    loading_camera: string
+    error_getting_video_stream: string
+    loading_video: string
+    waiting_for_video_to_load: string
+    camera_ready: string
+    error_in_webcam_loop: string
+    screen_not_wide_enough: string
+    screen_not_tall_enough: string
   }
 }
 type LoopWebcamArgs = StartWebcamArgs & {
@@ -242,7 +255,7 @@ type LoopWebcamArgs = StartWebcamArgs & {
 function safeLoopWebcam(args: LoopWebcamArgs) {
   loopWebcam(args).catch(err => {
     console.error(err)
-    args.status.textContent = `Error in webcam loop: ${err.message}`
+    args.status.textContent = `${args.words.error_in_webcam_loop}: ${err.message}`
     stopWebcam()
   })
 }
@@ -278,13 +291,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
   if (widthRatio > heightRatio) {
     // screen is not wide enough
-    console.log('screen is not wide enough')
+    console.log(args.words.screen_not_wide_enough)
     let adjustedHeight = video.videoHeight / widthRatio
     video.style.height = `${adjustedHeight}px`
     canvas.style.height = `${adjustedHeight}px`
   } else if (heightRatio > widthRatio) {
     // screen is not tall enough
-    console.log('screen is not tall enough')
+    console.log(args.words.screen_not_tall_enough)
     let adjustedWidth = video.videoWidth / heightRatio
     video.style.width = `${adjustedWidth}px`
     canvas.style.width = `${adjustedWidth}px`
