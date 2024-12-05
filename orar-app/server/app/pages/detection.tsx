@@ -551,11 +551,15 @@ function attachRoutes(app: Router) {
       messages.push(['update-props', '#submitButton', { disabled: true }])
 
       if (type === 'training') {
-        let perform_count = count(proxy.action_perform, {
-          action_id,
-          patient_id,
-          is_training: true,
-        })
+        let perform_count =
+          count_action_perform
+            .all({
+              patient_id,
+              is_training: 1,
+              is_diagnosis: 0,
+              date_start_time: get_date_start_time(),
+            })
+            .find(row => row.action_id === action_id)?.perform_count || 1
         messages.push([
           'update-text',
           '#performProgressSpan',
