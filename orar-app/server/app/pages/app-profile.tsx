@@ -31,7 +31,8 @@ import { translateGender } from '../translate/gender.js'
 import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
 import { env } from '../../env.js'
-
+import { trainListUrl } from './train-list.js'
+import { diagnoseListUrl } from './diagnose-list.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -218,7 +219,15 @@ function PatientProfile(
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
+            <ion-button
+              color="primary"
+              size="small"
+              href={diagnoseListUrl(patient_id)}
+            >
+              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+            </ion-button>
           </ion-list-header>
+
           {reports.length === 0 ? (
             <ion-item>
               <Locale
@@ -250,8 +259,12 @@ function PatientProfile(
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Training Record" zh_hk="訓練紀錄" zh_cn="训练记录" />
-          {!dev ? null : (
-            <ion-button color="primary" size="small" href="#" disabled>
+          {env.MODE === 'SZ-demo' ? null : (
+            <ion-button
+              color="primary"
+              size="small"
+              href={trainListUrl(patient_id)}
+            >
               <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
             </ion-button>
           )}
@@ -260,7 +273,7 @@ function PatientProfile(
           {training_records === 0 ? (
             <Locale
               en="No training record."
-              zh_hk="未有訓練紀錄。"
+              zh_hk="未有訓練紀錄���"
               zh_cn="未有训练记录。"
             />
           ) : (
@@ -493,7 +506,7 @@ function Main(attrs: {}, context: DynamicContext) {
         />
       </p>
       <IonButton url="/logout">
-        <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换角色" />
+        <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换��色" />
       </IonButton>
     </div>
   )
@@ -503,6 +516,13 @@ function Logout(attrs: {}, context: ExpressContext) {
   eraseUserIdFromCookie(context.res)
   // context.res.clearCookie('lang')
   return <Redirect href="/" />
+}
+
+function Profile(attrs: {}, context: Context) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let id = +(params.get('id') || '')
+
+  return <Redirect href={trainListUrl(id)} />
 }
 
 let routes = {
