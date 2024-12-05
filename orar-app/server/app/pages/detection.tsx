@@ -287,10 +287,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             <ion-icon name="play" class="start-camera" slot="start"></ion-icon>
             <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
             <span class="start-camera">
-              <Locale en="Start Camera" zh_hk="開始鏡頭" zh_cn="开始摄像头" />
+              <Locale en="Start Camera" zh_hk="開始鏡頭" zh_cn="启动相机" />
             </span>
             <span class="stop-camera">
-              <Locale en="Stop Camera" zh_hk="停止鏡頭" zh_cn="停止摄像头" />
+              <Locale en="Stop Camera" zh_hk="停止鏡頭" zh_cn="停止相机" />
             </span>
           </ion-button>
           <div></div>
