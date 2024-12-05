@@ -302,6 +302,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               onload: `cameraStateButton.disabled = false; loadingBar.style.height = '0%'`,
             }).node
           }
+          {
+            loadClientPlugin({
+              entryFile: 'dist/client/confetti.js',
+              async: true,
+            }).node
+          }
           {Script(/* javascript */ `
           function playDemo() {
             cameraStateButton.dataset.status = 'stop'
@@ -574,6 +580,10 @@ function attachRoutes(app: Router) {
           },
         ])
         messages.push(['add-class', '#performProgressSpan', 'jump-shaking'])
+        messages.push([
+          'eval',
+          perform_count >= train_times ? `fireEmoji()` : `fireConfetti(200)`,
+        ])
       }
     } catch (error) {
       messages.push([
