@@ -20,6 +20,7 @@ import { TimezoneDate } from 'timezone-date.ts'
 import { average } from '@beenotung/tslib/array.js'
 
 let sz = env.MODE === 'SZ-demo'
+let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
 /* This explicit height is necessary when using ion-menu */
@@ -290,12 +291,7 @@ function HomePage(attrs: { title: string }, context: Context) {
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
             {sz ? null : (
-              <IonButton
-                class="see-all"
-                fill="clear"
-                url="/stats-detail"
-                disabled
-              >
+              <IonButton class="see-all" fill="clear" url="/stats-detail">
                 <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
               </IonButton>
             )}
@@ -358,7 +354,7 @@ function HomePage(attrs: { title: string }, context: Context) {
               </ion-card-header>
             </ion-card>
           </div>
-          {env.MODE === 'SZ-demo' ? null : (
+          {sz ? null : (
             <>
               <h2>
                 <span>
