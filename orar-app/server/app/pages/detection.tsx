@@ -514,6 +514,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           ></canvas>
           <div id="apple"></div>
         </div>
+
+        <div style="height: 3rem"></div>
       </ion-content>
     </>
   )
