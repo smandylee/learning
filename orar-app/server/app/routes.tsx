@@ -101,9 +101,9 @@ let routeDict = {
   ...Detection.routes,
   ...AppProfile.routes,
   ...DemoPlugin.routes,
-  ...UILanguage.routes,
+  // ...UILanguage.routes,
   '/user-agents': {
-    menuText: <Locale en="Visitor Stats" zh="訪客統計" />,
+    menuText: <Locale en="Visitor Stats" zh_hk="訪客統計" zh_cn="访客统计" />,
     resolve(context) {
       let zh = isPreferZh(context)
       return {

@@ -511,7 +511,7 @@ function Logout(attrs: {}, context: ExpressContext) {
   return <Redirect href="/" />
 }
 
-function Profile(attrs: {}, context: Context) {
+function Profile(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
   let id = +(params.get('id') || '')
 

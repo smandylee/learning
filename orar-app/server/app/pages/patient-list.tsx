@@ -18,6 +18,7 @@ import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { proxy } from '../../../db/proxy.js'
+import { getUserNickname } from '../format/nickname.js'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -87,16 +88,7 @@ function Main(attrs: {}, context: Context) {
                   {<Locale en="Patient" zh_hk="病人" zh_cn="病人" />} •{' '}
                   {patient.code}
                 </div>
-                <b>
-                  {gender === 'male' ? (
-                    <Locale en="Mr. " zh_hk="先生" zh_cn="先生" />
-                  ) : gender === 'female' ? (
-                    <Locale en="Ms. " zh_hk="女士" zh_cn="女士" />
-                  ) : (
-                    ''
-                  )}
-                  {user.last_name?.toUpperCase()} {user.first_name}
-                </b>
+                <b>{getUserNickname(user, context)}</b> ({user.fullname})
               </div>
             </ion-item>
           )

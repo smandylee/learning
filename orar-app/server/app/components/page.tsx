@@ -1,4 +1,3 @@
-import { config, LayoutType } from '../../config.js'
 import { o } from '../jsx/jsx.js'
 import { NodeList } from '../jsx/types.js'
 import { IonBackButton } from './ion-back-button.js'

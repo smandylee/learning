@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
@@ -34,7 +34,7 @@ let style = Style(/* css */ `
 }
 `)
 
-function TrainSpecific(attrs: {}, context: Context) {
+function TrainSpecific(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +(params.get('patient') || '')
   let action_id = +(params.get('action') || '')

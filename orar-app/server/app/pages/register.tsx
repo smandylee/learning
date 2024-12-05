@@ -526,6 +526,9 @@ async function submit(context: InputContext): Promise<Node> {
       tel: null,
       avatar: null,
       is_admin: null,
+      nickname: null,
+      fullname: null,
+      gender: null,
     })
 
     let main: Node

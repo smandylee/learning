@@ -21,11 +21,7 @@ import { Node } from '../jsx/types.js'
 import { renderError } from '../components/error.js'
 import { debugLog } from '../../debug.js'
 import { count, filter, find } from 'better-sqlite3-proxy'
-import {
-  getAuthUser,
-  getAuthUserId,
-  writeUserIdToCookie,
-} from '../auth/user.js'
+import { getAuthUser, writeUserIdToCookie } from '../auth/user.js'
 import { env } from '../../env.js'
 import { randomUUID } from 'crypto'
 import { sendSMS } from '../../sms.js'
@@ -508,30 +504,19 @@ function VerifySMSPage(attrs: {}, context: DynamicContext) {
       <VerifySMSForm uuid={uuid!} tel={tel!} code={code} />
     </>
   )
-  if (config.layout_type == LayoutType.ionic) {
-    return (
-      <>
-        {style}
-        <ion-header>
-          <ion-toolbar>
-            <ion-title role="heading" aria-level="1">
-              {pageTitle}
-            </ion-title>
-          </ion-toolbar>
-        </ion-header>
-        <ion-content id="verifySMSPage" class="ion-padding">
-          {node}
-        </ion-content>
-      </>
-    )
-  }
   return (
     <>
       {style}
-      <div id="verifySMSPage">
-        <h1>{pageTitle}</h1>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title role="heading" aria-level="1">
+            {pageTitle}
+          </ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content id="verifySMSPage" class="ion-padding">
         {node}
-      </div>
+      </ion-content>
     </>
   )
 }
@@ -561,7 +546,7 @@ function VerifySMSForm(attrs: {
         label="Verification code"
         input={
           <input
-            style={`font-family: monospace; width: ${config.layout_type == LayoutType.ionic ? '8ch' : '6ch'}; padding: 0.5ch`}
+            style={`font-family: monospace; width: 8ch; padding: 0.5ch`}
             minlength={PasscodeLength}
             maxlength={PasscodeLength}
             inputmode="numeric"
@@ -706,6 +691,8 @@ async function checkEmailVerificationCode(
             avatar: null,
             is_admin: null,
             nickname: null,
+            fullname: null,
+            gender: null,
           })
         // update email after verification
         let user = proxy.user[user_id]
@@ -814,6 +801,8 @@ async function checkSMSVerificationCode(
             avatar: null,
             is_admin: null,
             nickname: null,
+            fullname: null,
+            gender: null,
           })
         // update tel after verification
         let user = proxy.user[user_id]
