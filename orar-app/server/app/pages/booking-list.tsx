@@ -15,8 +15,10 @@ import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
 import { IonButton } from '../components/ion-button.js'
+import { IonItem } from '../components/ion-item.js'
+import { Locale } from '../components/locale.js'
 
-let pageTitle = 'Booking'
+let pageTitle = <Locale en="Booking" zh_hk="預約" zh_cn="预约" />
 let addPageTitle = 'Add Booking List'
 
 let style = Style(/* css */ `
@@ -34,7 +36,11 @@ ion-segment-button{
 
 ion-item{
   margin: 0.5rem 0;
-  max-height: calc(200% - 1rem);
+}
+
+ion-item > div {
+  padding: 0.5rem 0;
+  font-size: 1.25rem;
 }
 
 IonButton{
@@ -57,51 +63,46 @@ let page = (
     </ion-header>
     <ion-content color="light">
       <ion-list inset class="ion-padding">
-        <ion-grid>
-          <ion-row>
-            <ion-col>
-              <ion-button class="square" fill="outline" size="small">
-                <ion-icon
-                  slot="start"
-                  name="funnel-outline"
-                  size="small"
-                ></ion-icon>
-              </ion-button>
-            </ion-col>
-            <ion-col size="auto">
-              <ion-segment value="daily">
-                <ion-segment-button value="daily">
-                  <ion-label>Upcoming</ion-label>
-                </ion-segment-button>
-                <ion-segment-button value="weekly">
-                  <ion-label>Completed</ion-label>
-                </ion-segment-button>
-              </ion-segment>
-            </ion-col>
-            <ion-col>
-              <ion-button fill="outline" size="small">
-                <ion-icon
-                  slot="start"
-                  name="filter-outline"
-                  size="small"
-                ></ion-icon>
-              </ion-button>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-        <ion-item color="light" button="true" href="/booking-detail">
-          {/* <IonButton url="/booking-detail">
-            <ion-icon slot="icon-only" name="arrow-forward-outline"></ion-icon>
-          </IonButton> */}
-        </ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
-        <ion-item color="light"></ion-item>
+        <div class="d-flex" style="margin-bottom: 1rem">
+          <ion-button fill="outline" size="small">
+            <ion-icon slot="icon-only" name="funnel-outline"></ion-icon>
+          </ion-button>
+          <ion-segment value="daily" style="margin: 0 1rem">
+            <ion-segment-button value="daily">
+              <ion-label>
+                <Locale en="Upcoming" zh_hk="預約" zh_cn="预约" />
+              </ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="weekly">
+              <ion-label>
+                <Locale en="Completed" zh_hk="已完成" zh_cn="已完成" />
+              </ion-label>
+            </ion-segment-button>
+          </ion-segment>
+          <ion-button fill="outline" size="small">
+            <ion-icon slot="icon-only" name="filter-outline"></ion-icon>
+          </ion-button>
+        </div>
+        {mapArray([10, 17, 24, 31], date => (
+          <IonItem color="light" url="/booking-detail">
+            <div>
+              <b>
+                <Locale en="Follow-up" zh_hk="覆診" zh_cn="复诊" />
+              </b>
+              <div>
+                <Locale en="Date" zh_hk="日期" zh_cn="日期" />:
+                <Locale
+                  en="January 1, 2024"
+                  zh_hk="1月1日, 2024"
+                  zh_cn="2024年1月1日"
+                />
+              </div>
+              <div>
+                <Locale en="Time" zh_hk="時間" zh_cn="时间" />: 10:00 AM
+              </div>
+            </div>
+          </IonItem>
+        ))}
       </ion-list>
       <ion-fab vertical="bottom" horizontal="end">
         <ion-fab-button>

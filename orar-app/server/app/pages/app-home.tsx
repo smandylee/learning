@@ -360,14 +360,11 @@ function HomePage(attrs: { title: string }, context: Context) {
                 <span>
                   <Locale en="Appointments" zh_hk="預約" zh_cn="预约" />
                 </span>
-                <IonButton
-                  fill="clear"
-                  url="/booking-list"
-                  class="see-all"
-                  disabled
-                >
-                  <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
-                </IonButton>
+                {dev ? (
+                  <IonButton fill="clear" url="/booking-list" class="see-all">
+                    <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+                  </IonButton>
+                ) : null}
               </h2>
               {mapArray([10, 17, 24, 31], date => (
                 <ion-item color="light">
