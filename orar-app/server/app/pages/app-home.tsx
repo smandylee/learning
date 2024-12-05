@@ -15,6 +15,9 @@ import Home from './home.js'
 import { db } from '../../../db/db.js'
 import { getAuthUser } from '../auth/user.js'
 import { get_date_start_time } from './action-list.js'
+import { Chart, ChartScript } from '../components/chart.js'
+import { TimezoneDate } from 'timezone-date.ts'
+import { average } from '@beenotung/tslib/array.js'
 
 let sz = env.MODE === 'SZ-demo'
 
@@ -169,6 +172,21 @@ function formatDuration(duration: number) {
   )
 }
 
+let select_training_score = db.prepare<
+  { patient_id: number },
+  { submit_time: number; score: number; action_id: number }
+>(/* sql */ `
+select
+  submit_time
+, (score - action.min_score) / (action.max_score - action.min_score) as score
+, action_id
+from action_perform
+inner join action on action.id = action_perform.action_id
+where patient_id = :patient_id
+  and action_perform.is_training = 1
+order by submit_time asc
+`)
+
 let select_today_first_train = db.prepare<
   { patient_id: number; date_start_time: number },
   { submit_time: number; duration: number }
@@ -200,12 +218,41 @@ limit 1
 
 function HomePage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
+  let patient_id = user?.id!
+
+  // get stats data on training score
+  let rows = select_training_score.all({
+    patient_id,
+  })
+  type Score = { date: string; values: number[]; time: number }
+  let scores: Score[] = []
+  for (let row of rows) {
+    let date = new TimezoneDate(row.submit_time)
+    date.timezone = +8
+    let y = date.getFullYear()
+    let m = date.getMonth() + 1
+    let d = date.getDate()
+    let dateStr = `${m}-${d}`
+
+    let score = scores.find(score => score.date == dateStr)
+    if (score) {
+      score.values.push(row.score)
+    } else {
+      scores.push({
+        date: dateStr,
+        values: [row.score],
+        time: row.submit_time,
+      })
+    }
+  }
+  scores.sort((a, b) => a.time - b.time)
+  let score_labels = scores.map(score => score.date)
+  let score_values = scores.map(score => average(score.values) * 100)
 
   // calculate highest streak
   let highest_streak = <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
 
   // calculate today's duration
-  let patient_id = user?.id!
   let date_start_time = get_date_start_time()
   let first_train = select_today_first_train.get({
     patient_id,
@@ -255,33 +302,35 @@ function HomePage(attrs: { title: string }, context: Context) {
           </h2>
           <ion-card color="light">
             <ion-card-content>
-              <div>
-                <canvas id="myChart"></canvas>
-              </div>
-              <script src="/npm/chart.js/dist/chart.umd.js"></script>
-              <script>
-                {
-                  /* javascript */ `var ctx = document.getElementById('myChart');
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: ['11-20', '11-21', '11-22', '11-23', '11-24', '11-25'],
-      datasets: [{
-        label: '${Locale({ en: 'Daily Process', zh_hk: '每日進度', zh_cn: '每日进度' }, context)}',
-        data: [5,6.5,6,6.5,7,8],
-        borderWidth: 1
-      }]
-    },
-    options: {
-      scales: {
-        y: {
-          beginAtZero: true
-        }
-      }
-    }
-  });`
-                }
-              </script>
+              {score_values.length === 0 ? (
+                <p>
+                  <Locale
+                    en="No training data yet"
+                    zh_hk="暫無訓練數據"
+                    zh_cn="暂无训练数据"
+                  />
+                </p>
+              ) : (
+                <>
+                  <div>
+                    <canvas id="statsChart"></canvas>
+                  </div>
+                  {ChartScript}
+                  <Chart
+                    canvas_id="statsChart"
+                    dataset_labels={Locale(
+                      {
+                        en: 'Daily Process',
+                        zh_hk: '每日進度',
+                        zh_cn: '每日进度',
+                      },
+                      context,
+                    )}
+                    data_labels={score_labels}
+                    data={score_values}
+                  />
+                </>
+              )}
             </ion-card-content>
           </ion-card>
           <div class="d-flex card-row">
