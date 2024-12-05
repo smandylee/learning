@@ -355,9 +355,9 @@ function ClinicianProfile(
       <div>
         <p class="error">
           <Locale
-            en={`Clinician #${clinician_id} is not found.`}
-            zh_hk={`臨床醫師 #${clinician_id} 不存在。`}
-            zh_cn={`临床医生 #${clinician_id} 不存在。`}
+            en={`Clinician #${clinician_id} not found.`}
+            zh_hk={`找不到臨床醫師 #${clinician_id}。`}
+            zh_cn={`找不到临床医生 #${clinician_id}。`}
           />
         </p>
         <IonButton url="/logout">
