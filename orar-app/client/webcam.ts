@@ -320,6 +320,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let percentage = (score - scoreMin) / scoreRange
     if (percentage < 0) percentage = 0
     if (percentage > 1) percentage = 1
+
+    // adjust score index position
     scoreBarIndex.style.left = `${percentage * 100}%`
 
     return percentage

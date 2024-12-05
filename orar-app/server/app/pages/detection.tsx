@@ -58,17 +58,21 @@ ion-content ion-button {
 }
 
 #scoreBar {
-  position: relative;
   margin: 0.25rem 1rem;
+  --size: 2rem;
+}
+#scoreBarIndexContainer {
+  position: relative;
+  height: var(--size);
 }
 #scoreBarIndex {
   position: absolute;
-  height: 1rem;
+  font-size: var(--size);
   transform: translateX(-50%);
   top: 0;
 }
 #scoreBarBackground {
-  height: 1rem;
+  height: var(--size);
   background: linear-gradient(to right, #f00, #0f0);
 }
 #webcamVideo {
@@ -436,8 +440,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <span id="scoreSpan"></span>
         </div>
         <div id="scoreBar">
-          <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
           <div id="scoreBarBackground"></div>
+          <div id="scoreBarIndexContainer">
+            <ion-icon name="triangle" id="scoreBarIndex"></ion-icon>
+          </div>
         </div>
 
         <div style="position: relative; text-align: center" id="webcamOutput">
