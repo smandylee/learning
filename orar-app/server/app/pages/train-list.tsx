@@ -9,9 +9,9 @@ import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy } from '../../../db/proxy.js'
 import { count_action_perform, get_date_start_time } from './action-list.js'
-import { train_times } from './app-train.js'
 import { progressText } from '../format/progress.js'
 import { toRouteUrl } from '../../url.js'
+import { getTrainingTimes } from '../store/training.js'
 
 let style = Style(/* css */ `
 .train-card {
@@ -72,6 +72,10 @@ function TrainList(attrs: {}, context: Context) {
           let perform_count =
             perform_counts.find(row => row.action_id === action.id)
               ?.perform_count || 0
+          let train_times = getTrainingTimes({
+            patient_id,
+            action_id: action.id,
+          })
 
           return (
             <ion-card class="train-card">
@@ -94,7 +98,9 @@ function TrainList(attrs: {}, context: Context) {
                         perform_count >= train_times ? 'success' : 'primary'
                       }
                     />
-                    <div>{progressText({ perform_count }, context)}</div>
+                    <div>
+                      {progressText({ perform_count, train_times }, context)}
+                    </div>
                   </div>
                   <ion-button
                     size="small"
