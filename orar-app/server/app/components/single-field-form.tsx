@@ -76,7 +76,8 @@ export function newSingleFieldForm<
   function Form(attrs: {
     value: FieldValue
     type?: string
-    autocomplete?: boolean | string
+    /** @description default: off */
+    autocomplete?: false | string
     extraFields?: Node
     class?: string
     formId?: string
@@ -84,7 +85,11 @@ export function newSingleFieldForm<
     list?: string
     key?: string | number
   }) {
-    let { value, type, autocomplete, extraFields, key } = attrs
+    let { value, type, extraFields, key } = attrs
+    let autocomplete =
+      attrs.autocomplete === false || attrs.autocomplete === undefined
+        ? 'off'
+        : attrs.autocomplete
     let isKeyed = updateKeyField && key != undefined
     let updateMessageId = isKeyed
       ? `${defaultUpdateMessageId}-${key}`

@@ -14,7 +14,6 @@ export function IonItem(
     lines?: 'full' | 'inset' | 'none'
     detail?: boolean
     button?: boolean
-    slot?: string
     hidden?: boolean | undefined
   } & object,
 ) {
