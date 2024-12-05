@@ -1,3 +1,4 @@
+import { HOUR, MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { title } from '../../config.js'
 import { env } from '../../env.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -11,6 +12,9 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import Home from './home.js'
+import { db } from '../../../db/db.js'
+import { getAuthUser } from '../auth/user.js'
+import { get_date_start_time } from './action-list.js'
 
 let sz = env.MODE === 'SZ-demo'
 
@@ -142,10 +146,85 @@ function selectMenu(event, flag) {
 }
 `)
 
-// let highest_streak = '3 Days'
-// let next_session = '59min'
+function formatDuration(duration: number) {
+  if (duration < MINUTE) {
+    let value = Math.round(duration / SECOND)
+    return (
+      <Locale en={value + 'sec'} zh_hk={value + '秒'} zh_cn={value + '秒'} />
+    )
+  }
+  if (duration < HOUR) {
+    let value = Math.floor(duration / MINUTE)
+    return (
+      <Locale
+        en={value + 'min'}
+        zh_hk={value + '分鐘'}
+        zh_cn={value + '分钟'}
+      />
+    )
+  }
+  let value = Math.floor(duration / HOUR)
+  return (
+    <Locale en={value + 'hr'} zh_hk={value + '小時'} zh_cn={value + '小时'} />
+  )
+}
+
+let select_today_first_train = db.prepare<
+  { patient_id: number; date_start_time: number },
+  { submit_time: number; duration: number }
+>(/* sql */ `
+select
+  submit_time
+, duration
+from action_perform
+where patient_id = :patient_id
+  and is_training = 1
+  and submit_time >= :date_start_time
+order by submit_time asc
+limit 1
+`)
+
+let select_today_last_train = db.prepare<
+  { patient_id: number; date_start_time: number },
+  { submit_time: number }
+>(/* sql */ `
+select
+  submit_time
+from action_perform
+where patient_id = :patient_id
+  and is_training = 1
+  and submit_time >= :date_start_time
+order by submit_time desc
+limit 1
+`)
 
 function HomePage(attrs: { title: string }, context: Context) {
+  let user = getAuthUser(context)
+
+  // calculate highest streak
+  let highest_streak = <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
+
+  // calculate today's duration
+  let patient_id = user?.id!
+  let date_start_time = get_date_start_time()
+  let first_train = select_today_first_train.get({
+    patient_id,
+    date_start_time,
+  })
+  let last_train = select_today_last_train.get({
+    patient_id,
+    date_start_time,
+  })
+  let today_duration =
+    last_train?.submit_time! -
+    first_train?.submit_time! +
+    first_train?.duration!
+  let today_duration_str = today_duration ? (
+    formatDuration(today_duration)
+  ) : (
+    <Locale en="Not started" zh_hk="未開始" zh_cn="未开始" />
+  )
+
   return (
     <>
       {style}
@@ -208,9 +287,7 @@ function HomePage(attrs: { title: string }, context: Context) {
           <div class="d-flex card-row">
             <ion-card color="light">
               <ion-card-header align="center">
-                <ion-card-title>
-                  <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
-                </ion-card-title>
+                <ion-card-title>{highest_streak}</ion-card-title>
                 <ion-card-subtitle>
                   <Locale
                     en="Highest Streak"
@@ -222,14 +299,12 @@ function HomePage(attrs: { title: string }, context: Context) {
             </ion-card>
             <ion-card color="light">
               <ion-card-header align="center">
-                <ion-card-title>
-                  <Locale en="59 min" zh_hk="59分鐘" zh_cn="59分钟" />
-                </ion-card-title>
+                <ion-card-title>{today_duration_str}</ion-card-title>
                 <ion-card-subtitle>
                   <Locale
-                    en="Next Training"
-                    zh_hk="下次練習"
-                    zh_cn="下次练习"
+                    en="Today's Practice Time"
+                    zh_hk="今日練習"
+                    zh_cn="今日练习"
                   />
                 </ion-card-subtitle>
               </ion-card-header>
