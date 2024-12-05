@@ -285,7 +285,7 @@ function HomePage(attrs: { title: string }, context: Context) {
             </ion-card-content>
           </ion-card>
           <div class="d-flex card-row">
-            <ion-card color="light">
+            <ion-card color="light" class="flex-grow">
               <ion-card-header align="center">
                 <ion-card-title>{highest_streak}</ion-card-title>
                 <ion-card-subtitle>
@@ -297,7 +297,7 @@ function HomePage(attrs: { title: string }, context: Context) {
                 </ion-card-subtitle>
               </ion-card-header>
             </ion-card>
-            <ion-card color="light">
+            <ion-card color="light" class="flex-grow">
               <ion-card-header align="center">
                 <ion-card-title>{today_duration_str}</ion-card-title>
                 <ion-card-subtitle>

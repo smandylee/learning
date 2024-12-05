@@ -265,7 +265,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <ion-progress-bar type="indeterminate"></ion-progress-bar>
         </div>
 
-        <div class="ion-margin">
+        <div
+          class="ion-margin"
+          style="
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+          "
+        >
           <ion-button
             onclick="toggleCameraDirection(this)"
             id="cameraDirectionButton"
