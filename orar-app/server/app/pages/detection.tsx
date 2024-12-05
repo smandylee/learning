@@ -494,10 +494,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <video id="webcamVideo" muted playsinline></video>
           <canvas
             style="
-            position: absolute;
-            left: 0;
-            top: 0;
-        "
+              position: absolute;
+              left: 0;
+              top: 0;
+            "
             id="webcamCanvas"
           ></canvas>
           <div id="apple"></div>
