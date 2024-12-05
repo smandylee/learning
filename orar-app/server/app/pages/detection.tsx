@@ -547,22 +547,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   },
                   context,
                 ),
-                screen_not_wide_enough: Locale(
-                  {
-                    en: 'Screen is not wide enough',
-                    zh_hk: '屏幕不夠寬',
-                    zh_cn: '屏幕不够宽',
-                  },
-                  context,
-                ),
-                screen_not_tall_enough: Locale(
-                  {
-                    en: 'Screen is not tall enough',
-                    zh_hk: '屏幕不夠高',
-                    zh_cn: '屏幕不够高',
-                  },
-                  context,
-                ),
               })},
               onFinish: result => {
                 stopCamera()
