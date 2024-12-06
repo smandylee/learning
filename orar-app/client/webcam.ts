@@ -158,7 +158,7 @@ async function startWebcam(args: StartWebcamArgs) {
   let sizes = await getAvailableVideoSizes({
     facingMode,
     onTest(size) {
-      status.textContent = `${args.words.testing} ${size.width}x${size.height}...`
+      status.textContent = `${args.words.testing_camera} ${size.width}x${size.height}...`
     },
   })
   sizes.sort((a, b) => b.area - a.area)
@@ -207,7 +207,7 @@ async function startWebcam(args: StartWebcamArgs) {
   })
 }
 
-type StartWebcamArgs = {
+export type StartWebcamArgs = {
   status: HTMLElement
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
@@ -232,7 +232,7 @@ type StartWebcamArgs = {
     error_loading_facial_models: string
     no_canvas: string
     getting_video_sizes: string
-    testing: string
+    testing_camera: string
     available_sizes: string
     no_available_sizes: string
     loading_camera: string
