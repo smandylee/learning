@@ -33,6 +33,7 @@ import { env } from '../../env.js'
 import { trainListUrl } from './train-list.js'
 import { diagnoseListUrl } from './diagnose-list.js'
 import { formatTelWithRegion } from '../components/tel.js'
+import { dailyTestUrl } from './daily-test.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -255,7 +256,7 @@ function PatientProfile(
             <IonButton
               color="primary"
               size="small"
-              url={trainListUrl(patient_id)}
+              url={dailyTestUrl(patient_id)}
               disabled={training_records === 0}
             >
               <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />

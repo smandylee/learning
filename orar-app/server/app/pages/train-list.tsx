@@ -53,13 +53,14 @@ function TrainList(attrs: {}, context: DynamicContext) {
     is_diagnosis: 0,
     date_start_time,
   })
+  let user_id = user?.id
 
   return (
     <>
       {style}
       <ion-header>
         <ion-toolbar>
-          {patient_id === user?.id ? (
+          {patient_id === user_id ? (
             <IonBackButton
               href="/app/profile"
               backText={
@@ -68,7 +69,7 @@ function TrainList(attrs: {}, context: DynamicContext) {
             />
           ) : (
             <IonBackButton
-              href="/patient-list"
+              href={`/app/profile?id=${patient_id}`}
               backText={
                 <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
               }

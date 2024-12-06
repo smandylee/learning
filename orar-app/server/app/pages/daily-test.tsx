@@ -14,6 +14,7 @@ import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser } from '../auth/user.js'
+import { Locale } from '../components/locale.js'
 
 let pageTitle = 'Daily Test'
 let addPageTitle = 'Add Daily Test'
@@ -29,16 +30,16 @@ let page = (
     {style}
     <ion-header>
       <ion-toolbar>
-        <IonBackButton href="/" backText="Home" />
+        <IonBackButton
+          href="/app/profile?id="
+          backText={<Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />}
+        />
         <ion-title role="heading" aria-level="1">
           {pageTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content id="DailyTest" class="ion-padding">
-      Items
-      <Main />
-    </ion-content>
+    <ion-content id="DailyTest" class="ion-padding"></ion-content>
   </>
 )
 
@@ -221,5 +222,7 @@ let routes = {
     streaming: false,
   },
 } satisfies Routes
+
+export const dailyTestUrl = (id: number) => `/daily-test?id=${id}`
 
 export default { routes }

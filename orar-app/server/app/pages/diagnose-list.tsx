@@ -8,7 +8,7 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy, ActionPerform } from '../../../db/proxy.js'
-import { count_action_perform } from './action-list.js'
+import { count_action_perform, get_date_start_time } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { trainListUrl } from './train-list.js'
 
@@ -81,6 +81,14 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
     return last_diagnose
   }) as PerformWithTrainingFlag[]
 
+  let date_start_time = get_date_start_time()
+  let perform_counts = count_action_perform.all({
+    patient_id,
+    is_training: 1,
+    is_diagnosis: 0,
+    date_start_time,
+  })
+
   return (
     <>
       {style}
@@ -112,6 +120,9 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
           let last_perform = latest_performs[index]
           let has_previous_score = last_perform?.score != null
           let is_training_score = last_perform?.is_training_score
+          let today_count =
+            perform_counts.find(row => row.action_id === action.id)
+              ?.perform_count || 0
 
           return (
             <ion-card class="diagnose-card">
@@ -152,18 +163,22 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                         />
                       </ion-badge>
                     )}
+                    {today_count > 0 && (
+                      <ion-badge color="primary" style="margin-left: 0.5rem">
+                        <Locale en="Today" zh_hk="今天" zh_cn="今天" />:{' '}
+                        {today_count}
+                      </ion-badge>
+                    )}
                   </div>
-                  {has_previous_score && (
-                    <ion-button
-                      class="train-button"
-                      size="small"
-                      href={trainListUrl(patient_id)}
-                      color="tertiary"
-                    >
-                      <ion-icon name="barbell-outline" slot="start"></ion-icon>
-                      <Locale en="Train" zh_hk="訓練" zh_cn="训练" />
-                    </ion-button>
-                  )}
+                  <IonButton
+                    class="train-button"
+                    size="small"
+                    url={trainListUrl(patient_id)}
+                    color="tertiary"
+                  >
+                    <ion-icon name="barbell-outline" slot="start"></ion-icon>
+                    <Locale en="Train" zh_hk="訓練" zh_cn="训练" />
+                  </IonButton>
                 </div>
               </ion-card-content>
             </ion-card>
