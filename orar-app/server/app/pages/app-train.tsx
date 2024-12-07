@@ -1,7 +1,5 @@
 import { o } from '../jsx/jsx.js'
-import { TimezoneDate } from 'timezone-date.ts'
 import { Routes } from '../routes.js'
-import { count, filter } from 'better-sqlite3-proxy'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
 import { Context } from '../context.js'
@@ -16,8 +14,7 @@ import {
   get_date_start_time,
 } from './action-list.js'
 import { getAuthUser } from '../auth/user.js'
-import { proxy, User } from '../../../db/proxy.js'
-import { db } from '../../../db/db.js'
+import { User } from '../../../db/proxy.js'
 import { getTrainingTimes } from '../store/training.js'
 
 let style = Style(/* css */ `
