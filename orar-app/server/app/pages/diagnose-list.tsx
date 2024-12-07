@@ -11,6 +11,7 @@ import { proxy, ActionPerform } from '../../../db/proxy.js'
 import { count_action_perform, get_date_start_time } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { trainListUrl } from './train-list.js'
+import { IonButton } from '../components/ion-button.js'
 
 type PerformWithTrainingFlag = ActionPerform & {
   is_training_score?: boolean
