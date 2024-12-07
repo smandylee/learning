@@ -1,5 +1,4 @@
 import { o } from '../jsx/jsx.js'
-import { count } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
@@ -14,7 +13,7 @@ import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { Router } from 'express'
 import { placeholderForAttachRoutes } from '../components/placeholder.js'
 import { toRouteUrl } from '../../url.js'
-import formidable, { Formidable } from 'formidable'
+import { Formidable } from 'formidable'
 import { ServerMessage } from '../../../client/types.js'
 import { existsSync, readFileSync } from 'fs'
 import {
@@ -27,6 +26,7 @@ import { progressText } from '../format/progress.js'
 import { env } from '../../env.js'
 import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
+import { IonButton } from '../components/ion-button.js'
 
 let dev = env.MODE === 'dev'
 
@@ -168,8 +168,16 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   if (!user) {
     return (
       <Page id="detection" title={title}>
-        <p class="error">This page is only available to logged in users.</p>
-        <BackToLink title="Login" href="/" />
+        <p class="error">
+          <Locale
+            en="This page is only available to logged in users."
+            zh_hk="此頁面僅限已登入用戶使用。"
+            zh_cn="此页面仅限已登录用户使用。"
+          />
+        </p>
+        <IonButton url="/">
+          <Locale en="Login" zh_hk="登入" zh_cn="登录" />
+        </IonButton>
       </Page>
     )
   }

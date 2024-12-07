@@ -9,3 +9,11 @@ export function BackToLink(attrs: { title: string; href: string }) {
     </Link>
   )
 }
+
+export function GoToLink(attrs: { title: string; href: string }) {
+  return (
+    <Link href={attrs.href} tagName="ion-button">
+      <Locale en="Go to" zh_hk="前往" zh_cn="前往" /> {attrs.title}
+    </Link>
+  )
+}

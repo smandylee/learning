@@ -7,7 +7,7 @@ import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Locale } from '../components/locale.js'
-import { Link } from '../components/router.js'
+import { BackToLink } from '../components/back-to-link.js'
 import {
   actionListUrl,
   count_action_perform,
@@ -139,9 +139,8 @@ function TrainingPage(attrs: { title: string }, context: Context) {
           </>
         )}
         <div class="ion-text-center">
-          <Link
-            tagName="ion-button"
-            href={actionListUrl({ type: 'training', patient: user.id! })}
+          <IonButton
+            url={actionListUrl({ type: 'training', patient: user.id! })}
             size="large"
             color="primary"
           >
@@ -154,7 +153,7 @@ function TrainingPage(attrs: { title: string }, context: Context) {
             ) : (
               <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
             )}
-          </Link>
+          </IonButton>
         </div>
       </>
     )
@@ -171,9 +170,9 @@ function TrainingPage(attrs: { title: string }, context: Context) {
               zh_cn="此页面仅限已登录用户使用"
             />
           </p>
-          <Link href="/" tagName="ion-button" is-back>
+          <IonButton url="/">
             <Locale en="Login" zh_hk="登入" zh_cn="登录" />
-          </Link>
+          </IonButton>
         </>
       )
     }
