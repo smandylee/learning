@@ -266,19 +266,6 @@ function Main(
                   shape="round"
                   style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                 >
-                  <Link
-                    fill="block"
-                    class="ion-margin-top"
-                    color="primary"
-                    href={detectionUrl({
-                      patient: patient_id,
-                      action: action.id!,
-                      type,
-                    })}
-                    tagName="ion-button"
-                    shape="round"
-                    style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                  ></Link>
                   <ion-icon name="play-outline" slot="start" />
                   {type === 'training' ? (
                     <Locale
