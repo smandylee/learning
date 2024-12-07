@@ -1,8 +1,10 @@
-read -p "target [app/sz]: " target
+read -p "target [app/sz/aliyun]: " target
 if [ "$target" == "app" ]; then
   source scripts/config.app
 elif [ "$target" == "sz" ]; then
   source scripts/config.sz
+elif [ "$target" == "aliyun" ]; then
+  source scripts/config.aliyun
 else
   echo >&2 "Error: invalid target"
   exit 1
