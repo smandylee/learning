@@ -17,6 +17,7 @@ import { toRouteUrl } from '../../url.js'
 import { progressText } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
 import { getTrainingTimes } from '../store/training.js'
+import { IonButton } from '../components/ion-button.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -253,16 +254,15 @@ function Main(
                     />
                   </p>
                 ) : null}
-                <Link
-                  fill="block"
+                <IonButton
+                  expand="block"
                   class="ion-margin-top"
                   color="primary"
-                  href={detectionUrl({
+                  url={detectionUrl({
                     patient: patient_id,
                     action: action.id!,
                     type,
                   })}
-                  tagName="ion-button"
                   shape="round"
                   style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                 >
@@ -280,7 +280,7 @@ function Main(
                       zh_cn="开始诊断"
                     />
                   )}
-                </Link>
+                </IonButton>
               </ion-card-content>
             </ion-card>
           )
