@@ -219,6 +219,74 @@ seedTrialUser({ code: '125', name: 'Chan' })
 seedTrialUser({ code: '124', name: 'Chan' })
 seedTrialUser({ code: '131', name: 'Kwan' })
 
+function seedPersonInfo() {
+  let female_names = [
+    'Alice',
+    'Bobby',
+    'Cathy',
+    'Diana',
+    'Eva',
+    'Fiona',
+    'Grace',
+    'Helen',
+    'Iris',
+    'Julia',
+    'Kate',
+    'Linda',
+    'Nancy',
+  ]
+  let male_names = [
+    'George',
+    'Harry',
+    'Ian',
+    'Jack',
+    'Kevin',
+    'Neo',
+    'Oliver',
+    'Paul',
+    'Ricky',
+    'Samuel',
+    'Tom',
+    'Victor',
+    'William',
+  ]
+  const gender = user_id % 2 === 0 ? ('female' as const) : ('male' as const)
+  const names = gender === 'female' ? female_names : male_names
+  const name = names[Math.floor(Math.random() * names.length)]
+  return { name, gender }
+}
+
+function seedClinicianTrial() {
+  // clinician_code: 510, 520, 530, ... 630 (only multiples of 10)
+  // patient_code: 511, 512, 513, ... 639 (excluding the multiplies of 10)
+  for (let clinician_code = 510; clinician_code <= 630; clinician_code += 10) {
+    let clinician = seedPersonInfo()
+    seedClinician({
+      code: clinician_code.toString(),
+      name: clinician.name,
+      gender: clinician.gender,
+    })
+    for (
+      let patient_code = clinician_code + 1;
+      patient_code < clinician_code + 10;
+      patient_code++
+    ) {
+      let patient = seedPersonInfo()
+      let year = 2024 - ((user_id * 5 + 4) % 50) - 30
+      let month = ((user_id * 6 + 7) % 12) + 1
+      let day = ((user_id * 8 + 11) % 28) + 1
+      seedPatient({
+        code: patient_code.toString(),
+        name: patient.name,
+        gender: patient.gender,
+        birthday: [year, month, day],
+        relatives: [],
+      })
+    }
+  }
+}
+seedClinicianTrial()
+
 // TODO take reference on the 88 actions in orar-recorder
 
 /*
