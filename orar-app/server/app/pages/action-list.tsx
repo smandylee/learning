@@ -66,7 +66,9 @@ function ActionListPage(
   let role = getAuthUserRole(context)
   let { title, params } = attrs
   let patient_id = +params.get('patient')!
-  let report = find(proxy.diagnosis_report, { patient_id })
+  let type = params.get('type') as DetectionType
+  let report =
+    type === 'diagnose' ? find(proxy.diagnosis_report, { patient_id }) : null
   return (
     <>
       {style}
@@ -90,42 +92,46 @@ function ActionListPage(
       </ion-header>
       <ion-content id="ActionList" class="ion-padding">
         <Main title={title} params={params} patient_id={patient_id} />
-        <ion-fab slot="fixed" horizontal="end" vertical="bottom">
-          <ion-fab-button
-            color={report?.remark ? 'primary' : 'light'}
-            id="open-modal"
-          >
-            <ion-icon name="create-outline"></ion-icon>
-          </ion-fab-button>
-        </ion-fab>
-        <ion-modal trigger="open-modal">
-          <ion-header>
-            <ion-toolbar>
-              <ion-buttons slot="start">
-                <ion-button onclick="closeModal()" color="primary">
-                  <Locale en="Close" zh_hk="關閉" zh_cn="关闭" />
-                </ion-button>
-              </ion-buttons>
-              <ion-title>Diagnosis Remark</ion-title>
-            </ion-toolbar>
-          </ion-header>
-          <ion-content>
-            <ion-item>
-              <ion-textarea
-                label="Remark"
-                label-placement="floating"
-                auto-grow
-                oninput="updateModalMessage()"
-                data-patient-id={patient_id}
-                id="remarkInput"
-                value={report?.remark}
-              ></ion-textarea>
-            </ion-item>
-            <p class="ion-margin" id="modalMessage">
-              Edits will be saved automatically.
-            </p>
-          </ion-content>
-        </ion-modal>
+        {type === 'diagnose' ? (
+          <>
+            <ion-fab slot="fixed" horizontal="end" vertical="bottom">
+              <ion-fab-button
+                color={report?.remark ? 'primary' : 'light'}
+                id="open-modal"
+              >
+                <ion-icon name="create-outline"></ion-icon>
+              </ion-fab-button>
+            </ion-fab>
+            <ion-modal trigger="open-modal">
+              <ion-header>
+                <ion-toolbar>
+                  <ion-buttons slot="start">
+                    <ion-button onclick="closeModal()" color="primary">
+                      <Locale en="Close" zh_hk="關閉" zh_cn="关闭" />
+                    </ion-button>
+                  </ion-buttons>
+                  <ion-title>Diagnosis Remark</ion-title>
+                </ion-toolbar>
+              </ion-header>
+              <ion-content>
+                <ion-item>
+                  <ion-textarea
+                    label="Remark"
+                    label-placement="floating"
+                    auto-grow
+                    oninput="updateModalMessage()"
+                    data-patient-id={patient_id}
+                    id="remarkInput"
+                    value={report?.remark}
+                  ></ion-textarea>
+                </ion-item>
+                <p class="ion-margin" id="modalMessage">
+                  Edits will be saved automatically.
+                </p>
+              </ion-content>
+            </ion-modal>
+          </>
+        ) : null}
       </ion-content>
       {script}
     </>
