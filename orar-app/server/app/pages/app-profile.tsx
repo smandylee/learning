@@ -256,7 +256,10 @@ function PatientProfile(
             <IonButton
               color="primary"
               size="small"
-              url={dailyTestUrl(patient_id)}
+              url={
+                // dailyTestUrl(patient_id)
+                actionListUrl({ type: 'training', patient: patient_id })
+              }
               disabled={training_records === 0}
             >
               <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />

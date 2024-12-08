@@ -1,4 +1,5 @@
 import { o } from '../jsx/jsx.js'
+import { filter, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
@@ -16,13 +17,16 @@ import { progressText } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
 import { getTrainingTimes } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
+import { Chart, ChartScript } from '../components/chart.js'
+import { d2 } from 'cast.ts'
+import { max } from '@beenotung/tslib/array.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
 
 }
 .action--labels {
-  display: flex;
+  display: inline-flex;
   gap: 0.25rem;
   padding-bottom: 0.25rem;
 }
@@ -120,6 +124,8 @@ export function get_date_start_time() {
   return date_start.getTime()
 }
 
+function get_action_score_chart_data(query: { action_id: number }) {}
+
 function Main(
   attrs: {
     title: string
@@ -157,6 +163,7 @@ function Main(
             zh_cn={title + '动作'}
           />
         </ion-list-header>
+        {ChartScript}
         {mapArray(actions, ({ action_id, perform_count }, index) => {
           let train_times = getTrainingTimes({
             patient_id,
@@ -172,6 +179,46 @@ function Main(
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
+          // TODO calc standard-score
+          function renderChart() {
+            let labels: string[] = []
+            let scores: number[][] = []
+            filter(proxy.action_perform, {
+              score: notNull,
+              patient_id,
+              action_id,
+            })
+              .map(row => ({
+                score: row.score!,
+                submit_time: row.submit_time,
+              }))
+              .sort((a, b) => a.submit_time - b.submit_time)
+              .forEach(row => {
+                let date = new TimezoneDate(row.submit_time)
+                date.timezone = +8
+                // let y = date.getFullYear()
+                let m = d2(date.getMonth() + 1)
+                let d = d2(date.getDate())
+                let label = `${m}-${d}`
+                if (label === labels[labels.length - 1]) {
+                  // same day
+                  scores[scores.length - 1].push(row.score)
+                } else {
+                  // new day
+                  labels.push(label)
+                  scores.push([row.score])
+                }
+              })
+            return (
+              <Chart
+                canvas_id={`action_${action_id}_chart`}
+                type="bar"
+                dataset_labels="score"
+                data_labels={labels}
+                data={scores.map(scores => max(scores)!)}
+              />
+            )
+          }
           return (
             <ion-card>
               <ion-card-header>
@@ -185,35 +232,60 @@ function Main(
                       zh_cn={action.name_zh_cn}
                     />
                   </span>
-                  {type === 'diagnose' ? (
+                  {(type === 'diagnose' || role === 'clinician') &&
+                  !last_perform ? (
                     <div>
-                      {last_perform ? (
-                        <ion-badge color="success" fill="outline">
-                          <Locale
-                            en="Last score"
-                            zh_hk="上次分數"
-                            zh_cn="上次分数"
-                          />
-                          : {last_perform.score}
-                        </ion-badge>
-                      ) : (
-                        <ion-badge
-                          color="dark"
-                          fill="outline"
-                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                        >
-                          <Locale
-                            en="Not performed"
-                            zh_hk="未進行"
-                            zh_cn="未进行"
-                          />
-                        </ion-badge>
-                      )}
+                      <ion-badge
+                        color="dark"
+                        fill="outline"
+                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      >
+                        <Locale
+                          en="Not performed today"
+                          zh_hk="今日未進行"
+                          zh_cn="今天未进行"
+                        />
+                      </ion-badge>
                     </div>
                   ) : null}
                 </ion-card-title>
               </ion-card-header>
               <ion-card-content>
+                <div>
+                  {(type === 'diagnose' || role === 'clinician') &&
+                  last_perform ? (
+                    <ion-badge color="success" fill="outline">
+                      <Locale
+                        en="Last score"
+                        zh_hk="上次分數"
+                        zh_cn="上次分数"
+                      />
+                      : {last_perform.score} ({action.min_score} -{' '}
+                      {action.max_score})
+                    </ion-badge>
+                  ) : null}
+                  {role === 'clinician' ? (
+                    <>
+                      <div class="action--labels">
+                        {action.is_oral_motor ? (
+                          <ion-badge color="light">
+                            <Locale en="Oral motor" zh_hk="口肌" zh_cn="口肌" />
+                          </ion-badge>
+                        ) : null}
+                        {action.is_tongue ? (
+                          <ion-badge color="light">
+                            <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
+                          </ion-badge>
+                        ) : null}
+                        {action.is_speech ? (
+                          <ion-badge color="light">
+                            <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
+                          </ion-badge>
+                        ) : null}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
                 {type === 'training' ? (
                   <div>
                     <ion-badge
@@ -225,25 +297,6 @@ function Main(
                   </div>
                 ) : null}
                 {role === 'clinician' ? (
-                  <div class="action--labels">
-                    {action.is_oral_motor ? (
-                      <ion-badge color="light">
-                        <Locale en="Oral motor" zh_hk="口肌" zh_cn="口肌" />
-                      </ion-badge>
-                    ) : null}
-                    {action.is_tongue ? (
-                      <ion-badge color="light">
-                        <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
-                      </ion-badge>
-                    ) : null}
-                    {action.is_speech ? (
-                      <ion-badge color="light">
-                        <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
-                      </ion-badge>
-                    ) : null}
-                  </div>
-                ) : null}
-                {role === 'clinician' ? (
                   <p>
                     <Locale
                       en={action.desc_en}
@@ -252,33 +305,38 @@ function Main(
                     />
                   </p>
                 ) : null}
-                <IonButton
-                  expand="block"
-                  class="ion-margin-top"
-                  color="primary"
-                  url={detectionUrl({
-                    patient: patient_id,
-                    action: action.id!,
-                    type,
-                  })}
-                  shape="round"
-                  style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                >
-                  <ion-icon name="play-outline" slot="start" />
-                  {type === 'training' ? (
-                    <Locale
-                      en="Start Training"
-                      zh_hk="開始練習"
-                      zh_cn="开始训练"
-                    />
-                  ) : (
-                    <Locale
-                      en="Start Diagnosis"
-                      zh_hk="開始診斷"
-                      zh_cn="开始诊断"
-                    />
-                  )}
-                </IonButton>
+                {type == 'training' && role === 'clinician' && last_perform ? (
+                  <div>{renderChart()}</div>
+                ) : null}
+                {type === 'training' && role == 'clinician' ? null : (
+                  <IonButton
+                    expand="block"
+                    class="ion-margin-top"
+                    color="primary"
+                    url={detectionUrl({
+                      patient: patient_id,
+                      action: action.id!,
+                      type,
+                    })}
+                    shape="round"
+                    style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                  >
+                    <ion-icon name="play-outline" slot="start" />
+                    {type === 'training' ? (
+                      <Locale
+                        en="Start Training"
+                        zh_hk="開始練習"
+                        zh_cn="开始训练"
+                      />
+                    ) : (
+                      <Locale
+                        en="Start Diagnosis"
+                        zh_hk="開始診斷"
+                        zh_cn="开始诊断"
+                      />
+                    )}
+                  </IonButton>
+                )}
               </ion-card-content>
             </ion-card>
           )

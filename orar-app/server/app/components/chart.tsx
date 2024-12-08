@@ -9,6 +9,7 @@ export function Chart(attrs: {
   dataset_labels: string
   data_labels: string[]
   data: number[]
+  type?: 'line' | 'bar'
 }) {
   let script = Script(/* javascript */ `
     (function(){
@@ -23,7 +24,7 @@ export function Chart(attrs: {
       const data_labels = ${JSON.stringify(attrs.data_labels)}
       const data = ${JSON.stringify(attrs.data)}
       const chart = new Chart(ctx, {
-        type: 'line',
+        type: '${attrs.type || 'line'}',
         data: {
           labels: data_labels,
           datasets: [{
