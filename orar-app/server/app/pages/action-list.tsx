@@ -183,7 +183,7 @@ function Main(
           function renderChart() {
             let labels: string[] = []
             let scores: number[][] = []
-            filter(proxy.action_perform, {
+            let rows = filter(proxy.action_perform, {
               score: notNull,
               patient_id,
               action_id,
@@ -193,22 +193,36 @@ function Main(
                 submit_time: row.submit_time,
               }))
               .sort((a, b) => a.submit_time - b.submit_time)
-              .forEach(row => {
+            for (let row of rows) {
+              let date = new TimezoneDate(row.submit_time)
+              date.timezone = +8
+              // let y = date.getFullYear()
+              let m = d2(date.getMonth() + 1)
+              let d = d2(date.getDate())
+              let label = `${m}-${d}`
+              if (label === labels[labels.length - 1]) {
+                // same day
+                scores[scores.length - 1].push(row.score)
+              } else {
+                // new day
+                labels.push(label)
+                scores.push([row.score])
+              }
+            }
+            if (labels.length === 1) {
+              labels = []
+              scores = []
+              for (let row of rows) {
                 let date = new TimezoneDate(row.submit_time)
                 date.timezone = +8
                 // let y = date.getFullYear()
                 let m = d2(date.getMonth() + 1)
                 let d = d2(date.getDate())
                 let label = `${m}-${d}`
-                if (label === labels[labels.length - 1]) {
-                  // same day
-                  scores[scores.length - 1].push(row.score)
-                } else {
-                  // new day
-                  labels.push(label)
-                  scores.push([row.score])
-                }
-              })
+                labels.push(label)
+                scores.push([row.score])
+              }
+            }
             return (
               <Chart
                 canvas_id={`action_${action_id}_chart`}
