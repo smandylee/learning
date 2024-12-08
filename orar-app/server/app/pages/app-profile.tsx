@@ -34,6 +34,7 @@ import { trainListUrl } from './train-list.js'
 import { diagnoseListUrl } from './diagnose-list.js'
 import { formatTelWithRegion } from '../components/tel.js'
 import { dailyTestUrl } from './daily-test.js'
+import DateTimeText from '../components/datetime.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -78,7 +79,9 @@ function Header(attrs: { title: string }, context: DynamicContext) {
         {id ? (
           <IonBackButton
             href="/patient-list"
-            backText="Patients"
+            backText={
+              <Locale en="Patient List" zh_hk="病人列表" zh_cn="病人列表" />
+            }
             color="light"
           />
         ) : null}
@@ -231,9 +234,10 @@ function PatientProfile(
             </ion-item>
           ) : null}
           {mapArray(reports, report => (
-            <Link tagName="ion-item" href="#">
-              {report.diagnosis_time}
-            </Link>
+            <ion-item>
+              <Locale en="Started on" zh_hk="開始於" zh_cn="开始于" />{' '}
+              <DateTimeText time={report.diagnosis_time} />
+            </ion-item>
           ))}
           {role === 'clinician' ? (
             <Link

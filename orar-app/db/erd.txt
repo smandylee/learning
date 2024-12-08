@@ -156,6 +156,7 @@ lips_coordination_score real NULL
 jaw_strength_score real NULL
 jaw_rom_score real NULL
 jaw_coordination_score real NULL
+remark text NULL
 
 
 relative
@@ -204,6 +205,14 @@ tongue_landmarks blob NULL
 score real NULL
 
 
+diagnosis_report_action
+-----------------------
+id integer PK
+diagnosis_report_id integer FK >0- diagnosis_report.id
+action_id integer FK >0- action.id
+remark text NULL
+
+
 training_plan
 -------------
 id integer PK
@@ -213,7 +222,7 @@ train_times integer
 
 
 # zoom: 1.000
-# view: (413, 741)
+# view: (209, 378)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -234,7 +243,9 @@ train_times integer
 # address (1274, 744)
 # clinician (875, 611)
 # patient (870, 809)
-# diagnosis_report (398, 1084)
+# diagnosis_report (398, 1023)
 # relative (877, 1083)
 # action (903, 1492)
-# action_perform (1265, 1380)
+# action_perform (1267, 1374)
+# diagnosis_report_action (396, 1730)
+# training_plan (573, 1492)

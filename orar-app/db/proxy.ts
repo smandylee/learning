@@ -141,6 +141,7 @@ export type DiagnosisReport = {
   jaw_strength_score: null | number
   jaw_rom_score: null | number
   jaw_coordination_score: null | number
+  remark: null | string
 }
 
 export type Relative = {
@@ -189,6 +190,15 @@ export type ActionPerform = {
   score: null | number
 }
 
+export type DiagnosisReportAction = {
+  id?: null | number
+  diagnosis_report_id: number
+  diagnosis_report?: DiagnosisReport
+  action_id: number
+  action?: Action
+  remark: null | string
+}
+
 export type TrainingPlan = {
   id?: null | number
   patient_id: number
@@ -217,6 +227,7 @@ export type DBProxy = {
   relative: Relative[]
   action: Action[]
   action_perform: ActionPerform[]
+  diagnosis_report_action: DiagnosisReportAction[]
   training_plan: TrainingPlan[]
 }
 
@@ -273,6 +284,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['action', { field: 'action_id', table: 'action' }],
       ['patient', { field: 'patient_id', table: 'patient' }],
+    ],
+    diagnosis_report_action: [
+      /* foreign references */
+      ['diagnosis_report', { field: 'diagnosis_report_id', table: 'diagnosis_report' }],
+      ['action', { field: 'action_id', table: 'action' }],
     ],
     training_plan: [
       /* foreign references */

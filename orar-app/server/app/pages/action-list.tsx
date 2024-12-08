@@ -1,9 +1,9 @@
 import { o } from '../jsx/jsx.js'
-import { filter, notNull } from 'better-sqlite3-proxy'
+import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
-import { title } from '../../config.js'
+import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext } from '../context.js'
+import { DynamicContext, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -20,6 +20,8 @@ import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { d2 } from 'cast.ts'
 import { max } from '@beenotung/tslib/array.js'
+import { Script } from '../components/script.js'
+import { EarlyTerminate, MessageException } from '../../exception.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -35,6 +37,28 @@ let style = Style(/* css */ `
 }
 `)
 
+let script = Script(/* js */ `
+function closeModal() {
+  document.querySelector('ion-modal').dismiss()
+}
+var updateModalMessageTimer
+function updateModalMessage() {
+  if (updateModalMessageTimer) {
+    clearTimeout(updateModalMessageTimer)
+  }
+  modalMessage.textContent = ''
+  updateModalMessageTimer = setTimeout(() => {
+    modalMessage.textContent = 'Saving remark ...'
+    let patient_id = remarkInput.dataset.patientId
+    let remark = remarkInput.value
+    emit('/diagnosis-report/remark/save', {
+      patient_id,
+      remark,
+    })
+  }, 500)
+}
+`)
+
 function ActionListPage(
   attrs: { title: string; params: URLSearchParams },
   context: DynamicContext,
@@ -42,15 +66,17 @@ function ActionListPage(
   let role = getAuthUserRole(context)
   let { title, params } = attrs
   let patient_id = +params.get('patient')!
+  let report = find(proxy.diagnosis_report, { patient_id })
   return (
     <>
       {style}
       <ion-header>
         <ion-toolbar>
           {role === 'clinician' ? (
-            <IonBackButton href={`/app/profile?id=${patient_id}`}>
-              <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
-            </IonBackButton>
+            <IonBackButton
+              href={`/app/profile?id=${patient_id}`}
+              backText={<Locale en="Patient" zh_hk="病人" zh_cn="病人" />}
+            />
           ) : (
             <IonBackButton
               href={`/app/train`}
@@ -64,7 +90,44 @@ function ActionListPage(
       </ion-header>
       <ion-content id="ActionList" class="ion-padding">
         <Main title={title} params={params} patient_id={patient_id} />
+        <ion-fab slot="fixed" horizontal="end" vertical="bottom">
+          <ion-fab-button
+            color={report?.remark ? 'primary' : 'light'}
+            id="open-modal"
+          >
+            <ion-icon name="create-outline"></ion-icon>
+          </ion-fab-button>
+        </ion-fab>
+        <ion-modal trigger="open-modal">
+          <ion-header>
+            <ion-toolbar>
+              <ion-buttons slot="start">
+                <ion-button onclick="closeModal()" color="primary">
+                  <Locale en="Close" zh_hk="關閉" zh_cn="关闭" />
+                </ion-button>
+              </ion-buttons>
+              <ion-title>Diagnosis Remark</ion-title>
+            </ion-toolbar>
+          </ion-header>
+          <ion-content>
+            <ion-item>
+              <ion-textarea
+                label="Remark"
+                label-placement="floating"
+                auto-grow
+                oninput="updateModalMessage()"
+                data-patient-id={patient_id}
+                id="remarkInput"
+                value={report?.remark}
+              ></ion-textarea>
+            </ion-item>
+            <p class="ion-margin" id="modalMessage">
+              Edits will be saved automatically.
+            </p>
+          </ion-content>
+        </ion-modal>
       </ion-content>
+      {script}
     </>
   )
 }
@@ -360,6 +423,39 @@ function Main(
   )
 }
 
+function SaveDiagnosisReportRemark(attrs: {}, context: WsContext) {
+  try {
+    // TODO access control checking
+    let { patient_id, remark } = context.args![0] as any
+    let patient = proxy.patient[patient_id]
+    if (!patient) {
+      throw `Patient #${patient_id} not found.`
+    }
+    let report = find(proxy.diagnosis_report, { patient_id })
+    if (report) {
+      report.remark = remark
+    } else {
+      let id = proxy.diagnosis_report.push({
+        patient_id,
+        diagnosis_time: Date.now(),
+        tongue_strength_score: null,
+        tongue_rom_score: null,
+        tongue_coordination_score: null,
+        lips_strength_score: null,
+        lips_rom_score: null,
+        lips_coordination_score: null,
+        jaw_strength_score: null,
+        jaw_rom_score: null,
+        jaw_coordination_score: null,
+        remark,
+      })
+    }
+    throw 'Saved remark.'
+  } catch (error) {
+    throw new MessageException(['update-text', '#modalMessage', String(error)])
+  }
+}
+
 let routes = {
   '/action-list': {
     resolve(context) {
@@ -375,6 +471,11 @@ let routes = {
         node: <ActionListPage title={t} params={params} />,
       }
     },
+  },
+  '/diagnosis-report/remark/save': {
+    title: apiEndpointTitle,
+    description: 'save diagnosis report remark',
+    node: <SaveDiagnosisReportRemark />,
   },
 } satisfies Routes
 

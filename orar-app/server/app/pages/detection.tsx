@@ -1,8 +1,9 @@
 import { o } from '../jsx/jsx.js'
+import { find } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
-import { title } from '../../config.js'
+import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, toExpressContext } from '../context.js'
+import { DynamicContext, toExpressContext, WsContext } from '../context.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -27,6 +28,7 @@ import { env } from '../../env.js'
 import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
+import { MessageException } from '../../exception.js'
 
 let dev = env.MODE === 'dev'
 
@@ -361,6 +363,27 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     ),
   }
 
+  let diagnosis_report_id =
+    find(proxy.diagnosis_report, { patient_id })?.id ||
+    proxy.diagnosis_report.push({
+      patient_id,
+      diagnosis_time: Date.now(),
+      tongue_strength_score: null,
+      tongue_rom_score: null,
+      tongue_coordination_score: null,
+      jaw_strength_score: null,
+      jaw_rom_score: null,
+      jaw_coordination_score: null,
+      lips_strength_score: null,
+      lips_rom_score: null,
+      lips_coordination_score: null,
+      remark: '',
+    })
+  let diagnosis_report_action = find(proxy.diagnosis_report_action, {
+    diagnosis_report_id,
+    action_id,
+  })
+
   return (
     <>
       {style}
@@ -381,6 +404,41 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         </ion-toolbar>
       </ion-header>
       <ion-content id="detection" data-facing-mode="user">
+        {type === 'diagnose' ? (
+          <>
+            <ion-item>
+              <ion-textarea
+                label="Remark"
+                label-placement="floating"
+                auto-grow
+                value={diagnosis_report_action?.remark}
+                id="remarkInput"
+                oninput="updateRemarkMessage()"
+              ></ion-textarea>
+            </ion-item>
+            <p class="ion-margin" id="remarkMessage">
+              Edits will be saved automatically.
+            </p>
+            {Script(/* javascript */ `
+            var updateRemarkMessageTimeout
+            function updateRemarkMessage() {
+              if (updateRemarkMessageTimeout) {
+                clearTimeout(updateRemarkMessageTimeout)
+              }
+              remarkMessage.textContent = ''
+              updateRemarkMessageTimeout = setTimeout(() => {
+                remarkMessage.textContent = 'Saving remark ...'
+                emit('/detection/remark', {
+                  diagnosis_report_id: ${diagnosis_report_id},
+                  action_id: ${action_id},
+                  remark: remarkInput.value,
+                })
+              }, 800)
+            }
+            `)}
+          </>
+        ) : null}
+
         <p class="ion-margin-horizontal" style="font-size: 1.5rem">
           <Locale
             en={action.desc_en}
@@ -673,6 +731,35 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   )
 }
 
+function UpdateRemark(attrs: {}, context: WsContext) {
+  try {
+    // TODO access control checking
+    let { diagnosis_report_id, action_id, remark } = context.args![0] as any
+    if (!(diagnosis_report_id in proxy.diagnosis_report)) {
+      throw `Error: diagnosis report not found: #${diagnosis_report_id}`
+    }
+    if (!(action_id in proxy.action)) {
+      throw `Error: action not found: #${action_id}`
+    }
+    let report = find(proxy.diagnosis_report_action, {
+      diagnosis_report_id,
+      action_id,
+    })
+    if (report) {
+      report.remark = remark
+    } else {
+      proxy.diagnosis_report_action.push({
+        diagnosis_report_id,
+        action_id,
+        remark,
+      })
+    }
+    throw 'Saved action remark.'
+  } catch (error) {
+    throw new MessageException(['update-text', '#remarkMessage', String(error)])
+  }
+}
+
 function attachRoutes(app: Router) {
   let url = '/detection/landmarks' satisfies keyof typeof routes
   app.post(url, async (req, res, next) => {
@@ -820,6 +907,11 @@ let routes = {
         node: <Detection title={t} />,
       }
     },
+  },
+  '/detection/remark': {
+    title: apiEndpointTitle,
+    description: 'update per-action remark in diagnosis report',
+    node: <UpdateRemark />,
   },
   '/detection/landmarks': placeholderForAttachRoutes,
 } satisfies Routes
