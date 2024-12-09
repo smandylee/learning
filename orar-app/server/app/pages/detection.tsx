@@ -629,7 +629,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${dev ? 100000 : 5000},
+              duration: ${dev ? 100000 : 10000},
               words: ${JSON.stringify(words)},
               onFinish: result => {
                 stopCamera()
