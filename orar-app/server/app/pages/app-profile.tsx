@@ -223,6 +223,17 @@ function PatientProfile(
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
+            <IonButton
+              color="primary"
+              size="small"
+              url={
+                // dailyTestUrl(patient_id)
+                diagnoseListUrl({ patient: patient_id })
+              }
+              disabled={reports.length === 0}
+            >
+              <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+            </IonButton>
           </ion-list-header>
           {reports.length === 0 ? (
             <ion-item>

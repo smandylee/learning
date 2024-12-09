@@ -69,7 +69,7 @@ function TrainList(attrs: {}, context: DynamicContext) {
             />
           ) : (
             <IonBackButton
-              href={`/app/profile?id=${patient_id}`}
+              href={`/diagnose-list?patient=${patient_id}`}
               backText={
                 <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
               }

@@ -1,3 +1,4 @@
+import FormatAttach from './pages/format-attach.js'
 import DailyTest from './pages/daily-test.js'
 import DiagnoseList from './pages/diagnose-list.js'
 import TrainSpecific from './pages/train-specific.js'
@@ -88,6 +89,7 @@ export type Routes = Record<string, PageRoute>
 
 // TODO direct support alternative urls instead of having to repeat the entry
 let routeDict = {
+  ...FormatAttach.routes,
   ...DailyTest.routes,
   ...DiagnoseList.routes,
   ...TrainSpecific.routes,

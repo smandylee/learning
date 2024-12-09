@@ -408,7 +408,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <>
             <ion-item>
               <ion-textarea
-                label="Remark"
+                label={Locale(
+                  {
+                    en: 'Remark',
+                    zh_hk: '備註',
+                    zh_cn: '备注',
+                  },
+                  context,
+                )}
                 label-placement="floating"
                 auto-grow
                 value={diagnosis_report_action?.remark}
@@ -417,7 +424,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               ></ion-textarea>
             </ion-item>
             <p class="ion-margin" id="remarkMessage">
-              Edits will be saved automatically.
+              <Locale
+                en="Edits will be saved automatically."
+                zh_hk="自動保存備註 ..."
+                zh_cn="自动保存备注 ..."
+              />
             </p>
             {Script(/* javascript */ `
             var updateRemarkMessageTimeout

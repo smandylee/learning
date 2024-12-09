@@ -19,7 +19,7 @@ import { getTrainingTimes } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { d2 } from 'cast.ts'
-import { max } from '@beenotung/tslib/array.js'
+import { max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 
@@ -110,13 +110,26 @@ function ActionListPage(
                       <Locale en="Close" zh_hk="關閉" zh_cn="关闭" />
                     </ion-button>
                   </ion-buttons>
-                  <ion-title>Diagnosis Remark</ion-title>
+                  <ion-title>
+                    <Locale
+                      en="Diagnosis Remark"
+                      zh_hk="診斷備註"
+                      zh_cn="诊断备注"
+                    />
+                  </ion-title>
                 </ion-toolbar>
               </ion-header>
               <ion-content>
                 <ion-item>
                   <ion-textarea
-                    label="Remark"
+                    label={Locale(
+                      {
+                        en: 'Remark',
+                        zh_hk: '備註',
+                        zh_cn: '备注',
+                      },
+                      context,
+                    )}
                     label-placement="floating"
                     auto-grow
                     oninput="updateModalMessage()"
@@ -126,7 +139,11 @@ function ActionListPage(
                   ></ion-textarea>
                 </ion-item>
                 <p class="ion-margin" id="modalMessage">
-                  Edits will be saved automatically.
+                  <Locale
+                    en="Edits will be saved automatically."
+                    zh_hk="保存备注 ..."
+                    zh_cn="保存备注 ..."
+                  />
                 </p>
               </ion-content>
             </ion-modal>
@@ -299,6 +316,9 @@ function Main(
                 dataset_labels="score"
                 data_labels={labels}
                 data={scores.map(scores => max(scores)!)}
+                min={scores.map(scores => min(scores)!)}
+                max={scores.map(scores => max(scores)!)}
+                // avg={scores.map(scores => avg(scores)!)}
               />
             )
           }

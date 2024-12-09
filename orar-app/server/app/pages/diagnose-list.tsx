@@ -12,6 +12,8 @@ import { count_action_perform, get_date_start_time } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { trainListUrl } from './train-list.js'
 import { IonButton } from '../components/ion-button.js'
+import { trainSpecificUrl } from './train-specific.js'
+import { formatAttachUrl } from './format-attach.js'
 
 type PerformWithTrainingFlag = ActionPerform & {
   is_training_score?: boolean
@@ -104,7 +106,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             />
           ) : (
             <IonBackButton
-              href="/patient-list"
+              href={`/app/profile?id=${patient_id}`}
               backText={
                 <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
               }
@@ -172,13 +174,35 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     )}
                   </div>
                   <IonButton
+                    class="format-button"
+                    size="small"
+                    url={formatAttachUrl({
+                      action: action.id!,
+                      patient: patient_id,
+                    })}
+                    color="secondary"
+                  >
+                    <ion-icon
+                      name="document-text-outline"
+                      slot="start"
+                    ></ion-icon>
+                    <Locale en="Format" zh_hk="報告" zh_cn="报告" />
+                  </IonButton>
+                  <IonButton
                     class="train-button"
                     size="small"
-                    url={trainListUrl(patient_id)}
+                    url={
+                      action.id
+                        ? trainSpecificUrl({
+                            action: action.id,
+                            patient: patient_id,
+                          })
+                        : '#'
+                    }
                     color="tertiary"
                   >
                     <ion-icon name="barbell-outline" slot="start"></ion-icon>
-                    <Locale en="Train" zh_hk="訓練" zh_cn="训练" />
+                    <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
                   </IonButton>
                 </div>
               </ion-card-content>

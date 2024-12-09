@@ -62,7 +62,7 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
       <ion-header>
         <ion-toolbar>
           <IonBackButton
-            href={`/train-list?patient=${patient_id}`}
+            href={`/diagnose-list?patient=${patient_id}`}
             backText={<Locale en="Training" zh_hk="訓練" zh_cn="训练" />}
           />
           <ion-title role="heading" aria-level="1">
