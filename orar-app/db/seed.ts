@@ -391,8 +391,8 @@ seedAction({
   name_zh_cn: '嘟嘴',
   desc_en:
     'Please push your lips outwards as much as possible and hold this position for [n] seconds.',
-  desc_zh_hk: '請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作[n]秒。',
-  desc_zh_cn: '请尽量嘟起嘴唇，想像吹蜡烛时的嘴型，并维持此动作[n]秒。',
+  desc_zh_hk: '請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作 [n] 秒。',
+  desc_zh_cn: '请尽量嘟起嘴唇，想像吹蜡烛时的嘴型，并维持此动作 [n] 秒。',
   is_tongue: false,
   is_oral_motor: true,
   is_speech: false,
