@@ -1,5 +1,5 @@
 import { FaceLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
-import { checkVersion, registerDevice, reportError } from './api/device'
+import { checkVersion, registerDevice } from './api/device'
 import {
   addNewAction,
   deleteAction,
@@ -34,11 +34,7 @@ import {
   saveSamplerTomForm,
   SaveSamplerTomFormInput,
 } from './api/sampler'
-import {
-  fileToBase64String,
-  selectFile,
-  selectVideo,
-} from '@beenotung/tslib/file'
+import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showError, showInfoToast } from './alert'
@@ -61,7 +57,6 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { capitalize } from '@beenotung/tslib/string'
 import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
 // import './video-analyser'
 
