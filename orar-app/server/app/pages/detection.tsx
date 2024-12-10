@@ -29,6 +29,7 @@ import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { MessageException } from '../../exception.js'
+import { SECOND } from '@beenotung/tslib/time.js'
 
 let dev = env.MODE === 'dev'
 
@@ -145,6 +146,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     patient_id,
     action_id,
   })
+
+  let duration_seconds = type === 'diagnose' ? 10 : 5
 
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
@@ -451,11 +454,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         ) : null}
 
         <p class="ion-margin-horizontal" style="font-size: 1.5rem">
-          <Locale
-            en={action.desc_en}
-            zh_hk={action.desc_zh_hk}
-            zh_cn={action.desc_zh_cn}
-          />
+          {Locale(
+            {
+              en: action.desc_en!,
+              zh_hk: action.desc_zh_hk!,
+              zh_cn: action.desc_zh_cn!,
+            },
+            context,
+          ).replace(/\[n\]/, duration_seconds.toString())}
         </p>
 
         {type === 'training' ? (
@@ -640,7 +646,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${dev ? 100000 : 10000},
+              duration: ${dev ? 100 * SECOND : duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
               onFinish: result => {
                 stopCamera()
