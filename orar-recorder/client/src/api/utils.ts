@@ -54,7 +54,10 @@ export function call(method: string, href: string, body?: object) {
     .catch(err => ({ error: String(err) }))
     .then(json => {
       if (json.error) {
-        showError(json.error)
+        showError({
+          title: 'API Error',
+          message: [`${method} ${href}`, String(json.error)],
+        })
         return Promise.reject(json.error)
       }
       if (json.token) {

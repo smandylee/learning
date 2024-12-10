@@ -778,7 +778,10 @@ function genLoadSamplerForm(options: {
 
     let result = await methods.loadFormData().catch(error => {
       submitError(error as Error)
-      showError(String(error))
+      showError({
+        title: 'Form Error',
+        message: [`Failed to load ${options.formName}`, String(error)],
+      })
       return 'failed'
     })
     if (result === 'failed') {
@@ -796,7 +799,10 @@ function genLoadSamplerForm(options: {
         setButtonText(saveBtn, 'Saved')
       } catch (error) {
         submitError(error as Error)
-        showError(String(error))
+        showError({
+          title: 'Form Error',
+          message: [`Failed to submit ${options.formName}`, String(error)],
+        })
         setButtonText(saveBtn, 'Error')
       }
 
@@ -810,7 +816,7 @@ function genLoadSamplerForm(options: {
 }
 
 let loadDemographicForm = genLoadSamplerForm({
-  formName: 'Demographic',
+  formName: 'Demographic Form',
   attach: ({ form, sampler_code }) => {
     if (!form.querySelector('input')) {
       form.appendChild(demographicFormTemplate.content.cloneNode(true))
@@ -1566,7 +1572,10 @@ async function selectActionFile(action: SelectedAction) {
   if (!file.type.startsWith('video/')) {
     let message = `unknown file type: ${file.type}, filename: ${file.name}`
     submitError(new Error(message))
-    showError(message)
+    showError({
+      title: 'Invalid action file',
+      message,
+    })
     return
   }
 
@@ -1748,7 +1757,10 @@ class ActionCamera {
     })
     this.streamPromise.catch(error => {
       submitError(error)
-      showError(String(error))
+      showError({
+        title: 'Camera Error',
+        message: [`Failed to get camera stream:`, String(error)],
+      })
     })
     let stream = await this.streamPromise
 
@@ -1916,7 +1928,10 @@ class ActionCamera {
 
     let target_duration = Math.ceil(selectedAction!.duration * 1.5)
     if (!target_duration) {
-      showError('target duration not set')
+      showError({
+        title: 'Data Error',
+        message: `target duration not set for action #${selectedAction!.id}`,
+      })
       return
     }
     let duration = this.recorder?.getDuration() || 0
@@ -2105,7 +2120,10 @@ async function saveFile(action: SelectedAction, blob: Blob) {
     })
   } catch (error) {
     submitError(error as Error)
-    showError(String(error))
+    showError({
+      title: 'Storage Error',
+      message: [`Failed to save video locally:`, String(error)],
+    })
     return
   }
 
