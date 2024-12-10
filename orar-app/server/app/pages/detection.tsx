@@ -30,6 +30,7 @@ import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { MessageException } from '../../exception.js'
 import { SECOND } from '@beenotung/tslib/time.js'
+import { formatActionDesc } from '../format/action.js'
 
 let dev = env.MODE === 'dev'
 
@@ -471,14 +472,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         ) : null}
 
         <p class="ion-margin-horizontal" style="font-size: 1.5rem">
-          {Locale(
-            {
-              en: action.desc_en!,
-              zh_hk: action.desc_zh_hk!,
-              zh_cn: action.desc_zh_cn!,
-            },
-            context,
-          ).replace(/\[n\]/, duration_seconds.toString())}
+          {formatActionDesc(type, action, context)}
         </p>
 
         {type === 'training' ? (

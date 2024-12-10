@@ -22,6 +22,7 @@ import { d2 } from 'cast.ts'
 import { max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
+import { formatActionDesc } from '../format/action.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -400,13 +401,7 @@ function Main(
                   </div>
                 ) : null}
                 {role === 'clinician' ? (
-                  <p>
-                    <Locale
-                      en={action.desc_en}
-                      zh_hk={action.desc_zh_hk}
-                      zh_cn={action.desc_zh_cn}
-                    />
-                  </p>
+                  <p>{formatActionDesc(type, action, context)}</p>
                 ) : null}
                 {type == 'training' && role === 'clinician' && last_perform ? (
                   <div>{renderChart()}</div>
