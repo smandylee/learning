@@ -9,16 +9,39 @@ import Style from '../components/style.js'
 import { Swiper } from '../components/swiper.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
+import { Chart, ChartScript } from '../components/chart.js'
 
 let sweetAlertPlugin = loadClientPlugin({
   entryFile: 'dist/client/sweetalert.js',
 })
 
+let confettiPlugin = loadClientPlugin({
+  entryFile: 'dist/client/confetti.js',
+})
+
 let icons = ['success', 'error', 'warning', 'info', 'question']
 
+// init demo chart data
+let demo_chart_label: string[] = []
+let demo_chart_data: number[] = []
+Math.PI.toString()
+  .replace('.', '')
+  .split('')
+  .forEach((char, index) => {
+    demo_chart_label.push(String(index + 1))
+    demo_chart_data.push(parseInt(char))
+  })
+
 let content = (
-  <div>
+  <div id="demo-plugin">
     {Style(/* css */ `
+h2 {
+  margin: 0.5em 0;
+}
+#demo-plugin hr {
+  margin: 1em 0.25em;
+  border-color: #5555;
+}
 #demo-swiper {
   outline: 1px solid black;
   max-width: 300px;
@@ -58,6 +81,9 @@ let content = (
         zh_cn="此页面演示加载与 npm 包捆绑在一起的客户端插件并在浏览器中运行它们。"
       />
     </p>
+
+    <hr />
+
     <h2>
       <Locale en="Swiper Demo" zh_hk="Swiper 示範" zh_cn="Swiper 示范" />
     </h2>
@@ -67,48 +93,43 @@ let content = (
       showPagination
       showArrow
     />
+
+    <hr />
+
     <h2>
-      <Locale
-        en="DataTable Demo"
-        zh_hk="DataTable 示範"
-        zh_cn="DataTable 示范"
-      />
+      <Locale en="Chart Demo" zh_hk="圖表示範" zh_cn="图表示范" />
     </h2>
-    <table id="demo-dataTable">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Username</th>
-          <th>Status</th>
-          <th>Icon</th>
-        </tr>
-      </thead>
-      <tbody>
-        {mapArray(allNames, (name, index) => {
-          let icon = icons[index % icons.length]
-          return (
-            <tr>
-              <td>{index + 1}</td>
-              <td>{name}</td>
-              <td>{icon}</td>
-              <th>
-                <div
-                  class={`swal2-icon swal2-${icon} swal2-icon-show`}
-                  style="display: flex;"
-                >
-                  <div class="swal2-icon-content">!</div>
-                </div>
-              </th>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
-    {dataTableAsset}
-    {enableDataTable('demo-dataTable', {
-      pageLength: 2,
-      lengthMenu: [1, 2, 3, 5, 10, 25],
-    })}
+    {ChartScript}
+    <Chart
+      canvas_id="demo-chart"
+      dataset_labels="PI Digits"
+      data_labels={demo_chart_label}
+      data={demo_chart_data}
+      borderWidth={1}
+      min={0}
+      max={9}
+    />
+
+    <hr />
+
+    <h2>
+      <Locale en="Confetti Demo" zh_hk="彩紙示範" zh_cn="彩纸示范" />
+    </h2>
+    <div className="demo-buttons">
+      <button onclick="fireConfetti()">
+        <Locale en="Fire Confetti" zh_hk="放彩紙" zh_cn="放彩纸" />
+      </button>
+      <button onclick="fireStar()">
+        <Locale en="Fire Star" zh_hk="放星星" zh_cn="放星星" />
+      </button>
+      <button onclick="fireEmoji()">
+        <Locale en="Fire Emoji" zh_hk="放表情符號" zh_cn="放表情符号" />
+      </button>
+    </div>
+    {confettiPlugin.node}
+
+    <hr />
+
     <h2>
       <Locale
         en="Sweet Alert Demo"
@@ -176,6 +197,54 @@ async function demoConfirm(icon) {
   }
 }
 `)}
+
+    <hr />
+
+    <h2>
+      <Locale
+        en="DataTable Demo"
+        zh_hk="DataTable 示範"
+        zh_cn="DataTable 示范"
+      />
+    </h2>
+    <table id="demo-dataTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Status</th>
+          <th>Icon</th>
+        </tr>
+      </thead>
+      <tbody>
+        {mapArray(allNames, (name, index) => {
+          let icon = icons[index % icons.length]
+          return (
+            <tr>
+              <td>{index + 1}</td>
+              <td>{name}</td>
+              <td>{icon}</td>
+              <th>
+                <div
+                  class={`swal2-icon swal2-${icon} swal2-icon-show`}
+                  style="display: flex;"
+                >
+                  <div class="swal2-icon-content">!</div>
+                </div>
+              </th>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+    {dataTableAsset}
+    {enableDataTable('demo-dataTable', {
+      pageLength: 3,
+      lengthMenu: [1, 2, 3, 5, 10, 25],
+    })}
+
+    <hr />
+
     <SourceCode page="demo-plugin.tsx" style="margin-top: 1.5rem" />
   </div>
 )
