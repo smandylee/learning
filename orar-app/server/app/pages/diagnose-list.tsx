@@ -186,7 +186,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       name="document-text-outline"
                       slot="start"
                     ></ion-icon>
-                    <Locale en="Format" zh_hk="報告" zh_cn="报告" />
+                    <Locale en="Remark" zh_hk="備註" zh_cn="备注" />
                   </IonButton>
                   <IonButton
                     class="train-button"
@@ -202,7 +202,11 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     color="tertiary"
                   >
                     <ion-icon name="barbell-outline" slot="start"></ion-icon>
-                    <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
+                    <Locale
+                      en="Training Details"
+                      zh_hk="訓練紀錄"
+                      zh_cn="训练记录"
+                    />
                   </IonButton>
                 </div>
               </ion-card-content>
