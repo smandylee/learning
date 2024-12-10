@@ -33,6 +33,23 @@ import { SECOND } from '@beenotung/tslib/time.js'
 
 let dev = env.MODE === 'dev'
 
+let webcamPlugin = loadClientPlugin({
+  // FIXME the file is 3.60MB, takes some time to load on mobile device
+  // TODO cache it
+  entryFile: 'dist/client/webcam.js',
+  async: true,
+  onload: `cameraStateButton.disabled = false; loadingBar.style.height = '0%'`,
+})
+
+let confettiPlugin = loadClientPlugin({
+  entryFile: 'dist/client/confetti.js',
+  async: true,
+})
+
+let sweetalertPlugin = loadClientPlugin({
+  entryFile: 'dist/client/sweetalert.js',
+})
+
 let style = Style(/* css */ `
 #detection {
 }
@@ -569,21 +586,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <Locale en="Demonstrate" zh_hk="示範" zh_cn="示范" />
             </span>
           </ion-button>
-          {
-            loadClientPlugin({
-              // FIXME the file is 3.60MB, takes some time to load on mobile device
-              // TODO cache it
-              entryFile: 'dist/client/webcam.js',
-              async: true,
-              onload: `cameraStateButton.disabled = false; loadingBar.style.height = '0%'`,
-            }).node
-          }
-          {
-            loadClientPlugin({
-              entryFile: 'dist/client/confetti.js',
-              async: true,
-            }).node
-          }
+          {webcamPlugin.node}
+          {confettiPlugin.node}
           {Script(/* javascript */ `
           function playDemo() {
             cameraStateButton.dataset.status = 'stop'
@@ -710,7 +714,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             }
           }
         `)}
-          {loadClientPlugin({ entryFile: 'dist/client/sweetalert.js' }).node}
+          {sweetalertPlugin.node}
         </div>
 
         <p id="status_webcam" class="ion-margin"></p>
