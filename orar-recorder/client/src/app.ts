@@ -910,22 +910,10 @@ let loadDemographicForm = genLoadSamplerForm({
         })
         querySelector<HTMLInputElement>('#stroke_subtype_others', form).value =
           sampler.stroke_subtype_others || ''
-        {
-          let select = querySelector<HTMLSelectElement>(
-            '#use_of_denture_occlusion',
-            form,
-          )
-          select.value = sampler.use_of_denture_occlusion || ''
-          let extra_field = querySelector(
-            '#num_of_occluded_teeth_pair_field',
-            form,
-          )
-          function check() {
-            extra_field.hidden = !select.value || select.value == 'nil'
-          }
-          select.addEventListener('change', check)
-          check()
-        }
+        querySelector<HTMLSelectElement>(
+          '#use_of_denture_occlusion',
+          form,
+        ).value = sampler.use_of_denture_occlusion || ''
         querySelector<HTMLInputElement>(
           '#num_of_occluded_teeth_pair',
           form,
