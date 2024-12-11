@@ -21,8 +21,8 @@ type PerformWithTrainingFlag = ActionPerform & {
 }
 
 let style = Style(/* css */ `
-.diagnose-card {
-  margin: 1rem;
+.report-desc--card {
+  color: black;
 }
 .diagnose-stats {
   display: flex;
@@ -108,6 +108,9 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
     date_start_time,
   })
 
+  let report = find(proxy.diagnosis_report, { patient_id })
+  let report_remark = report?.remark
+
   return (
     <>
       {style}
@@ -134,7 +137,22 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
         </ion-toolbar>
       </ion-header>
 
-      <ion-content class="ion-padding">
+      <ion-content class="ion-padding" color="light">
+        {report_remark ? (
+          <ion-card class="report-desc--card">
+            <ion-card-content>
+              <div style="font-weight: bold">
+                <Locale en="Remarks" zh_hk="備註" zh_cn="备注" />:
+              </div>
+              <p style="font-weight: bold; font-size: 1rem">{report_remark}</p>
+            </ion-card-content>
+          </ion-card>
+        ) : (
+          <p class="ion-text-center">
+            <Locale en="No Remarks" zh_hk="無備註" zh_cn="无备注" />
+          </p>
+        )}
+
         {mapArray(actions, (action, index) => {
           let last_perform = latest_performs[index]
           let has_previous_score = last_perform?.score != null
@@ -151,10 +169,9 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
               ra.action_id === action.id
             )
           })
-          let report = find(proxy.diagnosis_report, { patient_id })
 
           return (
-            <ion-card class="diagnose-card">
+            <ion-card>
               <ion-card-header>
                 <ion-card-title>
                   <Locale
@@ -225,21 +242,11 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                   <ion-accordion>
                     <ion-item slot="header">
                       <ion-label>
-                        <Locale
-                          en="Patient Remark"
-                          zh_hk="病人備註"
-                          zh_cn="病人备注"
-                        />
+                        <Locale en="Details" zh_hk="詳細" zh_cn="详细" />
                       </ion-label>
                     </ion-item>
 
                     <div slot="content" class="remark-content">
-                      {report?.remark && (
-                        <ion-text>
-                          <h1 class="ion-text-center">{report.remark}</h1>
-                        </ion-text>
-                      )}
-
                       {report_action ? (
                         <div>
                           <ion-label>
