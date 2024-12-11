@@ -1,5 +1,6 @@
 import { find, seedRow } from 'better-sqlite3-proxy'
 import { Action, proxy, User } from './proxy'
+import { db } from './db'
 
 // This file serve like the knex seed file.
 //
@@ -286,6 +287,16 @@ function seedClinicianTrial() {
   }
 }
 seedClinicianTrial()
+
+function clearExtraUser() {
+  db.exec(/* sql */ `
+    update patient set code = null where length(code) <> 3
+  `)
+  db.exec(/* sql */ `
+    update clinician set code = null where length(code) <> 3
+  `)
+}
+clearExtraUser()
 
 // TODO take reference on the 88 actions in orar-recorder
 
