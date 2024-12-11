@@ -14,6 +14,7 @@ import { trainListUrl } from './train-list.js'
 import { IonButton } from '../components/ion-button.js'
 import { trainSpecificUrl } from './train-specific.js'
 import { formatAttachUrl } from './format-attach.js'
+import { find } from 'better-sqlite3-proxy'
 
 type PerformWithTrainingFlag = ActionPerform & {
   is_training_score?: boolean
@@ -34,6 +35,21 @@ let style = Style(/* css */ `
 }
 .train-button {
   margin-left: auto;
+}
+.remark-content {
+  margin-top: 1rem;
+  border-top: 1px solid var(--ion-color-light);
+  padding-top: 1rem;
+}
+.remark-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem;
+  background: var(--ion-color-light);
+  border-radius: 4px;
+  margin-top: 1rem;
 }
 `)
 
@@ -127,6 +143,16 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             perform_counts.find(row => row.action_id === action.id)
               ?.perform_count || 0
 
+          // 获取诊断报告
+          let report_action = proxy.diagnosis_report_action.find(ra => {
+            if (!ra || !ra.diagnosis_report) return false
+            return (
+              ra.diagnosis_report.patient_id === patient_id &&
+              ra.action_id === action.id
+            )
+          })
+          let report = find(proxy.diagnosis_report, { patient_id })
+
           return (
             <ion-card class="diagnose-card">
               <ion-card-header>
@@ -155,7 +181,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                         ) : (
                           <Locale en="Score" zh_hk="分數" zh_cn="分数" />
                         )}
-                        : {Math.round(last_perform.score! * 100)}
+                        : {last_perform.score}
                       </ion-badge>
                     ) : (
                       <ion-badge color="medium">
@@ -173,22 +199,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       </ion-badge>
                     )}
                   </div>
-                  <IonButton
-                    class="format-button"
-                    size="small"
-                    url={formatAttachUrl({
-                      action: action.id!,
-                      patient: patient_id,
-                    })}
-                    color="secondary"
-                  >
-                    <ion-icon
-                      name="document-text-outline"
-                      slot="start"
-                    ></ion-icon>
-                    <Locale en="Remark" zh_hk="備註" zh_cn="备注" />
-                  </IonButton>
-                  <IonButton
+                  {/* <IonButton
                     class="train-button"
                     size="small"
                     url={
@@ -207,8 +218,55 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       zh_hk="訓練紀錄"
                       zh_cn="训练记录"
                     />
-                  </IonButton>
+                  </IonButton> */}
                 </div>
+
+                <ion-accordion-group>
+                  <ion-accordion>
+                    <ion-item slot="header">
+                      <ion-label>
+                        <Locale
+                          en="Patient Remark"
+                          zh_hk="病人備註"
+                          zh_cn="病人备注"
+                        />
+                      </ion-label>
+                    </ion-item>
+
+                    <div slot="content" class="remark-content">
+                      {report?.remark && (
+                        <ion-text>
+                          <h1 class="ion-text-center">{report.remark}</h1>
+                        </ion-text>
+                      )}
+
+                      {report_action ? (
+                        <div>
+                          <ion-label>
+                            <h4>
+                              <Locale
+                                en="Action Remark"
+                                zh_hk="動作備註"
+                                zh_cn="动作备注"
+                              />
+                            </h4>
+                            {report_action.remark}
+                          </ion-label>
+                        </div>
+                      ) : (
+                        <div class="ion-text-center ion-padding">
+                          <ion-label color="medium">
+                            <Locale
+                              en="No diagnosis report available"
+                              zh_hk="暫無診斷報告"
+                              zh_cn="暂无诊断报告"
+                            />
+                          </ion-label>
+                        </div>
+                      )}
+                    </div>
+                  </ion-accordion>
+                </ion-accordion-group>
               </ion-card-content>
             </ion-card>
           )

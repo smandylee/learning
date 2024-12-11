@@ -109,7 +109,7 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
                       </div>
                       <div class="record-score">
                         <ion-badge color={score >= 0.8 ? 'success' : 'warning'}>
-                          {Math.round(score * 100)}
+                          {score}
                           <Locale en=" pts" zh_hk=" 分" zh_cn=" 分" />
                         </ion-badge>
                       </div>
