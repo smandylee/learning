@@ -21,8 +21,14 @@ type PerformWithTrainingFlag = ActionPerform & {
 }
 
 let style = Style(/* css */ `
-.report-desc--card {
+.report-desc--title {
   color: black;
+  font-weight: bold;
+}
+.report-desc--content {
+  color: black;
+  font-weight: bold;
+  font-size: 1rem !important;
 }
 .diagnose-stats {
   display: flex;
@@ -35,11 +41,6 @@ let style = Style(/* css */ `
 }
 .train-button {
   margin-left: auto;
-}
-.remark-content {
-  margin-top: 1rem;
-  border-top: 1px solid var(--ion-color-light);
-  padding-top: 1rem;
 }
 .remark-toggle {
   width: 100%;
@@ -139,17 +140,22 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
 
       <ion-content class="ion-padding" color="light">
         {report_remark ? (
-          <ion-card class="report-desc--card">
+          <ion-card>
             <ion-card-content>
-              <div style="font-weight: bold">
-                <Locale en="Remarks" zh_hk="備註" zh_cn="备注" />:
+              <div class="report-desc--title">
+                <Locale en="Report Remarks" zh_hk="報告備註" zh_cn="报告备注" />
+                :
               </div>
-              <p style="font-weight: bold; font-size: 1rem">{report_remark}</p>
+              <p class="report-desc--content">{report_remark}</p>
             </ion-card-content>
           </ion-card>
         ) : (
-          <p class="ion-text-center">
-            <Locale en="No Remarks" zh_hk="無備註" zh_cn="无备注" />
+          <p>
+            <Locale
+              en="No report remark"
+              zh_hk="無報告備註"
+              zh_cn="无报告备注"
+            />
           </p>
         )}
 
@@ -170,6 +176,8 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             )
           })
 
+          let action_remark = report_action?.remark
+
           return (
             <ion-card>
               <ion-card-header>
@@ -181,7 +189,6 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                   />
                 </ion-card-title>
               </ion-card-header>
-
               <ion-card-content>
                 <div class="diagnose-stats">
                   <div class="diagnose-score">
@@ -237,7 +244,6 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     />
                   </IonButton> */}
                 </div>
-
                 <ion-accordion-group>
                   <ion-accordion>
                     <ion-item slot="header">
@@ -246,30 +252,27 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       </ion-label>
                     </ion-item>
 
-                    <div slot="content" class="remark-content">
-                      {report_action ? (
-                        <div>
-                          <ion-label>
-                            <h4>
-                              <Locale
-                                en="Action Remark"
-                                zh_hk="動作備註"
-                                zh_cn="动作备注"
-                              />
-                            </h4>
-                            {report_action.remark}
-                          </ion-label>
-                        </div>
-                      ) : (
-                        <div class="ion-text-center ion-padding">
-                          <ion-label color="medium">
+                    <div slot="content">
+                      {action_remark ? (
+                        <>
+                          <div class="report-desc--title">
                             <Locale
-                              en="No diagnosis report available"
-                              zh_hk="暫無診斷報告"
-                              zh_cn="暂无诊断报告"
+                              en="Action Remarks"
+                              zh_hk="動作備註"
+                              zh_cn="动作备注"
                             />
-                          </ion-label>
-                        </div>
+                            :
+                          </div>
+                          <p class="report-desc--content">{action_remark}</p>
+                        </>
+                      ) : (
+                        <p>
+                          <Locale
+                            en="No action remark"
+                            zh_hk="無動作備註"
+                            zh_cn="无动作备注"
+                          />
+                        </p>
                       )}
                     </div>
                   </ion-accordion>
