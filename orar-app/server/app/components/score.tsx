@@ -8,7 +8,8 @@ export function ScoreTrafficLight(attrs: {
   max: number
 }) {
   let percentage = (attrs.score - attrs.min) / (attrs.max - attrs.min)
-  if ('use emoji') {
+  let user_emoji = true
+  if (user_emoji) {
     return (
       <span style="font-size: 1.5rem">
         {percentage >= 2 / 3 ? '🟢' : percentage >= 1 / 3 ? '🟡' : '🔴'}
