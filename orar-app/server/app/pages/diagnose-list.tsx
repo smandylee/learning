@@ -199,7 +199,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       </ion-badge>
                     )}
                   </div>
-                  <IonButton
+                  {/* <IonButton
                     class="train-button"
                     size="small"
                     url={
@@ -218,14 +218,18 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                       zh_hk="訓練紀錄"
                       zh_cn="训练记录"
                     />
-                  </IonButton>
+                  </IonButton> */}
                 </div>
 
                 <ion-accordion-group>
                   <ion-accordion>
                     <ion-item slot="header">
                       <ion-label>
-                        <Locale en="Remark" zh_hk="備註" zh_cn="备注" />
+                        <Locale
+                          en="Patient Remark"
+                          zh_hk="病人備註"
+                          zh_cn="病人备注"
+                        />
                       </ion-label>
                     </ion-item>
 
