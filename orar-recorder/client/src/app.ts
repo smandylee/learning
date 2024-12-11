@@ -1021,6 +1021,36 @@ let loadEat10Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let fieldList = querySelector<HTMLDivElement>('.fieldList', form)
+      let totalScore = querySelector<HTMLSpanElement>(
+        '#eat10_total_score',
+        form,
+      )
+      function calcTotalScore() {
+        totalScore.textContent = '-'
+        let acc = 0
+        let n = 0
+        let max = 0
+        let names = new Set(
+          Array.from(
+            form.querySelectorAll<HTMLInputElement>('[name]'),
+            input => input.name,
+          ),
+        )
+        for (let name of names) {
+          let input = form.elements[name as any] as HTMLInputElement
+          if (input.value == '') {
+            continue
+          }
+          n++
+          acc += +input.value
+          max += 4
+        }
+        if (n == names.size) {
+          totalScore.textContent = `${acc} / ${max} (completed)`
+        } else {
+          totalScore.textContent = `${acc} / ${max} (incomplete)`
+        }
+      }
       try {
         fieldList.textContent = 'Loading...'
         let json = await getEat10Form({
@@ -1034,10 +1064,12 @@ let loadEat10Form = genLoadSamplerForm({
             `[Q${question.id}] ${question.question}`
           field.querySelectorAll('input').forEach(input => {
             input.name = name
+            input.onchange = calcTotalScore
           })
           fieldList.appendChild(field)
           form[name].value = question.severity
         }
+        calcTotalScore()
       } catch (error) {
         fieldList.textContent = String(error)
       }
