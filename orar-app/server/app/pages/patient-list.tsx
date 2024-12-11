@@ -1,7 +1,7 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
-import { filter } from 'better-sqlite3-proxy'
+import { filter, notNull } from 'better-sqlite3-proxy'
 import Style from '../components/style.js'
 import {
   Context,
@@ -72,7 +72,7 @@ function Main(attrs: {}, context: Context) {
       </p>
     )
   }
-  let patients = filter(proxy.patient, { code: null })
+  let patients = filter(proxy.patient, { code: notNull })
   return (
     <>
       <ion-list>

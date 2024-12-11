@@ -19,7 +19,7 @@ import { getTrainingTimes } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { d2 } from 'cast.ts'
-import { max, min } from '@beenotung/tslib/array.js'
+import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { formatActionDesc } from '../format/action.js'
@@ -33,6 +33,16 @@ let style = Style(/* css */ `
   gap: 0.25rem;
   padding-bottom: 0.25rem;
 }
+.score--table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.score--table th, .score--table td {
+  padding: 0.25rem;
+  border: 1px solid #ccc;
+  text-align: center;
+}
+
 #ActionList ion-card-title {
   flex-wrap: wrap;
 }
@@ -310,17 +320,69 @@ function Main(
                 scores.push([row.score])
               }
             }
+            let day_count = labels.length
+            let perform_count = scores.map(scores => scores.length)
+            let max_scores = scores.map(scores => max(scores)!)
+            let min_scores = scores.map(scores => min(scores)!)
+            let avg_scores = scores.map(scores => average(scores)!)
             return (
-              <Chart
-                canvas_id={`action_${action_id}_chart`}
-                type="bar"
-                dataset_labels="score"
-                data_labels={labels}
-                data={scores.map(scores => max(scores)!)}
-                min={scores.map(scores => min(scores)!)}
-                max={scores.map(scores => max(scores)!)}
-                // avg={scores.map(scores => avg(scores)!)}
-              />
+              <>
+                <p>
+                  <Locale
+                    en={`Total ${day_count} days of training`}
+                    zh_hk={`總共 ${day_count} 天訓練`}
+                    zh_cn={`总共 ${day_count} 天训练`}
+                  />
+                </p>
+                <Chart
+                  canvas_id={`action_${action_id}_chart`}
+                  type="bar"
+                  data_labels={labels}
+                  datasets={[
+                    { label: 'max', data: max_scores },
+                    { label: 'min', data: min_scores, hidden: true },
+                    { label: 'avg', data: avg_scores, hidden: true },
+                    { label: 'count', data: perform_count, hidden: true },
+                  ]}
+                />
+                <details>
+                  <summary>
+                    <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
+                  </summary>
+                  <table class="score--table">
+                    <thead>
+                      <tr>
+                        <th>
+                          <Locale en="Date" zh_hk="日期" zh_cn="日期" />
+                        </th>
+                        <th>#</th>
+                        <th>
+                          <Locale en="Max" zh_hk="最高" zh_cn="最高" />
+                        </th>
+                        <th>
+                          <Locale en="Min" zh_hk="最低" zh_cn="最低" />
+                        </th>
+                        <th>
+                          <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mapArray(labels, (label, index) => {
+                        return (
+                          <tr>
+                            <td>{label}</td>
+                            <td>{perform_count[index]}</td>
+                            <td>{max_scores[index].toFixed(2)}</td>
+                            <td>{min_scores[index].toFixed(2)}</td>
+                            <td>{avg_scores[index].toFixed(2)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </details>
+              </>
             )
           }
           return (

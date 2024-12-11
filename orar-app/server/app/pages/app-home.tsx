@@ -312,16 +312,20 @@ function HomePage(attrs: { title: string }, context: Context) {
                     {ChartScript}
                     <Chart
                       canvas_id="statsChart"
-                      dataset_labels={Locale(
+                      datasets={[
                         {
-                          en: 'Daily Process',
-                          zh_hk: '每日進度',
-                          zh_cn: '每日进度',
+                          label: Locale(
+                            {
+                              en: 'Daily Process',
+                              zh_hk: '每日進度',
+                              zh_cn: '每日进度',
+                            },
+                            context,
+                          ),
+                          data: score_values,
                         },
-                        context,
-                      )}
+                      ]}
                       data_labels={score_labels}
-                      data={score_values}
                     />
                   </div>
                 </>
