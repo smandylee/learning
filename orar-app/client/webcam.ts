@@ -224,6 +224,7 @@ export type StartWebcamArgs = {
   words: {
     remaining: string
     seconds: string
+    paused: string
     time_up: string
     no_face: string
     calibrating: string

@@ -250,6 +250,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       context,
     ),
     seconds: Locale({ en: 's', zh_hk: '秒', zh_cn: '秒' }, context),
+    paused: Locale({ en: 'Paused', zh_hk: '已暫停', zh_cn: '已暂停' }, context),
     time_up: Locale(
       { en: "Time's up!", zh_hk: '時間到!', zh_cn: '时间到!' },
       context,
@@ -471,26 +472,15 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           </>
         ) : null}
 
-        <p class="ion-margin-horizontal" style="font-size: 1.5rem">
+        <p
+          class="ion-margin-horizontal"
+          style="
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
           {formatActionDesc(type, action, context)}
         </p>
-
-        {type === 'training' ? (
-          <div
-            class="ion-margin-horizontal ion-text-center"
-            style="font-size: 1.5rem"
-          >
-            <span id="performProgressSpan">
-              {progressText({ perform_count, train_times }, context)}
-            </span>
-            <ion-progress-bar
-              id="performProgressBar"
-              style="margin-top: 0.25rem"
-              value={perform_count / train_times}
-              color={perform_count >= train_times ? 'success' : 'primary'}
-            ></ion-progress-bar>
-          </div>
-        ) : null}
 
         <div
           id="loadingBar"
@@ -506,11 +496,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         </div>
 
         <div
+          id="buttons_webcam"
           class="ion-margin"
           style="
             width: fit-content;
-            margin-left: auto;
-            margin-right: auto;
+            margin: 0 auto;
           "
         >
           <ion-button
@@ -627,6 +617,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             if (status === 'stop') {
               startCamera()
             } else {
+              status_webcam.textContent = '${words.paused}'
               stopCamera()
             }
           }
@@ -655,17 +646,25 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             resetWebcam(args)
             return args
           }
+          function setCameraState(visible) {
+            scoreBar.hidden = !visible
+            webcamOutput.hidden = !visible
+          }
+          setCameraState(false)
           function startCamera() {
+            setCameraState(true)
             webcamVideo.removeAttribute('src')
             webcamVideo.removeAttribute('poster')
             let args = resetCamera()
             cameraStateButton.dataset.status = 'start'
             submitButton.disabled = true
             submitButton.dataset.status = 'upload'
+            buttons_webcam.scrollIntoView({ behavior: 'smooth', block: 'start' })
             startWebcam(args)
           }
           function stopCamera() {
             let result = stopWebcam()
+            setCameraState(false)
             onFinish(result)
           }
           function onFinish(result) {
@@ -739,6 +738,23 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           ></canvas>
           <div id="apple"></div>
         </div>
+
+        {type === 'training' ? (
+          <div
+            class="ion-margin-horizontal ion-text-center"
+            style="font-size: 1.5rem"
+          >
+            <span id="performProgressSpan">
+              {progressText({ perform_count, train_times }, context)}
+            </span>
+            <ion-progress-bar
+              id="performProgressBar"
+              style="margin-top: 0.25rem"
+              value={perform_count / train_times}
+              color={perform_count >= train_times ? 'success' : 'primary'}
+            ></ion-progress-bar>
+          </div>
+        ) : null}
 
         <div style="height: 3rem"></div>
       </ion-content>
