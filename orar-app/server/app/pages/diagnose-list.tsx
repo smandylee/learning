@@ -181,7 +181,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                         ) : (
                           <Locale en="Score" zh_hk="分數" zh_cn="分数" />
                         )}
-                        : {Math.round(last_perform.score! * 100)}
+                        : {last_perform.score}
                       </ion-badge>
                     ) : (
                       <ion-badge color="medium">
@@ -236,7 +236,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     <div slot="content" class="remark-content">
                       {report?.remark && (
                         <ion-text>
-                          <h3 class="ion-text-center">{report.remark}</h3>
+                          <h1 class="ion-text-center">{report.remark}</h1>
                         </ion-text>
                       )}
 
