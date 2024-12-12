@@ -44,3 +44,6 @@ public/demo/*.png
 
 # sqlite3_analyzer report
 data/report
+
+# server backup
+remote
