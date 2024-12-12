@@ -1273,119 +1273,39 @@ let loadS2Form = genLoadSamplerForm({
   formName: 'S2 Form',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
-      for (let input of form.querySelectorAll<HTMLInputElement>(
-        `.checkbox-label input`,
+      for (let select of form.querySelectorAll<HTMLSelectElement>(
+        `.checkbox-label select`,
       )) {
-        input.disabled = true
+        select.disabled = true
       }
       let json = await getSamplerS2Form({ params: { code: sampler_code } })
       type Key = keyof typeof json.formData
-      type Value = (typeof json.formData)[Key]
-      function setValue(input: HTMLInputElement, value: Value) {
-        if (value === 'yes') {
-          input.checked = true
-          input.indeterminate = false
-          input.dataset.value = 'yes'
-        } else if (value === 'partial') {
-          input.checked = true
-          input.indeterminate = true
-          input.dataset.value = 'partial'
-        } else if (value === 'no') {
-          input.checked = false
-          input.indeterminate = false
-          input.dataset.value = 'no'
-        } else if (value === null) {
-          input.checked = false
-          input.indeterminate = false
-          input.dataset.value = 'null'
-        } else {
-          let key = input.dataset.key!
-          throw new Error(
-            `invalid partial checkbox value, key: ${key}, value: ${value}`,
-          )
-        }
-        input.disabled = false
-      }
-      function getValue(input: HTMLInputElement, key: Key) {
-        let value = input.dataset.value
-        switch (value) {
-          case 'yes':
-          case 'partial':
-          case 'no':
-            return value
-          case 'null':
-            return null
-          default:
-            throw new Error(
-              `invalid partial checkbox value, key: ${key}, value: ${value}`,
-            )
-        }
-      }
-      function toggleValue(input: HTMLInputElement, key: Key) {
-        let value = getValue(input, key)
-        switch (value) {
-          case 'yes':
-            setValue(input, 'partial')
-            return
-          case 'partial':
-            setValue(input, 'no')
-            return
-          case 'no':
-            setValue(input, 'yes')
-            return
-          case null:
-            setValue(input, 'yes')
-            return
-          default:
-            throw new Error(
-              `invalid partial checkbox value, key: ${key}, value: ${value}`,
-            )
-        }
-      }
       let keys = Object.keys(json.formData) as Key[]
       for (let key of keys) {
-        let input = querySelector<HTMLInputElement>(
-          `.checkbox-label input[data-key="${key}"]`,
+        let select = querySelector<HTMLSelectElement>(
+          `.checkbox-label select[data-key="${key}"]`,
           form,
         )
-        if (!input) {
-          throw new Error(`partial checkbox not found, key: ${key}`)
+        if (!select) {
+          throw new Error(`select box not found, key: ${key}`)
         }
-        let label = input.closest<HTMLElement>('.checkbox-label')!
-        setValue(input, json.formData[key])
-        input.onchange = event => event.preventDefault()
-        let lastTime = 0
-        label.onclick = event => {
-          event.preventDefault()
-          event.stopImmediatePropagation()
-          if (input.disabled) {
-            return
-          }
-          let now = Date.now()
-          if (now - lastTime < 100) {
-            console.log('too fast')
-            return
-          }
-          lastTime = now
-          if (event.currentTarget === label) {
-            toggleValue(input, key)
-          }
-        }
+        select.value = json.formData[key] || ''
+        select.disabled = false
       }
     },
     async saveFormData() {
-      function getPartialCheckboxValue(
+      function getValue(
         key: keyof SaveSamplerS2FormInput['body'],
       ): 'yes' | 'partial' | 'no' | null {
-        let input = querySelector<HTMLInputElement>(
-          `.checkbox-label input[data-key="${key}"]`,
+        let select = querySelector<HTMLSelectElement>(
+          `.checkbox-label select[data-key="${key}"]`,
           form,
         )
-        let value = input.dataset.value
+        let value = select.value
+        if (value == '') return null
         if (value == 'yes') return 'yes'
         if (value == 'partial') return 'partial'
         if (value == 'no') return 'no'
-        if (value == 'null') return null
         throw new Error(
           `invalid partial checkbox value, key: ${key}, value: ${value}`,
         )
@@ -1393,21 +1313,17 @@ let loadS2Form = genLoadSamplerForm({
       await saveSamplerS2Form({
         params: { code: sampler_code },
         body: {
-          time: getPartialCheckboxValue('time'),
-          setting_location: getPartialCheckboxValue('setting_location'),
-          characters: getPartialCheckboxValue('characters'),
-          introduction: getPartialCheckboxValue('introduction'),
-          plot: getPartialCheckboxValue('plot'),
-          conflict: getPartialCheckboxValue('conflict'),
-          resolution_to_conflict: getPartialCheckboxValue(
-            'resolution_to_conflict',
-          ),
-          conclusion: getPartialCheckboxValue('conclusion'),
-          use_of_connectives: getPartialCheckboxValue('use_of_connectives'),
-          use_of_complex_sentences: getPartialCheckboxValue(
-            'use_of_complex_sentences',
-          ),
-          use_of_vocabularies: getPartialCheckboxValue('use_of_vocabularies'),
+          time: getValue('time'),
+          setting_location: getValue('setting_location'),
+          characters: getValue('characters'),
+          introduction: getValue('introduction'),
+          plot: getValue('plot'),
+          conflict: getValue('conflict'),
+          resolution_to_conflict: getValue('resolution_to_conflict'),
+          conclusion: getValue('conclusion'),
+          use_of_connectives: getValue('use_of_connectives'),
+          use_of_complex_sentences: getValue('use_of_complex_sentences'),
+          use_of_vocabularies: getValue('use_of_vocabularies'),
         },
       })
     },
