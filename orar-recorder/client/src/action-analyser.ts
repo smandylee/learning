@@ -26,13 +26,22 @@ export const Grin = 4
 /* 撅嘴 */
 export const Pout = 5
 
+/* frown */
+/* 皱眉 */
+export const Frown = 6
+
+/* puff cheek */
+/* 鼓腮 */
+export const PuffCheeck = 7
+
 export type ActionId =
   | typeof OpenMouth
   | typeof JawLeft
   | typeof JawRight
   | typeof Grin
   | typeof Pout
-
+  | typeof Frown
+  | typeof PuffCheeck
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
@@ -173,6 +182,17 @@ export function calcActionScore(args: {
       let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
       score = mouthPucker.score
 
+      break
+    }
+    case Frown: {
+      let frown = getFaceBlendshape(faceLandmarkResult, 'browInnerUp')!
+      score = 1 - frown.score
+      break
+    }
+    case PuffCheeck: {
+      let jawForward = getFaceBlendshape(faceLandmarkResult, 'jawForward')!
+      score = jawForward.score
+      console.log(jawForward)
       break
     }
     default: {

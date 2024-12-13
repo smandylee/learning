@@ -317,6 +317,12 @@ Lip retraction
 Lip protrusion
 請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作10秒。
 
+Frown
+請皺起你的眉毛，並維持此動作10秒。
+
+Puff cheek
+請盡量鼓起你的臉頰，並維持此動作10秒。
+
 */
 
 // action_id = 1
@@ -414,4 +420,39 @@ seedAction({
   pass_score: 0.9,
 })
 
-//
+// action_id = 6
+seedAction({
+  name_en: 'Frown',
+  name_zh_hk: '皺眉',
+  name_zh_cn: '皱眉',
+  desc_en: 'Please frown your eyebrows and hold this position for [n] seconds.',
+  desc_zh_hk: '請皺起你的眉毛，並維持此動作 [n] 秒。',
+  desc_zh_cn: '请皱起你的眉毛，并维持此动作 [n] 秒。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 7
+seedAction({
+  name_en: 'Puff cheek',
+  name_zh_hk: '鼓腮',
+  name_zh_cn: '鼓腮',
+  desc_en:
+    'Please puff out your cheeks as much as possible and hold this position for [n] seconds.',
+  desc_zh_hk: '請將兩邊面頰漲起，並維持此動作 [n] 秒。',
+  desc_zh_cn: '请将两边面颊涨起，并维持此动作 [n] 秒。',
+  is_tongue: false,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
