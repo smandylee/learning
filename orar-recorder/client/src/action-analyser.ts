@@ -32,7 +32,7 @@ export const Frown = 6
 
 /* puff cheek */
 /* 鼓腮 */
-export const PuffCheeck = 7
+export const PuffCheek = 7
 
 export type ActionId =
   | typeof OpenMouth
@@ -41,7 +41,7 @@ export type ActionId =
   | typeof Grin
   | typeof Pout
   | typeof Frown
-  | typeof PuffCheeck
+  | typeof PuffCheek
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
@@ -189,7 +189,7 @@ export function calcActionScore(args: {
       score = 1 - frown.score
       break
     }
-    case PuffCheeck: {
+    case PuffCheek: {
       let jawForward = getFaceBlendshape(faceLandmarkResult, 'jawForward')!
       score = jawForward.score
       console.log(jawForward)
