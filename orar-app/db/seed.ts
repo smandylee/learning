@@ -323,6 +323,8 @@ Frown
 Puff cheek
 請將兩邊面頰漲起，並維持此動作10秒。
 
+
+
 */
 
 // action_id = 1
@@ -448,6 +450,82 @@ seedAction({
   desc_zh_hk: '請將兩邊面頰漲起，並維持此動作 [n] 秒。',
   desc_zh_cn: '请将两边面颊涨起，并维持此动作 [n] 秒。',
   is_tongue: false,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 8
+seedAction({
+  name_en: 'Tongue Up',
+  name_zh_hk: '舌頭上抬',
+  name_zh_cn: '舌头上抬',
+  desc_en:
+    'Please lift your tongue up as much as possible and hold this position for [n] seconds.',
+  desc_zh_hk: '請將舌頭向上伸出，盡量伸向鼻子位置，並維持此動作 [n] 秒。',
+  desc_zh_cn: '请将舌头向上伸出，尽量伸向鼻子位置，并维持此动作 [n] 秒。',
+  is_tongue: true,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 9
+seedAction({
+  name_en: 'Tongue Down',
+  name_zh_hk: '舌頭下壓',
+  name_zh_cn: '舌头下压',
+  desc_en:
+    'Please push your tongue down as much as possible and hold this position for [n] seconds.',
+  desc_zh_hk: '請將舌頭向下伸出，盡量伸向下巴位置，並維持此動作 [n] 秒。',
+  desc_zh_cn: '请将舌头向下伸出，尽量伸向下巴位置，并维持此动作 [n] 秒。',
+  is_tongue: true,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 10
+seedAction({
+  name_en: 'Tongue Left',
+  name_zh_hk: '舌頭左移',
+  name_zh_cn: '舌头左移',
+  desc_en:
+    'Please move your tongue to the left side as much as possible and hold this position for [n] times.',
+  desc_zh_hk: '請將舌頭向左伸出，盡量伸向左邊面頰位置，並維持此動作 [n] 次。',
+  desc_zh_cn: '请将舌头向左伸出，尽量伸向左边面颊位置，并维持此动作 [n] 次。',
+  is_tongue: true,
+  is_oral_motor: true,
+  is_speech: false,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 11
+seedAction({
+  name_en: 'Tongue Right',
+  name_zh_hk: '舌頭右移',
+  name_zh_cn: '舌头右移',
+  desc_en:
+    'Please move your tongue to the right side as much as possible and hold this position for [n] times.',
+  desc_zh_hk: '請將舌頭向右伸出，盡量伸向右邊面頰位置，並維持此動作 [n] 次。',
+  desc_zh_cn: '请将舌头向右伸出，尽量伸向右边面颊位置，并维持此动作 [n] 次。',
+  is_tongue: true,
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,

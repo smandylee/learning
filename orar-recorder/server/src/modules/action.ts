@@ -374,6 +374,10 @@ action_mapping[6] = 4 // pout | Lip retraction
 action_mapping[7] = 5 // grin | Lip protrusion
 action_mapping[2] = 6 // frown | Lip protrusion
 action_mapping[12] = 7 // puff cheek | Lip protrusion
+action_mapping[8] = 8 // tongue up
+action_mapping[9] = 9 // tongue down
+action_mapping[10] = 10 // tongue left
+action_mapping[11] = 11 // tongue right
 
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',

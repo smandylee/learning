@@ -34,6 +34,22 @@ export const Frown = 6
 /* 鼓腮 */
 export const PuffCheek = 7
 
+/* tongue Up */
+/* 舌头向上 */
+export const TongueUp = 8
+
+/* tongue Down */
+/* 舌头向下 */
+export const TongueDown = 9
+
+/* tongue Left */
+/* 舌头左移 */
+export const TongueLeft = 10
+
+/* tongue Right */
+/* 舌头右移 */
+export const TongueRight = 11
+
 export type ActionId =
   | typeof OpenMouth
   | typeof JawLeft
@@ -42,6 +58,11 @@ export type ActionId =
   | typeof Pout
   | typeof Frown
   | typeof PuffCheek
+  | typeof TongueUp
+  | typeof TongueDown
+  | typeof TongueLeft
+  | typeof TongueRight
+
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
@@ -226,6 +247,16 @@ export function calcActionScore(args: {
       // score = rightCheekSpace + leftCheekSpace
       score = cheekPuff.score
       console.log(score)
+      break
+    }
+    case TongueUp: {
+      let tongueUp = (faceLandmarkResult, 'tongueUp')!
+      score = tongueUp.score
+      break
+    }
+    case TongueDown: {
+      let tongueDown = getFaceBlendshape(faceLandmarkResult, 'tongueDown')!
+      score = tongueDown.score
       break
     }
     default: {
