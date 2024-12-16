@@ -20,6 +20,7 @@ import {
 } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 // const { abs } = Math
+import * as tf from '@tensorflow/tfjs'
 
 let win = window as any as WindowStub
 
@@ -75,13 +76,13 @@ let rgb = new_rgb()
 //   return area
 // }
 
-// async function loadTongueModel() {
-//   if (!win.tongue_model) {
-//     const modelPath = '/saved_models/tongue_model/model.json'
-//     win.tongue_model = await tf.loadGraphModel(modelPath)
-//   }
-//   return win.tongue_model
-// }
+async function loadTongueModel() {
+  if (!win.tongue_model) {
+    const modelPath = './saved_models/tongue_model/model.json'
+    win.tongue_model = await tf.loadGraphModel(modelPath)
+  }
+  return win.tongue_model
+}
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
@@ -141,6 +142,7 @@ async function startWebcam(args: StartWebcamArgs) {
 
   // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
+  let tongueModelPromise = loadTongueModel()
 
   // status.textContent = 'Loading tongue model...'
   // tongueModelPromise.catch(err => {
@@ -153,6 +155,12 @@ async function startWebcam(args: StartWebcamArgs) {
     status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
   })
   let faceLandmarker = await faceLandmarkerPromise
+
+  status.textContent = args.words.loading_tongue_model
+  tongueModelPromise.catch(err => {
+    status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
+  })
+  let tongueModel = await tongueModelPromise
 
   status.textContent = args.words.getting_video_sizes
   let sizes = await getAvailableVideoSizes({
@@ -201,7 +209,7 @@ async function startWebcam(args: StartWebcamArgs) {
   safeLoopWebcam({
     current_round,
     context,
-    // tongueModel,
+    tongueModel,
     faceLandmarker,
     ...args,
   })
@@ -229,8 +237,10 @@ export type StartWebcamArgs = {
     no_face: string
     calibrating: string
     detecting: string
+    loading_tongue_model: string
     loading_facial_models: string
     error_loading_facial_models: string
+    error_loading_tongue_model: string
     no_canvas: string
     getting_video_sizes: string
     testing_camera: string
@@ -247,7 +257,7 @@ export type StartWebcamArgs = {
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
-  // tongueModel: tf.GraphModel
+  tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
 }
 
@@ -266,7 +276,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video,
     canvas,
     context,
-    // tongueModel,
+    tongueModel,
     faceLandmarker,
     scoreMin,
     scoreMax,
@@ -504,7 +514,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // detect tongue
 
-    /* TODO tongue keypoint detection
+    // TODO tongue keypoint detection
 
     // Convert video frame to tensor
     const imgTensor = tf.browser.fromPixels(video)
@@ -512,7 +522,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
     const inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
 
     // Get prediction results
-    const predictions = await tongueModel.predict(inputTensor).data()
+    console.log('Model input tensor shape:', inputTensor.shape)
+    const prediction = tongueModel.predict(inputTensor) as tf.Tensor
+    console.log('Raw prediction tensor:', prediction)
+    console.log('Prediction shape:', prediction.shape)
+    const predictions = await prediction.data()
+    console.log('Prediction data:', predictions)
+    console.log('Prediction data type:', typeof predictions)
+    console.log('Prediction length:', predictions.length)
+
+    // Clean up tensors
+    prediction.dispose()
 
     // Assuming predictions is an array containing bounding boxes and scores
     const boxes = predictions[0] // Adjust based on your model's output format
@@ -542,8 +562,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
     imgTensor.dispose() // Clean up tensor memory
     resizedTensor.dispose() // Clean up tensor memory
     inputTensor.dispose() // Clean up tensor memory
-
-    */
 
     if (timestamp >= args.duration) {
       let result = stopWebcam()
