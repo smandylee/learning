@@ -1,4 +1,3 @@
-// import * as tf from '@tensorflow/tfjs'
 import { CameraSession, WindowStub } from './internal'
 import { getAvailableVideoSizes } from './camera-size'
 import {
@@ -8,18 +7,9 @@ import {
   range,
   rgb_to_css_string,
 } from 'oklab.ts/dist/oklab'
-import {
-  createFaceLandmarker,
-  detectionFaceLandmarks,
-  getFaceBlendshape,
-} from './face-landmarker'
-import {
-  DrawingUtils,
-  FaceLandmarker,
-  NormalizedLandmark,
-} from '@mediapipe/tasks-vision'
+import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
-// const { abs } = Math
 // import * as tf from '@tensorflow/tfjs'
 
 let win = window as any as WindowStub
