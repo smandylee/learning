@@ -20,7 +20,7 @@ import {
 } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 // const { abs } = Math
-import * as tf from '@tensorflow/tfjs'
+// import * as tf from '@tensorflow/tfjs'
 
 let win = window as any as WindowStub
 
@@ -76,13 +76,13 @@ let rgb = new_rgb()
 //   return area
 // }
 
-async function loadTongueModel() {
-  if (!win.tongue_model) {
-    const modelPath = './saved_models/tongue_model/model.json'
-    win.tongue_model = await tf.loadGraphModel(modelPath)
-  }
-  return win.tongue_model
-}
+// async function loadTongueModel() {
+//   if (!win.tongue_model) {
+//     const modelPath = './saved_models/tongue_model/model.json'
+//     win.tongue_model = await tf.loadGraphModel(modelPath)
+//   }
+//   return win.tongue_model
+// }
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
@@ -136,7 +136,7 @@ async function loadModels(args: StartWebcamArgs) {
   let { status } = args
 
   let faceLandmarkerPromise = loadFaceLandmarker()
-  let tongueModelPromise = loadTongueModel()
+  // let tongueModelPromise = loadTongueModel()
 
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
@@ -144,13 +144,16 @@ async function loadModels(args: StartWebcamArgs) {
   })
   let faceLandmarker = await faceLandmarkerPromise
 
-  status.textContent = args.words.loading_tongue_model
-  tongueModelPromise.catch(err => {
-    status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
-  })
-  let tongueModel = await tongueModelPromise
+  // status.textContent = args.words.loading_tongue_model
+  // tongueModelPromise.catch(err => {
+  //   status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
+  // })
+  // let tongueModel = await tongueModelPromise
 
-  return { faceLandmarker, tongueModel }
+  return {
+    faceLandmarker,
+    // tongueModel,
+  }
 }
 
 async function startWebcam(args: StartWebcamArgs) {
@@ -161,7 +164,7 @@ async function startWebcam(args: StartWebcamArgs) {
   let { current_round, context } = webcam
   let { status, facingMode, video } = args
 
-  let { faceLandmarker, tongueModel } = await loadModels(args)
+  let models = await loadModels(args)
 
   status.textContent = args.words.getting_video_sizes
   let sizes = await getAvailableVideoSizes({
@@ -210,8 +213,7 @@ async function startWebcam(args: StartWebcamArgs) {
   safeLoopWebcam({
     current_round,
     context,
-    tongueModel,
-    faceLandmarker,
+    ...models,
     ...args,
   })
 }
@@ -258,7 +260,7 @@ export type StartWebcamArgs = {
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
-  tongueModel: tf.GraphModel
+  // tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
 }
 
@@ -277,7 +279,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video,
     canvas,
     context,
-    tongueModel,
+    // tongueModel,
     faceLandmarker,
     scoreMin,
     scoreMax,
@@ -515,54 +517,54 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // detect tongue
 
-    // TODO tongue keypoint detection
+    //   // TODO tongue keypoint detection
 
-    // Convert video frame to tensor
-    const imgTensor = tf.browser.fromPixels(video)
-    const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
-    const inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
+    //   // Convert video frame to tensor
+    //   const imgTensor = tf.browser.fromPixels(video)
+    //   const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
+    //   const inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
 
-    // Get prediction results
-    console.log('Model input tensor shape:', inputTensor.shape)
-    const prediction = tongueModel.predict(inputTensor) as tf.Tensor
-    console.log('Raw prediction tensor:', prediction)
-    console.log('Prediction shape:', prediction.shape)
-    const predictions = await prediction.data()
-    console.log('Prediction data:', predictions)
-    console.log('Prediction data type:', typeof predictions)
-    console.log('Prediction length:', predictions.length)
+    //   // Get prediction results
+    //   console.log('Model input tensor shape:', inputTensor.shape)
+    //   const prediction = tongueModel.predict(inputTensor) as tf.Tensor
+    //   console.log('Raw prediction tensor:', prediction)
+    //   console.log('Prediction shape:', prediction.shape)
+    //   const predictions = await prediction.data()
+    //   console.log('Prediction data:', predictions)
+    //   console.log('Prediction data type:', typeof predictions)
+    //   console.log('Prediction length:', predictions.length)
 
-    // Clean up tensors
-    prediction.dispose()
+    //   // Clean up tensors
+    //   prediction.dispose()
 
-    // Assuming predictions is an array containing bounding boxes and scores
-    const boxes = predictions[0] // Adjust based on your model's output format
-    const scores = predictions[1] // Assuming second output is confidence scores
+    //   // Assuming predictions is an array containing bounding boxes and scores
+    //   const boxes = predictions[0] // Adjust based on your model's output format
+    //   const scores = predictions[1] // Assuming second output is confidence scores
 
-    for (let i = 0; i < boxes.length / 4; i++) {
-      const top = boxes[i * 4] * canvas.height // Convert relative coordinates to absolute
-      const left = boxes[i * 4 + 1] * canvas.width
-      const bottom = boxes[i * 4 + 2] * canvas.height
-      const right = boxes[i * 4 + 3] * canvas.width
+    //   for (let i = 0; i < boxes.length / 4; i++) {
+    //     const top = boxes[i * 4] * canvas.height // Convert relative coordinates to absolute
+    //     const left = boxes[i * 4 + 1] * canvas.width
+    //     const bottom = boxes[i * 4 + 2] * canvas.height
+    //     const right = boxes[i * 4 + 3] * canvas.width
 
-      const score = scores[i]
-      if (score > 0.5) {
-        // Confidence threshold
-        context.strokeStyle = 'red'
-        context.lineWidth = 2
-        context.strokeRect(left, top, right - left, bottom - top) // Draw bounding box
-        context.fillStyle = 'red'
-        context.fillText(
-          `Score: ${score.toFixed(2)}`,
-          left,
-          top > 10 ? top - 5 : 10,
-        ) // Display score above box
-      }
-    }
+    //     const score = scores[i]
+    //     if (score > 0.5) {
+    //       // Confidence threshold
+    //       context.strokeStyle = 'red'
+    //       context.lineWidth = 2
+    //       context.strokeRect(left, top, right - left, bottom - top) // Draw bounding box
+    //       context.fillStyle = 'red'
+    //       context.fillText(
+    //         `Score: ${score.toFixed(2)}`,
+    //         left,
+    //         top > 10 ? top - 5 : 10,
+    //       ) // Display score above box
+    //     }
+    //   }
 
-    imgTensor.dispose() // Clean up tensor memory
-    resizedTensor.dispose() // Clean up tensor memory
-    inputTensor.dispose() // Clean up tensor memory
+    //   imgTensor.dispose() // Clean up tensor memory
+    //   resizedTensor.dispose() // Clean up tensor memory
+    //   inputTensor.dispose() // Clean up tensor memory
 
     if (timestamp >= args.duration) {
       let result = stopWebcam()
