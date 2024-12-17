@@ -797,7 +797,7 @@ function attachRoutes(app: Router) {
     // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
-      let form = new Formidable({})
+      let form = new Formidable()
       let [fields, files] = await form.parse(req)
 
       function loadFile(field: string) {
