@@ -287,6 +287,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       },
       context,
     ),
+    loading_tongue_model: Locale(
+      {
+        en: 'Loading tongue model...',
+        zh_hk: '正在加載舌頭模型...',
+        zh_cn: '正在加载舌头模型...',
+      },
+      context,
+    ),
     getting_video_sizes: Locale(
       {
         en: 'Getting camera resolution...',
@@ -308,6 +316,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         en: 'Error loading facial models',
         zh_hk: '加載面部模型時出錯',
         zh_cn: '加载面部模型时出错',
+      },
+      context,
+    ),
+    error_loading_tongue_model: Locale(
+      {
+        en: 'Error loading tongue model',
+        zh_hk: '加載舌頭模型時出錯',
+        zh_cn: '加载舌头模型时出错',
       },
       context,
     ),
