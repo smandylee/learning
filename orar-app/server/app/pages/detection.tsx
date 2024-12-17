@@ -621,7 +621,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               stopCamera()
             }
           }
-          function resetCamera() {
+          function getArgs() {
             let args = {
               status: status_webcam,
               facingMode: detection.dataset.facingMode,
@@ -643,6 +643,21 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                 submitButton.onclick()
               },
             }
+            return args
+          }
+          // auto load the models when enter this page
+          function autoLoadModels() {
+            if (typeof loadModels !== 'function') {
+              setTimeout(autoLoadModels, 500)
+              return
+            }
+            let args = getArgs()
+            loadModels(args)
+          }
+          // FIXME do not not auto load the models for now, as it will freeze the UI
+          // autoLoadModels()
+          function resetCamera() {
+            let args = getArgs()
             resetWebcam(args)
             return args
           }

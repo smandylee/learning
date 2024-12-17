@@ -132,23 +132,11 @@ function resetWebcam(args: StartWebcamArgs) {
   return { current_round, context }
 }
 
-async function startWebcam(args: StartWebcamArgs) {
-  let webcam = resetWebcam(args)
-  if (!webcam) {
-    return
-  }
-  let { current_round, context } = webcam
-  let { status, facingMode, video } = args
+async function loadModels(args: StartWebcamArgs) {
+  let { status } = args
 
-  // let tongueModelPromise = loadTongueModel()
   let faceLandmarkerPromise = loadFaceLandmarker()
   let tongueModelPromise = loadTongueModel()
-
-  // status.textContent = 'Loading tongue model...'
-  // tongueModelPromise.catch(err => {
-  //   status.textContent = `Error loading tongue model: ${err.message}`
-  // })
-  // let tongueModel = await tongueModelPromise
 
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
@@ -161,6 +149,19 @@ async function startWebcam(args: StartWebcamArgs) {
     status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
   })
   let tongueModel = await tongueModelPromise
+
+  return { faceLandmarker, tongueModel }
+}
+
+async function startWebcam(args: StartWebcamArgs) {
+  let webcam = resetWebcam(args)
+  if (!webcam) {
+    return
+  }
+  let { current_round, context } = webcam
+  let { status, facingMode, video } = args
+
+  let { faceLandmarker, tongueModel } = await loadModels(args)
 
   status.textContent = args.words.getting_video_sizes
   let sizes = await getAvailableVideoSizes({
@@ -579,6 +580,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
 // Expose startWebcam function to window object
 Object.assign(window, {
+  loadModels,
   resetWebcam,
   startWebcam,
   stopWebcam,
