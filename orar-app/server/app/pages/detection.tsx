@@ -29,7 +29,7 @@ import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { MessageException } from '../../exception.js'
-import { SECOND } from '@beenotung/tslib/time.js'
+import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
 
 let dev = env.MODE === 'dev'
@@ -651,7 +651,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${dev ? 100 * SECOND : duration_seconds * SECOND},
+              duration: ${dev ? 10 * MINUTE : duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
               onFinish: result => {
                 stopCamera()
