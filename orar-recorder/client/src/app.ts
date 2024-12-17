@@ -58,7 +58,7 @@ import {
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
 import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
-import './video-analyser'
+// import './video-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
 
