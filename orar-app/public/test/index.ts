@@ -23,6 +23,7 @@ log({ tf })
 
 async function main() {
   let url = '/saved_models/yolo11n-pose_web_model/model.json'
+  // let url = '/saved_models/best_web_model/model.json'
   console.time('load model')
   let model = await tf.loadGraphModel(url)
   console.timeEnd('load model')
@@ -49,8 +50,14 @@ async function main() {
   log({ predictions })
 
   for (let prediction of predictions) {
+    // base model of yolo11n-pose
     let num_classes = 1
     let num_keypoints = 17
+
+    // testing head / eye model
+    // let num_classes = 2
+    // let num_keypoints = 2
+
     let length = 4 + num_classes + num_keypoints * 3
     if (prediction.length !== length) {
       throw new Error(
