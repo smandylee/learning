@@ -648,6 +648,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreSpan: scoreSpan,
               apple: apple,
               action_id: ${action_id},
+              load_tongue: ${action.is_tongue},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action

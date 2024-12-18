@@ -132,7 +132,7 @@ async function loadModels(args: StartWebcamArgs) {
   let { status } = args
 
   let faceLandmarkerPromise = loadFaceLandmarker()
-  let tongueModelPromise = loadTongueModel()
+  let tongueModelPromise = args.load_tongue ? loadTongueModel() : null
 
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
@@ -140,10 +140,12 @@ async function loadModels(args: StartWebcamArgs) {
   })
   let faceLandmarker = await faceLandmarkerPromise
 
-  status.textContent = args.words.loading_tongue_model
-  tongueModelPromise.catch(err => {
-    status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
-  })
+  if (tongueModelPromise) {
+    status.textContent = args.words.loading_tongue_model
+    tongueModelPromise.catch(err => {
+      status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
+    })
+  }
   let tongueModel = await tongueModelPromise
 
   return {
@@ -206,11 +208,13 @@ async function startWebcam(args: StartWebcamArgs) {
   status.textContent = args.words.calibrating
   let calibratePromise = new Promise(resolve => setTimeout(resolve, 2000))
   let faceLandmarkerPromise = detectFaceLandmarks(models.faceLandmarker, video)
-  let tongueLandmarkerPromise = detectTongueLandmarks(models.tongueModel, video)
+  let tongueLandmarkerPromise = models.tongueModel
+    ? detectTongueLandmarks(models.tongueModel, video)
+    : null
   faceLandmarkerPromise.catch(err => {
     status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
   })
-  tongueLandmarkerPromise.catch(err => {
+  tongueLandmarkerPromise?.catch(err => {
     status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
   })
   await faceLandmarkerPromise
@@ -238,6 +242,7 @@ export type StartWebcamArgs = {
   scoreMax: number
   apple: HTMLElement
   action_id: ActionId
+  load_tongue: boolean
   duration: number
   onFinish: (args: { session: CameraSession }) => void
   words: {
@@ -268,7 +273,7 @@ export type StartWebcamArgs = {
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
-  tongueModel: tf.GraphModel
+  tongueModel: tf.GraphModel | null
   faceLandmarker: FaceLandmarker
 }
 
@@ -524,11 +529,20 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
 
     // detect tongue
-    let tongueLandmarkerResults = await detectTongueLandmarks(
-      tongueModel,
-      video,
-    )
-    console.log('tongueLandmarkResults:', tongueLandmarkerResults)
+    if (tongueModel) {
+      let tongueLandmarkerResults = await detectTongueLandmarks(
+        tongueModel,
+        video,
+      )
+      // console.log('tongueLandmarkResults:', tongueLandmarkerResults)
+      for (let result of tongueLandmarkerResults) {
+        let { tongue, tip, no_tongue } = result.tongueLandmarks
+        if (tongue) drawTongueLandmark(tongue, 'tongue')
+        if (tip) drawTongueLandmark(tip, 'tip')
+        if (no_tongue) drawTongueLandmark(no_tongue, 'no_tongue')
+      }
+      await new Promise(resolve => setTimeout(resolve, 500))
+    }
 
     function rect(args: {
       x: number
@@ -581,15 +595,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
         })
       }
     }
-
-    for (let result of tongueLandmarkerResults) {
-      let { tongue, tip, no_tongue } = result.tongueLandmarks
-      if (tongue) drawTongueLandmark(tongue, 'tongue')
-      if (tip) drawTongueLandmark(tip, 'tip')
-      if (no_tongue) drawTongueLandmark(no_tongue, 'no_tongue')
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 1000))
 
     if (timestamp >= args.duration) {
       let result = stopWebcam()
