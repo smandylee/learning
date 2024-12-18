@@ -14,6 +14,9 @@ import type * as tf from '@tensorflow/tfjs'
 import {
   createTongueLandmarker,
   detectTongueLandmarks,
+  Landmark as TongueLandmark,
+  TongueModelHeight,
+  TongueModelWidth,
 } from './tongue-landmarker'
 
 let win = window as any as WindowStub
@@ -521,52 +524,72 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
 
     // detect tongue
-    let tongueLandmarkResult = await detectTongueLandmarks(tongueModel, video)
-    console.log('tongueLandmarkResult:', tongueLandmarkResult)
+    let tongueLandmarkerResults = await detectTongueLandmarks(
+      tongueModel,
+      video,
+    )
+    console.log('tongueLandmarkResults:', tongueLandmarkerResults)
 
-    for (let tongueLandmark of tongueLandmarkResult.tongueLandmarks) {
-      context.strokeStyle = 'red'
-      context.lineWidth = 10
-      let left = tongueLandmark.left // * canvas.width
-      let top = tongueLandmark.top // * canvas.height
-      let width = tongueLandmark.width // * canvas.width
-      let height = tongueLandmark.height // * canvas.height
+    function rect(args: {
+      x: number
+      y: number
+      width: number
+      height: number
+      color: string
+      text: string
+      lineWidth: number
+    }) {
+      let { x, y, width, height, color, text, lineWidth } = args
+      let left = x - width / 2
+      let top = y - height / 2
+      context.strokeStyle = color
+      context.lineWidth = lineWidth
       context.strokeRect(left, top, width, height)
-      context.fillText(
-        `${tongueLandmark.confidence.toFixed(2)}`,
-        left,
-        top > 10 ? top - 5 : 10,
-      )
+
+      let fontSize = 12
+      context.font = `${fontSize}px Arial`
+      context.fillStyle = 'cyan'
+      let spacing = lineWidth + fontSize / 2
+      if (top >= spacing) {
+        context.fillText(text, left, top - spacing)
+      } else {
+        context.fillText(text, left + spacing, top + spacing)
+      }
+    }
+
+    function drawTongueLandmark(tongueLandmark: TongueLandmark, label: string) {
+      let { width, height } = tongueLandmark
+      let x = (tongueLandmark.x * canvas.width) / TongueModelWidth
+      let y = (tongueLandmark.y * canvas.height) / TongueModelHeight
+      let text = `${label} (${tongueLandmark.confidence.toFixed(2)})`
+      rect({ x, y, width, height, color: 'red', text, lineWidth: 5 })
+
+      for (let i = 0; i < tongueLandmark.keypoints.length; i++) {
+        let keypoint = tongueLandmark.keypoints[i]
+        let x = (keypoint.x * canvas.width) / TongueModelWidth
+        let y = (keypoint.y * canvas.height) / TongueModelHeight
+        let text = `${i} (${keypoint.visibility.toFixed(2)})`
+        let size = 5
+        rect({
+          x,
+          y,
+          width: size,
+          height: size,
+          color: 'cyan',
+          text,
+          lineWidth: 3,
+        })
+      }
+    }
+
+    for (let result of tongueLandmarkerResults) {
+      let { tongue, tip, no_tongue } = result.tongueLandmarks
+      if (tongue) drawTongueLandmark(tongue, 'tongue')
+      if (tip) drawTongueLandmark(tip, 'tip')
+      if (no_tongue) drawTongueLandmark(no_tongue, 'no_tongue')
     }
 
     await new Promise(resolve => setTimeout(resolve, 1000))
-
-    debugger
-
-    //   // Assuming predictions is an array containing bounding boxes and scores
-    //   const boxes = predictions[0] // Adjust based on your model's output format
-    //   const scores = predictions[1] // Assuming second output is confidence scores
-
-    //   for (let i = 0; i < boxes.length / 4; i++) {
-    //     const top = boxes[i * 4] * canvas.height // Convert relative coordinates to absolute
-    //     const left = boxes[i * 4 + 1] * canvas.width
-    //     const bottom = boxes[i * 4 + 2] * canvas.height
-    //     const right = boxes[i * 4 + 3] * canvas.width
-
-    //     const score = scores[i]
-    //     if (score > 0.5) {
-    //       // Confidence threshold
-    //       context.strokeStyle = 'red'
-    //       context.lineWidth = 2
-    //       context.strokeRect(left, top, right - left, bottom - top) // Draw bounding box
-    //       context.fillStyle = 'red'
-    //       context.fillText(
-    //         `Score: ${score.toFixed(2)}`,
-    //         left,
-    //         top > 10 ? top - 5 : 10,
-    //       ) // Display score above box
-    //     }
-    //   }
 
     if (timestamp >= args.duration) {
       let result = stopWebcam()
