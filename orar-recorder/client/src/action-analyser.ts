@@ -250,13 +250,23 @@ export function calcActionScore(args: {
       break
     }
     case TongueUp: {
-      let tongueUp = (faceLandmarkResult, 'tongueUp')!
-      score = tongueUp.score
+      // TODO detect tongue up
+      score = 0.5
       break
     }
     case TongueDown: {
-      let tongueDown = getFaceBlendshape(faceLandmarkResult, 'tongueDown')!
-      score = tongueDown.score
+      // TODO detect tongue down
+      score = 0.5
+      break
+    }
+    case TongueLeft: {
+      // TODO detect tongue left
+      score = 0.5
+      break
+    }
+    case TongueRight: {
+      // TODO detect tongue right
+      score = 0.5
       break
     }
     default: {
