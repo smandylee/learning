@@ -10,7 +10,11 @@ import {
 import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
-// import * as tf from '@tensorflow/tfjs'
+import type * as tf from '@tensorflow/tfjs'
+import {
+  createTongueLandmarker,
+  detectTongueLandmarks,
+} from './tongue-landmarker'
 
 let win = window as any as WindowStub
 
@@ -66,13 +70,12 @@ let rgb = new_rgb()
 //   return area
 // }
 
-// async function loadTongueModel() {
-//   if (!win.tongue_model) {
-//     const modelPath = './saved_models/tongue_model/model.json'
-//     win.tongue_model = await tf.loadGraphModel(modelPath)
-//   }
-//   return win.tongue_model
-// }
+async function loadTongueModel() {
+  if (!win.tongue_model) {
+    win.tongue_model = await createTongueLandmarker()
+  }
+  return win.tongue_model
+}
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
@@ -126,7 +129,7 @@ async function loadModels(args: StartWebcamArgs) {
   let { status } = args
 
   let faceLandmarkerPromise = loadFaceLandmarker()
-  // let tongueModelPromise = loadTongueModel()
+  let tongueModelPromise = loadTongueModel()
 
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
@@ -134,15 +137,15 @@ async function loadModels(args: StartWebcamArgs) {
   })
   let faceLandmarker = await faceLandmarkerPromise
 
-  // status.textContent = args.words.loading_tongue_model
-  // tongueModelPromise.catch(err => {
-  //   status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
-  // })
-  // let tongueModel = await tongueModelPromise
+  status.textContent = args.words.loading_tongue_model
+  tongueModelPromise.catch(err => {
+    status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
+  })
+  let tongueModel = await tongueModelPromise
 
   return {
     faceLandmarker,
-    // tongueModel,
+    tongueModel,
   }
 }
 
@@ -196,8 +199,20 @@ async function startWebcam(args: StartWebcamArgs) {
     await new Promise(resolve => setTimeout(resolve))
   }
 
+  // warm up models and calibrating camera
   status.textContent = args.words.calibrating
-  await new Promise(resolve => setTimeout(resolve, 2000))
+  let calibratePromise = new Promise(resolve => setTimeout(resolve, 2000))
+  let faceLandmarkerPromise = detectFaceLandmarks(models.faceLandmarker, video)
+  let tongueLandmarkerPromise = detectTongueLandmarks(models.tongueModel, video)
+  faceLandmarkerPromise.catch(err => {
+    status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
+  })
+  tongueLandmarkerPromise.catch(err => {
+    status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
+  })
+  await faceLandmarkerPromise
+  await tongueLandmarkerPromise
+  await calibratePromise
 
   status.textContent = args.words.camera_ready
   safeLoopWebcam({
@@ -250,7 +265,7 @@ export type StartWebcamArgs = {
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
-  // tongueModel: tf.GraphModel
+  tongueModel: tf.GraphModel
   faceLandmarker: FaceLandmarker
 }
 
@@ -269,7 +284,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     video,
     canvas,
     context,
-    // tongueModel,
+    tongueModel,
     faceLandmarker,
     scoreMin,
     scoreMax,
@@ -506,26 +521,27 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
 
     // detect tongue
+    let tongueLandmarkResult = await detectTongueLandmarks(tongueModel, video)
+    console.log('tongueLandmarkResult:', tongueLandmarkResult)
 
-    //   // TODO tongue keypoint detection
+    for (let tongueLandmark of tongueLandmarkResult.tongueLandmarks) {
+      context.strokeStyle = 'red'
+      context.lineWidth = 10
+      let left = tongueLandmark.left // * canvas.width
+      let top = tongueLandmark.top // * canvas.height
+      let width = tongueLandmark.width // * canvas.width
+      let height = tongueLandmark.height // * canvas.height
+      context.strokeRect(left, top, width, height)
+      context.fillText(
+        `${tongueLandmark.confidence.toFixed(2)}`,
+        left,
+        top > 10 ? top - 5 : 10,
+      )
+    }
 
-    //   // Convert video frame to tensor
-    //   const imgTensor = tf.browser.fromPixels(video)
-    //   const resizedTensor = tf.image.resizeBilinear(imgTensor, [640, 640]) // Resize for model input
-    //   const inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
+    await new Promise(resolve => setTimeout(resolve, 1000))
 
-    //   // Get prediction results
-    //   console.log('Model input tensor shape:', inputTensor.shape)
-    //   const prediction = tongueModel.predict(inputTensor) as tf.Tensor
-    //   console.log('Raw prediction tensor:', prediction)
-    //   console.log('Prediction shape:', prediction.shape)
-    //   const predictions = await prediction.data()
-    //   console.log('Prediction data:', predictions)
-    //   console.log('Prediction data type:', typeof predictions)
-    //   console.log('Prediction length:', predictions.length)
-
-    //   // Clean up tensors
-    //   prediction.dispose()
+    debugger
 
     //   // Assuming predictions is an array containing bounding boxes and scores
     //   const boxes = predictions[0] // Adjust based on your model's output format
@@ -551,10 +567,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
     //       ) // Display score above box
     //     }
     //   }
-
-    //   imgTensor.dispose() // Clean up tensor memory
-    //   resizedTensor.dispose() // Clean up tensor memory
-    //   inputTensor.dispose() // Clean up tensor memory
 
     if (timestamp >= args.duration) {
       let result = stopWebcam()
