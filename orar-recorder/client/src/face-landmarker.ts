@@ -19,7 +19,7 @@ export async function createFaceLandmarker() {
   return faceLandmarker
 }
 
-export async function detectionFaceLandmarks(
+export async function detectFaceLandmarks(
   faceLandmarker: FaceLandmarker,
   video: HTMLVideoElement,
 ) {

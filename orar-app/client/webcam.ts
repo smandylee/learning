@@ -7,7 +7,7 @@ import {
   range,
   rgb_to_css_string,
 } from 'oklab.ts/dist/oklab'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 // import * as tf from '@tensorflow/tfjs'
@@ -350,7 +350,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     status.textContent = args.words.detecting
 
     // detect face landmarks
-    let faceLandmarkResult = await detectionFaceLandmarks(faceLandmarker, video)
+    let faceLandmarkResult = await detectFaceLandmarks(faceLandmarker, video)
     context.clearRect(0, 0, canvas.width, canvas.height)
 
     if (faceLandmarkResult.faceLandmarks.length === 0) {
