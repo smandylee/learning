@@ -60,10 +60,6 @@ async function main() {
     let maxScoreIndex = -1
     let maxScore = -Number.MAX_VALUE
     for (let i = 0; i < prediction[0].length; i++) {
-      let center_x = prediction[0][i]
-      let center_y = prediction[1][i]
-      let width = prediction[2][i]
-      let height = prediction[3][i]
       let score = prediction[4][i]
       if (score < 0.5) {
         continue
