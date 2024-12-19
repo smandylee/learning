@@ -1381,6 +1381,7 @@ let loadTomForm = genLoadSamplerForm({
       )
       let lastValue = ''
       checkbox.onchange = () => {
+        lastValue ||= input.value
         input.disabled = checkbox.checked
         if (checkbox.checked) {
           input.value = ''
@@ -1390,6 +1391,7 @@ let loadTomForm = genLoadSamplerForm({
       }
       return {
         set(score: number | null) {
+          lastValue ||= input.value
           input.disabled = score === -1
           checkbox.checked = score === -1
           if (score === null || score === -1) {
@@ -1397,7 +1399,6 @@ let loadTomForm = genLoadSamplerForm({
           } else {
             input.value = score.toString()
           }
-          lastValue = input.value
         },
         get(): number | null {
           if (checkbox.checked) return -1
