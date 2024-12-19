@@ -57,7 +57,7 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 // import './video-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
@@ -1773,7 +1773,7 @@ class ActionCamera {
     context.lineWidth = 5 // Set border width
     context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner)
 
-    let results = await detectionFaceLandmarks(faceLandmarker, video)
+    let results = await detectFaceLandmarks(faceLandmarker, video)
 
     // context.clearRect(0, 0, canvas.width, canvas.height)
     let top = Number.MAX_SAFE_INTEGER
