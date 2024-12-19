@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      #video {
+        border: 1px solid red;
+      }
+      #canvas {
+        border: 1px solid blue;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="output"></div>
+    <video id="video" muted playsinline></video>
+    <canvas id="canvas"></canvas>
+    <script>
+      async function main() {
+        let context = canvas.getContext('2d')
+        canvas.width = 320
+        canvas.height = 320
+        context.fillStyle = 'red'
+        context.fillRect(10, 10, 100, 100)
+        let stream = canvas.captureStream(30)
+        video.srcObject = stream
+        video.play()
+        stream.getTracks().forEach(track => {
+          console.log(track)
+        })
+        function draw() {
+          let t = Math.sin(Date.now() / 1000)
+          let r = Math.sin(t) * 255
+          let g = Math.sin(t + (2 * Math.PI) / 3) * 255
+          let b = Math.sin(t + (4 * Math.PI) / 3) * 255
+          context.fillStyle = `rgb(${r}, ${g}, ${b})`
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          requestAnimationFrame(draw)
+        }
+        draw()
+      }
+      main().catch(err => {
+        output.textContent = String(err)
+      })
+    </script>
+  </body>
+</html>
