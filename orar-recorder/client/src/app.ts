@@ -1373,18 +1373,58 @@ let loadTomForm = genLoadSamplerForm({
       'oral_dysphagia_score',
       'pharyngeal_dysphagia_score',
     ]
+    function setupOverallField(key: keyof GetSamplerTomFormOutput['formData']) {
+      let input = querySelector<HTMLInputElement>(`input[name="${key}"]`, form)
+      let checkbox = querySelector<HTMLInputElement>(
+        `input[name="${key}_ua"]`,
+        form,
+      )
+      let lastValue = ''
+      checkbox.onchange = () => {
+        input.disabled = checkbox.checked
+        if (checkbox.checked) {
+          input.value = ''
+        } else {
+          input.value = lastValue
+        }
+      }
+      return {
+        set(score: number | null) {
+          input.disabled = score === -1
+          checkbox.checked = score === -1
+          if (score === null || score === -1) {
+            input.value = ''
+          } else {
+            input.value = score.toString()
+          }
+          lastValue = input.value
+        },
+        get(): number | null {
+          if (checkbox.checked) return -1
+          let value = input.value
+          if (value == '') return null
+          return value as any as number
+        },
+      }
+    }
+    let dysarthria_impairment_score = setupOverallField(
+      'dysarthria_impairment_score',
+    )
+    let dysphagia_impairment_score = setupOverallField(
+      'dysphagia_impairment_score',
+    )
     return {
       async loadFormData() {
         fieldList.textContent = 'Loading...'
 
         let json = await getSamplerTomForm({ params: { code: sampler_code } })
 
-        form.dysarthria_impairment_score.value =
-          json.formData.dysarthria_impairment_score
-        form.dysphagia_impairment_score.value =
-          json.formData.dysphagia_impairment_score
-
         fieldList.textContent = ''
+
+        dysarthria_impairment_score.set(
+          json.formData.dysarthria_impairment_score,
+        )
+        dysphagia_impairment_score.set(json.formData.dysphagia_impairment_score)
 
         for (let key of keys) {
           let field = tomFieldTemplate.cloneNode(true) as HTMLDivElement
@@ -1409,10 +1449,8 @@ let loadTomForm = genLoadSamplerForm({
         await saveSamplerTomForm({
           params: { code: sampler_code },
           body: {
-            dysarthria_impairment_score: getValue(
-              'dysarthria_impairment_score',
-            ),
-            dysphagia_impairment_score: getValue('dysphagia_impairment_score'),
+            dysarthria_impairment_score: dysarthria_impairment_score.get(),
+            dysphagia_impairment_score: dysphagia_impairment_score.get(),
             tongue_strength_score: getValue('tongue_strength_score'),
             tongue_rom_score: getValue('tongue_rom_score'),
             tongue_coordination_score: getValue('tongue_coordination_score'),
