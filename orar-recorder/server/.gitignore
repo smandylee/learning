@@ -13,3 +13,4 @@ uploads/
 *.xlsx
 .~lock.*.xlsx#
 chart.png
+res/
