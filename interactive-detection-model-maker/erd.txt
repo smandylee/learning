@@ -35,7 +35,7 @@ person_id integer FK >0- person.id
 action_id integer FK >0- action.id
 url text null
 filename text
-duration integer NULL
+duration real NULL
 
 
 image

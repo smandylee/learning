@@ -1,4 +1,4 @@
-import { find } from 'better-sqlite3-proxy'
+import { find, filter } from 'better-sqlite3-proxy'
 import { array, object, string } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
+import { convertFile, scanVideo } from 'ffmpeg-progress'
 
 let parser = object({
   persons: array(object({ name: string() })),
@@ -102,6 +103,28 @@ async function main() {
     }
     timer.tick()
   }
+
+  timer.next('scan video durations')
+  let videos = filter(proxy.video, { duration: null })
+  timer.setEstimateProgress(videos.length)
+  for (let video of videos) {
+    let result = await scanVideo(video.filename)
+
+    if (!result.seconds) {
+      // convert from mkv to mp4
+      let outFile = 'videos/' + randomUUID() + '.mp4'
+      await convertFile({
+        inFile: video.filename,
+        outFile,
+      })
+      video.filename = outFile
+      result = await scanVideo(video.filename)
+    }
+
+    video.duration = result.seconds
+    timer.tick()
+  }
+
   timer.end()
 }
 

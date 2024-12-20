@@ -1,3 +1,5 @@
+import { proxy } from './proxy'
+
 async function main() {
   await loadVideos()
   await splitVideos()
