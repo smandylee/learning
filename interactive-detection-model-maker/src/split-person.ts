@@ -3,7 +3,7 @@ import { proxy } from './proxy'
 import { Timer } from '@beenotung/tslib/timer'
 
 // assign person to (train/val/test) group maintaining the given ratio
-export function splitPerson(options: {
+export async function splitPerson(options: {
   timer: Timer
   ratio: {
     train: number

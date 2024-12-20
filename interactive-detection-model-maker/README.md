@@ -24,13 +24,14 @@ source ~/.bashrc
 
 ## key steps
 
-1. design database
-2. load videos files from web server / local file system
-3. split videos for train/val/test (by person, action)
-4. sample frames from video (by mid point of timestamp)
-5. train model
-6. evaluate model
-7. repeat step 4-6
+1. [erd.txt] design database
+2. [seed.ts] load videos files from web server / local file system
+3. [split-person.ts] assign person to (train/val/test) group maintaining the given ratio
+4. [sample-frame.ts] sample frames from video (by mid point of timestamp)
+5. [compose-dataset.ts] compose dataset in yolov8 format
+6. [train.ts] train model
+7. [evaluate.ts] evaluate model
+8. [main.ts] repeat step 4-7
 
 ## modes
 
