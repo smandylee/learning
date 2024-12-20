@@ -19,7 +19,7 @@ person
 ------
 id integer PK
 name text
-group enum('train','val','test') NULL
+group_type enum('train','val','test') NULL
 
 
 action
@@ -43,7 +43,7 @@ image
 id integer PK
 video_id integer FK >0- video.id
 seconds integer
-filename text
+path text
 
 
 bounding_box

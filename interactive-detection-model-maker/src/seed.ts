@@ -32,7 +32,7 @@ async function main() {
   timer.setEstimateProgress(seedData.persons.length)
   for (let person of seedData.persons) {
     find(proxy.person, { name: person.name }) ||
-      proxy.person.push({ name: person.name, group: null })
+      proxy.person.push({ name: person.name, group_type: null })
     timer.tick()
   }
 

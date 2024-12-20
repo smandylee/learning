@@ -18,14 +18,14 @@ export async function splitPerson(options: {
   let val_ratio = ratio.val / ratio_total
   let test_ratio = ratio.test / ratio_total
 
-  timer.next('count persons by group')
+  timer.next('count persons by group_type')
 
-  let train_count = count(proxy.person, { group: 'train' })
-  let val_count = count(proxy.person, { group: 'val' })
-  let test_count = count(proxy.person, { group: 'test' })
+  let train_count = count(proxy.person, { group_type: 'train' })
+  let val_count = count(proxy.person, { group_type: 'val' })
+  let test_count = count(proxy.person, { group_type: 'test' })
   let total_count = train_count + val_count + test_count
 
-  let persons = filter(proxy.person, { group: null })
+  let persons = filter(proxy.person, { group_type: null })
   timer.next('assign persons to groups')
   timer.setEstimateProgress(persons.length)
   for (let person of persons) {
@@ -34,13 +34,13 @@ export async function splitPerson(options: {
     let test_gap = test_ratio - test_count / total_count
 
     if (test_gap > train_gap && test_gap > val_gap) {
-      person.group = 'test'
+      person.group_type = 'test'
       test_count++
     } else if (val_gap > train_gap && val_gap > test_gap) {
-      person.group = 'val'
+      person.group_type = 'val'
       val_count++
     } else {
-      person.group = 'train'
+      person.group_type = 'train'
       train_count++
     }
 

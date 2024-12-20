@@ -4,7 +4,7 @@ import { db } from './db'
 export type Person = {
   id?: null | number
   name: string
-  group: null | ('train' | 'val' | 'test')
+  group_type: null | ('train' | 'val' | 'test')
 }
 
 export type Action = {
@@ -28,7 +28,7 @@ export type Image = {
   video_id: number
   video?: Video
   seconds: number
-  filename: string
+  path: string
 }
 
 export type BoundingBox = {
