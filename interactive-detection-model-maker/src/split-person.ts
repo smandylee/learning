@@ -1,22 +1,16 @@
 import { filter, count } from 'better-sqlite3-proxy'
 import { proxy } from './proxy'
 import { Timer } from '@beenotung/tslib/timer'
+import { env } from './env'
 
 // assign person to (train/val/test) group maintaining the given ratio
-export async function splitPerson(options: {
-  timer: Timer
-  ratio: {
-    train: number
-    val: number
-    test: number
-  }
-}) {
-  let { timer, ratio } = options
+export async function splitPerson(options: { timer: Timer }) {
+  let { timer } = options
 
-  let ratio_total = ratio.train + ratio.val + ratio.test
-  let train_ratio = ratio.train / ratio_total
-  let val_ratio = ratio.val / ratio_total
-  let test_ratio = ratio.test / ratio_total
+  let ratio_total = env.RATIO_TRAIN + env.RATIO_VAL + env.RATIO_TEST
+  let train_ratio = env.RATIO_TRAIN / ratio_total
+  let val_ratio = env.RATIO_VAL / ratio_total
+  let test_ratio = env.RATIO_TEST / ratio_total
 
   timer.next('count persons by group_type')
 

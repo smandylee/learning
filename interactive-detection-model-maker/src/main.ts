@@ -6,14 +6,7 @@ import { composeDataset } from './compose-dataset'
 
 async function main() {
   let timer = startTimer('init')
-  await splitPerson({
-    timer,
-    ratio: {
-      train: env.RATIO_TRAIN,
-      val: env.RATIO_VAL,
-      test: env.RATIO_TEST,
-    },
-  })
+  await splitPerson({ timer })
   await initializeModel()
   for (;;) {
     let evaluateResult = await evaluateModel()
