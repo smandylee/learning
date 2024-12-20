@@ -1,4 +1,5 @@
 import { proxy } from './proxy'
+import { setup_env } from './python'
 
 async function main() {
   await loadVideos()
@@ -16,7 +17,10 @@ async function main() {
 }
 
 // initialize yolo model
-async function initializeModel() {}
+async function initializeModel() {
+  // setup_env()
+  let model = 'yolo11n-pose.pt'
+}
 
 // load videos from web server / local file system
 async function loadVideos() {}

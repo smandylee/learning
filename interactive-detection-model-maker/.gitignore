@@ -18,4 +18,5 @@ dist
 dump.sql
 *.xz
 res/
+python_modules
 videos/
