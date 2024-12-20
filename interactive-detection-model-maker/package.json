@@ -27,6 +27,7 @@
     "better-sqlite3": "^11.5.0",
     "better-sqlite3-proxy": "^2.10.0",
     "better-sqlite3-schema": "^3.1.7",
+    "cast.ts": "^1.14.3",
     "knex": "^3.1.0"
   },
   "devDependencies": {
