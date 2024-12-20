@@ -82,7 +82,7 @@ async function main() {
         filename: file,
         person_id,
         action_id,
-        duration: null,
+        seconds: null,
       })
     } else {
       // filesystem path version
@@ -99,14 +99,14 @@ async function main() {
         filename,
         person_id,
         action_id,
-        duration: null,
+        seconds: null,
       })
     }
     timer.tick()
   }
 
-  timer.next('scan video durations')
-  let videos = filter(proxy.video, { duration: null })
+  timer.next('scan videos duration')
+  let videos = filter(proxy.video, { seconds: null })
   timer.setEstimateProgress(videos.length)
   for (let video of videos) {
     let result = await scanVideo(video.filename)
@@ -122,7 +122,7 @@ async function main() {
       result = await scanVideo(video.filename)
     }
 
-    video.duration = result.seconds
+    video.seconds = result.seconds
     timer.tick()
   }
 

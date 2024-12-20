@@ -20,7 +20,7 @@ export type Video = {
   action?: Action
   url: null | string
   filename: string
-  duration: null | number
+  seconds: null | number
 }
 
 export type Image = {

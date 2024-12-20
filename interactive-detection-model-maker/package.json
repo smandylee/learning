@@ -21,6 +21,7 @@
     "db:dev": "run-s db:migrate db:plan db:update",
     "db:migrate": "knex migrate:latest",
     "db:plan": "auto-migrate db.sqlite3 < erd.txt",
+    "db:rename": "auto-migrate --rename db.sqlite3 < erd.txt",
     "db:update": "run-s db:migrate db:gen-proxy",
     "db:gen-proxy": "erd-to-proxy < erd.txt > src/proxy.ts"
   },
