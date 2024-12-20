@@ -79,15 +79,15 @@ async function main() {
 
       proxy.video.push({
         url,
-        filename: file,
+        path: file,
         person_id,
         action_id,
         seconds: null,
       })
     } else {
       // filesystem path version
-      let filename = video.path
-      let row = find(proxy.video, { filename })
+      let path = video.path
+      let row = find(proxy.video, { path })
       if (row) {
         check_refs(row)
         timer.tick()
@@ -96,7 +96,7 @@ async function main() {
 
       proxy.video.push({
         url: null,
-        filename,
+        path,
         person_id,
         action_id,
         seconds: null,
@@ -109,17 +109,18 @@ async function main() {
   let videos = filter(proxy.video, { seconds: null })
   timer.setEstimateProgress(videos.length)
   for (let video of videos) {
-    let result = await scanVideo(video.filename)
+    let inFile = video.path
+    let result = await scanVideo(inFile)
 
     if (!result.seconds) {
       // convert from mkv to mp4
       let outFile = 'videos/' + randomUUID() + '.mp4'
       await convertFile({
-        inFile: video.filename,
+        inFile,
         outFile,
       })
-      video.filename = outFile
-      result = await scanVideo(video.filename)
+      video.path = outFile
+      result = await scanVideo(outFile)
     }
 
     video.seconds = result.seconds

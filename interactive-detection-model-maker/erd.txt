@@ -34,7 +34,7 @@ id integer PK
 person_id integer FK >0- person.id
 action_id integer FK >0- action.id
 url text null
-filename text
+path text
 seconds real NULL
 
 
@@ -42,7 +42,7 @@ image
 -----
 id integer PK
 video_id integer FK >0- video.id
-timestamp integer
+seconds integer
 filename text
 
 

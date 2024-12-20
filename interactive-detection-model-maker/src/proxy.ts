@@ -19,7 +19,7 @@ export type Video = {
   action_id: number
   action?: Action
   url: null | string
-  filename: string
+  path: string
   seconds: null | number
 }
 
@@ -27,7 +27,7 @@ export type Image = {
   id?: null | number
   video_id: number
   video?: Video
-  timestamp: number
+  seconds: number
   filename: string
 }
 
