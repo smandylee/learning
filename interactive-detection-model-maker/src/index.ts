@@ -1,9 +1,19 @@
-import { proxy } from './proxy'
-import { setup_env } from './python'
+import { startTimer } from '@beenotung/tslib'
+import { env } from './env'
+import { splitPerson } from './split-person'
 
 async function main() {
   await loadVideos()
   await splitVideos()
+  let timer = startTimer('init')
+  splitPerson({
+    timer,
+    ratio: {
+      train: env.RATIO_TRAIN,
+      val: env.RATIO_VAL,
+      test: env.RATIO_TEST,
+    },
+  })
   await initializeModel()
   for (;;) {
     let evaluateResult = await evaluateModel()
@@ -14,6 +24,7 @@ async function main() {
     await composeDataset()
     await trainModel()
   }
+  timer.end()
 }
 
 // initialize yolo model

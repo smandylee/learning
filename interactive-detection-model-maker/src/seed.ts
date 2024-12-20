@@ -62,6 +62,7 @@ async function main() {
       }
     }
 
+    // load videos from web server / local file system
     if (path.startsWith('https://') || path.startsWith('http://')) {
       // web url version
       let url = path
