@@ -3,7 +3,7 @@ import { db } from './db'
 
 export type Person = {
   id?: null | number
-  name: null | string
+  name: string
   group: null | ('train' | 'val' | 'test')
 }
 

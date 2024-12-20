@@ -5,7 +5,7 @@ export async function up(knex: Knex): Promise<void> {
   if (!(await knex.schema.hasTable('person'))) {
     await knex.schema.createTable('person', table => {
       table.increments('id')
-      table.text('name').nullable()
+      table.text('name').notNullable()
       table.enum('group', ['train', 'val', 'test']).nullable()
       table.timestamps(false, true)
     })
