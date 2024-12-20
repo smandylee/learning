@@ -7,3 +7,8 @@
 5. train model
 6. evaluate model
 7. repeat step 4-6
+
+## modes
+
+1. bounding box detection
+2. keypoints detection
