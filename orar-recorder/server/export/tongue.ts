@@ -26,6 +26,7 @@ from file
 inner join action_sample on action_sample.file_id = file.id
 inner join sampler on sampler.id = action_sample.sampler_id
 where action_id = :action_id
+--and sampler.id >= 10
 `)
 
 // export persons

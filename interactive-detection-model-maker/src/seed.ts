@@ -10,8 +10,6 @@ import { download_file } from '@beenotung/tslib/download-file'
 import { convertFile, scanVideo } from 'ffmpeg-progress'
 
 let parser = object({
-  persons: array(object({ name: string() })),
-  actions: array(object({ name: string() })),
   videos: array(
     object({
       path: string(),
@@ -27,20 +25,22 @@ async function main() {
   let text = readFileSync(env.SEED_FILE).toString()
   let json = JSON.parse(text)
   let seedData = parser.parse(json)
+  let videos = seedData.videos
+  let persons = Array.from(new Set(videos.map(video => video.person_name)))
+  let actions = Array.from(new Set(videos.map(video => video.action_name)))
 
   timer.next('seed persons')
-  timer.setEstimateProgress(seedData.persons.length)
-  for (let person of seedData.persons) {
-    find(proxy.person, { name: person.name }) ||
-      proxy.person.push({ name: person.name, group_type: null })
+  timer.setEstimateProgress(persons.length)
+  for (let name of persons) {
+    find(proxy.person, { name }) ||
+      proxy.person.push({ name, group_type: null })
     timer.tick()
   }
 
   timer.next('seed actions')
-  timer.setEstimateProgress(seedData.actions.length)
-  for (let action of seedData.actions) {
-    find(proxy.action, { name: action.name }) ||
-      proxy.action.push({ name: action.name })
+  timer.setEstimateProgress(actions.length)
+  for (let name of actions) {
+    find(proxy.action, { name }) || proxy.action.push({ name })
     timer.tick()
   }
 
@@ -106,9 +106,9 @@ async function main() {
   }
 
   timer.next('scan videos duration')
-  let videos = filter(proxy.video, { seconds: null })
-  timer.setEstimateProgress(videos.length)
-  for (let video of videos) {
+  let videoRows = filter(proxy.video, { seconds: null })
+  timer.setEstimateProgress(videoRows.length)
+  for (let video of videoRows) {
     let inFile = video.path
     let result = await scanVideo(inFile)
 

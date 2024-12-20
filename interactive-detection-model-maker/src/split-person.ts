@@ -27,15 +27,18 @@ export async function splitPerson(options: { timer: Timer }) {
     let val_gap = val_ratio - val_count / total_count
     let test_gap = test_ratio - test_count / total_count
 
-    if (test_gap > train_gap && test_gap > val_gap) {
-      person.group_type = 'test'
-      test_count++
-    } else if (val_gap > train_gap && val_gap > test_gap) {
+    if (train_count == 0 || (train_gap >= val_gap && train_gap >= test_gap)) {
+      person.group_type = 'train'
+      train_count++
+    } else if (
+      val_count == 0 ||
+      (val_gap >= train_gap && val_gap >= test_gap)
+    ) {
       person.group_type = 'val'
       val_count++
     } else {
-      person.group_type = 'train'
-      train_count++
+      person.group_type = 'test'
+      test_count++
     }
 
     total_count++

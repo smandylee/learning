@@ -4,12 +4,14 @@ import { GroupType } from './types'
 import { db } from './db'
 import { execSync } from 'child_process'
 import { secondsToString } from 'ffmpeg-progress'
-import { mkdirSync } from 'fs'
+import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
+
+let frame_interval_seconds = 1 / 33
 
 mkdirSync('images', { recursive: true })
 
-// sample frames from videos (by group, person, action, video, timestamp)
+// sample frames from videos (by group, action, person, video, timestamp)
 export async function sampleVideoFrame(options: { timer: Timer }) {
   let { timer } = options
 
@@ -123,40 +125,24 @@ function sampleByGroup(options: {
   let all_images = select_image_by_group.all({ group_type })
   let all_videos = select_video_by_group.all({ group_type })
 
-  let person_ids = Array.from(new Set(all_videos.map(video => video.person_id)))
-  let action_ids = Array.from(new Set(all_videos.map(video => video.action_id)))
+  if (all_videos.length == 0) {
+    throw new Error(`no videos for group "${group_type}"`)
+  }
+
+  let all_action_ids = Array.from(
+    new Set(all_videos.map(video => video.action_id)),
+  )
 
   function pick_sample() {
-    // 1. pick a person without sample yet, otherwise pick the one with least samples
-    let person_id =
-      person_ids.find(
-        person_id => !all_images.some(image => image.person_id === person_id),
-      ) ||
-      person_ids
-        .map(person_id => ({
-          person_id,
-          samples: count(all_images, image => image.person_id == person_id),
-        }))
-        .reduce((person_1, person_2) => {
-          if (person_1.samples < person_2.samples) return person_1
-          if (person_2.samples < person_1.samples) return person_2
-          return Math.random() < 0.5 ? person_1 : person_2
-        }).person_id
-
-    let person_images = all_images.filter(
-      image => image.person_id === person_id,
-    )
-
-    // 2. pick a action without sample yet, otherwise pick the one with least samples
+    // 1. pick a action without sample yet, otherwise pick the one with least samples
     let action_id =
-      action_ids.find(
-        action_id =>
-          !person_images.some(image => image.action_id === action_id),
+      all_action_ids.find(
+        action_id => !all_images.some(image => image.action_id === action_id),
       ) ||
-      action_ids
+      all_action_ids
         .map(action_id => ({
           action_id,
-          samples: count(person_images, image => image.action_id == action_id),
+          samples: count(all_images, image => image.action_id == action_id),
         }))
         .reduce((action_1, action_2) => {
           if (action_1.samples < action_2.samples) return action_1
@@ -164,24 +150,51 @@ function sampleByGroup(options: {
           return Math.random() < 0.5 ? action_1 : action_2
         }).action_id
 
-    let action_videos = all_videos.filter(
-      video => video.person_id == person_id && video.action_id === action_id,
-    )
-    let action_images = person_images.filter(
+    let action_images = all_images.filter(
       image => image.action_id === action_id,
+    )
+    let action_videos = all_videos.filter(
+      video => video.action_id === action_id,
+    )
+    let action_person_ids = Array.from(
+      new Set(action_videos.map(video => video.person_id)),
+    )
+
+    // 2. pick a person without sample yet, otherwise pick the one with least samples
+    let person_id =
+      action_person_ids.find(
+        person_id =>
+          !action_images.some(image => image.person_id === person_id),
+      ) ||
+      action_person_ids
+        .map(person_id => ({
+          person_id,
+          samples: count(action_images, image => image.person_id == person_id),
+        }))
+        .reduce((person_1, person_2) => {
+          if (person_1.samples < person_2.samples) return person_1
+          if (person_2.samples < person_1.samples) return person_2
+          return Math.random() < 0.5 ? person_1 : person_2
+        }).person_id
+
+    let person_videos = action_videos.filter(
+      video => video.person_id == person_id,
+    )
+    let person_images = action_images.filter(
+      image => image.person_id === person_id,
     )
 
     // 3. pick a video without sample yet, otherwise pick the one with least samples
     let video =
-      action_videos.find(
+      person_videos.find(
         video =>
-          !action_images.some(image => image.video_id === video.video_id),
+          !person_images.some(image => image.video_id === video.video_id),
       ) ||
-      action_videos
+      person_videos
         .map(video => ({
           video: video,
           samples: count(
-            action_images,
+            person_images,
             image => image.video_id === video.video_id,
           ),
         }))
@@ -192,7 +205,7 @@ function sampleByGroup(options: {
         }).video
 
     let video_id = video.video_id
-    let video_seconds = action_images
+    let video_seconds = person_images
       .filter(image => image.video_id === video_id)
       .map(image => image.seconds)
 
@@ -205,7 +218,7 @@ function sampleByGroup(options: {
 
       // 4.2. if only 1 sample, pick end of video
       if (video_seconds.length == 1) {
-        return video.seconds
+        return video.seconds - frame_interval_seconds
       }
 
       // 4.3. if only 2 samples, pick start of video
@@ -239,18 +252,38 @@ function sampleByGroup(options: {
   for (let i = 0; i < sample_count; i++) {
     let sample = pick_sample()
     let video_file = sample.video.path
-    let video_id = sample.video.video_id
     let seconds = sample.seconds
+    let { person_id, action_id, video_id } = sample.video
 
-    let image_file = `images/v${video_id}-s${seconds}.jpg`
-    take_from_video({ video_file, seconds, image_file })
-    proxy.image.push({
-      video_id,
-      seconds,
-      path: image_file,
-    })
+    for (; seconds >= 0; seconds -= frame_interval_seconds) {
+      seconds = +seconds.toFixed(2)
+      let image_file = `images/a${action_id}-p${person_id}-v${video_id}-s${seconds}.jpg`
+      if (existsSync(image_file)) {
+        // slicing into same frame, taking too much images from this video
+        // TODO mark in db to skip this video from future picking
+        return
+      }
+      take_from_video({ video_file, seconds, image_file })
+      if (!existsSync(image_file)) {
+        // slicing after video ends, move backward a bit
+        continue
+      }
+      // successfully slice from the video
+      proxy.image.push({
+        video_id,
+        seconds,
+        path: image_file,
+      })
+      all_images.push({
+        person_id,
+        action_id,
+        video_id,
+        seconds,
+      })
 
-    timer.tick()
+      timer.tick()
+      break
+    }
   }
 }
 
