@@ -15,8 +15,7 @@ import {
   createTongueLandmarker,
   detectTongueLandmarks,
   Landmark as TongueLandmark,
-  TongueModelHeight,
-  TongueModelWidth,
+  config as tongueConfig,
 } from './tongue-landmarker'
 
 let win = window as any as WindowStub
@@ -530,16 +529,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // detect tongue
     if (tongueModel) {
-      let tongueLandmarkerResults = await detectTongueLandmarks(
+      let tongueLandmarkerResult = await detectTongueLandmarks(
         tongueModel,
         video,
       )
       // console.log('tongueLandmarkResults:', tongueLandmarkerResults)
-      for (let result of tongueLandmarkerResults) {
-        let { tongue, tip, no_tongue } = result.tongueLandmarks
-        if (tongue) drawTongueLandmark(tongue, 'tongue')
-        if (tip) drawTongueLandmark(tip, 'tip')
-        if (no_tongue) drawTongueLandmark(no_tongue, 'no_tongue')
+      for (let tongue_landmark of tongueLandmarkerResult.tongue_landmarks) {
+        drawTongueLandmark(tongue_landmark)
       }
       await new Promise(resolve => setTimeout(resolve, 500))
     }
@@ -571,17 +567,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
       }
     }
 
-    function drawTongueLandmark(tongueLandmark: TongueLandmark, label: string) {
+    function drawTongueLandmark(tongueLandmark: TongueLandmark, ) {
       let { width, height } = tongueLandmark
-      let x = (tongueLandmark.x * canvas.width) / TongueModelWidth
-      let y = (tongueLandmark.y * canvas.height) / TongueModelHeight
-      let text = `${label} (${tongueLandmark.confidence.toFixed(2)})`
+      let x = (tongueLandmark.x * canvas.width) / tongueConfig.img_width
+      let y = (tongueLandmark.y * canvas.height) / tongueConfig.img_height
+      let text = `tongue (${tongueLandmark.confidence.toFixed(2)})`
       rect({ x, y, width, height, color: 'red', text, lineWidth: 5 })
 
       for (let i = 0; i < tongueLandmark.keypoints.length; i++) {
         let keypoint = tongueLandmark.keypoints[i]
-        let x = (keypoint.x * canvas.width) / TongueModelWidth
-        let y = (keypoint.y * canvas.height) / TongueModelHeight
+        let x = (keypoint.x * canvas.width) / tongueConfig.img_width
+        let y = (keypoint.y * canvas.height) / tongueConfig.img_height
         let text = `${i} (${keypoint.visibility.toFixed(2)})`
         let size = 5
         rect({

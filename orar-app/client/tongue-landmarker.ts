@@ -1,23 +1,30 @@
 import * as tf from '@tensorflow/tfjs'
 
-export let TongueModelWidth = 640
-export let TongueModelHeight = 640
+let img_width = 128
+let img_height = 128
+let num_classes = 1
+let num_keypoints = 6
+let num_boxes = 336
+
+export let config = {
+  img_width,
+  img_height,
+  num_classes,
+  num_keypoints,
+}
 
 export async function createTongueLandmarker() {
-  // const modelPath = './saved_models/best_web_model/model.json'
-  const modelPath = './saved_models/tongue_model/model.json'
+  const modelPath = './saved_models/best_web_model/model.json'
+  // const modelPath = './saved_models/tongue_model/model.json'
   // const modelPath = './saved_models/yolo11n-pose_web_model/model.json'
   let tongueModel = await tf.loadGraphModel(modelPath)
   return tongueModel
 }
 
 export type TongueLandmarkerResult = {
-  tongueLandmarks: {
-    no_tongue: Landmark | null
-    tip: Landmark | null
-    tongue: Landmark | null
-  }
+  tongue_landmarks: Landmark[]
 }
+
 export type Landmark = {
   /** The center of x in pixel unit */
   x: number
@@ -44,19 +51,26 @@ export type Keypoint = {
 export async function detectTongueLandmarks(
   tongueModel: tf.GraphModel,
   video: HTMLVideoElement,
-): Promise<TongueLandmarkerResult[]> {
+): Promise<TongueLandmarkerResult> {
   // TODO tongue keypoint detection
 
   console.time('detect tongue')
   let outputTensor = tf.tidy(() => {
     // Convert video frame to tensor
     const imgTensor = tf.browser.fromPixels(video)
+
     // TODO crop portion from mediapipe face landmarker
+
+    // Resize for model input
     const resizedTensor = tf.image.resizeBilinear(imgTensor, [
-      TongueModelWidth,
-      TongueModelHeight,
-    ]) // Resize for model input
-    let inputTensor = tf.expandDims(resizedTensor, 0) // Add batch dimension
+      img_width,
+      img_height,
+    ])
+
+    // Add batch dimension
+    let inputTensor = tf.expandDims(resizedTensor, 0)
+
+    // Normalize to [0, 1]
     inputTensor = inputTensor.div(255.0)
 
     // Get prediction results
@@ -64,126 +78,58 @@ export async function detectTongueLandmarks(
     return outputTensor
   })
 
-  // array: 1 x 22 x 8400
+  // array: 1 x 23 x 336
   const predictions = checkTensorOutput(await outputTensor.array())
   outputTensor.dispose()
   console.timeEnd('detect tongue')
 
-  let tongueLandmarkerResults: TongueLandmarkerResult[] = []
-
+  let tongue_landmarks: Landmark[] = []
   for (let prediction of predictions) {
-    // array: 22 x 8400
+    // array: 23 x 336
+    let length = 4 + num_classes + num_keypoints * 3
 
-    type Class = {
-      confidence_max: number
-      confidence_max_index: number
-      keypoint_count: number
-    }
-
-    let classes: Class[] = []
-
-    function check_class_confidence(
-      class_idx: number,
-      confidence: number,
-      index: number,
-    ) {
-      if (confidence > classes[class_idx].confidence_max) {
-        classes[class_idx].confidence_max = confidence
-        classes[class_idx].confidence_max_index = index
-      }
-    }
-
-    function get_landmark(class_index: number): Landmark | null {
-      let { confidence_max, confidence_max_index, keypoint_count } =
-        classes[class_index]
-      if (confidence_max < 0.5) return null
-
-      let box_x = prediction[0][confidence_max_index]
-      let box_y = prediction[1][confidence_max_index]
-      let box_width = prediction[2][confidence_max_index]
-      let box_height = prediction[3][confidence_max_index]
-      let box_score = confidence_max
-
-      let num_classes = classes.length
-      let length = 4 + num_classes + keypoint_count * 3
-      let keypoints: Keypoint[] = []
-      for (let offset = 4 + num_classes; offset < length; offset += 3) {
-        let keypoint_x = prediction[offset + 0][confidence_max_index]
-        let keypoint_y = prediction[offset + 1][confidence_max_index]
-        let keypoint_visibility = prediction[offset + 2][confidence_max_index]
-        keypoints.push({
-          x: keypoint_x,
-          y: keypoint_y,
-          visibility: keypoint_visibility,
-        })
-      }
-      return {
-        x: box_x,
-        y: box_y,
-        width: box_width,
-        height: box_height,
-        confidence: box_score,
-        keypoints,
-      }
-    }
-
-    // no_tongue
-    classes[0] = {
-      confidence_max: -Number.MAX_VALUE,
-      confidence_max_index: -1,
-      keypoint_count: 0,
-    }
-
-    // tip
-    classes[1] = {
-      confidence_max: -Number.MAX_VALUE,
-      confidence_max_index: -1,
-      keypoint_count: 3,
-    }
-
-    // tongue
-    classes[2] = {
-      confidence_max: -Number.MAX_VALUE,
-      confidence_max_index: -1,
-      keypoint_count: 5,
-    }
+    let box_confidence_max = -Number.MAX_VALUE
+    let box_confidence_max_index = -1
 
     // scan to find most likely bounding box of each class
     for (let i = 0; i < prediction[0].length; i++) {
-      let class_0_confidence = prediction[4][i]
-      let class_1_confidence = prediction[5][i]
-      let class_2_confidence = prediction[6][i]
-      if (class_0_confidence >= class_1_confidence) {
-        // class_0 is more likely
-        if (class_0_confidence >= class_2_confidence) {
-          // class_0 is most likely
-          check_class_confidence(0, class_0_confidence, i)
-        } else {
-          // class_2 is most likely
-          check_class_confidence(2, class_2_confidence, i)
-        }
-      } else {
-        // class_1 is more likely
-        if (class_1_confidence >= class_2_confidence) {
-          // class_1 is most likely
-          check_class_confidence(1, class_1_confidence, i)
-        } else {
-          // class_2 is most likely
-          check_class_confidence(2, class_2_confidence, i)
-        }
+      let box_confidence = prediction[4][i]
+      if (box_confidence < 0.5) continue
+      if (box_confidence > box_confidence_max) {
+        box_confidence_max = box_confidence
+        box_confidence_max_index = i
       }
     }
+    if (box_confidence_max_index === -1) continue
 
-    tongueLandmarkerResults.push({
-      tongueLandmarks: {
-        no_tongue: get_landmark(0),
-        tip: get_landmark(1),
-        tongue: get_landmark(2),
-      },
+    let box_x = prediction[0][box_confidence_max_index]
+    let box_y = prediction[1][box_confidence_max_index]
+    let box_width = prediction[2][box_confidence_max_index]
+    let box_height = prediction[3][box_confidence_max_index]
+    let box_confidence = prediction[4][box_confidence_max_index]
+
+    let keypoints: Keypoint[] = []
+    for (let offset = 4 + num_classes; offset < length; offset += 3) {
+      let keypoint_x = prediction[offset + 0][box_confidence_max_index]
+      let keypoint_y = prediction[offset + 1][box_confidence_max_index]
+      let keypoint_visibility = prediction[offset + 2][box_confidence_max_index]
+      keypoints.push({
+        x: keypoint_x,
+        y: keypoint_y,
+        visibility: keypoint_visibility,
+      })
+    }
+    tongue_landmarks.push({
+      x: box_x,
+      y: box_y,
+      width: box_width,
+      height: box_height,
+      confidence: box_confidence,
+      keypoints,
     })
   }
 
-  return tongueLandmarkerResults
+  return { tongue_landmarks }
 }
 
 function toType(data: unknown) {
@@ -207,8 +153,7 @@ function checkTensorOutput(output: unknown): number[][][] {
         toType(output[0]),
     )
   }
-  let N = 22
-  // N = 56
+  let N = 4 + num_classes + num_keypoints * 3
   if (output[0].length !== N) {
     throw new Error(
       `expect tongue model output be array[1][${N}], but got array[1][${output[0].length}]`,
@@ -216,13 +161,13 @@ function checkTensorOutput(output: unknown): number[][][] {
   }
   if (!Array.isArray(output[0][0])) {
     throw new Error(
-      `expect tongue model output be 3d array, got array[1][22] of ` +
+      `expect tongue model output be 3d array, got array[1][${N}] of ` +
         toType(output[0][0]),
     )
   }
-  if (output[0][0].length !== 8400) {
+  if (output[0][0].length !== num_boxes) {
     throw new Error(
-      `expect tongue model output be array[1][22][8400], but got array[1][22][${output[0][0].length}]`,
+      `expect tongue model output be array[1][${N}][${num_boxes}], but got array[1][${N}][${output[0][0].length}]`,
     )
   }
   return output
