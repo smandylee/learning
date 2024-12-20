@@ -11,7 +11,7 @@
     "dist"
   ],
   "scripts": {
-    "start": "ts-node index.ts",
+    "start": "ts-node src/index.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
@@ -22,7 +22,7 @@
     "db:migrate": "knex migrate:latest",
     "db:plan": "auto-migrate db.sqlite3 < erd.txt",
     "db:update": "run-s db:migrate db:gen-proxy",
-    "db:gen-proxy": "erd-to-proxy < erd.txt > proxy.ts"
+    "db:gen-proxy": "erd-to-proxy < erd.txt > src/proxy.ts"
   },
   "dependencies": {
     "@beenotung/tslib": "^24.2.1",
