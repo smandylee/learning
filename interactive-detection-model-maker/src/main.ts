@@ -1,7 +1,6 @@
 import { startTimer } from '@beenotung/tslib'
-import { env } from './env'
 import { splitPerson } from './split-person'
-import { sampleFrame } from './sample-frame'
+import { sampleVideoFrame } from './sample-video-frame'
 import { composeDataset } from './compose-dataset'
 
 async function main() {
@@ -13,7 +12,7 @@ async function main() {
     if (evaluateResult === 'good') {
       break
     }
-    await sampleFrame({ timer })
+    await sampleVideoFrame({ timer })
     await composeDataset({ timer })
     await trainModel()
   }
@@ -33,7 +32,7 @@ type EvaluateModelResult = 'good' | 'bad'
 
 // evaluate model by showing metrics during training and visual demo
 async function evaluateModel(): Promise<EvaluateModelResult> {
-  return 'good'
+  return 'bad'
 }
 
 main().catch(e => console.error(e))

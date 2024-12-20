@@ -11,7 +11,7 @@
     "dist"
   ],
   "scripts": {
-    "start": "ts-node src/index.ts",
+    "start": "ts-node src/main.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
@@ -33,7 +33,7 @@
     "cast.ts": "^1.14.3",
     "cli-helpers": "^1.2.0",
     "dotenv": "^16.4.7",
-    "ffmpeg-progress": "^1.1.2",
+    "ffmpeg-progress": "^1.2.1",
     "knex": "^3.1.0",
     "populate-env": "^2.3.1"
   },
