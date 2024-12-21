@@ -2,37 +2,30 @@ import { startTimer } from '@beenotung/tslib'
 import { splitPerson } from './split-person'
 import { sampleVideoFrame } from './sample-video-frame'
 import { composeDataset } from './compose-dataset'
+import { annotateKeypoints } from './annotate-keypoints'
+import { annotateImage } from './annotate-image'
+import { annotateBoundingBox } from './annotate-bounding-box'
+import { trainModel } from './model'
+import { initializeModel } from './model'
+import { evaluateModel } from './model'
 
 async function main() {
   let timer = startTimer('init')
   await splitPerson({ timer })
-  await initializeModel()
+  await initializeModel({ timer })
   for (;;) {
-    let evaluateResult = await evaluateModel()
+    let evaluateResult = await evaluateModel({ timer })
     if (evaluateResult === 'good') {
       break
     }
+    await annotateImage({ timer })
+    await annotateBoundingBox({ timer })
+    await annotateKeypoints({ timer })
     await sampleVideoFrame({ timer })
     await composeDataset({ timer })
-    await trainModel()
+    await trainModel({ timer })
   }
   timer.end()
-}
-
-// initialize yolo model
-async function initializeModel() {
-  // setup_env()
-  let model = 'yolo11n-pose.pt'
-}
-
-// train model
-async function trainModel() {}
-
-type EvaluateModelResult = 'good' | 'bad'
-
-// evaluate model by showing metrics during training and visual demo
-async function evaluateModel(): Promise<EvaluateModelResult> {
-  return 'bad'
 }
 
 main().catch(e => console.error(e))

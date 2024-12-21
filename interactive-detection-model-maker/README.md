@@ -28,12 +28,17 @@ source ~/.bashrc
 2. [seed.ts] load videos files from web server / local file system
 3. [split-person.ts] assign person to (train/val/test) group maintaining the given ratio
 4. [sample-frame.ts] sample frames from video (by mid point of timestamp)
-5. [compose-dataset.ts] compose dataset in yolov8 format
-6. [train.ts] train model
-7. [evaluate.ts] evaluate model
-8. [main.ts] repeat step 4-7
+5. data annotation
+   5.1. [annotate-image.ts] annotate image
+   5.2. [annotate-bbox.ts] annotate bounding box
+   5.3. [annotate-keypoints.ts] annotate keypoints
+6. [compose-dataset.ts] compose dataset in yolov8 format
+7. [train.ts] train model
+8. [evaluate.ts] evaluate model
+9. [main.ts] repeat step 4-10
 
 ## modes
 
-1. bounding box detection
-2. keypoints detection
+1. classify image
+2. bounding box detection
+3. keypoints detection
