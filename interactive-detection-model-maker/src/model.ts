@@ -1,4 +1,5 @@
 import { Timer } from '@beenotung/tslib/timer'
+import { ask } from 'npm-init-helper'
 
 // initialize yolo model
 export async function initializeModel(options: { timer: Timer }) {
@@ -27,5 +28,16 @@ export async function evaluateModel(options: {
 
   timer.next('evaluate model')
 
-  return 'bad'
+  for (;;) {
+    let ans = await ask('TODO: evaluate model [good/bad]: ')
+    switch (ans) {
+      case 'good':
+        return 'good'
+      case 'bad':
+        return 'bad'
+      default:
+        console.log('Error: invalid answer')
+        continue
+    }
+  }
 }

@@ -1,8 +1,28 @@
 import { Timer } from '@beenotung/tslib/timer'
-import express from 'express'
+import express, { Router } from 'express'
 import { env } from './env'
+import { Server } from 'http'
+import { print } from 'listening-on'
+import {
+  getImageAnnotation,
+  postImageAnnotation,
+  postImageAnnotationParser,
+} from './annotate-image'
+import { Parser } from 'cast.ts'
 
-export function startServer(options: { timer: Timer }) {
+export type Page =
+  | 'index'
+  | 'annotate-image'
+  | 'annotate-bounding-box'
+  | 'annotate-keypoints'
+
+export type WebUI = {
+  app: Router
+  changePage(page: Page): void
+  stop(): Promise<void>
+}
+
+export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   let { timer } = options
 
   timer.next('start WebUI server')
@@ -10,11 +30,58 @@ export function startServer(options: { timer: Timer }) {
   let app = express()
 
   app.use(express.static('public'))
+  app.use('/images', express.static('images'))
+  app.use('/videos', express.static('videos'))
+  app.use(express.json())
 
-  let page = '/'
+  let page: Page = 'index'
+  app.get('/', (req, res) => {
+    res.redirect('/' + page + '.html')
+  })
+  function changePage(name: Page) {
+    page = name
+  }
 
-  let server = app.listen(env.PORT, () => {
-    console.log('Server is running on port 3000')
+  function defGet(url: string, loader: () => any) {
+    app.get(url, async (req, res) => {
+      try {
+        let json = await loader()
+        res.json(json)
+      } catch (error) {
+        res.json({ error: String(error) })
+      }
+    })
+  }
+
+  function defPost<T>(
+    url: string,
+    parser: Parser<T>,
+    handler: (body: T) => any,
+  ) {
+    app.post(url, async (req, res) => {
+      try {
+        let body = parser.parse(req.body)
+        let json = (await handler(body)) || {}
+        res.json(json)
+      } catch (error) {
+        res.json({ error: String(error) })
+      }
+    })
+  }
+
+  defGet('/annotate-image', () => getImageAnnotation({ timer }))
+  defPost('/annotate-image', postImageAnnotationParser, body =>
+    postImageAnnotation({ timer, body }),
+  )
+
+  let server = await new Promise<Server>((resolve, reject) => {
+    let server = app
+      .listen(env.PORT, () => {
+        console.log()
+        print(env.PORT)
+        resolve(server)
+      })
+      .on('error', reject)
   })
 
   function stop() {
@@ -29,5 +96,9 @@ export function startServer(options: { timer: Timer }) {
     })
   }
 
-  return { stop }
+  return {
+    app,
+    changePage,
+    stop,
+  }
 }

@@ -11,7 +11,7 @@
     "dist"
   ],
   "scripts": {
-    "start": "ts-node src/main.ts",
+    "start": "ts-node-dev src/main.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
@@ -36,6 +36,8 @@
     "express": "^4.21.2",
     "ffmpeg-progress": "^1.2.1",
     "knex": "^3.1.0",
+    "listening-on": "^2.0.9",
+    "npm-init-helper": "^1.6.3",
     "populate-env": "^2.3.1"
   },
   "devDependencies": {

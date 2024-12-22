@@ -31,6 +31,13 @@ export type Image = {
   path: string
 }
 
+export type ImageAnnotation = {
+  id?: null | number
+  image_id: number
+  image?: Image
+  class_name: string
+}
+
 export type BoundingBox = {
   id?: null | number
   image_id: number
@@ -53,6 +60,7 @@ export type DBProxy = {
   action: Action[]
   video: Video[]
   image: Image[]
+  image_annotation: ImageAnnotation[]
   bounding_box: BoundingBox[]
   keypoint: Keypoint[]
 }
@@ -70,6 +78,10 @@ export let proxy = proxySchema<DBProxy>({
     image: [
       /* foreign references */
       ['video', { field: 'video_id', table: 'video' }],
+    ],
+    image_annotation: [
+      /* foreign references */
+      ['image', { field: 'image_id', table: 'image' }],
     ],
     bounding_box: [
       /* foreign references */

@@ -46,6 +46,13 @@ seconds integer
 path text
 
 
+image_annotation
+----------------
+id integer PK
+image_id integer FK >0- image.id
+class_name text
+
+
 bounding_box
 ------------
 id integer PK

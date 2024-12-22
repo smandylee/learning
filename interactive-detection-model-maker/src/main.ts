@@ -12,7 +12,7 @@ import { startServer } from './server'
 
 async function main() {
   let timer = startTimer('init')
-  let server = startServer({ timer })
+  let server = await startServer({ timer })
   await splitPerson({ timer })
   await initializeModel({ timer })
   for (;;) {
@@ -20,7 +20,7 @@ async function main() {
     if (evaluateResult === 'good') {
       break
     }
-    await annotateImage({ timer })
+    await annotateImage({ timer, server })
     await annotateBoundingBox({ timer })
     await annotateKeypoints({ timer })
     await sampleVideoFrame({ timer })

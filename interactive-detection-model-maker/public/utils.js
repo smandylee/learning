@@ -14,6 +14,9 @@ export async function get(url) {
 export async function post(url, body) {
   let res = await fetch(url, {
     method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify(body),
   })
   let contentType = res.headers.get('content-type')
@@ -36,9 +39,27 @@ export function showError(error) {
 export function querySelector(selector) {
   let e = document.querySelector(selector)
   if (!e) {
-    let error = new Error(`Element not found: ${selector}`)
-    showError(error)
-    throw error
+    throw new Error(`Element not found, selector: ${selector}`)
   }
   return e
+}
+
+export function setupKeyboardShortcuts() {
+  window.addEventListener('keypress', e => {
+    document.querySelectorAll('button').forEach(button => {
+      if (button.textContent.startsWith(`[${e.key}] `)) {
+        button.onclick()
+        return
+      }
+    })
+  })
+}
+
+export async function init(fn) {
+  try {
+    await fn()
+    setupKeyboardShortcuts()
+  } catch (error) {
+    showError(error)
+  }
 }
