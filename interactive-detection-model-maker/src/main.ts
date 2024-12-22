@@ -2,13 +2,20 @@ import { startTimer } from '@beenotung/tslib'
 import { splitPerson } from './split-person'
 import { sampleVideoFrame } from './sample-video-frame'
 import { composeDataset } from './compose-dataset'
-import { annotateKeypoints } from './annotate-keypoints'
-import { annotateImage } from './annotate-image'
-import { annotateBoundingBox } from './annotate-bounding-box'
+import {
+  annotateKeypoints,
+  hasKeypointsToBeAnnotated,
+} from './annotate-keypoints'
+import { annotateImage, hasImageToBeAnnotated } from './annotate-image'
+import {
+  annotateBoundingBox,
+  hasBoundingBoxToBeAnnotated,
+} from './annotate-bounding-box'
 import { trainModel } from './model'
 import { initializeModel } from './model'
 import { evaluateModel } from './model'
 import { startServer } from './server'
+import { sleep } from '@beenotung/tslib/async/wait'
 
 async function main() {
   let timer = startTimer('init')
@@ -20,12 +27,34 @@ async function main() {
     if (evaluateResult === 'good') {
       break
     }
-    await annotateImage({ timer, server })
-    await annotateBoundingBox({ timer })
-    await annotateKeypoints({ timer })
-    await sampleVideoFrame({ timer })
+    let annotated = false
+
+    if (hasImageToBeAnnotated()) {
+      await annotateImage({ timer, server })
+      annotated = true
+    }
+
+    if (hasBoundingBoxToBeAnnotated()) {
+      await annotateBoundingBox({ timer, server })
+      annotated = true
+    }
+
+    if (hasKeypointsToBeAnnotated()) {
+      await annotateKeypoints({ timer, server })
+      annotated = true
+    }
+
+    if (!annotated) {
+      await sampleVideoFrame({ timer })
+      await annotateImage({ timer, server })
+      await annotateBoundingBox({ timer, server })
+      await annotateKeypoints({ timer, server })
+    }
+
     await composeDataset({ timer })
     await trainModel({ timer })
+    timer.next('finish a round')
+    await sleep(1000)
   }
   timer.end()
 }

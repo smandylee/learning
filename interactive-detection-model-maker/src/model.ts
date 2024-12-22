@@ -29,7 +29,8 @@ export async function evaluateModel(options: {
   timer.next('evaluate model')
 
   for (;;) {
-    let ans = await ask('TODO: evaluate model [good/bad]: ')
+    // let ans = await ask('TODO: evaluate model [good/bad]: ')
+    let ans = 'bad'
     switch (ans) {
       case 'good':
         return 'good'

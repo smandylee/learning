@@ -5,6 +5,7 @@ import { find } from 'better-sqlite3-proxy'
 import { object, ParseResult, string } from 'cast.ts'
 import { db } from './db'
 import { class_names } from './env'
+import { waitForAnnotation } from './annotate-utils'
 
 let select_image = db.prepare<void[], { path: string }>(/* sql */ `
 select
@@ -14,6 +15,10 @@ where image.id not in (
   select image_id from image_annotation
 )
 `)
+
+export function hasImageToBeAnnotated() {
+  return select_image.all().length > 0
+}
 
 export function getImageAnnotation(options: { timer: Timer }) {
   let image = select_image.get()
@@ -47,7 +52,10 @@ export function postImageAnnotation(options: {
 export async function annotateImage(options: { timer: Timer; server: WebUI }) {
   let { timer, server } = options
 
-  timer.next('classify image')
-
-  server.changePage('annotate-image')
+  await waitForAnnotation({
+    timer,
+    server,
+    page: 'annotate-image',
+    select_image,
+  })
 }
