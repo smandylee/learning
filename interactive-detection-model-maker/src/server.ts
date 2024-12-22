@@ -9,6 +9,12 @@ import {
   postImageAnnotationParser,
 } from './annotate-image'
 import { Parser } from 'cast.ts'
+import { getBoundingBoxAnnotation } from './annotate-bounding-box'
+import { postBoundingBoxAnnotationParser } from './annotate-bounding-box'
+import { getKeypointsAnnotation } from './annotate-keypoints'
+import { postKeypointsAnnotationParser } from './annotate-keypoints'
+import { postKeypointsAnnotation } from './annotate-keypoints'
+import { postBoundingBoxAnnotation } from './annotate-bounding-box'
 
 export type Page =
   | 'index'
@@ -72,6 +78,16 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   defGet('/annotate-image', () => getImageAnnotation({ timer }))
   defPost('/annotate-image', postImageAnnotationParser, body =>
     postImageAnnotation({ timer, body }),
+  )
+
+  defGet('/annotate-bounding-box', () => getBoundingBoxAnnotation({ timer }))
+  defPost('/annotate-bounding-box', postBoundingBoxAnnotationParser, body =>
+    postBoundingBoxAnnotation({ timer, body }),
+  )
+
+  defGet('/annotate-keypoints', () => getKeypointsAnnotation({ timer }))
+  defPost('/annotate-keypoints', postKeypointsAnnotationParser, body =>
+    postKeypointsAnnotation({ timer, body }),
   )
 
   let server = await new Promise<Server>((resolve, reject) => {

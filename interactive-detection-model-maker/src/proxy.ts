@@ -42,6 +42,7 @@ export type BoundingBox = {
   id?: null | number
   image_id: number
   image?: Image
+  class_name: string
   x: number
   y: number
   width: number
@@ -53,6 +54,8 @@ export type Keypoint = {
   bounding_box_id: number
   bounding_box?: BoundingBox
   index: number
+  x: number
+  y: number
 }
 
 export type DBProxy = {

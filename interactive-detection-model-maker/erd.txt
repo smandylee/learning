@@ -57,6 +57,7 @@ bounding_box
 ------------
 id integer PK
 image_id integer FK >0- image.id
+class_name text
 x integer
 y integer
 width integer
@@ -68,6 +69,8 @@ keypoint
 id integer PK
 bounding_box_id integer FK >0- bounding_box.id
 index integer
+x integer
+y integer
 
 
 # zoom: 1.000

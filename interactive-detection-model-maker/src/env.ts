@@ -16,7 +16,22 @@ export let env = {
 populateEnv(env, { mode: 'halt' })
 
 let classNamesParser = array(
-  string({ nonEmpty: true, trim: true, minLength: 2 }),
+  string({ nonEmpty: true, trim: true, minLength: 2, match: /^.+\(\d+\)$/ }),
 )
 
-export let class_names = classNamesParser.parse(env.CLASS_NAMES.split(','))
+export let classes = classNamesParser
+  .parse(env.CLASS_NAMES.split(','))
+  .map(str => {
+    let match = str.match(/^(.+)\((\d+)\)$/)
+    if (!match) {
+      throw new Error('invalid class name: ' + JSON.stringify(str))
+    }
+    let name = match[1]
+    let num_keypoints = +match[2]
+    if (num_keypoints < 0) {
+      throw new Error('invalid number of keypoints: ' + JSON.stringify(str))
+    }
+    return { name, num_keypoints }
+  })
+
+export let class_names = classes.map(c => c.name)
