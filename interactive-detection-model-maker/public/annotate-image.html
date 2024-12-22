@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Annotate Image</title>
+    <style>
+      .button-group {
+        display: flex;
+        flex-direction: row;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin: 1rem;
+      }
+      button {
+        padding: 0.25rem 0.5rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Annotate Image</h1>
+    <div class="button-group" id="class-list">
+      <button class="class">Not Present</button>
+      <button class="class">Present</button>
+    </div>
+    <div class="button-group">
+      <button id="submit-button">Submit Image Annotation</button>
+    </div>
+    <div>
+      <img id="image" src="/images/a1-p1-v1-s0.5.jpg" alt="Annotate Image" />
+    </div>
+    <script type="module">
+      let { get, showError, querySelector } = await import('./utils.js')
+
+      let dom = {
+        class_list: querySelector('#class-list'),
+        image: querySelector('#image'),
+        submit_button: querySelector('#submit-button'),
+      }
+
+      async function init() {
+        let { image, classes } = await get('/annotate-image')
+        for (let className of classes) {
+          let button = document.createElement('button')
+          button.textContent = className
+          button.classList.add('class')
+          dom.class_list.appendChild(button)
+        }
+        dom.image.src = image
+      }
+      init().catch(showError)
+
+      dom.submit_button.addEventListener('click', async () => {
+        try {
+          await post('/annotate-image')
+          await init()
+        } catch (error) {
+          showError(error)
+        }
+      })
+    </script>
+  </body>
+</html>

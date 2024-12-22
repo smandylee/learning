@@ -8,9 +8,11 @@ import { annotateBoundingBox } from './annotate-bounding-box'
 import { trainModel } from './model'
 import { initializeModel } from './model'
 import { evaluateModel } from './model'
+import { startServer } from './server'
 
 async function main() {
   let timer = startTimer('init')
+  let server = startServer({ timer })
   await splitPerson({ timer })
   await initializeModel({ timer })
   for (;;) {
