@@ -19,10 +19,10 @@ export async function createFaceLandmarker() {
   return faceLandmarker
 }
 
-export async function detectionFaceLandmarks(
+export async function detectFaceLandmarks(
   faceLandmarker: FaceLandmarker,
   video: HTMLVideoElement,
-) {
+): Promise<FaceLandmarkerResult> {
   let startTimeMs = performance.now()
   let results = faceLandmarker.detectForVideo(video, startTimeMs)
   return results

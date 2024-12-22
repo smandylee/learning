@@ -24,11 +24,6 @@ export type File = {
   resolution: null | string
 }
 
-export type Level = {
-  id?: null | number
-  name: string
-}
-
 export type Log = {
   id?: null | number
   device_id: null | number
@@ -76,8 +71,6 @@ export type Sampler = {
   id?: null | number
   code: string
   name: string
-  level_id: number
-  level?: Level
 }
 
 export type ActionSample = {
@@ -221,7 +214,6 @@ export type TomForm = {
 export type DBProxy = {
   device: Device[]
   file: File[]
-  level: Level[]
   log: Log[]
   error: Error[]
   action_category: ActionCategory[]
@@ -247,7 +239,6 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
     ],
-    level: [],
     log: [
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
@@ -262,10 +253,7 @@ export let proxy = proxySchema<DBProxy>({
       ['action_category', { field: 'action_category_id', table: 'action_category' }],
       ['file', { field: 'file_id', table: 'file' }],
     ],
-    sampler: [
-      /* foreign references */
-      ['level', { field: 'level_id', table: 'level' }],
-    ],
+    sampler: [],
     action_sample: [
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],

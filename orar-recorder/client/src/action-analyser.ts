@@ -26,12 +26,42 @@ export const Grin = 4
 /* 撅嘴 */
 export const Pout = 5
 
+/* frown */
+/* 皱眉 */
+export const Frown = 6
+
+/* puff cheek */
+/* 鼓腮 */
+export const PuffCheek = 7
+
+/* tongue Up */
+/* 舌头向上 */
+export const TongueUp = 8
+
+/* tongue Down */
+/* 舌头向下 */
+export const TongueDown = 9
+
+/* tongue Left */
+/* 舌头左移 */
+export const TongueLeft = 10
+
+/* tongue Right */
+/* 舌头右移 */
+export const TongueRight = 11
+
 export type ActionId =
   | typeof OpenMouth
   | typeof JawLeft
   | typeof JawRight
   | typeof Grin
   | typeof Pout
+  | typeof Frown
+  | typeof PuffCheek
+  | typeof TongueUp
+  | typeof TongueDown
+  | typeof TongueLeft
+  | typeof TongueRight
 
 export function calcActionScore(args: {
   action_id: ActionId
@@ -95,6 +125,37 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][18],
     faceLandmarkResult.faceLandmarks[0][152],
   )
+
+  let rightCheekSpace = calc3DPolygonArea([
+    faceLandmarkResult.faceLandmarks[0][36],
+    faceLandmarkResult.faceLandmarks[0][205],
+    faceLandmarkResult.faceLandmarks[0][187],
+    faceLandmarkResult.faceLandmarks[0][192],
+    faceLandmarkResult.faceLandmarks[0][135],
+    faceLandmarkResult.faceLandmarks[0][169],
+    faceLandmarkResult.faceLandmarks[0][210],
+    faceLandmarkResult.faceLandmarks[0][202],
+    faceLandmarkResult.faceLandmarks[0][212],
+    faceLandmarkResult.faceLandmarks[0][186],
+    faceLandmarkResult.faceLandmarks[0][92],
+    faceLandmarkResult.faceLandmarks[0][165],
+    faceLandmarkResult.faceLandmarks[0][203],
+  ])
+
+  let leftCheekSpace = calc3DPolygonArea([
+    faceLandmarkResult.faceLandmarks[0][423],
+    faceLandmarkResult.faceLandmarks[0][426],
+    faceLandmarkResult.faceLandmarks[0][322],
+    faceLandmarkResult.faceLandmarks[0][410],
+    faceLandmarkResult.faceLandmarks[0][287],
+    faceLandmarkResult.faceLandmarks[0][422],
+    faceLandmarkResult.faceLandmarks[0][430],
+    faceLandmarkResult.faceLandmarks[0][434],
+    faceLandmarkResult.faceLandmarks[0][416],
+    faceLandmarkResult.faceLandmarks[0][411],
+    faceLandmarkResult.faceLandmarks[0][425],
+    faceLandmarkResult.faceLandmarks[0][266],
+  ])
 
   let score: number
 
@@ -175,6 +236,39 @@ export function calcActionScore(args: {
 
       break
     }
+    case Frown: {
+      let frown = getFaceBlendshape(faceLandmarkResult, 'browInnerUp')!
+      score = 1 - frown.score
+      break
+    }
+
+    case PuffCheek: {
+      let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
+      // score = rightCheekSpace + leftCheekSpace
+      score = cheekPuff.score
+      console.log(score)
+      break
+    }
+    case TongueUp: {
+      // TODO detect tongue up
+      score = 0.5
+      break
+    }
+    case TongueDown: {
+      // TODO detect tongue down
+      score = 0.5
+      break
+    }
+    case TongueLeft: {
+      // TODO detect tongue left
+      score = 0.5
+      break
+    }
+    case TongueRight: {
+      // TODO detect tongue right
+      score = 0.5
+      break
+    }
     default: {
       throw new Error(`Unknown action id: ${action_id}`)
     }
@@ -199,4 +293,48 @@ function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   let dy = p1.y - p2.y
   let dz = p1.z - p2.z
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+// 添加计算多边形面积的函数
+function calcPolygonArea(points: NormalizedLandmark[]) {
+  // 使用 Shoelace 公式 (高斯面积公式) 计算多边形面积
+  let area = 0
+  let n = points.length
+
+  // 至少需要3个点才能形成多边形
+  if (n < 3) return 0
+
+  for (let i = 0; i < n; i++) {
+    let j = (i + 1) % n
+    // 计算二维投影面积 (忽略 z 轴)
+    area += points[i].x * points[j].y
+    area -= points[j].x * points[i].y
+  }
+
+  // 取绝对值并除以2
+  return Math.abs(area) / 2
+}
+
+// 如果需要计算3D空间中的面积，可以使用这个函数
+function calc3DPolygonArea(points: NormalizedLandmark[]) {
+  // 使用海伦公式计算3D空间中的多边形面积
+  let area = 0
+  let n = points.length
+
+  if (n < 3) return 0
+
+  // 将多边形分解为三角形
+  for (let i = 1; i < n - 1; i++) {
+    let a = calcDistance(points[0], points[i])
+    let b = calcDistance(points[i], points[i + 1])
+    let c = calcDistance(points[i + 1], points[0])
+
+    // 海伦公式
+    let s = (a + b + c) / 2
+    let triangleArea = Math.sqrt(s * (s - a) * (s - b) * (s - c))
+
+    area += triangleArea
+  }
+
+  return area
 }

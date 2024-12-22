@@ -372,6 +372,12 @@ action_mapping[4] = 2 // jaw left
 action_mapping[5] = 3 // jaw right
 action_mapping[6] = 4 // pout | Lip retraction
 action_mapping[7] = 5 // grin | Lip protrusion
+action_mapping[2] = 6 // frown | Lip protrusion
+action_mapping[12] = 7 // puff cheek | Lip protrusion
+action_mapping[8] = 8 // tongue up
+action_mapping[9] = 9 // tongue down
+action_mapping[10] = 10 // tongue left
+action_mapping[11] = 11 // tongue right
 
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
@@ -541,7 +547,7 @@ function getActionScoreRange(args: { recorder_action_id: number }) {
   }
 }
 
-// resetActionRange({ recorder_action_id: 6 })
-// console.log(getActionScoreRange({ recorder_action_id: 5 + 2 }))
+resetActionRange({ recorder_action_id: 12 })
+// console.log(getActionScoreRange({ recorder_action_id: 2 }))
 
 actionModule.saveSDK()

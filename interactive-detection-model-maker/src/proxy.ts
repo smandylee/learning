@@ -1,0 +1,98 @@
+import { proxySchema } from 'better-sqlite3-proxy'
+import { db } from './db'
+
+export type Person = {
+  id?: null | number
+  name: string
+  group_type: null | ('train' | 'val' | 'test')
+}
+
+export type Action = {
+  id?: null | number
+  name: string
+}
+
+export type Video = {
+  id?: null | number
+  person_id: number
+  person?: Person
+  action_id: number
+  action?: Action
+  url: null | string
+  path: string
+  seconds: null | number
+}
+
+export type Image = {
+  id?: null | number
+  video_id: number
+  video?: Video
+  seconds: number
+  path: string
+}
+
+export type ImageAnnotation = {
+  id?: null | number
+  image_id: number
+  image?: Image
+  class_name: string
+}
+
+export type BoundingBox = {
+  id?: null | number
+  image_id: number
+  image?: Image
+  class_name: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type Keypoint = {
+  id?: null | number
+  bounding_box_id: number
+  bounding_box?: BoundingBox
+  index: number
+  x: number
+  y: number
+}
+
+export type DBProxy = {
+  person: Person[]
+  action: Action[]
+  video: Video[]
+  image: Image[]
+  image_annotation: ImageAnnotation[]
+  bounding_box: BoundingBox[]
+  keypoint: Keypoint[]
+}
+
+export let proxy = proxySchema<DBProxy>({
+  db,
+  tableFields: {
+    person: [],
+    action: [],
+    video: [
+      /* foreign references */
+      ['person', { field: 'person_id', table: 'person' }],
+      ['action', { field: 'action_id', table: 'action' }],
+    ],
+    image: [
+      /* foreign references */
+      ['video', { field: 'video_id', table: 'video' }],
+    ],
+    image_annotation: [
+      /* foreign references */
+      ['image', { field: 'image_id', table: 'image' }],
+    ],
+    bounding_box: [
+      /* foreign references */
+      ['image', { field: 'image_id', table: 'image' }],
+    ],
+    keypoint: [
+      /* foreign references */
+      ['bounding_box', { field: 'bounding_box_id', table: 'bounding_box' }],
+    ],
+  },
+})

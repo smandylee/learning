@@ -29,7 +29,7 @@ import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { MessageException } from '../../exception.js'
-import { SECOND } from '@beenotung/tslib/time.js'
+import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
 
 let dev = env.MODE === 'dev'
@@ -287,6 +287,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       },
       context,
     ),
+    loading_tongue_model: Locale(
+      {
+        en: 'Loading tongue model...',
+        zh_hk: '正在加載舌頭模型...',
+        zh_cn: '正在加载舌头模型...',
+      },
+      context,
+    ),
     getting_video_sizes: Locale(
       {
         en: 'Getting camera resolution...',
@@ -308,6 +316,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         en: 'Error loading facial models',
         zh_hk: '加載面部模型時出錯',
         zh_cn: '加载面部模型时出错',
+      },
+      context,
+    ),
+    error_loading_tongue_model: Locale(
+      {
+        en: 'Error loading tongue model',
+        zh_hk: '加載舌頭模型時出錯',
+        zh_cn: '加载舌头模型时出错',
       },
       context,
     ),
@@ -621,7 +637,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               stopCamera()
             }
           }
-          function resetCamera() {
+          function getArgs() {
             let args = {
               status: status_webcam,
               facingMode: detection.dataset.facingMode,
@@ -632,10 +648,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreSpan: scoreSpan,
               apple: apple,
               action_id: ${action_id},
+              load_tongue: ${action.is_tongue},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${dev ? 100 * SECOND : duration_seconds * SECOND},
+              duration: ${dev ? 10 * MINUTE : duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
               onFinish: result => {
                 stopCamera()
@@ -643,6 +660,21 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                 submitButton.onclick()
               },
             }
+            return args
+          }
+          // auto load the models when enter this page
+          function autoLoadModels() {
+            if (typeof loadModels !== 'function') {
+              setTimeout(autoLoadModels, 500)
+              return
+            }
+            let args = getArgs()
+            loadModels(args)
+          }
+          // FIXME do not not auto load the models for now, as it will freeze the UI
+          // autoLoadModels()
+          function resetCamera() {
+            let args = getArgs()
             resetWebcam(args)
             return args
           }
@@ -797,7 +829,7 @@ function attachRoutes(app: Router) {
     // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
-      let form = new Formidable({})
+      let form = new Formidable()
       let [fields, files] = await form.parse(req)
 
       function loadFile(field: string) {

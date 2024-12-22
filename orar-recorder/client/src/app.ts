@@ -57,7 +57,7 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 // import './video-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
@@ -1373,18 +1373,59 @@ let loadTomForm = genLoadSamplerForm({
       'oral_dysphagia_score',
       'pharyngeal_dysphagia_score',
     ]
+    function setupOverallField(key: keyof GetSamplerTomFormOutput['formData']) {
+      let input = querySelector<HTMLInputElement>(`input[name="${key}"]`, form)
+      let checkbox = querySelector<HTMLInputElement>(
+        `input[name="${key}_ua"]`,
+        form,
+      )
+      let lastValue = ''
+      checkbox.onchange = () => {
+        lastValue ||= input.value
+        input.disabled = checkbox.checked
+        if (checkbox.checked) {
+          input.value = ''
+        } else {
+          input.value = lastValue
+        }
+      }
+      return {
+        set(score: number | null) {
+          lastValue ||= input.value
+          input.disabled = score === -1
+          checkbox.checked = score === -1
+          if (score === null || score === -1) {
+            input.value = ''
+          } else {
+            input.value = score.toString()
+          }
+        },
+        get(): number | null {
+          if (checkbox.checked) return -1
+          let value = input.value
+          if (value == '') return null
+          return value as any as number
+        },
+      }
+    }
+    let dysarthria_impairment_score = setupOverallField(
+      'dysarthria_impairment_score',
+    )
+    let dysphagia_impairment_score = setupOverallField(
+      'dysphagia_impairment_score',
+    )
     return {
       async loadFormData() {
         fieldList.textContent = 'Loading...'
 
         let json = await getSamplerTomForm({ params: { code: sampler_code } })
 
-        form.dysarthria_impairment_score.value =
-          json.formData.dysarthria_impairment_score
-        form.dysphagia_impairment_score.value =
-          json.formData.dysphagia_impairment_score
-
         fieldList.textContent = ''
+
+        dysarthria_impairment_score.set(
+          json.formData.dysarthria_impairment_score,
+        )
+        dysphagia_impairment_score.set(json.formData.dysphagia_impairment_score)
 
         for (let key of keys) {
           let field = tomFieldTemplate.cloneNode(true) as HTMLDivElement
@@ -1409,10 +1450,8 @@ let loadTomForm = genLoadSamplerForm({
         await saveSamplerTomForm({
           params: { code: sampler_code },
           body: {
-            dysarthria_impairment_score: getValue(
-              'dysarthria_impairment_score',
-            ),
-            dysphagia_impairment_score: getValue('dysphagia_impairment_score'),
+            dysarthria_impairment_score: dysarthria_impairment_score.get(),
+            dysphagia_impairment_score: dysphagia_impairment_score.get(),
             tongue_strength_score: getValue('tongue_strength_score'),
             tongue_rom_score: getValue('tongue_rom_score'),
             tongue_coordination_score: getValue('tongue_coordination_score'),
@@ -1773,7 +1812,7 @@ class ActionCamera {
     context.lineWidth = 5 // Set border width
     context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner)
 
-    let results = await detectionFaceLandmarks(faceLandmarker, video)
+    let results = await detectFaceLandmarks(faceLandmarker, video)
 
     // context.clearRect(0, 0, canvas.width, canvas.height)
     let top = Number.MAX_SAFE_INTEGER
