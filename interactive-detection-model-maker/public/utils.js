@@ -46,18 +46,29 @@ export function querySelector(selector) {
 
 export function setupKeyboardShortcuts() {
   window.addEventListener('keypress', e => {
-    document.querySelectorAll('button').forEach(button => {
+    let buttons = document.querySelectorAll('button')
+    for (let button of buttons) {
       if (button.textContent.startsWith(`[${e.key}] `)) {
+        console.log('clicked:', button.textContent)
         button.onclick()
         return
       }
-    })
+    }
+    let links = document.querySelectorAll('a')
+    for (let link of links) {
+      if (link.textContent.startsWith(`[${e.key}] `)) {
+        console.log('clicked:', link.textContent)
+        link.click()
+        return
+      }
+    }
+    console.log(`key pressed: [${e.key}]`)
   })
 }
 
 export async function init(fn) {
   try {
-    await fn()
+    await fn?.()
     setupKeyboardShortcuts()
   } catch (error) {
     showError(error)
