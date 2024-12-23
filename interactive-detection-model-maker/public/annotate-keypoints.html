@@ -5,17 +5,62 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Annotate Keypoints</title>
     <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="keypoints-template.css" />
     <style>
+      #class-name {
+        font-weight: bold;
+      }
       .image-container {
         position: relative;
         width: fit-content;
         height: fit-content;
+      }
+      .image-container img {
+        cursor: crosshair;
+      }
+      .image-container .keypoint-item {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+      }
+      .image-container .bounding-box {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border: 3px solid;
+        border-image-slice: 1;
+        border-image-source: linear-gradient(
+          135deg,
+          hsl(0, 100%, 50%),
+          hsl(30, 100%, 50%),
+          hsl(60, 100%, 50%),
+          hsl(90, 100%, 50%),
+          hsl(120, 100%, 50%),
+          hsl(150, 100%, 50%),
+          hsl(180, 100%, 50%),
+          hsl(210, 100%, 50%),
+          hsl(240, 100%, 50%),
+          hsl(270, 100%, 50%),
+          hsl(300, 100%, 50%),
+          hsl(330, 100%, 50%),
+          hsl(360, 100%, 50%)
+        );
       }
     </style>
   </head>
   <body>
     <div id="app">
       <h1>Annotate Keypoints</h1>
+      <div>Class: <span id="class-name"></span></div>
+      <div class="keypoints-template-container">
+        <div>
+          <div class="keypoints-template--subtitle">Keypoint Template</div>
+          <div class="keypoints-template"></div>
+        </div>
+        <div>
+          <div class="keypoints-template--subtitle">Keypoint Names</div>
+          <div class="keypoints-list"></div>
+        </div>
+      </div>
       <div class="button-group">
         <button id="submit-button">[Enter] Submit Keypoints</button>
       </div>
@@ -23,5 +68,94 @@
         <img id="image" alt="Image to be annotated" />
       </div>
     </div>
+    <script type="module">
+      let {
+        init,
+        get,
+        post,
+        showError,
+        querySelector,
+        setupKeyboardShortcuts,
+      } = await import('./utils.js')
+
+      init(() => {
+        let dom = {
+          class_name: querySelector('#class-name'),
+          keypoints_template: querySelector('.keypoints-template'),
+          keypoints_list: querySelector('.keypoints-list'),
+          submit_button: querySelector('#submit-button'),
+          image_container: querySelector('.image-container'),
+          image: querySelector('#image'),
+        }
+        async function loadData() {
+          dom.image.src = ''
+          let { image_url, keypoints, class_name, bounding_box } = await get(
+            '/annotate-keypoints',
+          )
+          dom.class_name.textContent = class_name
+          dom.keypoints_template.textContent = ''
+          dom.keypoints_list.textContent = ''
+          for (let keypoint of keypoints) {
+            /* add to template map */
+            let keypoint_item = document.createElement('div')
+            keypoint_item.classList.add('keypoint-item')
+            keypoint_item.textContent = keypoint.index
+            let rect = dom.keypoints_template.getBoundingClientRect()
+            keypoint_item.style.left = `${keypoint.x * 100}%`
+            keypoint_item.style.top = `${keypoint.y * 100}%`
+            dom.keypoints_template.appendChild(keypoint_item)
+
+            /* add to name list */
+            let list_item = document.createElement('label')
+            list_item.innerText = `${keypoint.index}: ${keypoint.keypoint_name}`
+            dom.keypoints_list.appendChild(list_item)
+            dom.image.src = image_url
+            dom.image.onload = () => {
+              let rect = dom.image.getBoundingClientRect()
+              let x = bounding_box.x * rect.width
+              let y = bounding_box.y * rect.height
+              let width = bounding_box.width * rect.width
+              let height = bounding_box.height * rect.height
+
+              let box = document.createElement('div')
+              box.classList.add('bounding-box')
+              box.style.left = `${x}px`
+              box.style.top = `${y}px`
+              box.style.width = `${width}px`
+              box.style.height = `${height}px`
+              dom.image_container.appendChild(box)
+            }
+          }
+          dom.image.onclick = event => {
+            let rect = dom.image.getBoundingClientRect()
+            let x = event.clientX - rect.left
+            let y = event.clientY - rect.top
+            let keypoint_item = document.createElement('div')
+            keypoint_item.classList.add('keypoint-item')
+            keypoint_item.style.left = `${x}px`
+            keypoint_item.style.top = `${y}px`
+            keypoint_item.textContent = getNextIndex()
+            dom.image_container.appendChild(keypoint_item)
+          }
+        }
+        loadData().catch(showError)
+        function getNextIndex() {
+          let value = 1
+          let points = dom.image_container.querySelectorAll('.keypoint-item')
+          for (let i = 0; i < points.length; ) {
+            let keypoint_item = points[i]
+            if (value == keypoint_item.textContent) {
+              value++
+              i = 0
+              continue
+            }
+            i++
+          }
+          return value
+        }
+        async function submitAnnotation() {}
+        dom.submit_button.onclick = submitAnnotation
+      })
+    </script>
   </body>
 </html>

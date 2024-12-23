@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Model Classes</title>
     <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="keypoints-template.css" />
     <style>
       .class-item {
         display: flex;
@@ -21,32 +22,6 @@
       }
       label {
         display: inline-block;
-      }
-      .keypoints-template-container {
-        width: 100%;
-        display: flex;
-        gap: 2rem;
-      }
-      .keypoints-template {
-        display: block;
-        width: 10rem;
-        height: 10rem;
-        border: 1px solid currentColor;
-        position: relative;
-        cursor: crosshair;
-      }
-      .keypoints-template--subtitle {
-        margin-bottom: 0.25rem;
-      }
-      .keypoints-template .keypoint-item {
-        position: absolute;
-        transform: translate(-50%, -50%);
-        cursor: pointer;
-      }
-      .keypoints-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
       }
     </style>
   </head>
@@ -83,7 +58,7 @@
               <div class="keypoints-template--subtitle">
                 Keypoint Template (click to add)
               </div>
-              <div class="keypoints-template"></div>
+              <div class="keypoints-template editable"></div>
             </div>
             <div>
               <div class="keypoints-template--subtitle">Keypoint Names</div>
@@ -178,16 +153,14 @@
             let rect = keypoints_template.getBoundingClientRect()
             let x = (event.clientX - rect.left) / rect.width
             let y = (event.clientY - rect.top) / rect.height
-            let id = 0
             let index = getNextIndex()
-            addKeypoint({ id, x, y, index })
+            addKeypoint({ id: 0, x, y, index, name: '' })
 
             class_item.querySelector('[name="num_keypoints"]').value =
               keypoints_template.children.length
 
             function getNextIndex() {
               let value = 1
-              let i = 0
               for (let i = 0; i < keypoints_template.children.length; ) {
                 let keypoint_item = keypoints_template.children[i]
                 if (value == keypoint_item.textContent) {

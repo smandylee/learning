@@ -46,6 +46,7 @@ let select_keypoint = db.prepare<
 select id, "index", keypoint_name, x, y
 from keypoint_template
 where class_id = :class_id
+order by "index" asc
 `)
 
 export function getKeypointsAnnotation(options: { timer: Timer }) {
