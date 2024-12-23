@@ -1,0 +1,37 @@
+body {
+  margin: 0;
+}
+#app {
+  padding: 0.5rem;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.button-group {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+button {
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+.class {
+  background-color: lightgray;
+}
+.class.selected {
+  background-color: lightgreen;
+}
+.image-container {
+  flex-grow: 1;
+  overflow: hidden;
+  display: flex;
+}
+img {
+  max-width: 100%;
+  max-height: 100%;
+}

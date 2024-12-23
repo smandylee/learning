@@ -4,10 +4,152 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Annotate Bounding Box</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      .image-container {
+        position: relative;
+        width: fit-content;
+        height: fit-content;
+      }
+      .image-container .bounding-box {
+        position: absolute;
+        background-color: rgba(255, 0, 0, 0.5);
+      }
+    </style>
   </head>
   <body>
-    <h1>Annotate Bounding Box</h1>
-    <img src="https://via.placeholder.com/150" alt="Annotate Bounding Box" />
-    <button id="annotate">Annotate</button>
+    <div id="app">
+      <h1>Annotate Bounding Box</h1>
+      <div class="button-group" id="class-list"></div>
+      <div class="button-group">
+        <button id="submit-button">[Enter] Submit Bounding Box</button>
+      </div>
+      <div class="image-container">
+        <img id="image" alt="Image to be annotated" />
+      </div>
+    </div>
+    <script type="module">
+      let {
+        init,
+        get,
+        post,
+        showError,
+        querySelector,
+        setupKeyboardShortcuts,
+      } = await import('./utils.js')
+
+      init(() => {
+        let dom = {
+          class_list: querySelector('#class-list'),
+          image: querySelector('#image'),
+          submit_button: querySelector('#submit-button'),
+        }
+
+        function createBoundingBox(event) {
+          let bounding_box = document.createElement('div')
+          bounding_box.classList.add('bounding-box')
+          {
+            let rect = dom.image.getBoundingClientRect()
+            let left = event.clientX - rect.left
+            let top = event.clientY - rect.top
+            bounding_box.style.top = `${top}px`
+            bounding_box.style.left = `${left}px`
+            bounding_box.style.width = `${rect.width - left}px`
+            bounding_box.style.height = `${rect.height - top}px`
+          }
+          bounding_box.onclick = event => {
+            let rect = bounding_box.getBoundingClientRect()
+            let width = event.clientX - rect.left
+            let height = event.clientY - rect.top
+            bounding_box.style.width = `${width}px`
+            bounding_box.style.height = `${height}px`
+            bounding_box.onclick = () => {
+              bounding_box.remove()
+            }
+          }
+          dom.image.parentElement.appendChild(bounding_box)
+        }
+        dom.image.onclick = createBoundingBox
+
+        async function loadData() {
+          dom.class_list.textContent = 'Loading...'
+          dom.image.src = ''
+
+          let { class_names, image_url } = await get('/annotate-bounding-box')
+
+          dom.class_list.textContent = ''
+          let i = 0
+          for (let class_name of class_names) {
+            i++
+            let num = i.toString()
+            let button = document.createElement('button')
+            button.textContent = `[${num}] ${class_name}`
+            button.classList.add('class')
+            button.dataset.class_name = class_name
+            button.onclick = () => {
+              if (button.classList.contains('selected')) {
+                button.classList.remove('selected')
+              } else {
+                dom.class_list
+                  .querySelector('button.selected')
+                  ?.classList.remove('selected')
+                button.classList.add('selected')
+              }
+            }
+            dom.class_list.appendChild(button)
+          }
+          dom.image.src = image_url
+        }
+        loadData().catch(showError)
+
+        async function submitAnnotation() {
+          try {
+            dom.submit_button.disabled = true
+            dom.submit_button.textContent =
+              'Submitting Bounding Box Annotation...'
+            let class_name =
+              dom.class_list.querySelector('.selected')?.dataset.class_name
+            if (!class_name) {
+              throw new Error('no class selected')
+            }
+            let image_path = dom.image.src.replace(location.origin + '/', '')
+            let bounding_boxes = Array.from(
+              document.querySelectorAll('.bounding-box'),
+              bounding_box => {
+                let image_rect = dom.image.getBoundingClientRect()
+                let box_rect = bounding_box.getBoundingClientRect()
+
+                let left = box_rect.left - image_rect.left
+                let top = box_rect.top - image_rect.top
+
+                let x = (left + box_rect.width / 2) / image_rect.width
+                let y = (top + box_rect.height / 2) / image_rect.height
+                let width = box_rect.width / image_rect.width
+                let height = box_rect.height / image_rect.height
+
+                return {
+                  class_name,
+                  x,
+                  y,
+                  width,
+                  height,
+                }
+              },
+            )
+            await post('/annotate-bounding-box', {
+              image_path,
+              bounding_boxes,
+            })
+            await loadData()
+          } catch (error) {
+            showError(error)
+          } finally {
+            dom.submit_button.disabled = false
+            dom.submit_button.textContent = '[Enter] Submit Bounding Box'
+          }
+        }
+        dom.submit_button.onclick = submitAnnotation
+      })
+    </script>
   </body>
 </html>
