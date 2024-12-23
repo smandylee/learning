@@ -13,8 +13,40 @@
         border-bottom: 1px solid currentColor;
         padding-bottom: 0.5rem;
       }
+      .class-item--header {
+        width: 100%;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
       label {
         display: inline-block;
+      }
+      .keypoints-template-container {
+        width: 100%;
+        display: flex;
+        gap: 2rem;
+      }
+      .keypoints-template {
+        display: block;
+        width: 10rem;
+        height: 10rem;
+        border: 1px solid currentColor;
+        position: relative;
+        cursor: crosshair;
+      }
+      .keypoints-template--subtitle {
+        margin-bottom: 0.25rem;
+      }
+      .keypoints-template .keypoint-item {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+      }
+      .keypoints-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
       }
     </style>
   </head>
@@ -25,19 +57,39 @@
       <template id="template">
         <div class="class-item">
           <input name="id" hidden />
-          <label>
-            <span>Class index: </span>
-            <input type="number" name="index" />
-          </label>
+          <div class="class-item--header">
+            <label>
+              <span>Class index: </span>
+              <input type="number" name="index" />
+            </label>
+            <button class="remove-button">Remove</button>
+          </div>
           <label>
             <span>Class name: </span>
             <input type="text" name="class_name" />
           </label>
           <label>
             <span>Number of keypoints: </span>
-            <input type="number" name="num_keypoints" placeholder="0" min="0" />
+            <input
+              type="number"
+              name="num_keypoints"
+              placeholder="0"
+              min="0"
+              readonly
+            />
           </label>
-          <button class="remove-button">Remove</button>
+          <div class="keypoints-template-container">
+            <div>
+              <div class="keypoints-template--subtitle">
+                Keypoint Template (click to add)
+              </div>
+              <div class="keypoints-template"></div>
+            </div>
+            <div>
+              <div class="keypoints-template--subtitle">Keypoint Names</div>
+              <div class="keypoints-list"></div>
+            </div>
+          </div>
         </div>
       </template>
       <div class="button-group">
@@ -62,45 +114,116 @@
           let classes = await get('/model-classes')
           dom.class_list.textContent = ''
           for (let cls of classes) {
-            let class_item = dom.template.content
-              .querySelector('.class-item')
-              .cloneNode(true)
-            class_item.querySelector('[name="id"]').value = cls.id
-            class_item.querySelector('[name="index"]').value = cls.index
-            class_item.querySelector('[name="class_name"]').value =
-              cls.class_name
-            class_item.querySelector('[name="num_keypoints"]').value =
-              cls.num_keypoints
-            dom.class_list.appendChild(class_item)
+            addClass(cls)
           }
         }
         loadData().catch(showError)
 
-        function addClass() {
+        function addClass(cls) {
           let class_item = dom.template.content
             .querySelector('.class-item')
             .cloneNode(true)
-          let id = 1
-          for (;;) {
-            for (let class_item of dom.class_list.children) {
-              if (class_item.querySelector('[name="id"]')?.value == id) {
-                id++
-                continue
-              }
+          class_item.querySelector('[name="id"]').value = cls.id
+          class_item.querySelector('[name="index"]').value = cls.index
+          class_item.querySelector('[name="class_name"]').value = cls.class_name
+          class_item.querySelector('[name="num_keypoints"]').value =
+            cls.num_keypoints
+          let keypoints_template = class_item.querySelector(
+            '.keypoints-template',
+          )
+          let keypoints_list = class_item.querySelector('.keypoints-list')
+          function addKeypoint(point) {
+            let rect = keypoints_template.getBoundingClientRect()
+            let x = rect.width * point.x
+            let y = rect.height * point.y
+
+            /* add to template map */
+
+            let keypoint_item = document.createElement('div')
+            keypoint_item.classList.add('keypoint-item')
+
+            keypoint_item.dataset.id = point.id
+            keypoint_item.dataset.x = point.x
+            keypoint_item.dataset.y = point.y
+            keypoint_item.dataset.index = point.index
+
+            keypoint_item.textContent = point.index
+            keypoint_item.style.left = `${x}px`
+            keypoint_item.style.top = `${y}px`
+
+            keypoint_item.onclick = event => {
+              keypoint_item.remove()
+              event.stopPropagation()
             }
-            break
+
+            keypoints_template.appendChild(keypoint_item)
+
+            /* add to name list */
+
+            let list_item = keypoints_list.querySelector(
+              `[data-index="${point.index}"]`,
+            )
+            if (!list_item) {
+              list_item = document.createElement('label')
+              list_item.classList.add('keypoint-list--item')
+              list_item.dataset.index = point.index
+              list_item.innerHTML =
+                /* html */
+                `${point.index}: <input type="text" name="keypoint_name"/>`
+              list_item.querySelector('input').value = point.name
+              keypoints_list.appendChild(list_item)
+            }
           }
-          class_item.querySelector('[name="id"]').value = id
-          class_item.querySelector('[name="index"]').placeholder = id
-          class_item.querySelector(
-            '[name="class_name"]',
-          ).placeholder = `class ${id}`
+          keypoints_template.onclick = event => {
+            let rect = keypoints_template.getBoundingClientRect()
+            let x = (event.clientX - rect.left) / rect.width
+            let y = (event.clientY - rect.top) / rect.height
+            let id = 0
+            let index = getNextIndex()
+            addKeypoint({ id, x, y, index })
+
+            class_item.querySelector('[name="num_keypoints"]').value =
+              keypoints_template.children.length
+
+            function getNextIndex() {
+              let value = 1
+              let i = 0
+              for (let i = 0; i < keypoints_template.children.length; ) {
+                let keypoint_item = keypoints_template.children[i]
+                if (value == keypoint_item.textContent) {
+                  value++
+                  i = 0
+                  continue
+                }
+                i++
+              }
+              return value
+            }
+          }
           class_item.querySelector('.remove-button').onclick = () => {
             class_item.remove()
           }
           dom.class_list.appendChild(class_item)
+          for (let keypoint of cls.keypoints) {
+            addKeypoint(keypoint)
+          }
         }
-        dom.add_class_button.onclick = addClass
+        dom.add_class_button.onclick = () => {
+          let index =
+            Math.max(
+              0,
+              ...Array.from(
+                dom.class_list.children,
+                class_item => +class_item.querySelector('[name="index"]').value,
+              ),
+            ) + 1
+          addClass({
+            id: null,
+            index,
+            class_name: '',
+            num_keypoints: '',
+          })
+        }
 
         async function submitClasses() {
           try {
@@ -111,14 +234,25 @@
               let id = class_item.querySelector('[name="id"]')
               let index = class_item.querySelector('[name="index"]')
               let class_name = class_item.querySelector('[name="class_name"]')
-              let num_keypoints = class_item.querySelector(
-                '[name="num_keypoints"]',
+              let keypoints = Array.from(
+                class_item.querySelectorAll('.keypoint-item'),
+                keypoint_item => ({
+                  id: keypoint_item.dataset.id,
+                  index: keypoint_item.dataset.index,
+                  x: keypoint_item.dataset.x,
+                  y: keypoint_item.dataset.y,
+                  name: keypoint_item
+                    .closest('.keypoints-template-container')
+                    .querySelector(
+                      `.keypoint-list--item[data-index="${keypoint_item.dataset.index}"] input`,
+                    ).value,
+                }),
               )
               return {
                 id: id.value,
                 index: index.value || index.placeholder,
                 class_name: class_name.value || class_name.placeholder,
-                num_keypoints: num_keypoints.value || num_keypoints.placeholder,
+                keypoints,
               }
             })
 

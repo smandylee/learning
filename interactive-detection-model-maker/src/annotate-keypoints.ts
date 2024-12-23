@@ -2,10 +2,10 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import { WebUI } from './server'
 import { waitForAnnotation } from './annotate-utils'
-import { array, id, number, ParseResult, string } from 'cast.ts'
+import { array, id, number, ParseResult } from 'cast.ts'
 import { object } from 'cast.ts'
 import { proxy } from './proxy'
-import { find } from 'better-sqlite3-proxy'
+import { count, filter, find } from 'better-sqlite3-proxy'
 
 let select_image = db.prepare<
   void[],
@@ -39,6 +39,15 @@ export function hasKeypointsToBeAnnotated() {
   return select_image.all().length > 0
 }
 
+let select_keypoint = db.prepare<
+  { class_id: number },
+  { id: number; index: number; name: string; x: number; y: number }
+>(/* sql */ `
+select id, "index", keypoint_name, x, y
+from keypoint_template
+where class_id = :class_id
+`)
+
 export function getKeypointsAnnotation(options: { timer: Timer }) {
   let image = select_image.get()
   if (!image) {
@@ -50,14 +59,15 @@ export function getKeypointsAnnotation(options: { timer: Timer }) {
   if (!cls) {
     throw new Error('class not found: ' + JSON.stringify(class_name))
   }
-  let num_keypoints = cls.num_keypoints
-  return { image_url, num_keypoints, class_name, bounding_box }
+  let keypoints = select_keypoint.all({ class_id: cls.id! })
+  return { image_url, keypoints, class_name, bounding_box }
 }
 
 export let postKeypointsAnnotationParser = object({
   box_id: id(),
   keypoints: array(
     object({
+      index: number(),
       x: number(),
       y: number(),
     }),
@@ -77,7 +87,7 @@ export function postKeypointsAnnotation(options: {
   if (!cls) {
     throw new Error('class not found: ' + JSON.stringify(box.class_name))
   }
-  let num_keypoints = cls.num_keypoints
+  let num_keypoints = count(proxy.keypoint_template, { class_id: cls.id! })
   if (body.keypoints.length != num_keypoints) {
     throw new Error(
       `expect ${num_keypoints} keypoints, but got ${body.keypoints.length} keypoints`,

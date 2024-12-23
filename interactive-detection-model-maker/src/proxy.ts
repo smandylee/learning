@@ -62,7 +62,6 @@ export type Class = {
   id?: null | number
   index: number
   class_name: string
-  num_keypoints: number
 }
 
 export type KeypointTemplate = {
@@ -72,7 +71,6 @@ export type KeypointTemplate = {
   index: number
   x: number
   y: number
-  color: null | string
   keypoint_name: null | string
 }
 

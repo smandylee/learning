@@ -78,7 +78,6 @@ class
 id integer PK
 index integer
 class_name text
-num_keypoints integer
 
 
 keypoint_template
@@ -88,7 +87,6 @@ class_id integer FK >0- class.id
 index integer
 x integer
 y integer
-color text NULL
 keypoint_name text NULL
 
 

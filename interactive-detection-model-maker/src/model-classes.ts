@@ -1,7 +1,8 @@
 import { Timer } from '@beenotung/tslib'
-import { object, array, id, number, string } from 'cast.ts'
+import { object, array, id, number, string, ParseResult } from 'cast.ts'
 import { db } from './db'
 import { proxy } from './proxy'
+import { filter } from 'better-sqlite3-proxy'
 
 export function getClassNames() {
   let class_names = proxy.class.map(cls => cls.class_name)
@@ -17,22 +18,30 @@ export function getClasses(options: { timer: Timer }) {
       id: cls.id,
       index: cls.index,
       class_name: cls.class_name,
-      num_keypoints: cls.num_keypoints,
+      keypoints: filter(proxy.keypoint_template, { class_id: cls.id! }).map(
+        point => ({
+          id: point.id,
+          index: point.index,
+          name: point.keypoint_name,
+          x: point.x,
+          y: point.y,
+        }),
+      ),
     }))
     .sort((a, b) => a.index - b.index)
 
   if (classes.length === 0) {
     classes.push({
-      id: 1,
-      index: 1,
+      id: 0,
+      index: 0,
       class_name: 'not_present',
-      num_keypoints: 0,
+      keypoints: [],
     })
     classes.push({
-      id: 2,
-      index: 2,
+      id: 0,
+      index: 1,
       class_name: 'present',
-      num_keypoints: 3,
+      keypoints: [],
     })
   }
 
@@ -42,24 +51,25 @@ export function getClasses(options: { timer: Timer }) {
 export let postClassesParser = object({
   classes: array(
     object({
-      id: id(),
+      id: number(),
       index: number(),
       class_name: string({ nonEmpty: true }),
-      num_keypoints: number(),
+      keypoints: array(
+        object({
+          id: number(),
+          index: number(),
+          name: string(),
+          x: number(),
+          y: number(),
+        }),
+      ),
     }),
   ),
 })
 
 export function postClasses(options: {
   timer: Timer
-  body: {
-    classes: {
-      id: number
-      index: number
-      class_name: string
-      num_keypoints: number
-    }[]
-  }
+  body: ParseResult<typeof postClassesParser>
 }) {
   let { timer, body } = options
   let new_classes = body.classes
@@ -74,24 +84,55 @@ export function postClasses(options: {
 
     // add or update classes
     for (let cls of new_classes) {
-      let row = proxy.class[cls.id]
+      let row = proxy.class[+cls.id]
+      let class_id: number
+
       if (!row) {
-        proxy.class.push({
-          id: cls.id,
+        class_id = proxy.class.push({
           index: cls.index,
           class_name: cls.class_name,
-          num_keypoints: cls.num_keypoints,
         })
-        continue
+      } else {
+        class_id = row.id!
+        if (row.index !== cls.index) {
+          row.index = cls.index
+        }
+        if (row.class_name !== cls.class_name) {
+          row.class_name = cls.class_name
+        }
       }
-      if (row.index !== cls.index) {
-        row.index = cls.index
+
+      // delete old keypoints
+      let old_keypoints = filter(proxy.keypoint_template, { class_id })
+      for (let row of old_keypoints) {
+        let point = cls.keypoints.find(point => point.id === row.id)
+        if (!point) {
+          delete proxy.keypoint_template[row.id!]
+        }
       }
-      if (row.class_name !== cls.class_name) {
-        row.class_name = cls.class_name
-      }
-      if (row.num_keypoints !== cls.num_keypoints) {
-        row.num_keypoints = cls.num_keypoints
+
+      // add or update keypoints
+      for (let point of cls.keypoints) {
+        let row = proxy.keypoint_template[point.id]
+        if (!row) {
+          proxy.keypoint_template.push({
+            class_id,
+            index: point.index,
+            x: point.x,
+            y: point.y,
+            keypoint_name: point.name,
+          })
+        } else {
+          if (row.x !== point.x) {
+            row.x = point.x
+          }
+          if (row.y !== point.y) {
+            row.y = point.y
+          }
+          if (row.keypoint_name !== point.name) {
+            row.keypoint_name = point.name
+          }
+        }
       }
     }
   })()
