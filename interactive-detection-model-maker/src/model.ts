@@ -1,5 +1,4 @@
 import { Timer } from '@beenotung/tslib/timer'
-import { ask } from 'npm-init-helper'
 
 // initialize yolo model
 export async function initializeModel(options: { timer: Timer }) {

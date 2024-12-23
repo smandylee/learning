@@ -15,6 +15,7 @@ import { getKeypointsAnnotation } from './annotate-keypoints'
 import { postKeypointsAnnotationParser } from './annotate-keypoints'
 import { postKeypointsAnnotation } from './annotate-keypoints'
 import { postBoundingBoxAnnotation } from './annotate-bounding-box'
+import { getClasses, postClassesParser, postClasses } from './model-classes'
 
 export type Page =
   | 'index'
@@ -74,6 +75,11 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
       }
     })
   }
+
+  defGet('/model-classes', () => getClasses({ timer }))
+  defPost('/model-classes', postClassesParser, body =>
+    postClasses({ timer, body }),
+  )
 
   defGet('/annotate-image', () => getImageAnnotation({ timer }))
   defPost('/annotate-image', postImageAnnotationParser, body =>

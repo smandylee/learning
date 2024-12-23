@@ -58,6 +58,24 @@ export type Keypoint = {
   y: number
 }
 
+export type Class = {
+  id?: null | number
+  index: number
+  class_name: string
+  num_keypoints: number
+}
+
+export type KeypointTemplate = {
+  id?: null | number
+  class_id: number
+  class?: Class
+  index: number
+  x: number
+  y: number
+  color: null | string
+  keypoint_name: null | string
+}
+
 export type DBProxy = {
   person: Person[]
   action: Action[]
@@ -66,6 +84,8 @@ export type DBProxy = {
   image_annotation: ImageAnnotation[]
   bounding_box: BoundingBox[]
   keypoint: Keypoint[]
+  class: Class[]
+  keypoint_template: KeypointTemplate[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -93,6 +113,11 @@ export let proxy = proxySchema<DBProxy>({
     keypoint: [
       /* foreign references */
       ['bounding_box', { field: 'bounding_box_id', table: 'bounding_box' }],
+    ],
+    class: [],
+    keypoint_template: [
+      /* foreign references */
+      ['class', { field: 'class_id', table: 'class' }],
     ],
   },
 })

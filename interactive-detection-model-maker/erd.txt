@@ -33,7 +33,7 @@ video
 id integer PK
 person_id integer FK >0- person.id
 action_id integer FK >0- action.id
-url text null
+url text NULL
 path text
 seconds real NULL
 
@@ -73,6 +73,25 @@ x integer
 y integer
 
 
+class
+-----
+id integer PK
+index integer
+class_name text
+num_keypoints integer
+
+
+keypoint_template
+-----------------
+id integer PK
+class_id integer FK >0- class.id
+index integer
+x integer
+y integer
+color text NULL
+keypoint_name text NULL
+
+
 # zoom: 1.000
 # view: (0, 0)
 # text-bg: #6495ed
@@ -81,9 +100,12 @@ y integer
 # diagram-text: #000000
 # table-bg: #ffffff
 # table-text: #000000
-# person (37, 40)
-# action (79, 206)
-# video (306, 95)
-# image (617, 135)
-# bounding_box (341, 333)
-# keypoint (29, 359)
+# person (20, 60)
+# action (113, 261)
+# video (350, 132)
+# image (684, 178)
+# image_annotation (964, 72)
+# bounding_box (962, 239)
+# keypoint (958, 506)
+# class (70, 430)
+# keypoint_template (383, 430)

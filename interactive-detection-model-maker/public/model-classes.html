@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Model Classes</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      .class-item {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        border-bottom: 1px solid currentColor;
+        padding-bottom: 0.5rem;
+      }
+      label {
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h1>Model Classes</h1>
+      <div class="button-group" id="class-list"></div>
+      <template id="template">
+        <div class="class-item">
+          <input name="id" hidden />
+          <label>
+            <span>Class index: </span>
+            <input type="number" name="index" />
+          </label>
+          <label>
+            <span>Class name: </span>
+            <input type="text" name="class_name" />
+          </label>
+          <label>
+            <span>Number of keypoints: </span>
+            <input type="number" name="num_keypoints" placeholder="0" min="0" />
+          </label>
+          <button class="remove-button">Remove</button>
+        </div>
+      </template>
+      <div class="button-group">
+        <button id="add-class-button">[+] Add Class</button>
+        <button id="submit-button">[Enter] Submit Model Classes</button>
+      </div>
+    </div>
+    <script type="module">
+      let { init, querySelector, get, showError, post } = await import(
+        './utils.js'
+      )
+      init(() => {
+        let dom = {
+          template: querySelector('#template'),
+          class_list: querySelector('#class-list'),
+          add_class_button: querySelector('#add-class-button'),
+          submit_button: querySelector('#submit-button'),
+        }
+
+        async function loadData() {
+          dom.class_list.textContent = 'Loading model classes...'
+          let classes = await get('/model-classes')
+          dom.class_list.textContent = ''
+          for (let cls of classes) {
+            let class_item = dom.template.content
+              .querySelector('.class-item')
+              .cloneNode(true)
+            class_item.querySelector('[name="id"]').value = cls.id
+            class_item.querySelector('[name="index"]').value = cls.index
+            class_item.querySelector('[name="class_name"]').value =
+              cls.class_name
+            class_item.querySelector('[name="num_keypoints"]').value =
+              cls.num_keypoints
+            dom.class_list.appendChild(class_item)
+          }
+        }
+        loadData().catch(showError)
+
+        function addClass() {
+          let class_item = dom.template.content
+            .querySelector('.class-item')
+            .cloneNode(true)
+          let id = 1
+          for (;;) {
+            for (let class_item of dom.class_list.children) {
+              if (class_item.querySelector('[name="id"]')?.value == id) {
+                id++
+                continue
+              }
+            }
+            break
+          }
+          class_item.querySelector('[name="id"]').value = id
+          class_item.querySelector('[name="index"]').placeholder = id
+          class_item.querySelector(
+            '[name="class_name"]',
+          ).placeholder = `class ${id}`
+          class_item.querySelector('.remove-button').onclick = () => {
+            class_item.remove()
+          }
+          dom.class_list.appendChild(class_item)
+        }
+        dom.add_class_button.onclick = addClass
+
+        async function submitClasses() {
+          try {
+            dom.submit_button.disabled = true
+            dom.submit_button.textContent = 'Submitting Model Classes...'
+
+            let classes = Array.from(dom.class_list.children, class_item => {
+              let id = class_item.querySelector('[name="id"]')
+              let index = class_item.querySelector('[name="index"]')
+              let class_name = class_item.querySelector('[name="class_name"]')
+              let num_keypoints = class_item.querySelector(
+                '[name="num_keypoints"]',
+              )
+              return {
+                id: id.value,
+                index: index.value || index.placeholder,
+                class_name: class_name.value || class_name.placeholder,
+                num_keypoints: num_keypoints.value || num_keypoints.placeholder,
+              }
+            })
+
+            await post('/model-classes', { classes })
+          } catch (error) {
+            showError(error)
+          } finally {
+            dom.submit_button.disabled = false
+            dom.submit_button.textContent = '[Enter] Submit Model Classes'
+          }
+        }
+        dom.submit_button.onclick = submitClasses
+      })
+    </script>
+  </body>
+</html>

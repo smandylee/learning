@@ -4,10 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Annotate Keypoints</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      .image-container {
+        position: relative;
+        width: fit-content;
+        height: fit-content;
+      }
+    </style>
   </head>
   <body>
-    <h1>Annotate Keypoints</h1>
-    <img src="https://via.placeholder.com/150" alt="Annotate Keypoints" />
-    <button id="annotate">Annotate</button>
+    <div id="app">
+      <h1>Annotate Keypoints</h1>
+      <div class="button-group">
+        <button id="submit-button">[Enter] Submit Keypoints</button>
+      </div>
+      <div class="image-container">
+        <img id="image" alt="Image to be annotated" />
+      </div>
+    </div>
   </body>
 </html>

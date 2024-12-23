@@ -2,12 +2,12 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import { waitForAnnotation } from './annotate-utils'
 import type { WebUI } from './server'
-import { class_names } from './env'
 import { ParseResult } from 'cast.ts'
 import { array, number, string } from 'cast.ts'
 import { object } from 'cast.ts'
 import { find } from 'better-sqlite3-proxy'
 import { proxy } from './proxy'
+import { getClassNames } from './model'
 
 let select_image = db.prepare<void[], { path: string }>(/* sql */ `
 select
@@ -23,6 +23,7 @@ export function hasBoundingBoxToBeAnnotated() {
 }
 
 export function getBoundingBoxAnnotation(options: { timer: Timer }) {
+  let class_names = getClassNames()
   let image = select_image.get()
   if (!image) {
     throw new Error('no image for annotation')
