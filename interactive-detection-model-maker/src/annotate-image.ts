@@ -4,7 +4,7 @@ import { proxy } from './proxy'
 import { find } from 'better-sqlite3-proxy'
 import { object, ParseResult, string } from 'cast.ts'
 import { db } from './db'
-import { class_names } from './env'
+import { class_name_parser, class_names } from './env'
 import { waitForAnnotation } from './annotate-utils'
 
 let select_image = db.prepare<void[], { path: string }>(/* sql */ `
@@ -30,7 +30,7 @@ export function getImageAnnotation(options: { timer: Timer }) {
 }
 
 export let postImageAnnotationParser = object({
-  class_name: string(),
+  class_name: class_name_parser,
   image_path: string(),
 })
 

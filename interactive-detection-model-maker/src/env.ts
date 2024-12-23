@@ -1,4 +1,4 @@
-import { array, string } from 'cast.ts'
+import { array, string, values } from 'cast.ts'
 import { config } from 'dotenv'
 import populateEnv from 'populate-env'
 
@@ -35,3 +35,5 @@ export let classes = classNamesParser
   })
 
 export let class_names = classes.map(c => c.name)
+
+export let class_name_parser = values(class_names)

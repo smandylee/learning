@@ -108,7 +108,7 @@
             dom.submit_button.disabled = true
             dom.submit_button.textContent = 'Submitting Image Annotation...'
             let class_name =
-              dom.class_list.querySelector('.selected')?.innerText
+              dom.class_list.querySelector('.selected')?.dataset.class_name
             if (!class_name) {
               throw new Error('no class selected')
             }

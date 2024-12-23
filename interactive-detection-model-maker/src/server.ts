@@ -54,7 +54,7 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = await loader()
         res.json(json)
       } catch (error) {
-        res.json({ error: String(error) })
+        res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })
   }
@@ -70,7 +70,7 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = (await handler(body)) || {}
         res.json(json)
       } catch (error) {
-        res.json({ error: String(error) })
+        res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })
   }
