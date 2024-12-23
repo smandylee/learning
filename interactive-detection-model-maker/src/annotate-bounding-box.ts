@@ -7,7 +7,7 @@ import { array, number, string } from 'cast.ts'
 import { object } from 'cast.ts'
 import { find } from 'better-sqlite3-proxy'
 import { proxy } from './proxy'
-import { getClassNames } from './model'
+import { getClassNames } from './model-classes'
 
 let select_image = db.prepare<void[], { path: string }>(/* sql */ `
 select
