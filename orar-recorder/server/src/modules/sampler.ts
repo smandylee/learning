@@ -18,6 +18,7 @@ import {
   S1Form,
   S2Form,
   S3Form,
+  S8Form,
   SamplerDemographic,
   TomForm,
 } from '../proxy'
@@ -484,6 +485,49 @@ defAPI('GET', '/samplers/:code/demographic', {
   },
 })
 
+let s8Form = object({
+  recall_face_1: nullable(boolean()),
+  recall_silk_1: nullable(boolean()),
+  recall_church_1: nullable(boolean()),
+  recall_flower_1: nullable(boolean()),
+  recall_red_1: nullable(boolean()),
+  recall_face_2: nullable(boolean()),
+  recall_silk_2: nullable(boolean()),
+  recall_church_2: nullable(boolean()),
+  recall_flower_2: nullable(boolean()),
+  recall_red_2: nullable(boolean()),
+})
+
+defAPI('GET', '/samplers/:code/s8', {
+  name: 'getSamplerS8Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: s8Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.s8_form[sampler.id!]
+    return {
+      formData: {
+        recall_face_1: form?.recall_face_1 ?? null,
+        recall_silk_1: form?.recall_silk_1 ?? null,
+        recall_church_1: form?.recall_church_1 ?? null,
+        recall_flower_1: form?.recall_flower_1 ?? null,
+        recall_red_1: form?.recall_red_1 ?? null,
+        recall_face_2: form?.recall_face_2 ?? null,
+        recall_silk_2: form?.recall_silk_2 ?? null,
+        recall_church_2: form?.recall_church_2 ?? null,
+        recall_flower_2: form?.recall_flower_2 ?? null,
+        recall_red_2: form?.recall_red_2 ?? null,
+      },
+    }
+  },
+})
+
 let s3Form = object({
   s3_dry_swallow: nullable(number({ min: 0 })),
 })
@@ -687,6 +731,34 @@ defAPI('POST', '/samplers/:code/s3', {
       dry_swallow: input.body.s3_dry_swallow,
     }
     saveForm(proxy.s3_form, sampler.id!, row)
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/s8', {
+  name: 'saveSamplerS8Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: s8Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {throw new HttpError(404, 'sampler not found')}
+    let row: Omit<S8Form, 'id'> = {
+      recall_face_1: input.body.recall_face_1,
+      recall_silk_1: input.body.recall_silk_1,
+      recall_church_1: input.body.recall_church_1,
+      recall_flower_1: input.body.recall_flower_1,
+      recall_red_1: input.body.recall_red_1,
+      recall_face_2: input.body.recall_face_2,
+      recall_silk_2: input.body.recall_silk_2,
+      recall_church_2: input.body.recall_church_2,
+      recall_flower_2: input.body.recall_flower_2,
+      recall_red_2: input.body.recall_red_2,
+    }
+    saveForm(proxy.s8_form, sampler.id!, row)
     return {}
   },
 })

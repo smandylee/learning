@@ -33,6 +33,9 @@ import {
   GetSamplerTomFormOutput,
   saveSamplerTomForm,
   SaveSamplerTomFormInput,
+  saveSamplerS8Form,
+  getSamplerS8Form,
+  SaveSamplerS8FormInput,
 } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
@@ -1348,6 +1351,53 @@ let loadS3Form = genLoadSamplerForm({
   }),
 })
 
+let loadS8Form = genLoadSamplerForm({
+  formName: 'S8: MOCA-5',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerS8Form({ params: { code: sampler_code } })
+      form.recall_face_1.value = json.formData.recall_face_1
+      form.recall_silk_1.value = json.formData.recall_silk_1
+      form.recall_church_1.value = json.formData.recall_church_1
+      form.recall_flower_1.value = json.formData.recall_flower_1
+      form.recall_red_1.value = json.formData.recall_red_1
+      form.recall_face_2.value = json.formData.recall_face_2
+      form.recall_silk_2.value = json.formData.recall_silk_2
+      form.recall_church_2.value = json.formData.recall_church_2
+      form.recall_flower_2.value = json.formData.recall_flower_2
+      form.recall_red_2.value = json.formData.recall_red_2
+    },
+    async saveFormData() {
+      function getValue(key: keyof SaveSamplerS8FormInput['body']) {
+        let value = form[key].value
+        switch (value) {
+          case 'true':
+            return true
+          case 'false':
+            return false
+          default:
+            return null
+        }
+      }
+      await saveSamplerS8Form({
+        params: { code: sampler_code },
+        body: {
+          recall_face_1: getValue('recall_face_1'),
+          recall_silk_1: getValue('recall_silk_1'),
+          recall_church_1: getValue('recall_church_1'),
+          recall_flower_1: getValue('recall_flower_1'),
+          recall_red_1: getValue('recall_red_1'),
+          recall_face_2: getValue('recall_face_2'),
+          recall_silk_2: getValue('recall_silk_2'),
+          recall_church_2: getValue('recall_church_2'),
+          recall_flower_2: getValue('recall_flower_2'),
+          recall_red_2: getValue('recall_red_2'),
+        },
+      })
+    },
+  }),
+})
+
 let loadTomForm = genLoadSamplerForm({
   formName: 'Tom Form',
   attach: ({ form, sampler_code }) => {
@@ -1482,6 +1532,7 @@ Object.assign(window, {
   loadS1Form,
   loadS2Form,
   loadS3Form,
+  loadS8Form,
   loadTomForm,
 })
 

@@ -468,6 +468,15 @@
         margin-top: 0 !important;
         margin-bottom: 0 !important;
       }
+      .s8Form .memory-group {
+        margin: 0.5rem;
+        margin-left: 0.75rem;
+      }
+      .s8Form .word-list {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+      }
 
       .d-flex {
         display: flex;
@@ -1242,6 +1251,108 @@
                       <input type="radio" name="1" value="4" />
                       <span>4. 成日都有</span>
                     </label>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadS8Form(event)">
+            <summary>S8: MOCA-5</summary>
+            <form class="s8Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S8 Form</button>
+              </div>
+              <p>HK-MOCA 5-Min Protocol</p>
+              <div class="field">
+                <label>1. 記憶</label>
+                <div class="memory-group">
+                  <b>第一次</b>
+                  <div class="word-list">
+                    <div class="word-item">
+                      <label>面孔</label>
+                      <select name="recall_face_1">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>絲絨</label>
+                      <select name="recall_silk_1">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>教堂</label>
+                      <select name="recall_church_1">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>雛菊</label>
+                      <select name="recall_flower_1">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>紅色</label>
+                      <select name="recall_red_1">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="memory-group">
+                  <b>第二次</b>
+                  <div class="word-list">
+                    <div class="word-item">
+                      <label>面孔</label>
+                      <select name="recall_face_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>絲絨</label>
+                      <select name="recall_silk_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>教堂</label>
+                      <select name="recall_church_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>雛菊</label>
+                      <select name="recall_flower_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>紅色</label>
+                      <select name="recall_red_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>

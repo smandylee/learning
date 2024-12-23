@@ -160,6 +160,29 @@ export type S3Form = {
   dry_swallow: null | number
 }
 
+export type S8Form = {
+  id?: null | number
+  sampler?: Sampler
+  recall_face_1: null | boolean
+  recall_silk_1: null | boolean
+  recall_church_1: null | boolean
+  recall_flower_1: null | boolean
+  recall_red_1: null | boolean
+  recall_face_2: null | boolean
+  recall_silk_2: null | boolean
+  recall_church_2: null | boolean
+  recall_flower_2: null | boolean
+  recall_red_2: null | boolean
+}
+
+export type S8Animal = {
+  id?: null | number
+  sampler_id: number
+  sampler?: Sampler
+  order: number
+  animal_name: string
+}
+
 export type Ohip14Question = {
   id?: null | number
   question: string
@@ -224,6 +247,8 @@ export type DBProxy = {
   s1_form: S1Form[]
   s2_form: S2Form[]
   s3_form: S3Form[]
+  s8_form: S8Form[]
+  s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
   eat10_question: Eat10Question[]
@@ -276,6 +301,14 @@ export let proxy = proxySchema<DBProxy>({
     s3_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s8_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s8_animal: [
+      /* foreign references */
+      ['sampler', { field: 'sampler_id', table: 'sampler' }],
     ],
     ohip14_question: [],
     ohip14_response: [
