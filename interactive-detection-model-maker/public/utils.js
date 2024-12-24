@@ -34,6 +34,9 @@ export function showError(error) {
   console.error(error)
   let message = String(error)
   alert(message)
+  if (message.includes('no image for annotation')) {
+    location.href = '/'
+  }
 }
 
 export function querySelector(selector) {
