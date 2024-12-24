@@ -12,20 +12,69 @@
       }
       .image-container {
         position: relative;
-        /* width: fit-content; */
-        height: fit-content;
+        width: 100%;
       }
       .image-container #canvas {
         cursor: crosshair;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
       }
       .image-container .keypoint-item {
         position: absolute;
         transform: translate(-50%, -50%);
         cursor: pointer;
+        animation: rainbow-text 3s linear forwards infinite;
+        font-weight: bold;
+        font-size: 1.25rem;
+        padding: 0.25rem 0.5rem;
+      }
+      @keyframes rainbow-text {
+        0% {
+          color: hsl(0, 100%, 50%);
+        }
+        8.3% {
+          color: hsl(30, 100%, 50%);
+        }
+        16.6% {
+          color: hsl(60, 100%, 50%);
+        }
+        24.9% {
+          color: hsl(90, 100%, 50%);
+        }
+        33.2% {
+          color: hsl(120, 100%, 50%);
+        }
+        41.5% {
+          color: hsl(150, 100%, 50%);
+        }
+        49.8% {
+          color: hsl(180, 100%, 50%);
+        }
+        58.1% {
+          color: hsl(210, 100%, 50%);
+        }
+        66.4% {
+          color: hsl(240, 100%, 50%);
+        }
+        74.7% {
+          color: hsl(270, 100%, 50%);
+        }
+        83% {
+          color: hsl(300, 100%, 50%);
+        }
+        91.3% {
+          color: hsl(330, 100%, 50%);
+        }
+        100% {
+          color: hsl(360, 100%, 50%);
+        }
       }
       .image-container .bounding-box {
         position: absolute;
         transform: translate(-50%, -50%);
+      }
+      .rainbow-border {
         border: 3px solid;
         border-image-slice: 1;
         border-image-source: linear-gradient(
@@ -44,6 +93,10 @@
           hsl(330, 100%, 50%),
           hsl(360, 100%, 50%)
         );
+      }
+
+      .flex-grow {
+        flex-grow: 1;
       }
     </style>
   </head>
@@ -67,8 +120,9 @@
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
-        <canvas id="canvas"></canvas>
-        <div></div>
+        <div class="flex-grow">
+          <canvas id="canvas"></canvas>
+        </div>
       </div>
     </div>
     <script type="module">
@@ -132,6 +186,7 @@
             /* show bounding box */
             let box = document.createElement('div')
             box.classList.add('bounding-box')
+            box.classList.add('rainbow-border')
             box.style.left = `${x}px`
             box.style.top = `${y}px`
             box.style.width = `${width}px`
@@ -169,6 +224,7 @@
 
             let keypoint_item = document.createElement('div')
             keypoint_item.classList.add('keypoint-item')
+            keypoint_item.classList.add('rainbow-border')
             keypoint_item.style.left = `${x + rect.left}px`
             keypoint_item.style.top = `${y}px`
             keypoint_item.textContent = index
