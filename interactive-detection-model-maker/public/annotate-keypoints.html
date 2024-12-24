@@ -12,10 +12,10 @@
       }
       .image-container {
         position: relative;
-        width: fit-content;
+        /* width: fit-content; */
         height: fit-content;
       }
-      .image-container img {
+      .image-container #canvas {
         cursor: crosshair;
       }
       .image-container .keypoint-item {
@@ -62,10 +62,13 @@
         </div>
       </div>
       <div class="button-group">
+        <button id="reset-button">[ ] Reset Keypoints</button>
         <button id="submit-button">[Enter] Submit Keypoints</button>
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
+        <canvas id="canvas"></canvas>
+        <div></div>
       </div>
     </div>
     <script type="module">
@@ -83,18 +86,26 @@
           class_name: querySelector('#class-name'),
           keypoints_template: querySelector('.keypoints-template'),
           keypoints_list: querySelector('.keypoints-list'),
+          reset_button: querySelector('#reset-button'),
           submit_button: querySelector('#submit-button'),
           image_container: querySelector('.image-container'),
           image: querySelector('#image'),
         }
+        let canvas = querySelector('#canvas')
+        let context = canvas.getContext('2d')
+        let box_id
+
         async function loadData() {
+          dom.class_name.textContent = 'Loading bounding box...'
+          dom.keypoints_template.textContent = ''
+          dom.keypoints_list.textContent = ''
           dom.image.src = ''
+          document.querySelector('.bounding-box')?.remove()
           let { image_url, keypoints, class_name, bounding_box } = await get(
             '/annotate-keypoints',
           )
+          box_id = bounding_box.box_id
           dom.class_name.textContent = class_name
-          dom.keypoints_template.textContent = ''
-          dom.keypoints_list.textContent = ''
           for (let keypoint of keypoints) {
             /* add to template map */
             let keypoint_item = document.createElement('div')
@@ -109,32 +120,68 @@
             let list_item = document.createElement('label')
             list_item.innerText = `${keypoint.index}: ${keypoint.keypoint_name}`
             dom.keypoints_list.appendChild(list_item)
-            dom.image.src = image_url
-            dom.image.onload = () => {
-              let rect = dom.image.getBoundingClientRect()
-              let x = bounding_box.x * rect.width
-              let y = bounding_box.y * rect.height
-              let width = bounding_box.width * rect.width
-              let height = bounding_box.height * rect.height
+          }
+          dom.image.src = image_url
+          dom.image.onload = () => {
+            let rect = dom.image.getBoundingClientRect()
+            let x = bounding_box.x * rect.width
+            let y = bounding_box.y * rect.height
+            let width = bounding_box.width * rect.width
+            let height = bounding_box.height * rect.height
 
-              let box = document.createElement('div')
-              box.classList.add('bounding-box')
-              box.style.left = `${x}px`
-              box.style.top = `${y}px`
-              box.style.width = `${width}px`
-              box.style.height = `${height}px`
-              dom.image_container.appendChild(box)
+            /* show bounding box */
+            let box = document.createElement('div')
+            box.classList.add('bounding-box')
+            box.style.left = `${x}px`
+            box.style.top = `${y}px`
+            box.style.width = `${width}px`
+            box.style.height = `${height}px`
+            dom.image_container.appendChild(box)
+
+            /* crop from bounding box to canvas */
+            {
+              let x = bounding_box.x * dom.image.naturalWidth
+              let y = bounding_box.y * dom.image.naturalHeight
+              let width = bounding_box.width * dom.image.naturalWidth
+              let height = bounding_box.height * dom.image.naturalHeight
+              let left = x - width / 2
+              let top = y - height / 2
+              canvas.width = width
+              canvas.height = height
+              context.drawImage(
+                dom.image,
+                left,
+                top,
+                width,
+                height,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+              )
             }
           }
-          dom.image.onclick = event => {
-            let rect = dom.image.getBoundingClientRect()
+          canvas.onclick = event => {
+            let rect = canvas.getBoundingClientRect()
             let x = event.clientX - rect.left
             let y = event.clientY - rect.top
+            let index = getNextIndex()
+
             let keypoint_item = document.createElement('div')
             keypoint_item.classList.add('keypoint-item')
-            keypoint_item.style.left = `${x}px`
+            keypoint_item.style.left = `${x + rect.left}px`
             keypoint_item.style.top = `${y}px`
-            keypoint_item.textContent = getNextIndex()
+            keypoint_item.textContent = index
+
+            keypoint_item.dataset.x = x / rect.width
+            keypoint_item.dataset.y = y / rect.height
+            keypoint_item.dataset.index = index
+
+            keypoint_item.onclick = event => {
+              keypoint_item.remove()
+              event.stopPropagation()
+            }
+
             dom.image_container.appendChild(keypoint_item)
           }
         }
@@ -153,7 +200,36 @@
           }
           return value
         }
-        async function submitAnnotation() {}
+        dom.reset_button.onclick = () => {
+          let points = document.querySelectorAll('.keypoint-item')
+          for (let point of points) {
+            point.remove()
+          }
+        }
+        async function submitAnnotation() {
+          try {
+            dom.submit_button.disabled = true
+            dom.submit_button.textContent = 'Submitting Keypoints...'
+            let keypoints = Array.from(
+              dom.image_container.querySelectorAll('.keypoint-item'),
+              keypoint_item => ({
+                index: keypoint_item.dataset.index,
+                x: keypoint_item.dataset.x,
+                y: keypoint_item.dataset.y,
+              }),
+            )
+            await post('/annotate-keypoints', {
+              box_id,
+              keypoints,
+            })
+            await loadData()
+          } catch (error) {
+            showError(error)
+          } finally {
+            dom.submit_button.disabled = false
+            dom.submit_button.textContent = '[Enter] Submit Keypoints'
+          }
+        }
         dom.submit_button.onclick = submitAnnotation
       })
     </script>

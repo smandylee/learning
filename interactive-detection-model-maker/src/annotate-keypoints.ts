@@ -29,9 +29,8 @@ select
 , bounding_box.height
 from image
 inner join bounding_box on image.id = bounding_box.image_id
-where image.id not in (
-  select image_id from keypoint
-  inner join bounding_box on keypoint.bounding_box_id = bounding_box.id
+where bounding_box.id not in (
+  select bounding_box_id from keypoint
 )
 `)
 
