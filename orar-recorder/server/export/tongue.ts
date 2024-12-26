@@ -7,8 +7,6 @@ import { dirname } from 'path'
 import { env } from '../src/env'
 
 let seedData: SeedData = {
-  persons: [],
-  actions: [],
   videos: [],
 }
 
@@ -29,15 +27,9 @@ where action_id = :action_id
 --and sampler.id >= 10
 `)
 
-// export persons
-for (let person of proxy.sampler) {
-  seedData.persons.push({ name: person.code })
-}
-
-// export actions and videos
+// export videos
 function export_action(action_name: string) {
   let action = find(proxy.action, { name: action_name })!
-  seedData.actions.push({ name: action.name })
   let videos = select_videos.all({ action_id: action.id! })
   for (let video of videos) {
     let path: string
