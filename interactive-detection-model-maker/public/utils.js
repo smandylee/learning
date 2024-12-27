@@ -53,7 +53,13 @@ export function setupKeyboardShortcuts() {
     for (let button of buttons) {
       if (button.textContent.startsWith(`[${e.key}] `)) {
         console.log('clicked:', button.textContent)
-        button.onclick()
+        let event = {
+          type: 'keypress',
+          code: e.code,
+          currentTarget: button,
+          target: button,
+        }
+        button.onclick(event)
         return
       }
     }

@@ -9,6 +9,7 @@ export let env = {
   RATIO_VAL: 0.2,
   RATIO_TEST: 0.1,
   PORT: 3000,
+  AUTO_BOUND_THROAT: 0,
 }
 
 populateEnv(env, { mode: 'halt' })

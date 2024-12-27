@@ -13,15 +13,17 @@
       }
       .image-container .bounding-box {
         position: absolute;
-        background-color: rgba(255, 0, 0, 0.5);
       }
     </style>
   </head>
   <body>
     <div id="app">
       <h1>Annotate Bounding Box</h1>
+      <div>Image annotations: <span id="image-class-list"></span></div>
       <div class="button-group" id="class-list"></div>
       <div class="button-group">
+        <button id="reset-button">[ ] Reset Boxes</button>
+        <button id="auto-button">[\] Auto Bound</button>
         <button id="submit-button">[Enter] Submit Bounding Box</button>
       </div>
       <div class="image-container">
@@ -37,17 +39,30 @@
         querySelector,
         setupKeyboardShortcuts,
       } = await import('./utils.js')
+      let { detectFaceLandmarks } = await import('./plugins/face-landmarker.js')
 
       init(() => {
         let dom = {
+          image_class_list: querySelector('#image-class-list'),
           class_list: querySelector('#class-list'),
-          image: querySelector('#image'),
+          reset_button: querySelector('#reset-button'),
+          auto_button: querySelector('#auto-button'),
           submit_button: querySelector('#submit-button'),
+          image: querySelector('#image'),
+        }
+
+        let autoBoundingBox
+
+        dom.reset_button.onclick = () => {
+          document.body
+            .querySelectorAll('.bounding-box')
+            .forEach(e => e.remove())
         }
 
         function createBoundingBox(event) {
           let bounding_box = document.createElement('div')
           bounding_box.classList.add('bounding-box')
+          bounding_box.classList.add('rainbow-border')
           {
             let rect = dom.image.getBoundingClientRect()
             let left = event.clientX - rect.left
@@ -68,14 +83,31 @@
             }
           }
           dom.image.parentElement.appendChild(bounding_box)
+          return bounding_box
         }
         dom.image.onclick = createBoundingBox
 
         async function loadData() {
-          dom.class_list.textContent = 'Loading...'
+          dom.image_class_list.textContent = 'Loading...'
+          dom.class_list.textContent = ''
           dom.image.src = ''
 
-          let { class_names, image_url } = await get('/annotate-bounding-box')
+          let { class_names, image_url, image_classes, auto_bound } = await get(
+            '/annotate-bounding-box',
+          )
+
+          if (auto_bound.throat) {
+            autoBoundingBox = autoBoundThroat
+          }
+
+          if (autoBoundingBox) {
+            dom.auto_button.onclick = autoBoundingBox
+            dom.auto_button.hidden = false
+          } else {
+            dom.auto_button.hidden = true
+          }
+
+          dom.image_class_list.textContent = image_classes.join(', ')
 
           dom.class_list.textContent = ''
           let i = 0
@@ -86,6 +118,9 @@
             button.textContent = `[${num}] ${class_name}`
             button.classList.add('class')
             button.dataset.class_name = class_name
+            if (image_classes.length === 1 && image_classes[0] === class_name) {
+              button.classList.add('selected')
+            }
             button.onclick = () => {
               if (button.classList.contains('selected')) {
                 button.classList.remove('selected')
@@ -99,8 +134,41 @@
             dom.class_list.appendChild(button)
           }
           dom.image.src = image_url
+          dom.image.onload = autoBoundThroat
         }
         loadData().catch(showError)
+
+        async function autoBoundThroat() {
+          let result = await detectFaceLandmarks(dom.image)
+          let faceLandmarks = result.faceLandmarks[0]
+          if (!faceLandmarks) {
+            return
+          }
+          // reference: https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
+          let jaw_down = faceLandmarks[152]
+          let nose = faceLandmarks[4]
+          let brow = faceLandmarks[8]
+          let height = jaw_down.y - brow.y
+          let left = faceLandmarks[172].x
+          let right = faceLandmarks[397].x
+          let width = right - left
+          let top = faceLandmarks[18].y
+          let bottom = top + height
+
+          let rect = dom.image.getBoundingClientRect()
+
+          let bounding_box = document.createElement('div')
+          bounding_box.classList.add('bounding-box')
+          bounding_box.classList.add('rainbow-border')
+          bounding_box.style.top = `${top * rect.height}px`
+          bounding_box.style.left = `${left * rect.width}px`
+          bounding_box.style.width = `${width * rect.width}px`
+          bounding_box.style.height = `${height * rect.height}px`
+          bounding_box.onclick = () => {
+            bounding_box.remove()
+          }
+          dom.image.parentElement.appendChild(bounding_box)
+        }
 
         async function submitAnnotation() {
           try {
@@ -140,6 +208,11 @@
               image_path,
               bounding_boxes,
             })
+            if (autoBoundingBox) {
+              document.body
+                .querySelectorAll('.bounding-box')
+                .forEach(e => e.remove())
+            }
             await loadData()
           } catch (error) {
             showError(error)
