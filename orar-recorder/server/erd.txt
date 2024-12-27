@@ -195,12 +195,19 @@ recall_flower_2 boolean NULL
 recall_red_2 boolean NULL
 
 
+word
+----
+id integer PK
+content text
+is_animal boolean NULL
+
+
 s8_animal
 ---------
 id integer PK
-sampler_id integer FK >0- sampler.id
+s8_form_id integer FK >0- s8_form.id
 order real
-animal_name text
+word_id integer FK >0- word.id
 
 
 ohip14_question
@@ -254,8 +261,8 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
-# zoom: 1.000
-# view: (-1201, -10)
+# zoom: 0.686
+# view: (-758, 46)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -263,18 +270,21 @@ pharyngeal_dysphagia_score real NULL
 # table-bg: #ffffff
 # table-text: #000000
 # log (40, 37)
-# file (844, 490)
+# file (845, 490)
+# level (-207, 391)
 # device (410, 174)
 # error (849, 35)
-# action_category (62, 824)
+# action_category (60, 817)
 # action (389, 748)
 # sampler (60, 399)
 # action_sample (396, 404)
-# sampler_demographic (-518, 780)
+# sampler_demographic (-42, 1085)
 # s1_form (-906, 68)
 # s2_form (-465, 64)
 # s3_form (-804, 264)
-# s8_form (-462, 480)
+# s8_form (-497, 487)
+# word (-501, 1247)
+# s8_animal (-497, 1025)
 # ohip14_question (-1049, 572)
 # ohip14_response (-777, 572)
 # eat10_question (-1047, 396)

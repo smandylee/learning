@@ -177,6 +177,11 @@ export type GetSamplerS8FormOutput = {
     recall_church_2: null | boolean
     recall_flower_2: null | boolean
     recall_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
   }
 }
 
@@ -322,6 +327,11 @@ export type SaveSamplerS8FormInput = {
     recall_church_2: null | boolean
     recall_flower_2: null | boolean
     recall_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
   }
 }
 export type SaveSamplerS8FormOutput = {

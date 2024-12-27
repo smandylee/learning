@@ -182,12 +182,19 @@ export type S8Form = {
   recall_red_2: null | boolean
 }
 
+export type Word = {
+  id?: null | number
+  content: string
+  is_animal: null | boolean
+}
+
 export type S8Animal = {
   id?: null | number
-  sampler_id: number
-  sampler?: Sampler
+  s8_form_id: number
+  s8_form?: S8Form
   order: number
-  animal_name: string
+  word_id: number
+  word?: Word
 }
 
 export type Ohip14Question = {
@@ -256,6 +263,7 @@ export type DBProxy = {
   s2_form: S2Form[]
   s3_form: S3Form[]
   s8_form: S8Form[]
+  word: Word[]
   s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
@@ -318,9 +326,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
+    word: [],
     s8_animal: [
       /* foreign references */
-      ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['s8_form', { field: 's8_form_id', table: 's8_form' }],
+      ['word', { field: 'word_id', table: 'word' }],
     ],
     ohip14_question: [],
     ohip14_response: [

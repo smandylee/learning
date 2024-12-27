@@ -1350,12 +1350,36 @@ let loadS3Form = genLoadSamplerForm({
     },
   }),
 })
-
 let loadS8Form = genLoadSamplerForm({
   formName: 'S8: MOCA-5',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
+      const exampleAnimals = [
+        'cat',
+        'dog',
+        'horse',
+        'cow',
+        'sheep',
+        'goat',
+        'rabbit',
+        'lion',
+        'tiger',
+        'bear',
+        'elephant',
+        'fox',
+        'deer',
+        'wolf',
+        'zebra',
+        'giraffe',
+        'monkey',
+        'kangaroo',
+        'panda',
+        'leopard',
+      ]
+
       let json = await getSamplerS8Form({ params: { code: sampler_code } })
+
+      // Populate static fields
       form.recall_face_1.value = json.formData.recall_face_1
       form.recall_silk_1.value = json.formData.recall_silk_1
       form.recall_church_1.value = json.formData.recall_church_1
@@ -1366,6 +1390,173 @@ let loadS8Form = genLoadSamplerForm({
       form.recall_church_2.value = json.formData.recall_church_2
       form.recall_flower_2.value = json.formData.recall_flower_2
       form.recall_red_2.value = json.formData.recall_red_2
+
+      console.log('S8 Form Data Received:', json.formData)
+
+      // Add dynamic functionality for "Animals" list
+      let animalList = querySelector<HTMLDivElement>(
+        '.input-items[data-list="animals"]',
+        form,
+      )
+      let wordList = querySelector<HTMLDivElement>('[data-list="words"]', form)
+
+      //let statsContainer = form.querySelector('.save-button-container');
+
+      function calculateStats() {
+        let inputs = Array.from(
+          animalList.querySelectorAll<HTMLInputElement>('input'),
+        )
+        let words = inputs
+          .map(input => input.value.trim().toLowerCase())
+          .filter(Boolean)
+        let totalWords = words.length
+        let uniqueWords = [...new Set(words)]
+        let repeatedWords = words.filter(
+          (word, index, arr) => arr.indexOf(word) !== index,
+        )
+        let animalWords = uniqueWords.filter(word =>
+          exampleAnimals.includes(word),
+        )
+        let nonAnimalWords = uniqueWords.filter(
+          word => !exampleAnimals.includes(word),
+        )
+        let score = Math.min(animalWords.length * 0.5, 9)
+
+        // Update stats in the corresponding spans
+        const s8All = form.querySelector('#s8_all')
+        if (s8All) s8All.textContent = totalWords.toString()
+
+        const s8Repeated = form.querySelector('#s8_repeated')
+        if (s8Repeated) s8Repeated.textContent = repeatedWords.length.toString()
+
+        const s8NonAnimal = form.querySelector('#s8_nonAnimal')
+        if (s8NonAnimal)
+          s8NonAnimal.textContent = nonAnimalWords.length.toString()
+
+        const s8AnimalsCorrect = form.querySelector('#s8_animals_correct')
+        if (s8AnimalsCorrect)
+          s8AnimalsCorrect.textContent = animalWords.length.toString()
+
+        const s8AnimalsScore = form.querySelector('#s8_animals_score')
+        if (s8AnimalsScore) s8AnimalsScore.textContent = score.toFixed(1)
+
+        wordList.textContent = ''
+        let wordSet = new Set()
+        form
+          .querySelectorAll<HTMLInputElement>('[data-list="animals"] input')
+          .forEach(input => {
+            if (!input.value.trim()) return
+            if (wordSet.has(input.value)) return
+            wordSet.add(input.value)
+            let button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = input.value
+            button.dataset.state = 'default'
+            button.onclick = () => {
+              switch (button.dataset.state) {
+                case 'correct':
+                  button.dataset.state = 'incorrect'
+                  break
+                case 'incorrect':
+                  button.dataset.state = 'default'
+                  break
+                case 'default':
+                  button.dataset.state = 'correct'
+                  break
+              }
+            }
+            wordList.appendChild(button)
+          })
+      }
+
+      function initItems(animals: { word: string; order: number }[]) {
+        animalList.textContent = ''
+        function updateLabels() {
+          for (let i = 0; i < animalList.children.length; i++) {
+            let item = animalList.children[i]
+            let span = querySelector<HTMLSpanElement>('span', item)
+            span.textContent = `${i + 1}. `
+          }
+        }
+        function addEmptyItem() {
+          let items = animalList.querySelectorAll<HTMLElement>('[data-order]')
+          let maxOrder =
+            items.length == 0 ? 0 : +items[items.length - 1].dataset.order!
+          return addItem({ word: '', order: maxOrder + 1 })
+        }
+        function addItem(animal: { word: string; order: number }) {
+          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let input = querySelector<HTMLInputElement>('input', item)
+          let addBeforeBtn = querySelector<HTMLButtonElement>(
+            '.add-item-btn',
+            item,
+          )
+          let removeBtn = querySelector<HTMLButtonElement>(
+            '.remove-item-btn',
+            item,
+          )
+          input.value = animal.word
+          input.dataset.order = animal.order.toString()
+          input.oninput = checkInput
+          addBeforeBtn.onclick = () => {
+            let before =
+              item.previousElementSibling?.querySelector('input')?.dataset.order
+            let after = +input.dataset.order!
+            if (before) {
+              let mid = (+before + after) / 2
+              animalList.insertBefore(addItem({ word: '', order: mid }), item)
+              if (+before == mid || mid == after) {
+                animalList
+                  .querySelectorAll<HTMLInputElement>('[data-order]')
+                  .forEach((input, index) => {
+                    input.dataset.order = (index + 1).toString()
+                  })
+              }
+            } else {
+              animalList.insertBefore(
+                addItem({ word: '', order: after - 1 }),
+                item,
+              )
+            }
+            updateLabels()
+          }
+          removeBtn.onclick = () => {
+            if (animalList.childElementCount == 1) {
+              input.value = ''
+            } else {
+              item.remove()
+              updateLabels()
+            }
+            calculateStats()
+          }
+          if (animalList.childElementCount == 0) {
+          }
+          animalList.appendChild(item)
+          return item
+        }
+        function checkInput(event: Event) {
+          let input = event.currentTarget as HTMLInputElement
+          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
+          let lastItem = animalList.children[animalList.children.length - 1]
+          if (currentItem != lastItem) {
+            calculateStats() // Update stats on input
+            return
+          }
+          if (input.value) {
+            addEmptyItem()
+            updateLabels()
+            calculateStats() // Update stats on adding new item
+          }
+        }
+        for (let value of animals) {
+          addItem(value)
+        }
+        addEmptyItem()
+        updateLabels()
+      }
+
+      initItems(json.formData.animals || [])
+      calculateStats() // Ensure stats are updated when form is loaded
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -1379,6 +1570,19 @@ let loadS8Form = genLoadSamplerForm({
             return null
         }
       }
+
+      let animals = Array.from(
+        querySelector<HTMLDivElement>('.input-items[data-list="animals"]', form)
+          .children,
+        item => {
+          let input = querySelector<HTMLInputElement>('input', item)
+          return {
+            word: input.value,
+            order: +input.dataset.order!,
+          }
+        },
+      )
+
       await saveSamplerS8Form({
         params: { code: sampler_code },
         body: {
@@ -1392,6 +1596,7 @@ let loadS8Form = genLoadSamplerForm({
           recall_church_2: getValue('recall_church_2'),
           recall_flower_2: getValue('recall_flower_2'),
           recall_red_2: getValue('recall_red_2'),
+          animals,
         },
       })
     },
