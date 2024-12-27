@@ -37,7 +37,6 @@
         <button id="auto-button">[\] Auto Bound</button>
         <button id="submit-button">[Enter] Submit Bounding Box</button>
       </div>
-      <div>Ratio: <input type="number" id="ratio" /></div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
         <div class="prefix-canvas-container"></div>
@@ -89,7 +88,26 @@
           let canvas = document.createElement('canvas')
           let context = canvas.getContext('2d')
 
-          cropImage(canvas, context, image, left, top, width, height)
+          function cropImage(left, top, width, height) {
+            let image_rect = image.getBoundingClientRect()
+            canvas.width = (width * image.naturalWidth) / image_rect.width
+            canvas.height = (height * image.naturalHeight) / image_rect.height
+            canvas.style.width = `${canvas.width}px`
+            canvas.style.height = `${canvas.height}px`
+            context.drawImage(
+              image,
+              (left * image.naturalWidth) / image_rect.width,
+              (top * image.naturalHeight) / image_rect.height,
+              canvas.width,
+              canvas.height,
+              0,
+              0,
+              canvas.width,
+              canvas.height,
+            )
+          }
+
+          cropImage(left, top, width, height)
 
           bounding_box.onclick = event => {
             let box_rect = bounding_box.getBoundingClientRect()
@@ -102,7 +120,7 @@
             bounding_box.style.width = `${width}px`
             bounding_box.style.height = `${height}px`
 
-            cropImage(canvas, context, image, left, top, width, height)
+            cropImage(left, top, width, height)
 
             bounding_box.onclick = () => {
               bounding_box.remove()
