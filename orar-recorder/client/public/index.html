@@ -468,6 +468,20 @@
         margin-top: 0 !important;
         margin-bottom: 0 !important;
       }
+      .s8Form [data-list='words'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+      .s8Form [data-list='words'] [data-state='correct'] {
+        background-color: lightgreen;
+      }
+      .s8Form [data-list='words'] [data-state='incorrect'] {
+        background-color: lightcoral;
+      }
+      .s8Form [data-list='words'] [data-state='default'] {
+        background-color: lightgray;
+      }
       .s8Form .memory-group {
         margin: 0.5rem;
         margin-left: 0.75rem;
@@ -1372,6 +1386,11 @@
                     <span id="s8_animals_correct">-</span>
                   </div>
                   <div>Total score: <span id="s8_animals_score">-</span></div>
+                </div>
+                <div data-list="words">
+                  <button data-state="correct">Apple</button>
+                  <button data-state="incorrect">Apple</button>
+                  <button data-state="default">Apple</button>
                 </div>
                 <div class="input-items" data-list="animals">
                   <label class="inline-label">

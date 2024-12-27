@@ -1398,6 +1398,7 @@ let loadS8Form = genLoadSamplerForm({
         '.input-items[data-list="animals"]',
         form,
       )
+      let wordList = querySelector<HTMLDivElement>('[data-list="words"]', form)
 
       //let statsContainer = form.querySelector('.save-button-container');
 
@@ -1438,6 +1439,20 @@ let loadS8Form = genLoadSamplerForm({
 
         const s8AnimalsScore = form.querySelector('#s8_animals_score')
         if (s8AnimalsScore) s8AnimalsScore.textContent = score.toFixed(1)
+
+        wordList.textContent = ''
+        let wordSet = new Set()
+        form
+          .querySelectorAll<HTMLInputElement>('[data-list="animals"] input')
+          .forEach(input => {
+            if (!input.value.trim()) return
+            if (wordSet.has(input.value)) return
+            wordSet.add(input.value)
+            let button = document.createElement('button')
+            button.textContent = input.value
+            button.dataset.state = 'default'
+            wordList.appendChild(button)
+          })
       }
 
       function initItems(animals: { word: string; order: number }[]) {
