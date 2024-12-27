@@ -29,6 +29,7 @@ export type Image = {
   video?: Video
   seconds: number
   path: string
+  no_bounding_box: null | boolean
 }
 
 export type ImageAnnotation = {
@@ -47,6 +48,7 @@ export type BoundingBox = {
   y: number
   width: number
   height: number
+  no_keypoint: null | boolean
 }
 
 export type Keypoint = {

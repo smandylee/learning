@@ -16,6 +16,7 @@
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
     "tsc": "tsc -p .",
+    "seed": "ts-node src/seed.ts",
     "db:ui": "erd-ui erd.txt",
     "db:setup": "npm run db:migrate",
     "db:dev": "run-s db:migrate db:plan db:update",

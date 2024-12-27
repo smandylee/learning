@@ -29,70 +29,10 @@
         font-size: 1.25rem;
         padding: 0.25rem 0.5rem;
       }
-      @keyframes rainbow-text {
-        0% {
-          color: hsl(0, 100%, 50%);
-        }
-        8.3% {
-          color: hsl(30, 100%, 50%);
-        }
-        16.6% {
-          color: hsl(60, 100%, 50%);
-        }
-        24.9% {
-          color: hsl(90, 100%, 50%);
-        }
-        33.2% {
-          color: hsl(120, 100%, 50%);
-        }
-        41.5% {
-          color: hsl(150, 100%, 50%);
-        }
-        49.8% {
-          color: hsl(180, 100%, 50%);
-        }
-        58.1% {
-          color: hsl(210, 100%, 50%);
-        }
-        66.4% {
-          color: hsl(240, 100%, 50%);
-        }
-        74.7% {
-          color: hsl(270, 100%, 50%);
-        }
-        83% {
-          color: hsl(300, 100%, 50%);
-        }
-        91.3% {
-          color: hsl(330, 100%, 50%);
-        }
-        100% {
-          color: hsl(360, 100%, 50%);
-        }
-      }
+
       .image-container .bounding-box {
         position: absolute;
         transform: translate(-50%, -50%);
-      }
-      .rainbow-border {
-        border: 3px solid;
-        border-image-slice: 1;
-        border-image-source: linear-gradient(
-          135deg,
-          hsl(0, 100%, 50%),
-          hsl(30, 100%, 50%),
-          hsl(60, 100%, 50%),
-          hsl(90, 100%, 50%),
-          hsl(120, 100%, 50%),
-          hsl(150, 100%, 50%),
-          hsl(180, 100%, 50%),
-          hsl(210, 100%, 50%),
-          hsl(240, 100%, 50%),
-          hsl(270, 100%, 50%),
-          hsl(300, 100%, 50%),
-          hsl(330, 100%, 50%),
-          hsl(360, 100%, 50%)
-        );
       }
 
       .flex-grow {
@@ -116,7 +56,8 @@
       </div>
       <div class="button-group">
         <button id="reset-button">[ ] Reset Keypoints</button>
-        <button id="submit-button">[Enter] Submit Keypoints</button>
+        <button id="submit-no-button">[\] Submit Without Keypoints</button>
+        <button id="submit-with-button">[Enter] Submit Keypoints</button>
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
@@ -141,7 +82,8 @@
           keypoints_template: querySelector('.keypoints-template'),
           keypoints_list: querySelector('.keypoints-list'),
           reset_button: querySelector('#reset-button'),
-          submit_button: querySelector('#submit-button'),
+          submit_no_button: querySelector('#submit-no-button'),
+          submit_with_button: querySelector('#submit-with-button'),
           image_container: querySelector('.image-container'),
           image: querySelector('#image'),
         }
@@ -256,16 +198,17 @@
           }
           return value
         }
-        dom.reset_button.onclick = () => {
+        dom.reset_button.onclick = resetKeypoints
+        function resetKeypoints() {
           let points = document.querySelectorAll('.keypoint-item')
           for (let point of points) {
             point.remove()
           }
         }
-        async function submitAnnotation() {
+        async function submitAnnotation({ event, no_keypoints }) {
+          let button = event.currentTarget
+          let original_text = button.textContent
           try {
-            dom.submit_button.disabled = true
-            dom.submit_button.textContent = 'Submitting Keypoints...'
             let keypoints = Array.from(
               dom.image_container.querySelectorAll('.keypoint-item'),
               keypoint_item => ({
@@ -274,19 +217,33 @@
                 y: keypoint_item.dataset.y,
               }),
             )
+            if (no_keypoints && keypoints.length > 0) {
+              throw new Error(`There are ${keypoints.length} keypoints`)
+            }
+            if (!no_keypoints && keypoints.length === 0) {
+              throw new Error(`There are no keypoints`)
+            }
+            button.disabled = true
+            button.textContent = 'Submitting Keypoints...'
             await post('/annotate-keypoints', {
               box_id,
               keypoints,
             })
+            resetKeypoints()
             await loadData()
           } catch (error) {
             showError(error)
           } finally {
-            dom.submit_button.disabled = false
-            dom.submit_button.textContent = '[Enter] Submit Keypoints'
+            button.disabled = false
+            button.textContent = original_text
           }
         }
-        dom.submit_button.onclick = submitAnnotation
+        dom.submit_no_button.onclick = event => {
+          submitAnnotation({ event, no_keypoints: true })
+        }
+        dom.submit_with_button.onclick = event => {
+          submitAnnotation({ event, no_keypoints: false })
+        }
       })
     </script>
   </body>

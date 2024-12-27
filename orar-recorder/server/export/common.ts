@@ -3,6 +3,8 @@ import { dirname } from 'path'
 import { db } from '../src/db'
 import { env } from '../src/env'
 import { mkdirSync } from 'fs'
+import { proxy } from '../src/proxy'
+import { find } from 'better-sqlite3-proxy'
 
 export type SeedData = {
   videos: {
@@ -73,4 +75,9 @@ export function save_json(data: SeedData, file: string) {
   mkdirSync(dir, { recursive: true })
   writeFileSync(file, JSON.stringify(data, null, 2))
   console.log('saved to', file)
+}
+
+export function addByActionName(seedData: SeedData, name: string) {
+  let action_id = find(proxy.action, { name })!.id!
+  seedData.videos.push(...exportVideos({ action_id }))
 }

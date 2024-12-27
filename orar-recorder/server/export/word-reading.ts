@@ -1,4 +1,4 @@
-import { SeedData } from './types'
+import { SeedData } from './common'
 import { db } from '../src/db'
 import { exportVideos, save_json } from './common'
 
