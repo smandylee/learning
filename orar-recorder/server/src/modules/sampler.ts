@@ -2,6 +2,7 @@ import {
   array,
   boolean,
   dict,
+  float,
   id,
   nullable,
   number,
@@ -496,8 +497,26 @@ let s8Form = object({
   recall_church_2: nullable(boolean()),
   recall_flower_2: nullable(boolean()),
   recall_red_2: nullable(boolean()),
-  animals: nullable(array(string())),
+  animals: array(
+    object({
+      word: string({ trim: true }),
+      order: float(),
+    }),
+  ),
 })
+
+let select_s8_form_animals = db.prepare<
+  { s8_form_id: number },
+  { word: string; order: number }
+>(/*sql*/ `
+select
+  word.content as word
+, s8_animal."order"
+from s8_animal
+left join word on word.id = s8_animal.word_id
+where s8_form_id = :s8_form_id
+order by "order" asc
+`)
 
 defAPI('GET', '/samplers/:code/s8', {
   name: 'getSamplerS8Form',
@@ -513,11 +532,7 @@ defAPI('GET', '/samplers/:code/s8', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let form = proxy.s8_form[sampler.id!]
-    let animals = proxy.s8_animal
-      ? filter(proxy.s8_animal, { sampler_id: sampler.id! }).map(animal =>
-          animal.animal_name.trim(),
-        )
-      : []
+    let animals = select_s8_form_animals.all({ s8_form_id: sampler.id! })
 
     return {
       formData: {
@@ -531,7 +546,7 @@ defAPI('GET', '/samplers/:code/s8', {
         recall_church_2: form?.recall_church_2 ?? null,
         recall_flower_2: form?.recall_flower_2 ?? null,
         recall_red_2: form?.recall_red_2 ?? null,
-        animals: animals.length ? animals : null, // Default to null if empty
+        animals,
       },
     }
   },
@@ -759,9 +774,9 @@ defAPI('POST', '/samplers/:code/s8', {
     }
 
     // Sanitize the animals field
-    let animals = (input.body.animals || [])
-      .map(animal => animal.trim()) // Trim whitespace
-      .filter(animal => animal.length > 0) // Remove empty strings
+    let new_animals = input.body.animals.filter(
+      animal => animal.word.length > 0,
+    )
 
     let row: Omit<S8Form, 'id'> = {
       recall_face_1: input.body.recall_face_1,
@@ -778,19 +793,46 @@ defAPI('POST', '/samplers/:code/s8', {
 
     saveForm(proxy.s8_form, sampler.id!, row)
 
-    // Clear existing animals and update with sanitized input
-    del(proxy.s8_animal, { sampler_id: sampler.id! })
-    animals.forEach((animal_name, index) => {
-      proxy.s8_animal.push({
-        sampler_id: sampler.id!,
-        order: index,
-        animal_name,
+    // delete animals that are no longer in the input, or update the word if changed
+    let existing_animals = filter(proxy.s8_animal, { s8_form_id: sampler.id! })
+    for (let existing_animal of existing_animals) {
+      let animal = new_animals.find(
+        animal => animal.order === existing_animal.order,
+      )
+      if (!animal) {
+        delete proxy.s8_animal[existing_animal.id!]
+      } else if (existing_animal.word!.content !== animal.word) {
+        existing_animal.word_id = get_word(animal.word).id!
+      }
+    }
+
+    // insert new animals from the input
+    for (let new_animal of new_animals) {
+      let row = find(proxy.s8_animal, {
+        s8_form_id: sampler.id!,
+        order: new_animal.order,
       })
-    })
+      if (!row) {
+        proxy.s8_animal.push({
+          s8_form_id: sampler.id!,
+          order: new_animal.order,
+          word_id: get_word(new_animal.word).id!,
+        })
+      }
+    }
 
     return {}
   },
 })
+
+function get_word(content: string) {
+  let row = find(proxy.word, { content })
+  if (row) {
+    return row
+  }
+  let id = proxy.word.push({ content, is_animal: null })
+  return proxy.word[id]
+}
 
 defAPI('POST', '/samplers/demographic', {
   name: 'saveSamplerDemographic',

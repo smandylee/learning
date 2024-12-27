@@ -184,13 +184,13 @@ export type S8Form = {
 
 export type Word = {
   id?: null | number
-  word: string
+  content: string
   is_animal: null | boolean
 }
 
 export type S8Animal = {
   id?: null | number
-  s8_form_id: number // default: 0 
+  s8_form_id: number
   s8_form?: S8Form
   order: number
   word_id: number

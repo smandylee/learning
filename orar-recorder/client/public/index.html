@@ -1358,22 +1358,21 @@
               </div>
               <div class="field" data-field="animal">
                 <label>2. 語言流暢度</label>
-                <label class="inline-label">
-                  <span>All words (全部詞語):</span>
-                  <input type="number" name="s8_all" min="0" />
-                </label>
-                <label class="inline-label">
-                  <span>Repeated words (重複詞語):</span>
-                  <input type="number" name="s8_repeated" min="0" />
-                </label>
-                <label class="inline-label">
-                  <span>Non-animal words (非動物詞語):</span>
-                  <input type="number" name="s8_nonAnimal" min="0" />
-                </label>
-                <label class="inline-label">
-                  <span>Total Score (總正確答案):</span>
-                  <input type="number" name="s8_animals_correct" min="0" />
-                </label>
+                <div>
+                  <div>All words (全部詞語): <span id="s8_all">-</span></div>
+                  <div>
+                    Repeated words (重複詞語): <span id="s8_repeated">-</span>
+                  </div>
+                  <div>
+                    Non-animal words (非動物詞語):
+                    <span id="s8_nonAnimal">-</span>
+                  </div>
+                  <div>
+                    Total correct answers(總正確答案):
+                    <span id="s8_animals_correct">-</span>
+                  </div>
+                  <div>Total score: <span id="s8_animals_score">-</span></div>
+                </div>
                 <div class="input-items" data-list="animals">
                   <label class="inline-label">
                     <span>1. </span>
