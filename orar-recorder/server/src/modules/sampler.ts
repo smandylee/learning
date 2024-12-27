@@ -501,17 +501,19 @@ let s8Form = object({
     object({
       word: string({ trim: true }),
       order: float(),
+      is_animal: nullable(boolean()),
     }),
   ),
 })
 
 let select_s8_form_animals = db.prepare<
   { s8_form_id: number },
-  { word: string; order: number }
+  { word: string; order: number; is_animal: boolean | null }
 >(/*sql*/ `
 select
   word.content as word
 , s8_animal."order"
+, word.is_animal
 from s8_animal
 left join word on word.id = s8_animal.word_id
 where s8_form_id = :s8_form_id
@@ -819,6 +821,9 @@ defAPI('POST', '/samplers/:code/s8', {
           word_id: get_word(new_animal.word).id!,
         })
       }
+    }
+
+    for (let animal of new_animals) {
     }
 
     return {}

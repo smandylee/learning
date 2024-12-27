@@ -180,6 +180,7 @@ export type GetSamplerS8FormOutput = {
     animals: Array<{
       word: string
       order: number
+      is_animal: null | boolean
     }>
   }
 }
@@ -329,6 +330,7 @@ export type SaveSamplerS8FormInput = {
     animals: Array<{
       word: string
       order: number
+      is_animal: null | boolean
     }>
   }
 }

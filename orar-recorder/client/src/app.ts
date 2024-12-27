@@ -1449,8 +1449,22 @@ let loadS8Form = genLoadSamplerForm({
             if (wordSet.has(input.value)) return
             wordSet.add(input.value)
             let button = document.createElement('button')
+            button.type = 'button'
             button.textContent = input.value
             button.dataset.state = 'default'
+            button.onclick = () => {
+              switch (button.dataset.state) {
+                case 'correct':
+                  button.dataset.state = 'incorrect'
+                  break
+                case 'incorrect':
+                  button.dataset.state = 'default'
+                  break
+                case 'default':
+                  button.dataset.state = 'correct'
+                  break
+              }
+            }
             wordList.appendChild(button)
           })
       }
@@ -1513,6 +1527,7 @@ let loadS8Form = genLoadSamplerForm({
               item.remove()
               updateLabels()
             }
+            calculateStats()
           }
           if (animalList.childElementCount == 0) {
           }
