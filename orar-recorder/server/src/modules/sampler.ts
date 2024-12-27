@@ -12,7 +12,7 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
+import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
 import {
   proxy,
   S1Form,
@@ -496,6 +496,7 @@ let s8Form = object({
   recall_church_2: nullable(boolean()),
   recall_flower_2: nullable(boolean()),
   recall_red_2: nullable(boolean()),
+  animals: nullable(array(string())),
 })
 
 defAPI('GET', '/samplers/:code/s8', {
@@ -510,7 +511,14 @@ defAPI('GET', '/samplers/:code/s8', {
   fn(input) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
+
     let form = proxy.s8_form[sampler.id!]
+    let animals = proxy.s8_animal
+      ? filter(proxy.s8_animal, { sampler_id: sampler.id! }).map(animal =>
+          animal.animal_name.trim(),
+        )
+      : []
+
     return {
       formData: {
         recall_face_1: form?.recall_face_1 ?? null,
@@ -523,6 +531,7 @@ defAPI('GET', '/samplers/:code/s8', {
         recall_church_2: form?.recall_church_2 ?? null,
         recall_flower_2: form?.recall_flower_2 ?? null,
         recall_red_2: form?.recall_red_2 ?? null,
+        animals: animals.length ? animals : null, // Default to null if empty
       },
     }
   },
@@ -745,7 +754,15 @@ defAPI('POST', '/samplers/:code/s8', {
   jwt: true,
   fn(input, jwt) {
     let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) {throw new HttpError(404, 'sampler not found')}
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+
+    // Sanitize the animals field
+    let animals = (input.body.animals || [])
+      .map(animal => animal.trim()) // Trim whitespace
+      .filter(animal => animal.length > 0) // Remove empty strings
+
     let row: Omit<S8Form, 'id'> = {
       recall_face_1: input.body.recall_face_1,
       recall_silk_1: input.body.recall_silk_1,
@@ -758,7 +775,19 @@ defAPI('POST', '/samplers/:code/s8', {
       recall_flower_2: input.body.recall_flower_2,
       recall_red_2: input.body.recall_red_2,
     }
+
     saveForm(proxy.s8_form, sampler.id!, row)
+
+    // Clear existing animals and update with sanitized input
+    del(proxy.s8_animal, { sampler_id: sampler.id! })
+    animals.forEach((animal_name, index) => {
+      proxy.s8_animal.push({
+        sampler_id: sampler.id!,
+        order: index,
+        animal_name,
+      })
+    })
+
     return {}
   },
 })

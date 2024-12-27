@@ -1356,6 +1356,8 @@ let loadS8Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerS8Form({ params: { code: sampler_code } })
+    
+      // Populate static fields
       form.recall_face_1.value = json.formData.recall_face_1
       form.recall_silk_1.value = json.formData.recall_silk_1
       form.recall_church_1.value = json.formData.recall_church_1
@@ -1366,6 +1368,72 @@ let loadS8Form = genLoadSamplerForm({
       form.recall_church_2.value = json.formData.recall_church_2
       form.recall_flower_2.value = json.formData.recall_flower_2
       form.recall_red_2.value = json.formData.recall_red_2
+    
+      // Add dynamic functionality for "Animals" list
+      let animalsItems = querySelector<HTMLDivElement>(
+        '.input-items[data-list="animals"]',
+        form
+      );
+
+      function initItems(items: HTMLDivElement, values: string[]) {
+        items.textContent = ''
+        function updateLabels() {
+          for (let i = 0; i < items.children.length; i++) {
+            let item = items.children[i]
+            let span = querySelector<HTMLSpanElement>('span', item)
+            span.textContent = `${i + 1}. `
+          }
+        }
+        function addItem(value: string) {
+          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let input = querySelector<HTMLInputElement>('input', item)
+          let addBeforeBtn = querySelector<HTMLButtonElement>(
+            '.add-item-btn',
+            item,
+          )
+          let removeBtn = querySelector<HTMLButtonElement>(
+            '.remove-item-btn',
+            item,
+          )
+          input.value = value
+          input.oninput = checkInput
+          addBeforeBtn.onclick = () => {
+            items.insertBefore(addItem(''), item)
+            updateLabels()
+          }
+          removeBtn.onclick = () => {
+            if (items.childElementCount == 1) {
+              input.value = ''
+            } else {
+              item.remove()
+              updateLabels()
+            }
+          }
+          if (items.childElementCount == 0) {
+          }
+          items.appendChild(item)
+          return item
+        }
+        function checkInput(event: Event) {
+          let input = event.currentTarget as HTMLInputElement
+          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
+          let lastItem = items.children[items.children.length - 1]
+          if (currentItem != lastItem) {
+            return
+          }
+          if (input.value) {
+            addItem('')
+            updateLabels()
+          }
+        }
+        for (let value of values) {
+          addItem(value)
+        }
+        addItem('')
+        updateLabels()
+      }
+
+      initItems(animalsItems, json.formData.animals || [])
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -1379,6 +1447,17 @@ let loadS8Form = genLoadSamplerForm({
             return null
         }
       }
+    
+      function getAllString(key: string): string[] {
+        const items = querySelector<HTMLDivElement>(
+          `.input-items[data-list="${key}"]`,
+          form
+        );
+        return Array.from(items.children).map(
+          (item) => querySelector<HTMLInputElement>('input', item).value
+        );
+      }
+    
       await saveSamplerS8Form({
         params: { code: sampler_code },
         body: {
@@ -1392,6 +1471,7 @@ let loadS8Form = genLoadSamplerForm({
           recall_church_2: getValue('recall_church_2'),
           recall_flower_2: getValue('recall_flower_2'),
           recall_red_2: getValue('recall_red_2'),
+          animals: getAllString('animals'), // Include Animals data
         },
       })
     },
