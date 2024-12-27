@@ -18,7 +18,7 @@ if (rows.length !== 50) {
   throw new Error(`expect 50 actions, got ${rows.length}`)
 }
 
-rows = rows.slice(25, 50)
+rows = rows.slice(0, 25)
 for (let row of rows) {
   seedData.videos.push(...exportVideos({ action_id: row.id! }))
 }
