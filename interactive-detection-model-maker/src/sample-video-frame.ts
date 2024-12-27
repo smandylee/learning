@@ -275,6 +275,7 @@ function sampleByGroup(options: {
         video_id,
         seconds,
         path: image_file,
+        no_bounding_box: null,
       })
       all_images.push({
         person_id,

@@ -49,6 +49,8 @@ export function querySelector(selector) {
 
 export function setupKeyboardShortcuts() {
   window.addEventListener('keypress', e => {
+    if (e.target.tagName === 'INPUT') return
+    if (e.target.tagName === 'TEXTAREA') return
     let buttons = document.querySelectorAll('button')
     for (let button of buttons) {
       if (button.textContent.startsWith(`[${e.key}] `)) {
@@ -82,4 +84,44 @@ export async function init(fn) {
   } catch (error) {
     showError(error)
   }
+}
+
+function initRatio() {
+  let input = document.querySelector('#ratio')
+  if (!input) return
+  let value = localStorage.getItem('ratio')
+  if (!value) {
+    value = '5.0'
+    localStorage.setItem('ratio', value)
+  }
+  input.value = value
+  input.onchange = () => {
+    localStorage.setItem('ratio', input.value)
+  }
+}
+initRatio()
+
+function getRatio() {
+  let value = localStorage.getItem('ratio')
+  return Number(value)
+}
+
+export function cropImage(canvas, context, image, left, top, width, height) {
+  let ratio = getRatio()
+  canvas.width = width
+  canvas.height = height
+  canvas.style.width = `${width * ratio}px`
+  canvas.style.height = `${height * ratio}px`
+  let image_rect = image.getBoundingClientRect()
+  context.drawImage(
+    image,
+    (left * image.naturalWidth) / image_rect.width,
+    (top * image.naturalHeight) / image_rect.height,
+    (width * image.naturalWidth) / image_rect.width,
+    (height * image.naturalHeight) / image_rect.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  )
 }
