@@ -30,6 +30,12 @@ where original_filename = 'record.x-matroska'
 async function main() {
   fix_video_extname.run()
 
+  //對於病人的初始狀況進行評估，通過醫療數據對其健康狀況進行預處理
+  proxy.level[1] ||= { name: 'Healthy' }
+  proxy.level[2] ||= { name: 'Slightly Limited' }
+  proxy.level[3] ||= { name: 'Limited' }
+  proxy.level[4] ||= { name: 'Severely Limited' }
+
   let ohip14_questions = [
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）而咀嚼食物有困難?',
     '你有幾多時候因為口腔或牙齒的問題（包括真牙和假牙）令你發音有困難?',
@@ -76,6 +82,7 @@ async function main() {
     proxy.sampler[id] = {
       code,
       name: 'Trial Subject ' + id,
+      level_id: 1,
     }
   }
 
@@ -91,7 +98,7 @@ async function main() {
     admin_time: null,
   }
 
-  // TODO make seed for action file
+  //TODO make seed for action file
   proxy.file[1] ||= {
     device_id: 1,
     filename: '1-open-mouth.mp4',

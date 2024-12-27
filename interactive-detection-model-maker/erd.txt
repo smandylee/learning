@@ -44,6 +44,7 @@ id integer PK
 video_id integer FK >0- video.id
 seconds integer
 path text
+no_bounding_box boolean NULL
 
 
 image_annotation
@@ -62,6 +63,7 @@ x integer
 y integer
 width integer
 height integer
+no_keypoint boolean NULL
 
 
 keypoint

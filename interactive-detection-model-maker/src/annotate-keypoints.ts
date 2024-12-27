@@ -29,9 +29,7 @@ select
 , bounding_box.height
 from image
 inner join bounding_box on image.id = bounding_box.image_id
-where bounding_box.id not in (
-  select bounding_box_id from keypoint
-)
+where no_keypoint is null
 `)
 
 export function hasKeypointsToBeAnnotated() {
@@ -93,15 +91,18 @@ export function postKeypointsAnnotation(options: {
       `expect ${num_keypoints} keypoints, but got ${body.keypoints.length} keypoints`,
     )
   }
-  for (let i = 0; i < body.keypoints.length; i++) {
-    let keypoint = body.keypoints[i]
-    proxy.keypoint.push({
-      bounding_box_id: box.id!,
-      index: i,
-      x: keypoint.x,
-      y: keypoint.y,
-    })
-  }
+  db.transaction(() => {
+    for (let i = 0; i < body.keypoints.length; i++) {
+      let keypoint = body.keypoints[i]
+      proxy.keypoint.push({
+        bounding_box_id: box.id!,
+        index: i,
+        x: keypoint.x,
+        y: keypoint.y,
+      })
+    }
+    box.no_keypoint = body.keypoints.length === 0
+  })()
 }
 
 export async function annotateKeypoints(options: {

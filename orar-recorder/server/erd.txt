@@ -43,6 +43,12 @@ duration real NULL
 resolution text NULL
 
 
+level
+-----
+id integer PK
+name text unique
+
+
 device
 ------
 id integer PK
@@ -87,6 +93,7 @@ sampler
 id integer PK
 code text unique
 name text unique
+level_id integer FK >0- level.id
 
 
 action_sample
