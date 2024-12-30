@@ -4,10 +4,247 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Annotate Keypoints</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="keypoints-template.css" />
+    <style>
+      #class-name {
+        font-weight: bold;
+      }
+      .image-container {
+        position: relative;
+        width: 100%;
+      }
+      .image-container #canvas {
+        cursor: crosshair;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .image-container .keypoint-item {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+        animation: rainbow-text 3s linear forwards infinite;
+        font-weight: bold;
+        font-size: 1.25rem;
+        padding: 0.25rem 0.5rem;
+      }
+
+      .image-container .bounding-box {
+        position: absolute;
+        transform: translate(-50%, -50%);
+      }
+
+      .flex-grow {
+        flex-grow: 1;
+      }
+    </style>
   </head>
   <body>
-    <h1>Annotate Keypoints</h1>
-    <img src="https://via.placeholder.com/150" alt="Annotate Keypoints" />
-    <button id="annotate">Annotate</button>
+    <div id="app">
+      <h1>Annotate Keypoints</h1>
+      <div>Class: <span id="class-name"></span></div>
+      <div class="keypoints-template-container">
+        <div>
+          <div class="keypoints-template--subtitle">Keypoint Template</div>
+          <div class="keypoints-template"></div>
+        </div>
+        <div>
+          <div class="keypoints-template--subtitle">Keypoint Names</div>
+          <div class="keypoints-list"></div>
+        </div>
+      </div>
+      <div class="button-group">
+        <button id="reset-button">[ ] Reset Keypoints</button>
+        <button id="submit-no-button">[\] Submit Without Keypoints</button>
+        <button id="submit-with-button">[Enter] Submit Keypoints</button>
+      </div>
+      <div class="image-container">
+        <img id="image" alt="Image to be annotated" />
+        <div class="flex-grow">
+          <canvas id="canvas"></canvas>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+      let {
+        init,
+        get,
+        post,
+        showError,
+        querySelector,
+        setupKeyboardShortcuts,
+      } = await import('./utils.js')
+
+      init(() => {
+        let dom = {
+          class_name: querySelector('#class-name'),
+          keypoints_template: querySelector('.keypoints-template'),
+          keypoints_list: querySelector('.keypoints-list'),
+          reset_button: querySelector('#reset-button'),
+          submit_no_button: querySelector('#submit-no-button'),
+          submit_with_button: querySelector('#submit-with-button'),
+          image_container: querySelector('.image-container'),
+          image: querySelector('#image'),
+        }
+        let canvas = querySelector('#canvas')
+        let context = canvas.getContext('2d')
+        let box_id
+
+        async function loadData() {
+          dom.class_name.textContent = 'Loading bounding box...'
+          dom.keypoints_template.textContent = ''
+          dom.keypoints_list.textContent = ''
+          dom.image.src = ''
+          document.querySelector('.bounding-box')?.remove()
+          let { image_url, keypoints, class_name, bounding_box } = await get(
+            '/annotate-keypoints',
+          )
+          box_id = bounding_box.box_id
+          dom.class_name.textContent = class_name
+          for (let keypoint of keypoints) {
+            /* add to template map */
+            let keypoint_item = document.createElement('div')
+            keypoint_item.classList.add('keypoint-item')
+            keypoint_item.textContent = keypoint.index
+            let rect = dom.keypoints_template.getBoundingClientRect()
+            keypoint_item.style.left = `${keypoint.x * 100}%`
+            keypoint_item.style.top = `${keypoint.y * 100}%`
+            dom.keypoints_template.appendChild(keypoint_item)
+
+            /* add to name list */
+            let list_item = document.createElement('label')
+            list_item.innerText = `${keypoint.index}: ${keypoint.keypoint_name}`
+            dom.keypoints_list.appendChild(list_item)
+          }
+          dom.image.src = image_url
+          dom.image.onload = () => {
+            let rect = dom.image.getBoundingClientRect()
+            let x = bounding_box.x * rect.width
+            let y = bounding_box.y * rect.height
+            let width = bounding_box.width * rect.width
+            let height = bounding_box.height * rect.height
+
+            /* show bounding box */
+            let box = document.createElement('div')
+            box.classList.add('bounding-box')
+            box.classList.add('rainbow-border')
+            box.style.left = `${x}px`
+            box.style.top = `${y}px`
+            box.style.width = `${width}px`
+            box.style.height = `${height}px`
+            dom.image_container.appendChild(box)
+
+            /* crop from bounding box to canvas */
+            {
+              let x = bounding_box.x * dom.image.naturalWidth
+              let y = bounding_box.y * dom.image.naturalHeight
+              let width = bounding_box.width * dom.image.naturalWidth
+              let height = bounding_box.height * dom.image.naturalHeight
+              let left = x - width / 2
+              let top = y - height / 2
+              canvas.width = width
+              canvas.height = height
+              context.drawImage(
+                dom.image,
+                left,
+                top,
+                width,
+                height,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+              )
+            }
+          }
+          canvas.onclick = event => {
+            let rect = canvas.getBoundingClientRect()
+            let x = event.clientX - rect.left
+            let y = event.clientY - rect.top
+            let index = getNextIndex()
+
+            let keypoint_item = document.createElement('div')
+            keypoint_item.classList.add('keypoint-item')
+            keypoint_item.classList.add('rainbow-border')
+            keypoint_item.style.left = `${x + rect.left}px`
+            keypoint_item.style.top = `${y}px`
+            keypoint_item.textContent = index
+
+            keypoint_item.dataset.x = x / rect.width
+            keypoint_item.dataset.y = y / rect.height
+            keypoint_item.dataset.index = index
+
+            keypoint_item.onclick = event => {
+              keypoint_item.remove()
+              event.stopPropagation()
+            }
+
+            dom.image_container.appendChild(keypoint_item)
+          }
+        }
+        loadData().catch(showError)
+        function getNextIndex() {
+          let value = 1
+          let points = dom.image_container.querySelectorAll('.keypoint-item')
+          for (let i = 0; i < points.length; ) {
+            let keypoint_item = points[i]
+            if (value == keypoint_item.textContent) {
+              value++
+              i = 0
+              continue
+            }
+            i++
+          }
+          return value
+        }
+        dom.reset_button.onclick = resetKeypoints
+        function resetKeypoints() {
+          let points = document.querySelectorAll('.keypoint-item')
+          for (let point of points) {
+            point.remove()
+          }
+        }
+        async function submitAnnotation({ event, no_keypoints }) {
+          let button = event.currentTarget
+          let original_text = button.textContent
+          try {
+            let keypoints = Array.from(
+              dom.image_container.querySelectorAll('.keypoint-item'),
+              keypoint_item => ({
+                index: keypoint_item.dataset.index,
+                x: keypoint_item.dataset.x,
+                y: keypoint_item.dataset.y,
+              }),
+            )
+            if (no_keypoints && keypoints.length > 0) {
+              throw new Error(`There are ${keypoints.length} keypoints`)
+            }
+            if (!no_keypoints && keypoints.length === 0) {
+              throw new Error(`There are no keypoints`)
+            }
+            button.disabled = true
+            button.textContent = 'Submitting Keypoints...'
+            await post('/annotate-keypoints', {
+              box_id,
+              keypoints,
+            })
+            resetKeypoints()
+            await loadData()
+          } catch (error) {
+            showError(error)
+          } finally {
+            button.disabled = false
+            button.textContent = original_text
+          }
+        }
+        dom.submit_no_button.onclick = event => {
+          submitAnnotation({ event, no_keypoints: true })
+        }
+        dom.submit_with_button.onclick = event => {
+          submitAnnotation({ event, no_keypoints: false })
+        }
+      })
+    </script>
   </body>
 </html>

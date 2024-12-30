@@ -155,6 +155,36 @@ export type GetSamplerDemographicFormOutput = {
   }
 }
 
+// GET /api/samplers/:code/s8
+export function getSamplerS8Form(input: GetSamplerS8FormInput): Promise<GetSamplerS8FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/s8`)
+}
+export type GetSamplerS8FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerS8FormOutput = {
+  formData: {
+    recall_face_1: null | boolean
+    recall_silk_1: null | boolean
+    recall_church_1: null | boolean
+    recall_flower_1: null | boolean
+    recall_red_1: null | boolean
+    recall_face_2: null | boolean
+    recall_silk_2: null | boolean
+    recall_church_2: null | boolean
+    recall_flower_2: null | boolean
+    recall_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
+  }
+}
+
 // GET /api/samplers/:code/s3
 export function getSamplerS3Form(input: GetSamplerS3FormInput): Promise<GetSamplerS3FormOutput & { error?: string }> {
   let { params } = input
@@ -275,6 +305,36 @@ export type SaveSamplerS3FormInput = {
   }
 }
 export type SaveSamplerS3FormOutput = {
+}
+
+// POST /api/samplers/:code/s8
+export function saveSamplerS8Form(input: SaveSamplerS8FormInput): Promise<SaveSamplerS8FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/s8`, input.body)
+}
+export type SaveSamplerS8FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    recall_face_1: null | boolean
+    recall_silk_1: null | boolean
+    recall_church_1: null | boolean
+    recall_flower_1: null | boolean
+    recall_red_1: null | boolean
+    recall_face_2: null | boolean
+    recall_silk_2: null | boolean
+    recall_church_2: null | boolean
+    recall_flower_2: null | boolean
+    recall_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
+  }
+}
+export type SaveSamplerS8FormOutput = {
 }
 
 // POST /api/samplers/demographic

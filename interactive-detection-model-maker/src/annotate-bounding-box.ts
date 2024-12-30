@@ -2,20 +2,20 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import { waitForAnnotation } from './annotate-utils'
 import type { WebUI } from './server'
-import { class_names } from './env'
 import { ParseResult } from 'cast.ts'
 import { array, number, string } from 'cast.ts'
 import { object } from 'cast.ts'
-import { find } from 'better-sqlite3-proxy'
+import { filter, find } from 'better-sqlite3-proxy'
 import { proxy } from './proxy'
+import { getClassNames } from './model-classes'
+import { env } from './env'
 
-let select_image = db.prepare<void[], { path: string }>(/* sql */ `
+let select_image = db.prepare<void[], { id: number; path: string }>(/* sql */ `
 select
-  image.path
+  image.id
+, image.path
 from image
-where image.id not in (
-  select image_id from bounding_box
-)
+where image.no_bounding_box is null
 `)
 
 export function hasBoundingBoxToBeAnnotated() {
@@ -23,12 +23,23 @@ export function hasBoundingBoxToBeAnnotated() {
 }
 
 export function getBoundingBoxAnnotation(options: { timer: Timer }) {
+  let class_names = getClassNames()
   let image = select_image.get()
   if (!image) {
     throw new Error('no image for annotation')
   }
   let image_url = '/' + image.path
-  return { class_names, image_url }
+  let image_classes = filter(proxy.image_annotation, {
+    image_id: image.id,
+  }).map(row => row.class_name)
+  return {
+    class_names,
+    image_url,
+    image_classes,
+    auto_bound: {
+      throat: env.AUTO_BOUND_THROAT,
+    },
+  }
 }
 
 export let postBoundingBoxAnnotationParser = object({
@@ -41,6 +52,7 @@ export let postBoundingBoxAnnotationParser = object({
       width: number(),
       height: number(),
     }),
+    { minLength: 1 },
   ),
 })
 
@@ -53,16 +65,20 @@ export function postBoundingBoxAnnotation(options: {
   if (!image) {
     throw new Error('image not found')
   }
-  for (let box of body.bounding_boxes) {
-    proxy.bounding_box.push({
-      image_id: image.id!,
-      class_name: box.class_name,
-      x: box.x,
-      y: box.y,
-      width: box.width,
-      height: box.height,
-    })
-  }
+  db.transaction(() => {
+    for (let box of body.bounding_boxes) {
+      proxy.bounding_box.push({
+        image_id: image.id!,
+        class_name: box.class_name,
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        no_keypoint: null,
+      })
+    }
+    image.no_bounding_box = body.bounding_boxes.length === 0
+  })()
 }
 
 export async function annotateBoundingBox(options: {

@@ -39,11 +39,13 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   timer.next('sample video frames')
   timer.setEstimateProgress(total_new_samples)
 
-  sampleByGroup({
-    timer,
-    group_type: 'train',
-    sample_count: new_train_samples,
-  })
+  if (new_train_samples > 0) {
+    sampleByGroup({
+      timer,
+      group_type: 'train',
+      sample_count: new_train_samples,
+    })
+  }
 
   if (new_val_samples > 0) {
     sampleByGroup({
@@ -273,6 +275,7 @@ function sampleByGroup(options: {
         video_id,
         seconds,
         path: image_file,
+        no_bounding_box: null,
       })
       all_images.push({
         person_id,

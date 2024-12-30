@@ -15,6 +15,7 @@ import { getKeypointsAnnotation } from './annotate-keypoints'
 import { postKeypointsAnnotationParser } from './annotate-keypoints'
 import { postKeypointsAnnotation } from './annotate-keypoints'
 import { postBoundingBoxAnnotation } from './annotate-bounding-box'
+import { getClasses, postClassesParser, postClasses } from './model-classes'
 
 export type Page =
   | 'index'
@@ -54,7 +55,7 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = await loader()
         res.json(json)
       } catch (error) {
-        res.json({ error: String(error) })
+        res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })
   }
@@ -70,10 +71,15 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = (await handler(body)) || {}
         res.json(json)
       } catch (error) {
-        res.json({ error: String(error) })
+        res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })
   }
+
+  defGet('/model-classes', () => getClasses({ timer }))
+  defPost('/model-classes', postClassesParser, body =>
+    postClasses({ timer, body }),
+  )
 
   defGet('/annotate-image', () => getImageAnnotation({ timer }))
   defPost('/annotate-image', postImageAnnotationParser, body =>

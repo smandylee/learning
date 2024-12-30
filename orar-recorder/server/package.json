@@ -6,6 +6,7 @@
   "scripts": {
     "db:setup": "knex migrate:latest && ts-node seed.ts",
     "db:dev": "run-s db:update db:plan db:update",
+    "db:rename": "auto-migrate --rename db.sqlite3 < erd.txt",
     "db:plan": "auto-migrate db.sqlite3 < erd.txt",
     "db:update": "knex migrate:latest && erd-to-proxy < erd.txt > src/proxy.ts",
     "db:seed": "ts-node seed.ts",

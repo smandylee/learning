@@ -34,6 +34,9 @@ export function showError(error) {
   console.error(error)
   let message = String(error)
   alert(message)
+  if (message.includes('no image for annotation')) {
+    location.href = '/'
+  }
 }
 
 export function querySelector(selector) {
@@ -46,18 +49,37 @@ export function querySelector(selector) {
 
 export function setupKeyboardShortcuts() {
   window.addEventListener('keypress', e => {
-    document.querySelectorAll('button').forEach(button => {
+    if (e.target.tagName === 'INPUT') return
+    if (e.target.tagName === 'TEXTAREA') return
+    let buttons = document.querySelectorAll('button')
+    for (let button of buttons) {
       if (button.textContent.startsWith(`[${e.key}] `)) {
-        button.onclick()
+        console.log('clicked:', button.textContent)
+        let event = {
+          type: 'keypress',
+          code: e.code,
+          currentTarget: button,
+          target: button,
+        }
+        button.onclick(event)
         return
       }
-    })
+    }
+    let links = document.querySelectorAll('a')
+    for (let link of links) {
+      if (link.textContent.startsWith(`[${e.key}] `)) {
+        console.log('clicked:', link.textContent)
+        link.click()
+        return
+      }
+    }
+    console.log(`key pressed: [${e.key}]`)
   })
 }
 
 export async function init(fn) {
   try {
-    await fn()
+    await fn?.()
     setupKeyboardShortcuts()
   } catch (error) {
     showError(error)

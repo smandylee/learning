@@ -24,6 +24,11 @@ export type File = {
   resolution: null | string
 }
 
+export type Level = {
+  id?: null | number
+  name: string
+}
+
 export type Log = {
   id?: null | number
   device_id: null | number
@@ -71,6 +76,8 @@ export type Sampler = {
   id?: null | number
   code: string
   name: string
+  level_id: number
+  level?: Level
 }
 
 export type ActionSample = {
@@ -160,6 +167,36 @@ export type S3Form = {
   dry_swallow: null | number
 }
 
+export type S8Form = {
+  id?: null | number
+  sampler?: Sampler
+  recall_face_1: null | boolean
+  recall_silk_1: null | boolean
+  recall_church_1: null | boolean
+  recall_flower_1: null | boolean
+  recall_red_1: null | boolean
+  recall_face_2: null | boolean
+  recall_silk_2: null | boolean
+  recall_church_2: null | boolean
+  recall_flower_2: null | boolean
+  recall_red_2: null | boolean
+}
+
+export type Word = {
+  id?: null | number
+  content: string
+  is_animal: null | boolean
+}
+
+export type S8Animal = {
+  id?: null | number
+  s8_form_id: number
+  s8_form?: S8Form
+  order: number
+  word_id: number
+  word?: Word
+}
+
 export type Ohip14Question = {
   id?: null | number
   question: string
@@ -214,6 +251,7 @@ export type TomForm = {
 export type DBProxy = {
   device: Device[]
   file: File[]
+  level: Level[]
   log: Log[]
   error: Error[]
   action_category: ActionCategory[]
@@ -224,6 +262,9 @@ export type DBProxy = {
   s1_form: S1Form[]
   s2_form: S2Form[]
   s3_form: S3Form[]
+  s8_form: S8Form[]
+  word: Word[]
+  s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
   eat10_question: Eat10Question[]
@@ -239,6 +280,7 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
     ],
+    level: [],
     log: [
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
@@ -253,7 +295,10 @@ export let proxy = proxySchema<DBProxy>({
       ['action_category', { field: 'action_category_id', table: 'action_category' }],
       ['file', { field: 'file_id', table: 'file' }],
     ],
-    sampler: [],
+    sampler: [
+      /* foreign references */
+      ['level', { field: 'level_id', table: 'level' }],
+    ],
     action_sample: [
       /* foreign references */
       ['device', { field: 'device_id', table: 'device' }],
@@ -276,6 +321,16 @@ export let proxy = proxySchema<DBProxy>({
     s3_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    s8_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    word: [],
+    s8_animal: [
+      /* foreign references */
+      ['s8_form', { field: 's8_form_id', table: 's8_form' }],
+      ['word', { field: 'word_id', table: 'word' }],
     ],
     ohip14_question: [],
     ohip14_response: [

@@ -43,6 +43,12 @@ duration real NULL
 resolution text NULL
 
 
+level
+-----
+id integer PK
+name text unique
+
+
 device
 ------
 id integer PK
@@ -87,6 +93,7 @@ sampler
 id integer PK
 code text unique
 name text unique
+level_id integer FK >0- level.id
 
 
 action_sample
@@ -173,6 +180,36 @@ id integer PK FK >0- sampler.id
 dry_swallow integer NULL
 
 
+s8_form
+-------
+id integer PK FK >0- sampler.id
+recall_face_1 boolean NULL
+recall_silk_1 boolean NULL
+recall_church_1 boolean NULL
+recall_flower_1 boolean NULL
+recall_red_1 boolean NULL
+recall_face_2 boolean NULL
+recall_silk_2 boolean NULL
+recall_church_2 boolean NULL
+recall_flower_2 boolean NULL
+recall_red_2 boolean NULL
+
+
+word
+----
+id integer PK
+content text
+is_animal boolean NULL
+
+
+s8_animal
+---------
+id integer PK
+s8_form_id integer FK >0- s8_form.id
+order real
+word_id integer FK >0- word.id
+
+
 ohip14_question
 ---------------
 id integer PK
@@ -224,8 +261,8 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
-# zoom: 1.000
-# view: (-1134, -17)
+# zoom: 0.686
+# view: (-758, 46)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -233,18 +270,21 @@ pharyngeal_dysphagia_score real NULL
 # table-bg: #ffffff
 # table-text: #000000
 # log (40, 37)
-# file (844, 490)
-# level (58, 604)
+# file (845, 490)
+# level (-207, 391)
 # device (410, 174)
 # error (849, 35)
-# action_category (62, 824)
+# action_category (60, 817)
 # action (389, 748)
 # sampler (60, 399)
 # action_sample (396, 404)
-# sampler_demographic (-518, 780)
+# sampler_demographic (-42, 1085)
 # s1_form (-906, 68)
 # s2_form (-465, 64)
 # s3_form (-804, 264)
+# s8_form (-497, 487)
+# word (-501, 1247)
+# s8_animal (-497, 1025)
 # ohip14_question (-1049, 572)
 # ohip14_response (-777, 572)
 # eat10_question (-1047, 396)

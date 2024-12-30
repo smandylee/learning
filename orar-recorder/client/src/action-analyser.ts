@@ -338,3 +338,86 @@ function calc3DPolygonArea(points: NormalizedLandmark[]) {
 
   return area
 }
+
+export type TongueKeyPoint = { x: number; y: number }
+export type TongueKeyPoints = [
+  tip_mid: TongueKeyPoint,
+  tip_left: TongueKeyPoint,
+  tip_right: TongueKeyPoint,
+  root_mid: TongueKeyPoint,
+  root_left: TongueKeyPoint,
+  root_right: TongueKeyPoint,
+]
+export type TongueKeyPointsFrame = [
+  timestamp: number,
+  tongueKeyPoints: TongueKeyPoints,
+]
+
+/** range from 0 to 1 */
+export type TongueScore = number
+
+/** TODO calc degree of tongue up */
+export function calcTongueUpScore(args: {
+  tongueKeyPoints: TongueKeyPoints
+}): TongueScore {
+  let [tip_mid, tip_left, tip_right, root_mid, root_left, root_right] =
+    args.tongueKeyPoints
+  return 0.5
+}
+
+/** TODO calc degree of tongue down */
+export function calcTongueDownScore(args: {
+  tongueKeyPoints: TongueKeyPoints
+}): TongueScore {
+  let [tip_mid, tip_left, tip_right, root_mid, root_left, root_right] =
+    args.tongueKeyPoints
+  return 0.5
+}
+
+/** TODO calc degree of tongue left */
+export function calcTongueLeftScore(args: {
+  tongueKeyPoints: TongueKeyPoints
+}): TongueScore {
+  let [tip_mid, tip_left, tip_right, root_mid, root_left, root_right] =
+    args.tongueKeyPoints
+  return 0.5
+}
+
+/** TODO calc degree of tongue right */
+export function calcTongueRightScore(args: {
+  tongueKeyPoints: TongueKeyPoints
+}): TongueScore {
+  let [tip_mid, tip_left, tip_right, root_mid, root_left, root_right] =
+    args.tongueKeyPoints
+  return 0.5
+}
+
+/** TODO calc number of cycle and degree of left right swipe */
+export function calcTongueLeftRightScore(args: {
+  tongueKeyPointsFrames: TongueKeyPointsFrame[]
+}): TongueScore {
+  let score = 0.5
+  for (let frame of args.tongueKeyPointsFrames) {
+    let [timestamp, tongueKeyPoints] = frame
+    let left_score = calcTongueLeftScore({ tongueKeyPoints })
+    let right_score = calcTongueRightScore({ tongueKeyPoints })
+    // TODO count cycle frequency and left right swipe degree
+  }
+  return score
+}
+
+/** TODO calc number of cycle and degree of up down swipe */
+export function calcTongueUpDownScore(args: {
+  tongueKeyPointsFrames: TongueKeyPointsFrame[]
+}): TongueScore {
+  let score = 0.5
+  return score
+}
+
+/** TODO calc number of cycle and degree of up down left right swipe */
+export function calcTongueRotateScore(args: {
+  tongueKeyPointsFrames: TongueKeyPointsFrame[]
+}): TongueScore {
+  let score = 0.5
+  return score
+}

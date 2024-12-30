@@ -1,51 +1,57 @@
 import Swal from 'sweetalert2-unrestricted'
 
-let errorTimeout: Record<string, NodeJS.Timeout> = {}
-
-function refreshTimeout(key: string) {
-  if (errorTimeout[key]) {
-    clearTimeout(errorTimeout[key])
-  }
-  errorTimeout[key] = setTimeout(() => {
-    delete errorTimeout[key]
-  }, 5000)
-}
-
 export function showError(options: {
   title: string
   message: string[] | string
 }) {
   let message = options.message
-  let key = JSON.stringify(message)
-  if (errorTimeout[key]) {
-    refreshTimeout(key)
-    showErrorToast(`${options.title} (Recently repeated)`)
+  if (!Array.isArray(message)) {
+    message = [message]
+  }
+  let html = escapeMessages(message)
+
+  let title = document.querySelector<HTMLElement>('#swal2-title')
+  let container = document.querySelector<HTMLElement>('#swal2-html-container')
+
+  if (!title || !container) {
+    Swal.fire({
+      title: options.title,
+      html,
+      icon: 'error',
+    })
     return
   }
-  refreshTimeout(key)
-  if (Array.isArray(message)) {
-    let container = document.createElement('div')
-    for (let line of message) {
-      let hr = document.createElement('hr')
-      container.appendChild(hr)
 
-      let div = document.createElement('div')
-      div.innerText = line
-      container.appendChild(div)
-    }
-    container.querySelector('hr')?.remove()
-    Swal.fire({
-      title: options.title,
-      html: container.innerHTML,
-      icon: 'error',
-    })
-  } else {
-    Swal.fire({
-      title: options.title,
-      text: message,
-      icon: 'error',
-    })
+  let lastElement = container
+
+  if (title.innerText !== options.title) {
+    title = title?.cloneNode(true) as HTMLElement
+    title.innerText = options.title
+    lastElement.insertAdjacentElement('afterend', title)
+    lastElement = title
   }
+
+  if (container.innerHTML !== html) {
+    container = container?.cloneNode(true) as HTMLElement
+    container.innerHTML = html
+    lastElement.insertAdjacentElement('afterend', container)
+    lastElement = container
+  }
+}
+
+function escapeMessages(messages: string[]): string {
+  let container = document.createElement('div')
+  for (let message of messages) {
+    let hr = document.createElement('hr')
+    container.appendChild(hr)
+
+    let div = document.createElement('div')
+    div.innerText = message
+    container.appendChild(div)
+  }
+  container.querySelector('hr')?.remove()
+
+  return container.innerHTML
 }
 
 function showToast(message: string, icon: 'info' | 'success' | 'error') {
