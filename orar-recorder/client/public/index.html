@@ -690,7 +690,10 @@
             <template data-form="demographicForm">
               <div class="field">
                 <label for="is_healthy_normal">Healthy normal?</label>
-                <input type="checkbox" id="is_healthy_normal" />
+                <select id="is_healthy_normal">
+                  <option value="non_stroke">Non-stroke</option>
+                  <option value="stroke">Stroke</option>
+                </select>
               </div>
               <div class="field">
                 <label for="name_zh">Name (In Chinese)</label>

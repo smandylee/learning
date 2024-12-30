@@ -836,8 +836,8 @@ let loadDemographicForm = genLoadSamplerForm({
           input.value = span.textContent!
         }
 
-        querySelector<HTMLInputElement>('#is_healthy_normal', form).checked =
-          sampler.is_healthy_normal || false
+        querySelector<HTMLSelectElement>('#is_healthy_normal', form).value =
+          sampler.is_healthy_normal || ''
         querySelector<HTMLInputElement>('#name_zh', form).value =
           sampler.name_zh || ''
         querySelector<HTMLInputElement>('#gender', form).value =
@@ -978,7 +978,7 @@ let loadDemographicForm = genLoadSamplerForm({
         await saveSamplerDemographic({
           body: {
             code: sampler_code,
-            is_healthy_normal: getBoolean('is_healthy_normal'),
+            is_healthy_normal: getString('is_healthy_normal'),
             name_zh: getString('name_zh'),
             gender: getString('gender'),
             gender_others: getString('gender_others'),

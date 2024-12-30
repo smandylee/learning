@@ -118,7 +118,7 @@ export type GetSamplerDemographicFormInput = {
 export type GetSamplerDemographicFormOutput = {
   sampler: {
     code: string
-    is_healthy_normal: null | boolean
+    is_healthy_normal: null | ("non_stroke" | "stroke")
     name_zh: null | string
     gender: null | ("male" | "female" | "others")
     gender_others: null | string
@@ -344,7 +344,7 @@ export function saveSamplerDemographic(input: SaveSamplerDemographicInput): Prom
 export type SaveSamplerDemographicInput = {
   body: {
     code: string
-    is_healthy_normal: null | boolean
+    is_healthy_normal: null | ("non_stroke" | "stroke")
     name_zh: null | string
     gender: null | ("male" | "female" | "others")
     gender_others: null | string

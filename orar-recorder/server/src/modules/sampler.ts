@@ -259,7 +259,9 @@ defAPI('GET', '/samplers/:code/eat10', {
 const demographicForm = object({
   // id: id(),
   code: string(),
-  is_healthy_normal: nullable(boolean()),
+  is_healthy_normal: nullable(
+    values(['non_stroke' as const, 'stroke' as const]),
+  ),
   name_zh: nullable(string()),
   gender: nullable(
     values(['male' as const, 'female' as const, 'others' as const]),
@@ -390,7 +392,7 @@ const demographicForm = object({
 
 let emptyDemographic: SamplerDemographic = {
   id: null,
-  is_healthy_normal: false,
+  is_healthy_normal: null,
   name_zh: null,
   gender: null,
   gender_others: null,

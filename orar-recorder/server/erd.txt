@@ -113,7 +113,7 @@ score_max real NULL
 sampler_demographic
 -------------------
 id integer PK FK >0- sampler.id
-is_healthy_normal boolean NULL
+is_healthy_normal enum('non_stroke','stroke') NULL
 name_zh text NULL
 gender enum('male','female','others') NULL
 gender_others text NULL
