@@ -61,6 +61,7 @@
           reset_button: querySelector('#reset-button'),
           auto_button: querySelector('#auto-button'),
           submit_button: querySelector('#submit-button'),
+          image_container: querySelector('.image-container'),
           image: querySelector('#image'),
           prefix_canvas_container: querySelector('.prefix-canvas-container'),
         }
@@ -128,7 +129,7 @@
             }
           }
           dom.prefix_canvas_container.appendChild(canvas)
-          dom.image.parentElement.appendChild(bounding_box)
+          dom.image_container.appendChild(bounding_box)
           return bounding_box
         }
         dom.image.onclick = event => {
@@ -216,7 +217,7 @@
             width * rect.width,
             height * rect.height,
           )
-          dom.image.parentElement.appendChild(bounding_box)
+          dom.image_container.appendChild(bounding_box)
         }
 
         async function submitAnnotation() {
