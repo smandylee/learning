@@ -225,6 +225,10 @@ function sampleByGroup(options: {
 
       // 4.3. if only 2 samples, pick start of video
       if (video_seconds.length == 2) {
+        // fix if the first sample was taken without video duration
+        if (video_seconds.some(s => s === 0)) {
+          return video.seconds / 2
+        }
         return 0
       }
 
