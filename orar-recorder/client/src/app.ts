@@ -167,19 +167,19 @@ let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
 let samplerItemTemplate = querySelector('.sampler-item')
 
-let s1InputItemTemplate = querySelector(
+let multiInputItemTemplate = querySelector(
   '.input-items .inline-label',
   samplerItemTemplate,
 )
 patchButton(
-  querySelector<HTMLButtonElement>('.add-item-btn', s1InputItemTemplate),
+  querySelector<HTMLButtonElement>('.add-item-btn', multiInputItemTemplate),
   'small',
 )
 patchButton(
-  querySelector<HTMLButtonElement>('.remove-item-btn', s1InputItemTemplate),
+  querySelector<HTMLButtonElement>('.remove-item-btn', multiInputItemTemplate),
   'small',
 )
-s1InputItemTemplate.remove()
+multiInputItemTemplate.remove()
 
 for (let saveBtn of samplerItemTemplate.querySelectorAll<HTMLButtonElement>(
   '.sampler-item--save-btn',
@@ -1198,7 +1198,7 @@ let loadS1Form = genLoadSamplerForm({
           }
         }
         function addItem(value: string) {
-          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
           let input = querySelector<HTMLInputElement>('input', item)
           let addBeforeBtn = querySelector<HTMLButtonElement>(
             '.add-item-btn',
@@ -1485,7 +1485,7 @@ let loadS8Form = genLoadSamplerForm({
           return addItem({ word: '', order: maxOrder + 1 })
         }
         function addItem(animal: { word: string; order: number }) {
-          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
           let input = querySelector<HTMLInputElement>('input', item)
           let addBeforeBtn = querySelector<HTMLButtonElement>(
             '.add-item-btn',
