@@ -31,7 +31,10 @@
       <div class="button-group" id="class-list"></div>
       <template id="template">
         <div class="class-item">
-          <input name="id" hidden />
+          <label>
+            <span>Class ID: </span>
+            <input type="number" name="id" />
+          </label>
           <div class="class-item--header">
             <label>
               <span>Class index: </span>
@@ -191,7 +194,7 @@
               ),
             ) + 1
           addClass({
-            id: null,
+            id: 0,
             index,
             class_name: '',
             num_keypoints: '',

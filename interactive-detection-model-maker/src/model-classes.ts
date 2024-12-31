@@ -2,7 +2,7 @@ import { Timer } from '@beenotung/tslib'
 import { object, array, id, number, string, ParseResult } from 'cast.ts'
 import { db } from './db'
 import { proxy } from './proxy'
-import { filter } from 'better-sqlite3-proxy'
+import { del, filter } from 'better-sqlite3-proxy'
 
 export function getClassNames() {
   let class_names = proxy.class.map(cls => cls.class_name)
@@ -78,6 +78,7 @@ export function postClasses(options: {
     for (let row of proxy.class) {
       let cls = new_classes.find(cls => cls.id === row.id)
       if (!cls) {
+        del(proxy.keypoint_template, { class_id: row.id! })
         delete proxy.class[row.id!]
       }
     }
