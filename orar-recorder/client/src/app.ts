@@ -1415,7 +1415,7 @@ let loadS8Form = genLoadSamplerForm({
       let wordList = querySelector<HTMLDivElement>('[data-list="words"]', form)
       let s8_all = querySelector<HTMLSpanElement>('#s8_all', form)
       let s8_repeated = querySelector<HTMLSpanElement>('#s8_repeated', form)
-      let s8_non_animal = querySelector<HTMLSpanElement>('#s8_nonAnimal', form)
+      let s8_non_animal = querySelector<HTMLSpanElement>('#s8_non_animal', form)
       let s8_animals_correct = querySelector<HTMLSpanElement>(
         '#s8_animals_correct',
         form,
