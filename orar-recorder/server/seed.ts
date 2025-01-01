@@ -77,6 +77,9 @@ async function main() {
     }
   })
 
+  // 1-9 for internal testing
+  // 10-300 for data collection
+  // 555 for demo
   for (let id = 1; id <= 300; id++) {
     if (id in proxy.sampler) continue
     let code = id.toString().padStart(3, '0')
@@ -85,6 +88,11 @@ async function main() {
       name: 'Trial Subject ' + id,
       level_id: 1,
     }
+  }
+  proxy.sampler[555] ||= {
+    code: '555',
+    name: 'Demo Subject',
+    level_id: 1,
   }
 
   await backupDB()
