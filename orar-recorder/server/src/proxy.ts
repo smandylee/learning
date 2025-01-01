@@ -180,6 +180,12 @@ export type S8Form = {
   recall_church_2: null | boolean
   recall_flower_2: null | boolean
   recall_red_2: null | boolean
+  orientation_day: null | boolean
+  orientation_month: null | boolean
+  orientation_year: null | boolean
+  orientation_weekday: null | boolean
+  orientation_location: null | boolean
+  orientation_region: null | boolean
 }
 
 export type Word = {

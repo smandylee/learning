@@ -501,6 +501,12 @@ let s8Form = object({
   recall_church_2: nullable(boolean()),
   recall_flower_2: nullable(boolean()),
   recall_red_2: nullable(boolean()),
+  orientation_day: nullable(boolean()),
+  orientation_month: nullable(boolean()),
+  orientation_year: nullable(boolean()),
+  orientation_weekday: nullable(boolean()),
+  orientation_location: nullable(boolean()),
+  orientation_region: nullable(boolean()),
   animals: array(
     object({
       word: string({ trim: true }),
@@ -568,6 +574,12 @@ defAPI('GET', '/samplers/:code/s8', {
         recall_church_2: form?.recall_church_2 ?? null,
         recall_flower_2: form?.recall_flower_2 ?? null,
         recall_red_2: form?.recall_red_2 ?? null,
+        orientation_day: form?.orientation_day ?? null,
+        orientation_month: form?.orientation_month ?? null,
+        orientation_year: form?.orientation_year ?? null,
+        orientation_weekday: form?.orientation_weekday ?? null,
+        orientation_location: form?.orientation_location ?? null,
+        orientation_region: form?.orientation_region ?? null,
         animals,
       },
       hints,
@@ -812,6 +824,12 @@ defAPI('POST', '/samplers/:code/s8', {
       recall_church_2: input.body.recall_church_2,
       recall_flower_2: input.body.recall_flower_2,
       recall_red_2: input.body.recall_red_2,
+      orientation_day: input.body.orientation_day,
+      orientation_month: input.body.orientation_month,
+      orientation_year: input.body.orientation_year,
+      orientation_weekday: input.body.orientation_weekday,
+      orientation_location: input.body.orientation_location,
+      orientation_region: input.body.orientation_region,
     }
 
     saveForm(proxy.s8_form, sampler.id!, row)

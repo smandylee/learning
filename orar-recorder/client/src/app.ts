@@ -1401,6 +1401,12 @@ let loadS8Form = genLoadSamplerForm({
       form.recall_church_2.value = json.formData.recall_church_2
       form.recall_flower_2.value = json.formData.recall_flower_2
       form.recall_red_2.value = json.formData.recall_red_2
+      form.orientation_day.value = json.formData.orientation_day
+      form.orientation_month.value = json.formData.orientation_month
+      form.orientation_year.value = json.formData.orientation_year
+      form.orientation_weekday.value = json.formData.orientation_weekday
+      form.orientation_location.value = json.formData.orientation_location
+      form.orientation_region.value = json.formData.orientation_region
 
       let animalItems = querySelector<HTMLDivElement>(
         '.input-items[data-list="animals"]',
@@ -1639,6 +1645,12 @@ let loadS8Form = genLoadSamplerForm({
           recall_church_2: getValue('recall_church_2'),
           recall_flower_2: getValue('recall_flower_2'),
           recall_red_2: getValue('recall_red_2'),
+          orientation_day: getValue('orientation_day'),
+          orientation_month: getValue('orientation_month'),
+          orientation_year: getValue('orientation_year'),
+          orientation_weekday: getValue('orientation_weekday'),
+          orientation_location: getValue('orientation_location'),
+          orientation_region: getValue('orientation_region'),
           animals,
         },
       })

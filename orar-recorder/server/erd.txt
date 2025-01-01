@@ -193,6 +193,12 @@ recall_silk_2 boolean NULL
 recall_church_2 boolean NULL
 recall_flower_2 boolean NULL
 recall_red_2 boolean NULL
+orientation_day boolean NULL
+orientation_month boolean NULL
+orientation_year boolean NULL
+orientation_weekday boolean NULL
+orientation_location boolean NULL
+orientation_region boolean NULL
 
 
 word

@@ -482,11 +482,11 @@
       .s8Form [data-list='words'] [data-state='default'] {
         background-color: lightgray;
       }
-      .s8Form .memory-group {
+      .s8Form .inline-select-container-group {
         margin: 0.5rem;
         margin-left: 0.75rem;
       }
-      .s8Form .word-list {
+      .s8Form .inline-select-container {
         display: flex;
         gap: 0.25rem;
         flex-wrap: wrap;
@@ -1289,9 +1289,9 @@
               <p>HK-MOCA 5-Min Protocol</p>
               <div class="field">
                 <label>1. 記憶</label>
-                <div class="memory-group">
+                <div class="inline-select-container-group">
                   <b>第一次</b>
-                  <div class="word-list">
+                  <div class="word-list inline-select-container">
                     <div class="word-item">
                       <label>面孔</label>
                       <select name="recall_face_1">
@@ -1334,9 +1334,9 @@
                     </div>
                   </div>
                 </div>
-                <div class="memory-group">
+                <div class="inline-select-container-group">
                   <b>第二次</b>
-                  <div class="word-list">
+                  <div class="word-list inline-select-container">
                     <div class="word-item">
                       <label>面孔</label>
                       <select name="recall_face_2">
@@ -1408,6 +1408,61 @@
                     </div>
                   </label>
                   Loading...
+                </div>
+              </div>
+              <div class="field">
+                <label>3. 定向</label>
+                <div class="inline-select-container-group">
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <label>日</label>
+                      <select name="orientation_day">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>月</label>
+                      <select name="orientation_month">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>年</label>
+                      <select name="orientation_year">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>星期</label>
+                      <select name="orientation_weekday">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>地點</label>
+                      <select name="orientation_location">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>地區</label>
+                      <select name="orientation_region">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </form>
