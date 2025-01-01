@@ -183,22 +183,37 @@ dry_swallow integer NULL
 s8_form
 -------
 id integer PK FK >0- sampler.id
-recall_face_1 boolean NULL
-recall_silk_1 boolean NULL
-recall_church_1 boolean NULL
-recall_flower_1 boolean NULL
-recall_red_1 boolean NULL
-recall_face_2 boolean NULL
-recall_silk_2 boolean NULL
-recall_church_2 boolean NULL
-recall_flower_2 boolean NULL
-recall_red_2 boolean NULL
+read_face_1 boolean NULL
+read_silk_1 boolean NULL
+read_church_1 boolean NULL
+read_flower_1 boolean NULL
+read_red_1 boolean NULL
+read_face_2 boolean NULL
+read_silk_2 boolean NULL
+read_church_2 boolean NULL
+read_flower_2 boolean NULL
+read_red_2 boolean NULL
 orientation_day boolean NULL
 orientation_month boolean NULL
 orientation_year boolean NULL
 orientation_weekday boolean NULL
 orientation_location boolean NULL
 orientation_region boolean NULL
+recall_face boolean NULL
+recall_silk boolean NULL
+recall_church boolean NULL
+recall_flower boolean NULL
+recall_red boolean NULL
+category_hint_face boolean NULL
+category_hint_silk boolean NULL
+category_hint_church boolean NULL
+category_hint_flower boolean NULL
+category_hint_red boolean NULL
+multiple_choice_face boolean NULL
+multiple_choice_silk boolean NULL
+multiple_choice_church boolean NULL
+multiple_choice_flower boolean NULL
+multiple_choice_red boolean NULL
 
 
 word

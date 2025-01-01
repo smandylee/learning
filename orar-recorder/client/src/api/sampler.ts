@@ -167,27 +167,42 @@ export type GetSamplerS8FormInput = {
 }
 export type GetSamplerS8FormOutput = {
   formData: {
-    recall_face_1: null | boolean
-    recall_silk_1: null | boolean
-    recall_church_1: null | boolean
-    recall_flower_1: null | boolean
-    recall_red_1: null | boolean
-    recall_face_2: null | boolean
-    recall_silk_2: null | boolean
-    recall_church_2: null | boolean
-    recall_flower_2: null | boolean
-    recall_red_2: null | boolean
+    read_face_1: null | boolean
+    read_silk_1: null | boolean
+    read_church_1: null | boolean
+    read_flower_1: null | boolean
+    read_red_1: null | boolean
+    read_face_2: null | boolean
+    read_silk_2: null | boolean
+    read_church_2: null | boolean
+    read_flower_2: null | boolean
+    read_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean
     orientation_weekday: null | boolean
     orientation_location: null | boolean
     orientation_region: null | boolean
-    animals: Array<{
-      word: string
-      order: number
-      is_animal: null | boolean
-    }>
+    recall_face: null | boolean
+    recall_silk: null | boolean
+    recall_church: null | boolean
+    recall_flower: null | boolean
+    recall_red: null | boolean
+    category_hint_face: null | boolean
+    category_hint_silk: null | boolean
+    category_hint_church: null | boolean
+    category_hint_flower: null | boolean
+    category_hint_red: null | boolean
+    multiple_choice_face: null | boolean
+    multiple_choice_silk: null | boolean
+    multiple_choice_church: null | boolean
+    multiple_choice_flower: null | boolean
+    multiple_choice_red: null | boolean
   }
   hints: Array<{
     word: string
@@ -327,27 +342,42 @@ export type SaveSamplerS8FormInput = {
     code: string
   }
   body: {
-    recall_face_1: null | boolean
-    recall_silk_1: null | boolean
-    recall_church_1: null | boolean
-    recall_flower_1: null | boolean
-    recall_red_1: null | boolean
-    recall_face_2: null | boolean
-    recall_silk_2: null | boolean
-    recall_church_2: null | boolean
-    recall_flower_2: null | boolean
-    recall_red_2: null | boolean
+    read_face_1: null | boolean
+    read_silk_1: null | boolean
+    read_church_1: null | boolean
+    read_flower_1: null | boolean
+    read_red_1: null | boolean
+    read_face_2: null | boolean
+    read_silk_2: null | boolean
+    read_church_2: null | boolean
+    read_flower_2: null | boolean
+    read_red_2: null | boolean
+    animals: Array<{
+      word: string
+      order: number
+      is_animal: null | boolean
+    }>
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean
     orientation_weekday: null | boolean
     orientation_location: null | boolean
     orientation_region: null | boolean
-    animals: Array<{
-      word: string
-      order: number
-      is_animal: null | boolean
-    }>
+    recall_face: null | boolean
+    recall_silk: null | boolean
+    recall_church: null | boolean
+    recall_flower: null | boolean
+    recall_red: null | boolean
+    category_hint_face: null | boolean
+    category_hint_silk: null | boolean
+    category_hint_church: null | boolean
+    category_hint_flower: null | boolean
+    category_hint_red: null | boolean
+    multiple_choice_face: null | boolean
+    multiple_choice_silk: null | boolean
+    multiple_choice_church: null | boolean
+    multiple_choice_flower: null | boolean
+    multiple_choice_red: null | boolean
   }
 }
 export type SaveSamplerS8FormOutput = {

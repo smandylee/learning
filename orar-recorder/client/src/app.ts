@@ -746,7 +746,7 @@ samplerBtn.onclick = async () => {
 
   await searchSamplers()
 }
-samplerBtn.onclick(null as any)
+// samplerBtn.onclick(null as any)
 
 function genLoadSamplerForm(options: {
   formName: string
@@ -1391,22 +1391,37 @@ let loadS8Form = genLoadSamplerForm({
       }
 
       // Populate static fields
-      form.recall_face_1.value = json.formData.recall_face_1
-      form.recall_silk_1.value = json.formData.recall_silk_1
-      form.recall_church_1.value = json.formData.recall_church_1
-      form.recall_flower_1.value = json.formData.recall_flower_1
-      form.recall_red_1.value = json.formData.recall_red_1
-      form.recall_face_2.value = json.formData.recall_face_2
-      form.recall_silk_2.value = json.formData.recall_silk_2
-      form.recall_church_2.value = json.formData.recall_church_2
-      form.recall_flower_2.value = json.formData.recall_flower_2
-      form.recall_red_2.value = json.formData.recall_red_2
+      form.read_face_1.value = json.formData.read_face_1
+      form.read_silk_1.value = json.formData.read_silk_1
+      form.read_church_1.value = json.formData.read_church_1
+      form.read_flower_1.value = json.formData.read_flower_1
+      form.read_red_1.value = json.formData.read_red_1
+      form.read_face_2.value = json.formData.read_face_2
+      form.read_silk_2.value = json.formData.read_silk_2
+      form.read_church_2.value = json.formData.read_church_2
+      form.read_flower_2.value = json.formData.read_flower_2
+      form.read_red_2.value = json.formData.read_red_2
       form.orientation_day.value = json.formData.orientation_day
       form.orientation_month.value = json.formData.orientation_month
       form.orientation_year.value = json.formData.orientation_year
       form.orientation_weekday.value = json.formData.orientation_weekday
       form.orientation_location.value = json.formData.orientation_location
       form.orientation_region.value = json.formData.orientation_region
+      form.recall_face.value = json.formData.recall_face
+      form.recall_silk.value = json.formData.recall_silk
+      form.recall_church.value = json.formData.recall_church
+      form.recall_flower.value = json.formData.recall_flower
+      form.recall_red.value = json.formData.recall_red
+      form.category_hint_face.value = json.formData.category_hint_face
+      form.category_hint_silk.value = json.formData.category_hint_silk
+      form.category_hint_church.value = json.formData.category_hint_church
+      form.category_hint_flower.value = json.formData.category_hint_flower
+      form.category_hint_red.value = json.formData.category_hint_red
+      form.multiple_choice_face.value = json.formData.multiple_choice_face
+      form.multiple_choice_silk.value = json.formData.multiple_choice_silk
+      form.multiple_choice_church.value = json.formData.multiple_choice_church
+      form.multiple_choice_flower.value = json.formData.multiple_choice_flower
+      form.multiple_choice_red.value = json.formData.multiple_choice_red
 
       let animalItems = querySelector<HTMLDivElement>(
         '.input-items[data-list="animals"]',
@@ -1635,23 +1650,38 @@ let loadS8Form = genLoadSamplerForm({
       await saveSamplerS8Form({
         params: { code: sampler_code },
         body: {
-          recall_face_1: getValue('recall_face_1'),
-          recall_silk_1: getValue('recall_silk_1'),
-          recall_church_1: getValue('recall_church_1'),
-          recall_flower_1: getValue('recall_flower_1'),
-          recall_red_1: getValue('recall_red_1'),
-          recall_face_2: getValue('recall_face_2'),
-          recall_silk_2: getValue('recall_silk_2'),
-          recall_church_2: getValue('recall_church_2'),
-          recall_flower_2: getValue('recall_flower_2'),
-          recall_red_2: getValue('recall_red_2'),
+          read_face_1: getValue('read_face_1'),
+          read_silk_1: getValue('read_silk_1'),
+          read_church_1: getValue('read_church_1'),
+          read_flower_1: getValue('read_flower_1'),
+          read_red_1: getValue('read_red_1'),
+          read_face_2: getValue('read_face_2'),
+          read_silk_2: getValue('read_silk_2'),
+          read_church_2: getValue('read_church_2'),
+          read_flower_2: getValue('read_flower_2'),
+          read_red_2: getValue('read_red_2'),
+          animals,
           orientation_day: getValue('orientation_day'),
           orientation_month: getValue('orientation_month'),
           orientation_year: getValue('orientation_year'),
           orientation_weekday: getValue('orientation_weekday'),
           orientation_location: getValue('orientation_location'),
           orientation_region: getValue('orientation_region'),
-          animals,
+          recall_face: getValue('recall_face'),
+          recall_silk: getValue('recall_silk'),
+          recall_church: getValue('recall_church'),
+          recall_flower: getValue('recall_flower'),
+          recall_red: getValue('recall_red'),
+          category_hint_face: getValue('category_hint_face'),
+          category_hint_silk: getValue('category_hint_silk'),
+          category_hint_church: getValue('category_hint_church'),
+          category_hint_flower: getValue('category_hint_flower'),
+          category_hint_red: getValue('category_hint_red'),
+          multiple_choice_face: getValue('multiple_choice_face'),
+          multiple_choice_silk: getValue('multiple_choice_silk'),
+          multiple_choice_church: getValue('multiple_choice_church'),
+          multiple_choice_flower: getValue('multiple_choice_flower'),
+          multiple_choice_red: getValue('multiple_choice_red'),
         },
       })
     },
