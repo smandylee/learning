@@ -183,6 +183,10 @@ export type GetSamplerS8FormOutput = {
       is_animal: null | boolean
     }>
   }
+  hints: Array<{
+    word: string
+    is_animal: null | 0
+  }>
 }
 
 // GET /api/samplers/:code/s3

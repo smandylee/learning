@@ -5,6 +5,7 @@ import { int, number, object, optional, string, values } from 'cast.ts'
 import { backupDB, db, dbFile } from './src/db'
 import { find, seedRow, truncate } from 'better-sqlite3-proxy'
 import { env } from './src/env'
+import { get_word } from './src/word'
 
 let excelRowParser = object({
   'old order': optional(int()),
@@ -172,5 +173,93 @@ async function main() {
       }
     }
   })()
+
+  function split_words(text: string) {
+    return (
+      text
+        .split('\n')
+        .flatMap(s => s.split('\t'))
+        // .flatMap(s => s.split(' '))
+        .map(s => s.trim())
+        .filter(s => s.length > 0)
+    )
+  }
+
+  type WordField = 'is_animal' | 'is_fruit' | 'is_transport'
+  function seed_words(text: string, field: WordField) {
+    let words = split_words(text)
+    for (let word of words) {
+      let row = get_word(word)
+      function set_field(field: WordField, value: boolean) {
+        let existing: null | 1 | 0 = row[field] as any
+        let new_value = value ? 1 : 0
+        if (existing !== new_value) {
+          row[field] = value
+        }
+      }
+      if (field == 'is_animal') {
+        set_field('is_animal', true)
+        set_field('is_fruit', false)
+        set_field('is_transport', false)
+      } else if (field == 'is_fruit') {
+        set_field('is_animal', false)
+        set_field('is_fruit', true)
+        set_field('is_transport', false)
+      } else if (field == 'is_transport') {
+        set_field('is_animal', false)
+        set_field('is_fruit', false)
+        set_field('is_transport', true)
+      }
+    }
+  }
+
+  let fruits = `
+橙	蘋果	荔枝	蓮霧	火龍果	車厘茄	士多啤梨
+梨	啤梨	龍眼	柚子	牛油果	蔓越莓	大樹菠蘿
+桃	布冧	藍藻	釋迦	桃駁梨	龍珠果	黑加侖子
+柑	木瓜	石榴	杏桃	哈蜜瓜	蕃茄仔	番鬼荔枝
+桔	香蕉	沙梨	香瓜	奇異果		
+柿	提子	枇杷	葡萄	車厘子		
+	蜜瓜	蟠桃	櫻桃	蛇皮果		
+	林柿	碌柚	蜜柑	水晶梨		
+	西柚	菱角		水蜜桃		
+	檸檬	蕃茄		葡提子		
+	蘋果	草莓		沙田柚		
+	榴槤	楊桃		熱情果		
+	山竹	紅柿		番石榴		
+	雪梨	椰子		紅毛丹		
+	芒果	蜜桃		無花果		
+	菠蘿	大蕉		青蘋果		
+	西莓	青椒		人參果		
+	紅莓	香梨		猴頭果		
+	藍莓	貢梨		牛奶蕉		
+	西瓜	鴨梨		青提子		
+	南瓜			百香果		
+`
+  let transport = `
+船	火車	快艇	舢舨	飛翼船	滑翔機	天星小輛
+轎	電車	木船		電單車	潛水艇	渡海小輪
+	巴士	警車		直昇機	戰鬥機	水上的士
+	地鐵	輕軌		綿羊仔	手推車	水上單車
+	高鐵	城軌		電動車	傷殘車	單軌列車
+	輛船	輪椅		四驅車	救護車	遠洋輪船
+	汽車	艇仔		獨木舟	火燭車	小型飛機
+	的士	纜車		坦克車	旅遊巴	無軌列車
+	輕鐵	遊艇		裝甲車	新幹線	電動巴士
+	單車	渡輪		大炮車	風火輪	磁浮列車
+	飛機	汽船		太空船	客貨van	航空母艦
+	小巴	小輪		三輪車	貨櫃船	
+	滑板	輪船		木頭車	三腳雞 (篤篤)	
+	飛機	貨車		降落傘	氫氣球	
+	郵輛	van仔		人力車	穿梭機	
+	軍艦	吊車		私家車	自行車	
+	帆船	貨van		吉普車	獨輪車	
+	飛船	村巴		農夫車	嬰兒車	
+	馬車	西鐵		摩托車	泥頭車	
+	牛車	港鐵		平衡車		
+	火箭	艇仔		滑行車		
+`
+  seed_words(fruits, 'is_fruit')
+  seed_words(transport, 'is_transport')
 }
 main().catch(e => console.error(e))

@@ -186,6 +186,8 @@ export type Word = {
   id?: null | number
   content: string
   is_animal: null | boolean
+  is_fruit: null | boolean
+  is_transport: null | boolean
 }
 
 export type S8Animal = {

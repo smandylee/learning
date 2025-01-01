@@ -1,5 +1,6 @@
 import {
   array,
+  literal,
   boolean,
   dict,
   float,
@@ -25,6 +26,7 @@ import {
 } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
+import { get_word } from '../word'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
@@ -522,6 +524,19 @@ where s8_form_id = :s8_form_id
 order by "order" asc
 `)
 
+let select_s8_hint = db.prepare<
+  void[],
+  { word: string; is_animal: 0 | null }
+>(/* sql */ `
+select
+  word.content as word
+, word.is_animal as is_animal
+from word
+inner join s8_animal on s8_animal.word_id = word.id
+where word.is_animal is null or word.is_animal = 0
+group by word.id
+`)
+
 defAPI('GET', '/samplers/:code/s8', {
   name: 'getSamplerS8Form',
   inputParser: object({
@@ -529,6 +544,7 @@ defAPI('GET', '/samplers/:code/s8', {
   }),
   outputParser: object({
     formData: s8Form,
+    hints: array(object({ word: string(), is_animal: nullable(literal(0)) })),
   }),
   jwt: true,
   fn(input) {
@@ -537,6 +553,8 @@ defAPI('GET', '/samplers/:code/s8', {
 
     let form = proxy.s8_form[sampler.id!]
     let animals = select_s8_form_animals.all({ s8_form_id: sampler.id! })
+
+    let hints = select_s8_hint.all()
 
     return {
       formData: {
@@ -552,6 +570,7 @@ defAPI('GET', '/samplers/:code/s8', {
         recall_red_2: form?.recall_red_2 ?? null,
         animals,
       },
+      hints,
     }
   },
 })
@@ -825,21 +844,17 @@ defAPI('POST', '/samplers/:code/s8', {
       }
     }
 
+    // set word state
     for (let animal of new_animals) {
+      let word = get_word(animal.word)
+      if (word.is_animal != animal.is_animal) {
+        word.is_animal = animal.is_animal
+      }
     }
 
     return {}
   },
 })
-
-function get_word(content: string) {
-  let row = find(proxy.word, { content })
-  if (row) {
-    return row
-  }
-  let id = proxy.word.push({ content, is_animal: null })
-  return proxy.word[id]
-}
 
 defAPI('POST', '/samplers/demographic', {
   name: 'saveSamplerDemographic',

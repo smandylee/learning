@@ -200,6 +200,8 @@ word
 id integer PK
 content text
 is_animal boolean NULL
+is_fruit boolean NULL
+is_transport boolean NULL
 
 
 s8_animal
