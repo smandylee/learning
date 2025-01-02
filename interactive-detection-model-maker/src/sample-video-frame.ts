@@ -7,6 +7,7 @@ import { secondsToString } from 'ffmpeg-progress'
 import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
 import { scanVideoDuration } from './scan-duration'
+import { find } from 'better-sqlite3-proxy'
 
 let frame_interval_seconds = 1 / 30
 
@@ -272,16 +273,22 @@ async function sampleByGroup(options: {
     for (; seconds >= 0; seconds -= frame_interval_seconds) {
       seconds = +seconds.toFixed(2)
       let image_file = `images/a${action_id}-p${person_id}-v${video_id}-s${seconds}.jpg`
-      if (existsSync(image_file)) {
+
+      if (!existsSync(image_file)) {
+        take_from_video({ video_file, seconds, image_file })
+        if (!existsSync(image_file)) {
+          // slicing after video ends, move backward a bit
+          continue
+        }
+      }
+
+      let row = find(proxy.image, { path: image_file })
+      if (row) {
         // slicing into same frame, taking too much images from this video
         // TODO mark in db to skip this video from future picking
-        return
+        break
       }
-      take_from_video({ video_file, seconds, image_file })
-      if (!existsSync(image_file)) {
-        // slicing after video ends, move backward a bit
-        continue
-      }
+
       // successfully slice from the video
       proxy.image.push({
         video_id,
