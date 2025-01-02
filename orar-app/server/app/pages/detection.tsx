@@ -58,6 +58,11 @@ ion-content ion-button {
   font-size: 1.25rem;
 }
 
+#buttons_webcam ion-button {
+  font-size: 1.1rem;
+  /* max-width: calc(50% - 0.5rem); */
+}
+
 [data-facing-mode="user"] .back-camera {
   display: none;
 }
@@ -541,13 +546,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
             <span class="start-camera">
               {type === 'training' ? (
-                <Locale en="Start Training" zh_hk="開始練習" zh_cn="开始练习" />
+                <Locale en="Start" zh_hk="開始練習" zh_cn="开始练习" />
               ) : (
-                <Locale
-                  en="Start Diagnosis"
-                  zh_hk="開始診斷"
-                  zh_cn="开始诊断"
-                />
+                <Locale en="Start" zh_hk="開始診斷" zh_cn="开始诊断" />
               )}
             </span>
             <span class="stop-camera">
@@ -567,7 +568,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           >
             <ion-icon name="cloud-upload" slot="start"></ion-icon>
             <span class="upload">
-              <Locale en="Upload Result" zh_hk="上傳結果" zh_cn="上传结果" />
+              <Locale en="Upload" zh_hk="上傳結果" zh_cn="上传结果" />
             </span>
             <span class="uploading">
               <Locale en="Uploading..." zh_hk="上傳中..." zh_cn="上传中..." />
@@ -583,7 +584,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <ion-button onclick="playDemo()" hidden={has_demo ? undefined : ''}>
             <ion-icon name="videocam" slot="start"></ion-icon>
             <span>
-              <Locale en="Demonstrate" zh_hk="示範" zh_cn="示范" />
+              <Locale en="Demo" zh_hk="示範" zh_cn="示范" />
             </span>
           </ion-button>
           {webcamPlugin.node}
