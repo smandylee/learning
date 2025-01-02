@@ -7,7 +7,7 @@ import { secondsToString } from 'ffmpeg-progress'
 import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
 
-let frame_interval_seconds = 1 / 33
+let frame_interval_seconds = 1 / 30
 
 mkdirSync('images', { recursive: true })
 
@@ -220,7 +220,7 @@ function sampleByGroup(options: {
 
       // 4.2. if only 1 sample, pick end of video
       if (video_seconds.length == 1) {
-        return video.seconds - frame_interval_seconds
+        return video.seconds - frame_interval_seconds * 2
       }
 
       // 4.3. if only 2 samples, pick start of video
