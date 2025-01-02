@@ -785,6 +785,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               value={perform_count / train_times}
               color={perform_count >= train_times ? 'success' : 'primary'}
             ></ion-progress-bar>
+            <style id="progressStyle"></style>
+            {type === 'training' && perform_count >= train_times
+              ? Style(finishStyle)
+              : null}
           </div>
         ) : null}
 
@@ -793,6 +797,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     </>
   )
 }
+
+let finishStyle = /* css */ `
+:root {
+  --ion-color-primary: oklab(40.1% -1.1143 0.045);
+}
+`
 
 function UpdateRemark(attrs: {}, context: WsContext) {
   try {
@@ -944,6 +954,13 @@ function attachRoutes(app: Router) {
           'eval',
           perform_count >= train_times ? `fireEmoji()` : `fireConfetti(200)`,
         ])
+        if (perform_count >= train_times) {
+          messages.push([
+            'eval',
+            /* javascript */
+            `progressStyle.innerHTML = ${JSON.stringify(finishStyle)}`,
+          ])
+        }
       }
     } catch (error) {
       messages.push([
