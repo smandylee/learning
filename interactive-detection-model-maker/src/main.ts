@@ -17,12 +17,20 @@ import { evaluateModel } from './model'
 import { startServer } from './server'
 import { sleep } from '@beenotung/tslib/async/wait'
 
+let debug_sample_video_frame = false
+
 async function main() {
   let timer = startTimer('init')
   let server = await startServer({ timer })
   await initializeModel({ timer })
   for (;;) {
     await splitPerson({ timer })
+
+    if (debug_sample_video_frame) {
+      await sampleVideoFrame({ timer })
+      continue
+    }
+
     let evaluateResult = await evaluateModel({ timer })
     if (evaluateResult === 'good') {
       break
