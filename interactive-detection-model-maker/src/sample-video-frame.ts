@@ -6,6 +6,7 @@ import { execSync } from 'child_process'
 import { secondsToString } from 'ffmpeg-progress'
 import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
+import { scanVideoDuration } from './scan-duration'
 
 let frame_interval_seconds = 1 / 30
 
@@ -40,7 +41,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   timer.setEstimateProgress(total_new_samples)
 
   if (new_train_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'train',
       sample_count: new_train_samples,
@@ -48,7 +49,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   }
 
   if (new_val_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'val',
       sample_count: new_val_samples,
@@ -56,7 +57,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   }
 
   if (new_test_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'test',
       sample_count: new_test_samples,
@@ -117,7 +118,7 @@ inner join person on person.id = video.person_id
 where person.group_type = :group_type
 `)
 
-function sampleByGroup(options: {
+async function sampleByGroup(options: {
   timer: Timer
   group_type: GroupType
   sample_count: number
@@ -129,6 +130,13 @@ function sampleByGroup(options: {
 
   if (all_videos.length == 0) {
     throw new Error(`no videos for group "${group_type}"`)
+  }
+
+  for (let video of all_videos) {
+    if (video.seconds) continue
+    let row = proxy.video[video.video_id]
+    await scanVideoDuration(row)
+    video.seconds = row.seconds!
   }
 
   let all_action_ids = Array.from(

@@ -16,15 +16,13 @@ import { initializeModel } from './model'
 import { evaluateModel } from './model'
 import { startServer } from './server'
 import { sleep } from '@beenotung/tslib/async/wait'
-import { scanDuration } from './scan-duration'
 
 async function main() {
   let timer = startTimer('init')
   let server = await startServer({ timer })
-  await splitPerson({ timer })
-  await scanDuration({ timer })
   await initializeModel({ timer })
   for (;;) {
+    await splitPerson({ timer })
     let evaluateResult = await evaluateModel({ timer })
     if (evaluateResult === 'good') {
       break
