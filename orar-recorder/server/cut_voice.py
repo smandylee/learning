@@ -7,7 +7,7 @@ from moviepy.video.io.ffmpeg_tools import ffmpeg_extract_subclip
 
 # 設置參數
 FOLDER = "res/videos"  # 文件夾名稱
-ENERGY_THRESHOLD = 0.01  # 能量檢測閾值（調整此值來適配不同音頻）
+ENERGY_THRESHOLD = 0.003  # 能量檢測閾值（調整此值來適配不同音頻）
 MIN_SILENCE_DURATION = 0.3  # 靜默時間（秒），用於分割語音段
 
 # 提取音頻
