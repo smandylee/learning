@@ -9,6 +9,8 @@ let seedData: SeedData = {
 // export videos
 addByActionName(seedData, 'Tongue Up')
 addByActionName(seedData, 'Tongue Down')
+addByActionName(seedData, 'Tongue Left')
+addByActionName(seedData, 'Tongue Right')
 
 let file = './res/tongue.json'
 mkdirSync(dirname(file), { recursive: true })
