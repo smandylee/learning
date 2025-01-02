@@ -1,7 +1,9 @@
 import {
   array,
+  literal,
   boolean,
   dict,
+  float,
   id,
   nullable,
   number,
@@ -12,7 +14,7 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
+import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
 import {
   proxy,
   S1Form,
@@ -24,6 +26,7 @@ import {
 } from '../proxy'
 import { HttpError } from '../http.error'
 import { db } from '../db'
+import { get_word } from '../word'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
@@ -258,7 +261,9 @@ defAPI('GET', '/samplers/:code/eat10', {
 const demographicForm = object({
   // id: id(),
   code: string(),
-  is_healthy_normal: nullable(boolean()),
+  is_healthy_normal: nullable(
+    values(['non_stroke' as const, 'stroke' as const]),
+  ),
   name_zh: nullable(string()),
   gender: nullable(
     values(['male' as const, 'female' as const, 'others' as const]),
@@ -389,7 +394,7 @@ const demographicForm = object({
 
 let emptyDemographic: SamplerDemographic = {
   id: null,
-  is_healthy_normal: false,
+  is_healthy_normal: null,
   name_zh: null,
   gender: null,
   gender_others: null,
@@ -486,17 +491,72 @@ defAPI('GET', '/samplers/:code/demographic', {
 })
 
 let s8Form = object({
-  recall_face_1: nullable(boolean()),
-  recall_silk_1: nullable(boolean()),
-  recall_church_1: nullable(boolean()),
-  recall_flower_1: nullable(boolean()),
-  recall_red_1: nullable(boolean()),
-  recall_face_2: nullable(boolean()),
-  recall_silk_2: nullable(boolean()),
-  recall_church_2: nullable(boolean()),
-  recall_flower_2: nullable(boolean()),
-  recall_red_2: nullable(boolean()),
+  read_face_1: nullable(boolean()),
+  read_silk_1: nullable(boolean()),
+  read_church_1: nullable(boolean()),
+  read_flower_1: nullable(boolean()),
+  read_red_1: nullable(boolean()),
+  read_face_2: nullable(boolean()),
+  read_silk_2: nullable(boolean()),
+  read_church_2: nullable(boolean()),
+  read_flower_2: nullable(boolean()),
+  read_red_2: nullable(boolean()),
+  animals: array(
+    object({
+      word: string({ trim: true }),
+      order: float(),
+      is_animal: nullable(boolean()),
+    }),
+  ),
+  orientation_day: nullable(boolean()),
+  orientation_month: nullable(boolean()),
+  orientation_year: nullable(boolean()),
+  orientation_weekday: nullable(boolean()),
+  orientation_location: nullable(boolean()),
+  orientation_region: nullable(boolean()),
+  recall_face: nullable(boolean()),
+  recall_silk: nullable(boolean()),
+  recall_church: nullable(boolean()),
+  recall_flower: nullable(boolean()),
+  recall_red: nullable(boolean()),
+  category_hint_face: nullable(boolean()),
+  category_hint_silk: nullable(boolean()),
+  category_hint_church: nullable(boolean()),
+  category_hint_flower: nullable(boolean()),
+  category_hint_red: nullable(boolean()),
+  multiple_choice_face: nullable(boolean()),
+  multiple_choice_silk: nullable(boolean()),
+  multiple_choice_church: nullable(boolean()),
+  multiple_choice_flower: nullable(boolean()),
+  multiple_choice_red: nullable(boolean()),
 })
+
+let select_s8_form_animals = db.prepare<
+  { s8_form_id: number },
+  { word: string; order: number; is_animal: boolean | null }
+>(/*sql*/ `
+select
+  word.content as word
+, s8_animal."order"
+, word.is_animal
+from s8_animal
+left join word on word.id = s8_animal.word_id
+where s8_form_id = :s8_form_id
+order by "order" asc
+`)
+
+let select_s8_hint = db.prepare<
+  void[],
+  { word: string; is_animal: 0 | null }
+>(/* sql */ `
+select
+  word.content as word
+, word.is_animal as is_animal
+from word
+inner join s8_animal on s8_animal.word_id = word.id
+where word.is_animal is null or word.is_animal = 0
+group by word.id
+`)
 
 defAPI('GET', '/samplers/:code/s8', {
   name: 'getSamplerS8Form',
@@ -505,25 +565,54 @@ defAPI('GET', '/samplers/:code/s8', {
   }),
   outputParser: object({
     formData: s8Form,
+    hints: array(object({ word: string(), is_animal: nullable(literal(0)) })),
   }),
   jwt: true,
   fn(input) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
+
     let form = proxy.s8_form[sampler.id!]
+    let animals = select_s8_form_animals.all({ s8_form_id: sampler.id! })
+
+    let hints = select_s8_hint.all()
+
     return {
       formData: {
-        recall_face_1: form?.recall_face_1 ?? null,
-        recall_silk_1: form?.recall_silk_1 ?? null,
-        recall_church_1: form?.recall_church_1 ?? null,
-        recall_flower_1: form?.recall_flower_1 ?? null,
-        recall_red_1: form?.recall_red_1 ?? null,
-        recall_face_2: form?.recall_face_2 ?? null,
-        recall_silk_2: form?.recall_silk_2 ?? null,
-        recall_church_2: form?.recall_church_2 ?? null,
-        recall_flower_2: form?.recall_flower_2 ?? null,
-        recall_red_2: form?.recall_red_2 ?? null,
+        read_face_1: form?.read_face_1 ?? null,
+        read_silk_1: form?.read_silk_1 ?? null,
+        read_church_1: form?.read_church_1 ?? null,
+        read_flower_1: form?.read_flower_1 ?? null,
+        read_red_1: form?.read_red_1 ?? null,
+        read_face_2: form?.read_face_2 ?? null,
+        read_silk_2: form?.read_silk_2 ?? null,
+        read_church_2: form?.read_church_2 ?? null,
+        read_flower_2: form?.read_flower_2 ?? null,
+        read_red_2: form?.read_red_2 ?? null,
+        animals,
+        orientation_day: form?.orientation_day ?? null,
+        orientation_month: form?.orientation_month ?? null,
+        orientation_year: form?.orientation_year ?? null,
+        orientation_weekday: form?.orientation_weekday ?? null,
+        orientation_location: form?.orientation_location ?? null,
+        orientation_region: form?.orientation_region ?? null,
+        recall_face: form?.recall_face ?? null,
+        recall_silk: form?.recall_silk ?? null,
+        recall_church: form?.recall_church ?? null,
+        recall_flower: form?.recall_flower ?? null,
+        recall_red: form?.recall_red ?? null,
+        category_hint_face: form?.category_hint_face ?? null,
+        category_hint_silk: form?.category_hint_silk ?? null,
+        category_hint_church: form?.category_hint_church ?? null,
+        category_hint_flower: form?.category_hint_flower ?? null,
+        category_hint_red: form?.category_hint_red ?? null,
+        multiple_choice_face: form?.multiple_choice_face ?? null,
+        multiple_choice_silk: form?.multiple_choice_silk ?? null,
+        multiple_choice_church: form?.multiple_choice_church ?? null,
+        multiple_choice_flower: form?.multiple_choice_flower ?? null,
+        multiple_choice_red: form?.multiple_choice_red ?? null,
       },
+      hints,
     }
   },
 })
@@ -745,20 +834,87 @@ defAPI('POST', '/samplers/:code/s8', {
   jwt: true,
   fn(input, jwt) {
     let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) {throw new HttpError(404, 'sampler not found')}
-    let row: Omit<S8Form, 'id'> = {
-      recall_face_1: input.body.recall_face_1,
-      recall_silk_1: input.body.recall_silk_1,
-      recall_church_1: input.body.recall_church_1,
-      recall_flower_1: input.body.recall_flower_1,
-      recall_red_1: input.body.recall_red_1,
-      recall_face_2: input.body.recall_face_2,
-      recall_silk_2: input.body.recall_silk_2,
-      recall_church_2: input.body.recall_church_2,
-      recall_flower_2: input.body.recall_flower_2,
-      recall_red_2: input.body.recall_red_2,
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
     }
+
+    // Sanitize the animals field
+    let new_animals = input.body.animals.filter(
+      animal => animal.word.length > 0,
+    )
+
+    let row: Omit<S8Form, 'id'> = {
+      read_face_1: input.body.read_face_1,
+      read_silk_1: input.body.read_silk_1,
+      read_church_1: input.body.read_church_1,
+      read_flower_1: input.body.read_flower_1,
+      read_red_1: input.body.read_red_1,
+      read_face_2: input.body.read_face_2,
+      read_silk_2: input.body.read_silk_2,
+      read_church_2: input.body.read_church_2,
+      read_flower_2: input.body.read_flower_2,
+      read_red_2: input.body.read_red_2,
+      orientation_day: input.body.orientation_day,
+      orientation_month: input.body.orientation_month,
+      orientation_year: input.body.orientation_year,
+      orientation_weekday: input.body.orientation_weekday,
+      orientation_location: input.body.orientation_location,
+      orientation_region: input.body.orientation_region,
+      recall_face: input.body.recall_face,
+      recall_silk: input.body.recall_silk,
+      recall_church: input.body.recall_church,
+      recall_flower: input.body.recall_flower,
+      recall_red: input.body.recall_red,
+      category_hint_face: input.body.category_hint_face,
+      category_hint_silk: input.body.category_hint_silk,
+      category_hint_church: input.body.category_hint_church,
+      category_hint_flower: input.body.category_hint_flower,
+      category_hint_red: input.body.category_hint_red,
+      multiple_choice_face: input.body.multiple_choice_face,
+      multiple_choice_silk: input.body.multiple_choice_silk,
+      multiple_choice_church: input.body.multiple_choice_church,
+      multiple_choice_flower: input.body.multiple_choice_flower,
+      multiple_choice_red: input.body.multiple_choice_red,
+    }
+
     saveForm(proxy.s8_form, sampler.id!, row)
+
+    // delete animals that are no longer in the input, or update the word if changed
+    let existing_animals = filter(proxy.s8_animal, { s8_form_id: sampler.id! })
+    for (let existing_animal of existing_animals) {
+      let animal = new_animals.find(
+        animal => animal.order === existing_animal.order,
+      )
+      if (!animal) {
+        delete proxy.s8_animal[existing_animal.id!]
+      } else if (existing_animal.word!.content !== animal.word) {
+        existing_animal.word_id = get_word(animal.word).id!
+      }
+    }
+
+    // insert new animals from the input
+    for (let new_animal of new_animals) {
+      let row = find(proxy.s8_animal, {
+        s8_form_id: sampler.id!,
+        order: new_animal.order,
+      })
+      if (!row) {
+        proxy.s8_animal.push({
+          s8_form_id: sampler.id!,
+          order: new_animal.order,
+          word_id: get_word(new_animal.word).id!,
+        })
+      }
+    }
+
+    // set word state
+    for (let animal of new_animals) {
+      let word = get_word(animal.word)
+      if (word.is_animal != animal.is_animal) {
+        word.is_animal = animal.is_animal
+      }
+    }
+
     return {}
   },
 })

@@ -61,6 +61,7 @@ import {
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
 import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
@@ -148,6 +149,11 @@ let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
 let samplerList = querySelector('#samplerList')
 let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
+let animalDataList = querySelector('#animalDataList') as HTMLDataListElement
+let fruitDataList = querySelector('#fruitDataList') as HTMLDataListElement
+let transportDataList = querySelector(
+  '#transportDataList',
+) as HTMLDataListElement
 let demographicFormTemplate = querySelector<HTMLTemplateElement>(
   'template[data-form="demographicForm"]',
 )
@@ -167,19 +173,19 @@ let cardTemplate = querySelector('.card', cardListGroupItemTemplate)
 
 let samplerItemTemplate = querySelector('.sampler-item')
 
-let s1InputItemTemplate = querySelector(
+let multiInputItemTemplate = querySelector(
   '.input-items .inline-label',
   samplerItemTemplate,
 )
 patchButton(
-  querySelector<HTMLButtonElement>('.add-item-btn', s1InputItemTemplate),
+  querySelector<HTMLButtonElement>('.add-item-btn', multiInputItemTemplate),
   'small',
 )
 patchButton(
-  querySelector<HTMLButtonElement>('.remove-item-btn', s1InputItemTemplate),
+  querySelector<HTMLButtonElement>('.remove-item-btn', multiInputItemTemplate),
   'small',
 )
-s1InputItemTemplate.remove()
+multiInputItemTemplate.remove()
 
 for (let saveBtn of samplerItemTemplate.querySelectorAll<HTMLButtonElement>(
   '.sampler-item--save-btn',
@@ -836,8 +842,8 @@ let loadDemographicForm = genLoadSamplerForm({
           input.value = span.textContent!
         }
 
-        querySelector<HTMLInputElement>('#is_healthy_normal', form).checked =
-          sampler.is_healthy_normal || false
+        querySelector<HTMLSelectElement>('#is_healthy_normal', form).value =
+          sampler.is_healthy_normal || ''
         querySelector<HTMLInputElement>('#name_zh', form).value =
           sampler.name_zh || ''
         querySelector<HTMLInputElement>('#gender', form).value =
@@ -978,7 +984,7 @@ let loadDemographicForm = genLoadSamplerForm({
         await saveSamplerDemographic({
           body: {
             code: sampler_code,
-            is_healthy_normal: getBoolean('is_healthy_normal'),
+            is_healthy_normal: getString('is_healthy_normal'),
             name_zh: getString('name_zh'),
             gender: getString('gender'),
             gender_others: getString('gender_others'),
@@ -1198,7 +1204,7 @@ let loadS1Form = genLoadSamplerForm({
           }
         }
         function addItem(value: string) {
-          let item = s1InputItemTemplate.cloneNode(true) as HTMLDivElement
+          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
           let input = querySelector<HTMLInputElement>('input', item)
           let addBeforeBtn = querySelector<HTMLButtonElement>(
             '.add-item-btn',
@@ -1350,22 +1356,257 @@ let loadS3Form = genLoadSamplerForm({
     },
   }),
 })
-
 let loadS8Form = genLoadSamplerForm({
   formName: 'S8: MOCA-5',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
+      let words_json = await getWords({ query: { type: 'is_animal' } })
       let json = await getSamplerS8Form({ params: { code: sampler_code } })
-      form.recall_face_1.value = json.formData.recall_face_1
-      form.recall_silk_1.value = json.formData.recall_silk_1
-      form.recall_church_1.value = json.formData.recall_church_1
-      form.recall_flower_1.value = json.formData.recall_flower_1
-      form.recall_red_1.value = json.formData.recall_red_1
-      form.recall_face_2.value = json.formData.recall_face_2
-      form.recall_silk_2.value = json.formData.recall_silk_2
-      form.recall_church_2.value = json.formData.recall_church_2
-      form.recall_flower_2.value = json.formData.recall_flower_2
-      form.recall_red_2.value = json.formData.recall_red_2
+
+      type State = CheckWordOutput['state']
+
+      // Populate word list
+      let words: Record<string, State> = {}
+
+      // Populate the auto-complete list
+      animalDataList.textContent = ''
+      for (let word of words_json.words) {
+        let option = document.createElement('option')
+        option.value = word
+        animalDataList.appendChild(option)
+        words[word] = 'correct'
+      }
+      for (let hint of json.hints) {
+        let option = document.createElement('option')
+        option.value = hint.word
+        animalDataList.appendChild(option)
+        switch (hint.is_animal) {
+          case null:
+            words[hint.word] = 'default'
+            continue
+          case 0:
+            words[hint.word] = 'incorrect'
+            continue
+        }
+      }
+
+      // Populate static fields
+      form.read_face_1.value = json.formData.read_face_1
+      form.read_silk_1.value = json.formData.read_silk_1
+      form.read_church_1.value = json.formData.read_church_1
+      form.read_flower_1.value = json.formData.read_flower_1
+      form.read_red_1.value = json.formData.read_red_1
+      form.read_face_2.value = json.formData.read_face_2
+      form.read_silk_2.value = json.formData.read_silk_2
+      form.read_church_2.value = json.formData.read_church_2
+      form.read_flower_2.value = json.formData.read_flower_2
+      form.read_red_2.value = json.formData.read_red_2
+      form.orientation_day.value = json.formData.orientation_day
+      form.orientation_month.value = json.formData.orientation_month
+      form.orientation_year.value = json.formData.orientation_year
+      form.orientation_weekday.value = json.formData.orientation_weekday
+      form.orientation_location.value = json.formData.orientation_location
+      form.orientation_region.value = json.formData.orientation_region
+      form.recall_face.value = json.formData.recall_face
+      form.recall_silk.value = json.formData.recall_silk
+      form.recall_church.value = json.formData.recall_church
+      form.recall_flower.value = json.formData.recall_flower
+      form.recall_red.value = json.formData.recall_red
+      form.category_hint_face.value = json.formData.category_hint_face
+      form.category_hint_silk.value = json.formData.category_hint_silk
+      form.category_hint_church.value = json.formData.category_hint_church
+      form.category_hint_flower.value = json.formData.category_hint_flower
+      form.category_hint_red.value = json.formData.category_hint_red
+      form.multiple_choice_face.value = json.formData.multiple_choice_face
+      form.multiple_choice_silk.value = json.formData.multiple_choice_silk
+      form.multiple_choice_church.value = json.formData.multiple_choice_church
+      form.multiple_choice_flower.value = json.formData.multiple_choice_flower
+      form.multiple_choice_red.value = json.formData.multiple_choice_red
+
+      let animalItems = querySelector<HTMLDivElement>(
+        '.input-items[data-list="animals"]',
+        form,
+      )
+      let wordList = querySelector<HTMLDivElement>('[data-list="words"]', form)
+      let s8_all = querySelector<HTMLSpanElement>('#s8_all', form)
+      let s8_repeated = querySelector<HTMLSpanElement>('#s8_repeated', form)
+      let s8_non_animal = querySelector<HTMLSpanElement>('#s8_non_animal', form)
+      let s8_animals_correct = querySelector<HTMLSpanElement>(
+        '#s8_animals_correct',
+        form,
+      )
+      let s8_animals_score = querySelector<HTMLSpanElement>(
+        '#s8_animals_score',
+        form,
+      )
+
+      async function checkWords() {
+        let inputs = Array.from(
+          animalItems.querySelectorAll<HTMLInputElement>('input'),
+        )
+        let total = 0
+        let repeated = 0
+        let correct = 0
+        let wrong = 0
+        let seen = new Set<string>()
+        wordList.textContent = ''
+        let placeholderButton = document.createElement('button')
+        placeholderButton.style.width = '1px'
+        setButtonText(placeholderButton, '.')
+        wordList.appendChild(placeholderButton)
+        for (let input of inputs) {
+          let word = input.value.trim()
+          if (!word) continue
+          total++
+          if (seen.has(word)) {
+            repeated++
+            continue
+          }
+          seen.add(word)
+
+          // check word state
+          let state = words[word]
+          if (!state) {
+            let json = await checkWord({ query: { type: 'is_animal', word } })
+            state = json.state
+            words[word] = state
+          }
+          switch (state) {
+            case 'correct':
+              correct++
+              break
+            case 'incorrect':
+              wrong++
+              break
+            case 'default':
+              // unknown word, to be marked by the user
+              break
+          }
+
+          // show the word button
+          let button = document.createElement('button')
+          button.type = 'button'
+          setButtonText(button, word)
+          button.dataset.state = state
+          button.dataset.word = word
+          button.onclick = () => {
+            switch (button.dataset.state) {
+              case 'correct':
+                button.dataset.state = 'incorrect'
+                words[word] = 'incorrect'
+                break
+              case 'incorrect':
+                button.dataset.state = 'default'
+                words[word] = 'default'
+                break
+              case 'default':
+                button.dataset.state = 'correct'
+                words[word] = 'correct'
+                break
+            }
+          }
+          placeholderButton.remove()
+          wordList.appendChild(button)
+        }
+        s8_all.textContent = total.toString()
+        s8_repeated.textContent = repeated.toString()
+        s8_non_animal.textContent = wrong.toString()
+        s8_animals_correct.textContent = correct.toString()
+        let score = correct * 0.5
+        if (score > 9) score = 9
+        s8_animals_score.textContent = score.toFixed(1)
+        placeholderButton.remove()
+      }
+
+      function initItems(animals: { word: string; order: number }[]) {
+        animalItems.textContent = ''
+        function updateLabels() {
+          for (let i = 0; i < animalItems.children.length; i++) {
+            let item = animalItems.children[i]
+            let span = querySelector<HTMLSpanElement>('span', item)
+            span.textContent = `${i + 1}. `
+          }
+        }
+        function addEmptyItem() {
+          let items = animalItems.querySelectorAll<HTMLElement>('[data-order]')
+          let maxOrder =
+            items.length == 0 ? 0 : +items[items.length - 1].dataset.order!
+          return addItem({ word: '', order: maxOrder + 1 })
+        }
+        function addItem(animal: { word: string; order: number }) {
+          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
+          let input = querySelector<HTMLInputElement>('input', item)
+          let addBeforeBtn = querySelector<HTMLButtonElement>(
+            '.add-item-btn',
+            item,
+          )
+          let removeBtn = querySelector<HTMLButtonElement>(
+            '.remove-item-btn',
+            item,
+          )
+          input.value = animal.word
+          input.dataset.order = animal.order.toString()
+          input.setAttribute('list', 'animalDataList')
+          input.oninput = checkInput
+          addBeforeBtn.onclick = () => {
+            let before =
+              item.previousElementSibling?.querySelector('input')?.dataset.order
+            let after = +input.dataset.order!
+            if (before) {
+              let mid = (+before + after) / 2
+              animalItems.insertBefore(addItem({ word: '', order: mid }), item)
+              if (+before == mid || mid == after) {
+                animalItems
+                  .querySelectorAll<HTMLInputElement>('[data-order]')
+                  .forEach((input, index) => {
+                    input.dataset.order = (index + 1).toString()
+                  })
+              }
+            } else {
+              animalItems.insertBefore(
+                addItem({ word: '', order: after - 1 }),
+                item,
+              )
+            }
+            updateLabels()
+          }
+          removeBtn.onclick = () => {
+            if (animalItems.childElementCount == 1) {
+              input.value = ''
+            } else {
+              item.remove()
+              updateLabels()
+            }
+            checkWords()
+          }
+          if (animalItems.childElementCount == 0) {
+          }
+          animalItems.appendChild(item)
+          return item
+        }
+        function checkInput(event: Event) {
+          let input = event.currentTarget as HTMLInputElement
+          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
+          let lastItem = animalItems.children[animalItems.children.length - 1]
+          if (currentItem != lastItem) {
+            checkWords()
+            return
+          }
+          if (input.value) {
+            addEmptyItem()
+            updateLabels()
+            checkWords()
+          }
+        }
+        for (let value of animals) {
+          addItem(value)
+        }
+        addEmptyItem()
+        updateLabels()
+      }
+
+      initItems(json.formData.animals || [])
+      checkWords()
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -1379,19 +1620,68 @@ let loadS8Form = genLoadSamplerForm({
             return null
         }
       }
+
+      function getState(word: string) {
+        if (!word) return null
+        let button = querySelector(`[data-word="${word}"][data-state]`, form)
+        switch (button.dataset.state) {
+          case 'correct':
+            return true
+          case 'incorrect':
+            return false
+          default:
+            return null
+        }
+      }
+
+      let animals = Array.from(
+        form.querySelectorAll<HTMLInputElement>(
+          '.input-items[data-list="animals"] input',
+        ),
+        input => {
+          return {
+            word: input.value,
+            order: +input.dataset.order!,
+            is_animal: getState(input.value),
+          }
+        },
+      )
+
       await saveSamplerS8Form({
         params: { code: sampler_code },
         body: {
-          recall_face_1: getValue('recall_face_1'),
-          recall_silk_1: getValue('recall_silk_1'),
-          recall_church_1: getValue('recall_church_1'),
-          recall_flower_1: getValue('recall_flower_1'),
-          recall_red_1: getValue('recall_red_1'),
-          recall_face_2: getValue('recall_face_2'),
-          recall_silk_2: getValue('recall_silk_2'),
-          recall_church_2: getValue('recall_church_2'),
-          recall_flower_2: getValue('recall_flower_2'),
-          recall_red_2: getValue('recall_red_2'),
+          read_face_1: getValue('read_face_1'),
+          read_silk_1: getValue('read_silk_1'),
+          read_church_1: getValue('read_church_1'),
+          read_flower_1: getValue('read_flower_1'),
+          read_red_1: getValue('read_red_1'),
+          read_face_2: getValue('read_face_2'),
+          read_silk_2: getValue('read_silk_2'),
+          read_church_2: getValue('read_church_2'),
+          read_flower_2: getValue('read_flower_2'),
+          read_red_2: getValue('read_red_2'),
+          animals,
+          orientation_day: getValue('orientation_day'),
+          orientation_month: getValue('orientation_month'),
+          orientation_year: getValue('orientation_year'),
+          orientation_weekday: getValue('orientation_weekday'),
+          orientation_location: getValue('orientation_location'),
+          orientation_region: getValue('orientation_region'),
+          recall_face: getValue('recall_face'),
+          recall_silk: getValue('recall_silk'),
+          recall_church: getValue('recall_church'),
+          recall_flower: getValue('recall_flower'),
+          recall_red: getValue('recall_red'),
+          category_hint_face: getValue('category_hint_face'),
+          category_hint_silk: getValue('category_hint_silk'),
+          category_hint_church: getValue('category_hint_church'),
+          category_hint_flower: getValue('category_hint_flower'),
+          category_hint_red: getValue('category_hint_red'),
+          multiple_choice_face: getValue('multiple_choice_face'),
+          multiple_choice_silk: getValue('multiple_choice_silk'),
+          multiple_choice_church: getValue('multiple_choice_church'),
+          multiple_choice_flower: getValue('multiple_choice_flower'),
+          multiple_choice_red: getValue('multiple_choice_red'),
         },
       })
     },

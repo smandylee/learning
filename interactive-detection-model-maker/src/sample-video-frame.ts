@@ -225,6 +225,10 @@ function sampleByGroup(options: {
 
       // 4.3. if only 2 samples, pick start of video
       if (video_seconds.length == 2) {
+        // fix if the first sample was taken without video duration
+        if (video_seconds.some(s => s === 0)) {
+          return video.seconds / 2
+        }
         return 0
       }
 
@@ -275,6 +279,7 @@ function sampleByGroup(options: {
         video_id,
         seconds,
         path: image_file,
+        no_bounding_box: null,
       })
       all_images.push({
         person_id,

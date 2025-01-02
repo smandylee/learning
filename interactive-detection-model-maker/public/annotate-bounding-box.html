@@ -10,9 +10,20 @@
         position: relative;
         width: fit-content;
         height: fit-content;
+        max-width: 100%;
       }
       .image-container .bounding-box {
         position: absolute;
+      }
+      .image-container canvas {
+        border: 1px solid #000;
+      }
+      .prefix-canvas-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0 0.5rem;
+        align-content: flex-start;
       }
     </style>
   </head>
@@ -28,6 +39,7 @@
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
+        <div class="prefix-canvas-container"></div>
       </div>
     </div>
     <script type="module">
@@ -38,6 +50,7 @@
         showError,
         querySelector,
         setupKeyboardShortcuts,
+        cropImage,
       } = await import('./utils.js')
       let { detectFaceLandmarks } = await import('./plugins/face-landmarker.js')
 
@@ -48,44 +61,85 @@
           reset_button: querySelector('#reset-button'),
           auto_button: querySelector('#auto-button'),
           submit_button: querySelector('#submit-button'),
+          image_container: querySelector('.image-container'),
           image: querySelector('#image'),
+          prefix_canvas_container: querySelector('.prefix-canvas-container'),
         }
 
         let autoBoundingBox
 
-        dom.reset_button.onclick = () => {
+        dom.reset_button.onclick = resetBoxes
+
+        function resetBoxes() {
           document.body
-            .querySelectorAll('.bounding-box')
+            .querySelectorAll('.bounding-box,.prefix-canvas-container canvas')
             .forEach(e => e.remove())
         }
 
-        function createBoundingBox(event) {
+        function createBoundingBox(left, top, width, height) {
           let bounding_box = document.createElement('div')
           bounding_box.classList.add('bounding-box')
           bounding_box.classList.add('rainbow-border')
-          {
-            let rect = dom.image.getBoundingClientRect()
-            let left = event.clientX - rect.left
-            let top = event.clientY - rect.top
-            bounding_box.style.top = `${top}px`
-            bounding_box.style.left = `${left}px`
-            bounding_box.style.width = `${rect.width - left}px`
-            bounding_box.style.height = `${rect.height - top}px`
+          bounding_box.style.top = `${top}px`
+          bounding_box.style.left = `${left}px`
+          bounding_box.style.width = `${width}px`
+          bounding_box.style.height = `${height}px`
+
+          let image = dom.image
+          let canvas = document.createElement('canvas')
+          let context = canvas.getContext('2d')
+
+          function cropImage(left, top, width, height) {
+            let image_rect = image.getBoundingClientRect()
+            canvas.width = (width * image.naturalWidth) / image_rect.width
+            canvas.height = (height * image.naturalHeight) / image_rect.height
+            canvas.style.width = `${canvas.width}px`
+            canvas.style.height = `${canvas.height}px`
+            context.drawImage(
+              image,
+              (left * image.naturalWidth) / image_rect.width,
+              (top * image.naturalHeight) / image_rect.height,
+              canvas.width,
+              canvas.height,
+              0,
+              0,
+              canvas.width,
+              canvas.height,
+            )
           }
+
+          cropImage(left, top, width, height)
+
           bounding_box.onclick = event => {
-            let rect = bounding_box.getBoundingClientRect()
-            let width = event.clientX - rect.left
-            let height = event.clientY - rect.top
+            let box_rect = bounding_box.getBoundingClientRect()
+            let image_rect = image.getBoundingClientRect()
+            let left = box_rect.left - image_rect.left
+            let top = box_rect.top - image_rect.top
+            let width = event.clientX - box_rect.left
+            let height = event.clientY - box_rect.top
+
             bounding_box.style.width = `${width}px`
             bounding_box.style.height = `${height}px`
+
+            cropImage(left, top, width, height)
+
             bounding_box.onclick = () => {
               bounding_box.remove()
+              canvas.remove()
             }
           }
-          dom.image.parentElement.appendChild(bounding_box)
+          dom.prefix_canvas_container.appendChild(canvas)
+          dom.image_container.appendChild(bounding_box)
           return bounding_box
         }
-        dom.image.onclick = createBoundingBox
+        dom.image.onclick = event => {
+          let rect = dom.image.getBoundingClientRect()
+          let left = event.clientX - rect.left
+          let top = event.clientY - rect.top
+          let width = rect.width - left
+          let height = rect.height - top
+          createBoundingBox(left, top, width, height)
+        }
 
         async function loadData() {
           dom.image_class_list.textContent = 'Loading...'
@@ -134,7 +188,7 @@
             dom.class_list.appendChild(button)
           }
           dom.image.src = image_url
-          dom.image.onload = autoBoundThroat
+          dom.image.onload = autoBoundingBox
         }
         loadData().catch(showError)
 
@@ -157,17 +211,13 @@
 
           let rect = dom.image.getBoundingClientRect()
 
-          let bounding_box = document.createElement('div')
-          bounding_box.classList.add('bounding-box')
-          bounding_box.classList.add('rainbow-border')
-          bounding_box.style.top = `${top * rect.height}px`
-          bounding_box.style.left = `${left * rect.width}px`
-          bounding_box.style.width = `${width * rect.width}px`
-          bounding_box.style.height = `${height * rect.height}px`
-          bounding_box.onclick = () => {
-            bounding_box.remove()
-          }
-          dom.image.parentElement.appendChild(bounding_box)
+          let bounding_box = createBoundingBox(
+            left * rect.width,
+            top * rect.height,
+            width * rect.width,
+            height * rect.height,
+          )
+          dom.image_container.appendChild(bounding_box)
         }
 
         async function submitAnnotation() {
@@ -209,9 +259,7 @@
               bounding_boxes,
             })
             if (autoBoundingBox) {
-              document.body
-                .querySelectorAll('.bounding-box')
-                .forEach(e => e.remove())
+              resetBoxes()
             }
             await loadData()
           } catch (error) {

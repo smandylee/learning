@@ -1,3 +1,5 @@
+import 'fs'
+
 let points: any[] = []
 
 function tick() {

@@ -71,6 +71,7 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = (await handler(body)) || {}
         res.json(json)
       } catch (error) {
+        console.error(error)
         res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })

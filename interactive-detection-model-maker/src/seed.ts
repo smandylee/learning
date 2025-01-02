@@ -8,6 +8,7 @@ import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
 import { convertFile, scanVideo } from 'ffmpeg-progress'
+import { scanVideoDuration } from './scan-duration'
 
 let parser = object({
   videos: array(
@@ -48,8 +49,6 @@ async function main() {
   timer.setEstimateProgress(seedData.videos.length)
   mkdirSync('videos', { recursive: true })
   for (let video of seedData.videos) {
-    let path = video.path
-
     let action_id = find(proxy.action, { name: video.action_name })!.id!
     let person_id = find(proxy.person, { name: video.person_name })!.id!
 
@@ -63,67 +62,57 @@ async function main() {
     }
 
     // load videos from web server / local file system
-    if (path.startsWith('https://') || path.startsWith('http://')) {
+    if (video.path.startsWith('https://') || video.path.startsWith('http://')) {
       // web url version
-      let url = path
+      let url = video.path
 
       let row = find(proxy.video, { url })
       if (row) {
         check_refs(row)
+        if (!row.seconds) {
+          await scanVideoDuration(row)
+        }
         timer.tick()
         continue
       }
 
-      let file = 'videos/' + randomUUID() + extname(path)
+      let file = 'videos/' + randomUUID() + extname(video.path)
       await download_file(url, file)
 
-      proxy.video.push({
+      let id = proxy.video.push({
         url,
         path: file,
+        original_path: file,
         person_id,
         action_id,
         seconds: null,
       })
+      row = proxy.video[id]
+      await scanVideoDuration(row)
     } else {
       // filesystem path version
-      let path = video.path
-      let row = find(proxy.video, { path })
+      let original_path = video.path
+      let row = find(proxy.video, { original_path })
       if (row) {
         check_refs(row)
+        if (!row.seconds) {
+          await scanVideoDuration(row)
+        }
         timer.tick()
         continue
       }
 
-      proxy.video.push({
+      let id = proxy.video.push({
         url: null,
-        path,
+        path: original_path,
+        original_path: original_path,
         person_id,
         action_id,
         seconds: null,
       })
+      row = proxy.video[id]
+      await scanVideoDuration(row)
     }
-    timer.tick()
-  }
-
-  timer.next('scan videos duration')
-  let videoRows = filter(proxy.video, { seconds: null })
-  timer.setEstimateProgress(videoRows.length)
-  for (let video of videoRows) {
-    let inFile = video.path
-    let result = await scanVideo(inFile)
-
-    if (!result.seconds) {
-      // convert from mkv to mp4
-      let outFile = 'videos/' + randomUUID() + '.mp4'
-      await convertFile({
-        inFile,
-        outFile,
-      })
-      video.path = outFile
-      result = await scanVideo(outFile)
-    }
-
-    video.seconds = result.seconds
     timer.tick()
   }
 

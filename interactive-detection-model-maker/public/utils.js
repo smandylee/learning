@@ -49,6 +49,8 @@ export function querySelector(selector) {
 
 export function setupKeyboardShortcuts() {
   window.addEventListener('keypress', e => {
+    if (e.target.tagName === 'INPUT') return
+    if (e.target.tagName === 'TEXTAREA') return
     let buttons = document.querySelectorAll('button')
     for (let button of buttons) {
       if (button.textContent.startsWith(`[${e.key}] `)) {

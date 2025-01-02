@@ -19,6 +19,11 @@ Inside the server directory, you can run several commands:
   npm run build
     Builds the web project into 'dist' folder.
 
+  npx knex migrate:down
+    Revert the migration
+
+  npx erd-ui
+    Run database visualizer
 
 Get started by typing:
 

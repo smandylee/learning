@@ -1,3 +1,4 @@
+python_modules
 node_modules
 *.tgz
 dist

@@ -100,7 +100,7 @@ export type ActionSample = {
 export type SamplerDemographic = {
   id?: null | number
   sampler?: Sampler
-  is_healthy_normal: null | boolean
+  is_healthy_normal: null | ('non_stroke' | 'stroke')
   name_zh: null | string
   gender: null | ('male' | 'female' | 'others')
   gender_others: null | string
@@ -170,24 +170,54 @@ export type S3Form = {
 export type S8Form = {
   id?: null | number
   sampler?: Sampler
-  recall_face_1: null | boolean
-  recall_silk_1: null | boolean
-  recall_church_1: null | boolean
-  recall_flower_1: null | boolean
-  recall_red_1: null | boolean
-  recall_face_2: null | boolean
-  recall_silk_2: null | boolean
-  recall_church_2: null | boolean
-  recall_flower_2: null | boolean
-  recall_red_2: null | boolean
+  read_face_1: null | boolean
+  read_silk_1: null | boolean
+  read_church_1: null | boolean
+  read_flower_1: null | boolean
+  read_red_1: null | boolean
+  read_face_2: null | boolean
+  read_silk_2: null | boolean
+  read_church_2: null | boolean
+  read_flower_2: null | boolean
+  read_red_2: null | boolean
+  orientation_day: null | boolean
+  orientation_month: null | boolean
+  orientation_year: null | boolean
+  orientation_weekday: null | boolean
+  orientation_location: null | boolean
+  orientation_region: null | boolean
+  recall_face: null | boolean
+  recall_silk: null | boolean
+  recall_church: null | boolean
+  recall_flower: null | boolean
+  recall_red: null | boolean
+  category_hint_face: null | boolean
+  category_hint_silk: null | boolean
+  category_hint_church: null | boolean
+  category_hint_flower: null | boolean
+  category_hint_red: null | boolean
+  multiple_choice_face: null | boolean
+  multiple_choice_silk: null | boolean
+  multiple_choice_church: null | boolean
+  multiple_choice_flower: null | boolean
+  multiple_choice_red: null | boolean
+}
+
+export type Word = {
+  id?: null | number
+  content: string
+  is_animal: null | boolean
+  is_fruit: null | boolean
+  is_transport: null | boolean
 }
 
 export type S8Animal = {
   id?: null | number
-  sampler_id: number
-  sampler?: Sampler
+  s8_form_id: number
+  s8_form?: S8Form
   order: number
-  animal_name: string
+  word_id: number
+  word?: Word
 }
 
 export type Ohip14Question = {
@@ -256,6 +286,7 @@ export type DBProxy = {
   s2_form: S2Form[]
   s3_form: S3Form[]
   s8_form: S8Form[]
+  word: Word[]
   s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
@@ -318,9 +349,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
+    word: [],
     s8_animal: [
       /* foreign references */
-      ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['s8_form', { field: 's8_form_id', table: 's8_form' }],
+      ['word', { field: 'word_id', table: 'word' }],
     ],
     ohip14_question: [],
     ohip14_response: [

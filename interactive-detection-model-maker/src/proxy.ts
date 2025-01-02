@@ -19,6 +19,7 @@ export type Video = {
   action_id: number
   action?: Action
   url: null | string
+  original_path: null | string
   path: string
   seconds: null | number
 }

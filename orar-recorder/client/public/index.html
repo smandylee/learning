@@ -468,14 +468,35 @@
         margin-top: 0 !important;
         margin-bottom: 0 !important;
       }
-      .s8Form .memory-group {
+      .s8Form [data-list='words'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+      .s8Form [data-list='words'] [data-state='correct'] {
+        background-color: lightgreen;
+      }
+      .s8Form [data-list='words'] [data-state='incorrect'] {
+        background-color: lightcoral;
+      }
+      .s8Form [data-list='words'] [data-state='default'] {
+        background-color: lightgray;
+      }
+      .s8Form .inline-select-container-group {
         margin: 0.5rem;
         margin-left: 0.75rem;
       }
-      .s8Form .word-list {
+      .s8Form .inline-select-container {
         display: flex;
         gap: 0.25rem;
         flex-wrap: wrap;
+      }
+      .s8Form .category-stats {
+        margin: 0.5rem;
+        margin-left: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
       }
 
       .d-flex {
@@ -676,7 +697,10 @@
             <template data-form="demographicForm">
               <div class="field">
                 <label for="is_healthy_normal">Healthy normal?</label>
-                <input type="checkbox" id="is_healthy_normal" />
+                <select id="is_healthy_normal">
+                  <option value="non_stroke">Non-stroke</option>
+                  <option value="stroke">Stroke</option>
+                </select>
               </div>
               <div class="field">
                 <label for="name_zh">Name (In Chinese)</label>
@@ -785,7 +809,7 @@
                 </select>
                 <label class="inline-label">
                   <span>No. of education years: </span>
-                  <input type="number" id="literacy_year" />
+                  <input type="number" id="literacy_year" step="0.5" />
                 </label>
               </div>
 
@@ -1265,12 +1289,12 @@
               <p>HK-MOCA 5-Min Protocol</p>
               <div class="field">
                 <label>1. 記憶</label>
-                <div class="memory-group">
+                <div class="inline-select-container-group">
                   <b>第一次</b>
-                  <div class="word-list">
+                  <div class="word-list inline-select-container">
                     <div class="word-item">
                       <label>面孔</label>
-                      <select name="recall_face_1">
+                      <select name="read_face_1">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1278,7 +1302,7 @@
                     </div>
                     <div class="word-item">
                       <label>絲絨</label>
-                      <select name="recall_silk_1">
+                      <select name="read_silk_1">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1286,7 +1310,7 @@
                     </div>
                     <div class="word-item">
                       <label>教堂</label>
-                      <select name="recall_church_1">
+                      <select name="read_church_1">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1294,7 +1318,7 @@
                     </div>
                     <div class="word-item">
                       <label>雛菊</label>
-                      <select name="recall_flower_1">
+                      <select name="read_flower_1">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1302,7 +1326,7 @@
                     </div>
                     <div class="word-item">
                       <label>紅色</label>
-                      <select name="recall_red_1">
+                      <select name="read_red_1">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1310,12 +1334,12 @@
                     </div>
                   </div>
                 </div>
-                <div class="memory-group">
+                <div class="inline-select-container-group">
                   <b>第二次</b>
-                  <div class="word-list">
+                  <div class="word-list inline-select-container">
                     <div class="word-item">
                       <label>面孔</label>
-                      <select name="recall_face_2">
+                      <select name="read_face_2">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1323,7 +1347,7 @@
                     </div>
                     <div class="word-item">
                       <label>絲絨</label>
-                      <select name="recall_silk_2">
+                      <select name="read_silk_2">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1331,7 +1355,7 @@
                     </div>
                     <div class="word-item">
                       <label>教堂</label>
-                      <select name="recall_church_2">
+                      <select name="read_church_2">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1339,7 +1363,7 @@
                     </div>
                     <div class="word-item">
                       <label>雛菊</label>
-                      <select name="recall_flower_2">
+                      <select name="read_flower_2">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1347,7 +1371,230 @@
                     </div>
                     <div class="word-item">
                       <label>紅色</label>
-                      <select name="recall_red_2">
+                      <select name="read_red_2">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="field" data-field="animal">
+                <label>2. 語言流暢度</label>
+                <div class="category-stats">
+                  <div>全部詞語: <span id="s8_all">-</span></div>
+                  <div>重複詞語: <span id="s8_repeated">-</span></div>
+                  <div>非動物詞語: <span id="s8_non_animal">-</span></div>
+                  <div>總正確答案: <span id="s8_animals_correct">-</span></div>
+                  <div>總分: <span id="s8_animals_score">-</span>/9</div>
+                </div>
+                <div data-list="words">
+                  <button data-state="correct">Correct</button>
+                  <button data-state="incorrect">Incorrect</button>
+                  <button data-state="default">Default</button>
+                </div>
+                <div class="input-items" data-list="animals">
+                  <label class="inline-label">
+                    <span>1. </span>
+                    <input type="text" />
+                    <div class="control-buttons">
+                      <button type="button" class="add-item-btn">
+                        Add Before
+                      </button>
+                      <button type="button" class="remove-item-btn">
+                        Remove
+                      </button>
+                    </div>
+                  </label>
+                  Loading...
+                </div>
+              </div>
+              <div class="field">
+                <label>3. 定向</label>
+                <div class="inline-select-container-group">
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <label>日</label>
+                      <select name="orientation_day">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>月</label>
+                      <select name="orientation_month">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>年</label>
+                      <select name="orientation_year">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>星期</label>
+                      <select name="orientation_weekday">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>地點</label>
+                      <select name="orientation_location">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>地區</label>
+                      <select name="orientation_region">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label>4. 延遲記憶</label>
+                <div class="inline-select-container-group">
+                  <b>回憶詞語</b>
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <label>面孔</label>
+                      <select name="recall_face">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>絲絨</label>
+                      <select name="recall_silk">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>教堂</label>
+                      <select name="recall_church">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>雛菊</label>
+                      <select name="recall_flower">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>紅色</label>
+                      <select name="recall_red">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="inline-select-container-group">
+                  <b>類目提示</b>
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <label>面孔</label>
+                      <select name="category_hint_face">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>絲絨</label>
+                      <select name="category_hint_silk">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>教堂</label>
+                      <select name="category_hint_church">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>雛菊</label>
+                      <select name="category_hint_flower">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>紅色</label>
+                      <select name="category_hint_red">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="inline-select-container-group">
+                  <b>多項選擇</b>
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <label>面孔</label>
+                      <select name="multiple_choice_face">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>絲絨</label>
+                      <select name="multiple_choice_silk">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>教堂</label>
+                      <select name="multiple_choice_church">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>雛菊</label>
+                      <select name="multiple_choice_flower">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                    <div class="word-item">
+                      <label>紅色</label>
+                      <select name="multiple_choice_red">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>
@@ -1463,6 +1710,9 @@
             </form>
           </details>
         </div>
+        <datalist id="animalDataList"> </datalist>
+        <datalist id="fruitDataList"></datalist>
+        <datalist id="transportDataList"></datalist>
       </dialog>
     </div>
     <script src="/bundle.js"></script>
