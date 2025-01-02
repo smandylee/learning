@@ -3,7 +3,7 @@ import { dirname } from 'path'
 import { db } from '../src/db'
 import { env } from '../src/env'
 import { mkdirSync } from 'fs'
-import { proxy } from '../src/proxy'
+import { proxy, SamplerDemographic } from '../src/proxy'
 import { find } from 'better-sqlite3-proxy'
 
 export type SeedData = {
@@ -21,7 +21,7 @@ let select_videos = db.prepare<
   { action_id: number },
   {
     sampler_code: string
-    is_healthy_normal: 1 | 0 | null
+    is_healthy_normal: SamplerDemographic['is_healthy_normal']
     action_name: string
     filename: string
     duration: number | null
@@ -57,8 +57,8 @@ function row_to_person_name(row: VideoRow) {
 }
 
 function healthy_to_label(row: VideoRow) {
-  if (row.is_healthy_normal === 1) return 'normal'
-  if (row.is_healthy_normal === 0) return 'abnormal'
+  if (row.is_healthy_normal === 'non_stroke') return 'normal'
+  if (row.is_healthy_normal === 'stroke') return 'abnormal'
   return 'unknown'
 }
 
