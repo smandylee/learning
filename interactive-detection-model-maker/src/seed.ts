@@ -1,4 +1,4 @@
-import { find, filter } from 'better-sqlite3-proxy'
+import { find } from 'better-sqlite3-proxy'
 import { array, object, string } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
@@ -7,7 +7,6 @@ import { mkdirSync, readFileSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
-import { convertFile, scanVideo } from 'ffmpeg-progress'
 import { scanVideoDuration } from './scan-duration'
 
 let parser = object({
