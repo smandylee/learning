@@ -178,7 +178,7 @@ export type GetSamplerS8FormOutput = {
     read_flower_2: null | boolean
     read_red_2: null | boolean
     animals: Array<{
-      word: string
+      content: string
       order: number
       is_animal: null | boolean
     }>
@@ -205,7 +205,9 @@ export type GetSamplerS8FormOutput = {
     multiple_choice_red: null | boolean
   }
   hints: Array<{
-    word: string
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
     is_animal: null | 0
   }>
 }
@@ -264,11 +266,29 @@ export type GetSamplerS1FormInput = {
 }
 export type GetSamplerS1FormOutput = {
   formData: {
-    fruits_correct: null | number
-    transportation_correct: null | number
-    fruits: Array<string>
-    transportation: Array<string>
+    fruits: Array<{
+      content: string
+      order: number
+      is_fruit: null | boolean
+    }>
+    transports: Array<{
+      content: string
+      order: number
+      is_transport: null | boolean
+    }>
   }
+  fruit_hints: Array<{
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
+    is_animal: null | 0
+  }>
+  transport_hints: Array<{
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
+    is_animal: null | 0
+  }>
 }
 
 // POST /api/samplers/:code/s1
@@ -281,10 +301,16 @@ export type SaveSamplerS1FormInput = {
     code: string
   }
   body: {
-    fruits_correct: null | number
-    transportation_correct: null | number
-    fruits: Array<string>
-    transportation: Array<string>
+    fruits: Array<{
+      content: string
+      order: number
+      is_fruit: null | boolean
+    }>
+    transports: Array<{
+      content: string
+      order: number
+      is_transport: null | boolean
+    }>
   }
 }
 export type SaveSamplerS1FormOutput = {
@@ -353,7 +379,7 @@ export type SaveSamplerS8FormInput = {
     read_flower_2: null | boolean
     read_red_2: null | boolean
     animals: Array<{
-      word: string
+      content: string
       order: number
       is_animal: null | boolean
     }>

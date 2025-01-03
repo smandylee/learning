@@ -141,8 +141,6 @@ export type S1Form = {
   sampler?: Sampler
   fruits_correct: null | number
   transportation_correct: null | number
-  fruits: null | string // json
-  transportation: null | string // json
 }
 
 export type S2Form = {
@@ -209,6 +207,24 @@ export type Word = {
   is_animal: null | boolean
   is_fruit: null | boolean
   is_transport: null | boolean
+}
+
+export type S1Fruit = {
+  id?: null | number
+  s1_form_id: number
+  s1_form?: S1Form
+  order: number
+  word_id: number
+  word?: Word
+}
+
+export type S1Transport = {
+  id?: null | number
+  s1_form_id: number
+  s1_form?: S1Form
+  order: number
+  word_id: number
+  word?: Word
 }
 
 export type S8Animal = {
@@ -287,6 +303,8 @@ export type DBProxy = {
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
+  s1_fruit: S1Fruit[]
+  s1_transport: S1Transport[]
   s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
@@ -350,6 +368,16 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
+    s1_fruit: [
+      /* foreign references */
+      ['s1_form', { field: 's1_form_id', table: 's1_form' }],
+      ['word', { field: 'word_id', table: 'word' }],
+    ],
+    s1_transport: [
+      /* foreign references */
+      ['s1_form', { field: 's1_form_id', table: 's1_form' }],
+      ['word', { field: 'word_id', table: 'word' }],
+    ],
     s8_animal: [
       /* foreign references */
       ['s8_form', { field: 's8_form_id', table: 's8_form' }],
