@@ -34,8 +34,9 @@
       <div class="button-group" id="class-list"></div>
       <div class="button-group">
         <button id="reset-button">[ ] Reset Boxes</button>
-        <button id="auto-button">[\] Auto Bound</button>
-        <button id="submit-button">[Enter] Submit Bounding Box</button>
+        <button id="auto-button">[e] Auto Bound</button>
+        <button id="submit-no-button">[\] Submit Without Bounding Box</button>
+        <button id="submit-with-button">[Enter] Submit Bounding Box</button>
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
@@ -60,7 +61,8 @@
           class_list: querySelector('#class-list'),
           reset_button: querySelector('#reset-button'),
           auto_button: querySelector('#auto-button'),
-          submit_button: querySelector('#submit-button'),
+          submit_no_button: querySelector('#submit-no-button'),
+          submit_with_button: querySelector('#submit-with-button'),
           image_container: querySelector('.image-container'),
           image: querySelector('#image'),
           prefix_canvas_container: querySelector('.prefix-canvas-container'),
@@ -220,11 +222,10 @@
           dom.image_container.appendChild(bounding_box)
         }
 
-        async function submitAnnotation() {
+        async function submitAnnotation({ event, no_bounding_boxes }) {
+          let button = event.currentTarget
+          let original_text = button.textContent
           try {
-            dom.submit_button.disabled = true
-            dom.submit_button.textContent =
-              'Submitting Bounding Box Annotation...'
             let class_name =
               dom.class_list.querySelector('.selected')?.dataset.class_name
             if (!class_name) {
@@ -254,6 +255,16 @@
                 }
               },
             )
+            if (no_bounding_boxes && bounding_boxes.length > 0) {
+              throw new Error(
+                `There are ${bounding_boxes.length} bounding boxes`,
+              )
+            }
+            if (!no_bounding_boxes && bounding_boxes.length === 0) {
+              throw new Error(`There are no bounding boxes`)
+            }
+            button.disabled = true
+            button.textContent = 'Submitting Bounding Box Annotation...'
             await post('/annotate-bounding-box', {
               image_path,
               bounding_boxes,
@@ -265,11 +276,16 @@
           } catch (error) {
             showError(error)
           } finally {
-            dom.submit_button.disabled = false
-            dom.submit_button.textContent = '[Enter] Submit Bounding Box'
+            button.disabled = false
+            button.textContent = original_text
           }
         }
-        dom.submit_button.onclick = submitAnnotation
+        dom.submit_no_button.onclick = event => {
+          submitAnnotation({ event, no_bounding_boxes: true })
+        }
+        dom.submit_with_button.onclick = event => {
+          submitAnnotation({ event, no_bounding_boxes: false })
+        }
       })
     </script>
   </body>

@@ -154,8 +154,6 @@ s1_form
 id integer PK FK >0- sampler.id
 fruits_correct integer NULL
 transportation_correct integer NULL
-fruits json NULL
-transportation json NULL
 
 
 s2_form
@@ -223,6 +221,22 @@ content text
 is_animal boolean NULL
 is_fruit boolean NULL
 is_transport boolean NULL
+
+
+s1_fruit
+--------
+id integer PK
+s1_form_id integer FK >0- s1_form.id
+order real
+word_id integer FK >0- word.id
+
+
+s1_transport
+------------
+id integer PK
+s1_form_id integer FK >0- s1_form.id
+order real
+word_id integer FK >0- word.id
 
 
 s8_animal

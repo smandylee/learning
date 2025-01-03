@@ -472,7 +472,12 @@ function Main(
                   <IonButton
                     expand="block"
                     class="ion-margin-top"
-                    color="primary"
+                    color={
+                      type === 'training' && perform_count >= train_times
+                        ? 'success'
+                        : 'primary'
+                      // 'primary'
+                    }
                     url={detectionUrl({
                       patient: patient_id,
                       action: action.id!,

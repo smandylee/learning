@@ -1,5 +1,11 @@
 # orar-app
 
+## Deployment
+
+Some files are ignored from git but essential for the app to run:
+- `public/demo`
+- `public/save_models`
+
 Powered by [ts-liveview](https://github.com/beenotung/ts-liveview/blob/v5-auth-ionic-template/README.md)
 
 ## References
