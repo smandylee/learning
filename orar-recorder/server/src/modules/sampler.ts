@@ -503,7 +503,7 @@ let s8Form = object({
   read_red_2: nullable(boolean()),
   animals: array(
     object({
-      word: string({ trim: true }),
+      content: string({ trim: true }),
       order: float(),
       is_animal: nullable(boolean()),
     }),
@@ -533,11 +533,19 @@ let s8Form = object({
 
 let select_s8_form_animals = db.prepare<
   { s8_form_id: number },
-  { word: string; order: number; is_animal: boolean | null }
+  {
+    content: string
+    order: number
+    is_fruit: boolean | null
+    is_transport: boolean | null
+    is_animal: boolean | null
+  }
 >(/*sql*/ `
 select
-  word.content as word
+  word.content
 , s8_animal."order"
+, word.is_fruit
+, word.is_transport
 , word.is_animal
 from s8_animal
 left join word on word.id = s8_animal.word_id
@@ -547,11 +555,18 @@ order by "order" asc
 
 let select_s8_hint = db.prepare<
   void[],
-  { word: string; is_animal: 0 | null }
+  {
+    content: string
+    is_fruit: 0 | null
+    is_transport: 0 | null
+    is_animal: 0 | null
+  }
 >(/* sql */ `
 select
-  word.content as word
-, word.is_animal as is_animal
+  word.content
+, word.is_fruit
+, word.is_transport
+, word.is_animal
 from word
 inner join s8_animal on s8_animal.word_id = word.id
 where word.is_animal is null or word.is_animal = 0
@@ -565,7 +580,14 @@ defAPI('GET', '/samplers/:code/s8', {
   }),
   outputParser: object({
     formData: s8Form,
-    hints: array(object({ word: string(), is_animal: nullable(literal(0)) })),
+    hints: array(
+      object({
+        content: string(),
+        is_fruit: nullable(literal(0)),
+        is_transport: nullable(literal(0)),
+        is_animal: nullable(literal(0)),
+      }),
+    ),
   }),
   jwt: true,
   fn(input) {
@@ -697,10 +719,113 @@ defAPI('GET', '/samplers/:code/s2', {
 })
 
 let s1Form = object({
-  fruits_correct: nullable(number({ min: 0 })),
-  transportation_correct: nullable(number({ min: 0 })),
-  fruits: array(string()),
-  transportation: array(string()),
+  // fruits_correct: nullable(number({ min: 0 })),
+  // transportation_correct: nullable(number({ min: 0 })),
+  fruits: array(
+    object({
+      content: string({ trim: true }),
+      order: float(),
+      is_fruit: nullable(boolean()),
+    }),
+  ),
+  transports: array(
+    object({
+      content: string({ trim: true }),
+      order: float(),
+      is_transport: nullable(boolean()),
+    }),
+  ),
+})
+
+let select_s1_fruits = db.prepare<
+  { s1_form_id: number },
+  {
+    content: string
+    order: number
+    is_fruit: boolean | null
+    is_transport: boolean | null
+    is_animal: boolean | null
+  }
+>(/*sql*/ `
+select
+  word.content
+, s1_fruit."order"
+, word.is_fruit
+, word.is_transport
+, word.is_animal
+from s1_fruit
+left join word on word.id = s1_fruit.word_id
+where s1_form_id = :s1_form_id
+order by "order" asc
+`)
+
+let select_s1_transport = db.prepare<
+  { s1_form_id: number },
+  {
+    content: string
+    order: number
+    is_fruit: boolean | null
+    is_transport: boolean | null
+    is_animal: boolean | null
+  }
+>(/*sql*/ `
+select
+  word.content
+, s1_transport."order"
+, word.is_fruit
+, word.is_transport
+, word.is_animal
+from s1_transport
+left join word on word.id = s1_transport.word_id
+where s1_form_id = :s1_form_id
+order by "order" asc
+`)
+
+let select_s1_fruit_hint = db.prepare<
+  void[],
+  {
+    content: string
+    is_fruit: 0 | null
+    is_transport: 0 | null
+    is_animal: 0 | null
+  }
+>(/* sql */ `
+select
+  word.content
+, word.is_fruit
+, word.is_transport
+, word.is_animal
+from word
+inner join s1_fruit on s1_fruit.word_id = word.id
+where word.is_fruit is null or word.is_fruit = 0
+group by word.id
+`)
+
+let select_s1_transport_hint = db.prepare<
+  void[],
+  {
+    content: string
+    is_fruit: 0 | null
+    is_transport: 0 | null
+    is_animal: 0 | null
+  }
+>(/* sql */ `
+select
+  word.content
+, word.is_fruit
+, word.is_transport
+, word.is_animal
+from word
+inner join s1_transport on s1_transport.word_id = word.id
+where word.is_transport is null or word.is_transport = 0
+group by word.id
+`)
+
+let hint_item = object({
+  content: string(),
+  is_fruit: nullable(literal(0)),
+  is_transport: nullable(literal(0)),
+  is_animal: nullable(literal(0)),
 })
 
 defAPI('GET', '/samplers/:code/s1', {
@@ -710,6 +835,8 @@ defAPI('GET', '/samplers/:code/s1', {
   }),
   outputParser: object({
     formData: s1Form,
+    fruit_hints: array(hint_item),
+    transport_hints: array(hint_item),
   }),
   jwt: true,
   fn(input) {
@@ -717,13 +844,22 @@ defAPI('GET', '/samplers/:code/s1', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
     let sampler_id = sampler.id!
     let form = proxy.s1_form[sampler_id]
+
+    let fruits = select_s1_fruits.all({ s1_form_id: sampler_id })
+    let transports = select_s1_transport.all({ s1_form_id: sampler_id })
+
+    let fruit_hints = select_s1_fruit_hint.all()
+    let transport_hints = select_s1_transport_hint.all()
+
     return {
       formData: {
-        fruits_correct: form?.fruits_correct || null,
-        transportation_correct: form?.transportation_correct || null,
-        fruits: JSON.parse(form?.fruits || '[]'),
-        transportation: JSON.parse(form?.transportation || '[]'),
+        // fruits_correct: form?.fruits_correct || null,
+        // transportation_correct: form?.transportation_correct || null,
+        fruits,
+        transports,
       },
+      fruit_hints,
+      transport_hints,
     }
   },
 })
@@ -743,6 +879,142 @@ let saveForm = <T>(table: T[], id: number, data: Omit<T, 'id'>) => {
 }
 saveForm = db.transaction(saveForm)
 
+let saveFruitList = (options: {
+  sampler_id: number
+  new_fruits: { order: number; content: string; is_fruit: boolean | null }[]
+}) => {
+  let { sampler_id, new_fruits } = options
+
+  // delete fruits that are no longer in the input, or update the word if changed
+  let existing_fruits = filter(proxy.s1_fruit, { s1_form_id: sampler_id })
+  for (let existing_fruit of existing_fruits) {
+    let fruit = new_fruits.find(fruit => fruit.order === existing_fruit.order)
+    if (!fruit) {
+      delete proxy.s1_fruit[existing_fruit.id!]
+    } else if (existing_fruit.word!.content !== fruit.content) {
+      existing_fruit.word_id = get_word(fruit.content).id!
+    }
+  }
+
+  // insert new fruits from the input
+  for (let new_fruit of new_fruits) {
+    let row = find(proxy.s1_fruit, {
+      s1_form_id: sampler_id,
+      order: new_fruit.order,
+    })
+    if (!row) {
+      proxy.s1_fruit.push({
+        s1_form_id: sampler_id,
+        order: new_fruit.order,
+        word_id: get_word(new_fruit.content).id!,
+      })
+    }
+  }
+
+  // set word state
+  for (let fruit of new_fruits) {
+    let word = get_word(fruit.content)
+    if (word.is_fruit != fruit.is_fruit) {
+      word.is_fruit = fruit.is_fruit
+    }
+  }
+}
+saveFruitList = db.transaction(saveFruitList)
+
+let saveTransportList = (options: {
+  sampler_id: number
+  new_transports: {
+    order: number
+    content: string
+    is_transport: boolean | null
+  }[]
+}) => {
+  let { sampler_id, new_transports } = options
+
+  // delete transports that are no longer in the input, or update the word if changed
+  let existing_transport_list = filter(proxy.s1_transport, {
+    s1_form_id: sampler_id,
+  })
+  for (let existing_transport of existing_transport_list) {
+    let transport = new_transports.find(
+      transport => transport.order === existing_transport.order,
+    )
+    if (!transport) {
+      delete proxy.s1_transport[existing_transport.id!]
+    } else if (existing_transport.word!.content !== transport.content) {
+      existing_transport.word_id = get_word(transport.content).id!
+    }
+  }
+
+  // insert new transports from the input
+  for (let new_transport of new_transports) {
+    let row = find(proxy.s1_transport, {
+      s1_form_id: sampler_id,
+      order: new_transport.order,
+    })
+    if (!row) {
+      proxy.s1_transport.push({
+        s1_form_id: sampler_id,
+        order: new_transport.order,
+        word_id: get_word(new_transport.content).id!,
+      })
+    }
+  }
+
+  // set word state
+  for (let transport of new_transports) {
+    let word = get_word(transport.content)
+    if (word.is_transport != transport.is_transport) {
+      word.is_transport = transport.is_transport
+    }
+  }
+}
+saveTransportList = db.transaction(saveTransportList)
+
+let saveAnimalList = (options: {
+  sampler_id: number
+  new_animals: { order: number; content: string; is_animal: boolean | null }[]
+}) => {
+  let { sampler_id, new_animals } = options
+
+  // delete animals that are no longer in the input, or update the word if changed
+  let existing_animals = filter(proxy.s8_animal, { s8_form_id: sampler_id })
+  for (let existing_animal of existing_animals) {
+    let animal = new_animals.find(
+      animal => animal.order === existing_animal.order,
+    )
+    if (!animal) {
+      delete proxy.s8_animal[existing_animal.id!]
+    } else if (existing_animal.word!.content !== animal.content) {
+      existing_animal.word_id = get_word(animal.content).id!
+    }
+  }
+
+  // insert new animals from the input
+  for (let new_animal of new_animals) {
+    let row = find(proxy.s8_animal, {
+      s8_form_id: sampler_id,
+      order: new_animal.order,
+    })
+    if (!row) {
+      proxy.s8_animal.push({
+        s8_form_id: sampler_id,
+        order: new_animal.order,
+        word_id: get_word(new_animal.content).id!,
+      })
+    }
+  }
+
+  // set word state
+  for (let animal of new_animals) {
+    let word = get_word(animal.content)
+    if (word.is_animal != animal.is_animal) {
+      word.is_animal = animal.is_animal
+    }
+  }
+}
+saveAnimalList = db.transaction(saveAnimalList)
+
 defAPI('POST', '/samplers/:code/s1', {
   name: 'saveSamplerS1Form',
   inputParser: object({
@@ -756,18 +1028,29 @@ defAPI('POST', '/samplers/:code/s1', {
     if (!sampler) {
       throw new HttpError(404, 'sampler not found')
     }
-    function listToJSON(list: string[]) {
-      return JSON.stringify(
-        list.map(item => item.trim()).filter(text => text.length > 0),
-      )
-    }
-    let row: Omit<S1Form, 'id'> = {
-      fruits_correct: input.body.fruits_correct,
-      transportation_correct: input.body.transportation_correct,
-      fruits: listToJSON(input.body.fruits),
-      transportation: listToJSON(input.body.transportation),
-    }
-    saveForm(proxy.s1_form, sampler.id!, row)
+
+    let new_fruits = input.body.fruits.filter(fruit => fruit.content.length > 0)
+    let new_transports = input.body.transports.filter(
+      transport => transport.content.length > 0,
+    )
+
+    // let row: Omit<S1Form, 'id'> = {
+    //   fruits_correct: input.body.fruits_correct,
+    //   transportation_correct: input.body.transportation_correct,
+    // }
+
+    // saveForm(proxy.s1_form, sampler.id!, row)
+
+    saveFruitList({
+      sampler_id: sampler.id!,
+      new_fruits,
+    })
+
+    saveTransportList({
+      sampler_id: sampler.id!,
+      new_transports,
+    })
+
     return {}
   },
 })
@@ -838,9 +1121,8 @@ defAPI('POST', '/samplers/:code/s8', {
       throw new HttpError(404, 'sampler not found')
     }
 
-    // Sanitize the animals field
     let new_animals = input.body.animals.filter(
-      animal => animal.word.length > 0,
+      animal => animal.content.length > 0,
     )
 
     let row: Omit<S8Form, 'id'> = {
@@ -879,41 +1161,10 @@ defAPI('POST', '/samplers/:code/s8', {
 
     saveForm(proxy.s8_form, sampler.id!, row)
 
-    // delete animals that are no longer in the input, or update the word if changed
-    let existing_animals = filter(proxy.s8_animal, { s8_form_id: sampler.id! })
-    for (let existing_animal of existing_animals) {
-      let animal = new_animals.find(
-        animal => animal.order === existing_animal.order,
-      )
-      if (!animal) {
-        delete proxy.s8_animal[existing_animal.id!]
-      } else if (existing_animal.word!.content !== animal.word) {
-        existing_animal.word_id = get_word(animal.word).id!
-      }
-    }
-
-    // insert new animals from the input
-    for (let new_animal of new_animals) {
-      let row = find(proxy.s8_animal, {
-        s8_form_id: sampler.id!,
-        order: new_animal.order,
-      })
-      if (!row) {
-        proxy.s8_animal.push({
-          s8_form_id: sampler.id!,
-          order: new_animal.order,
-          word_id: get_word(new_animal.word).id!,
-        })
-      }
-    }
-
-    // set word state
-    for (let animal of new_animals) {
-      let word = get_word(animal.word)
-      if (word.is_animal != animal.is_animal) {
-        word.is_animal = animal.is_animal
-      }
-    }
+    saveAnimalList({
+      sampler_id: sampler.id!,
+      new_animals,
+    })
 
     return {}
   },

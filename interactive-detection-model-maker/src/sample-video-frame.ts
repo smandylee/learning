@@ -6,8 +6,10 @@ import { execSync } from 'child_process'
 import { secondsToString } from 'ffmpeg-progress'
 import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
+import { scanVideoDuration } from './scan-duration'
+import { find } from 'better-sqlite3-proxy'
 
-let frame_interval_seconds = 1 / 33
+let frame_interval_seconds = 1 / 30
 
 mkdirSync('images', { recursive: true })
 
@@ -40,7 +42,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   timer.setEstimateProgress(total_new_samples)
 
   if (new_train_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'train',
       sample_count: new_train_samples,
@@ -48,7 +50,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   }
 
   if (new_val_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'val',
       sample_count: new_val_samples,
@@ -56,7 +58,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   }
 
   if (new_test_samples > 0) {
-    sampleByGroup({
+    await sampleByGroup({
       timer,
       group_type: 'test',
       sample_count: new_test_samples,
@@ -117,7 +119,7 @@ inner join person on person.id = video.person_id
 where person.group_type = :group_type
 `)
 
-function sampleByGroup(options: {
+async function sampleByGroup(options: {
   timer: Timer
   group_type: GroupType
   sample_count: number
@@ -129,6 +131,13 @@ function sampleByGroup(options: {
 
   if (all_videos.length == 0) {
     throw new Error(`no videos for group "${group_type}"`)
+  }
+
+  for (let video of all_videos) {
+    if (video.seconds) continue
+    let row = proxy.video[video.video_id]
+    await scanVideoDuration(row)
+    video.seconds = row.seconds!
   }
 
   let all_action_ids = Array.from(
@@ -220,7 +229,7 @@ function sampleByGroup(options: {
 
       // 4.2. if only 1 sample, pick end of video
       if (video_seconds.length == 1) {
-        return video.seconds - frame_interval_seconds
+        return video.seconds - frame_interval_seconds * 2
       }
 
       // 4.3. if only 2 samples, pick start of video
@@ -264,16 +273,22 @@ function sampleByGroup(options: {
     for (; seconds >= 0; seconds -= frame_interval_seconds) {
       seconds = +seconds.toFixed(2)
       let image_file = `images/a${action_id}-p${person_id}-v${video_id}-s${seconds}.jpg`
-      if (existsSync(image_file)) {
+
+      if (!existsSync(image_file)) {
+        take_from_video({ video_file, seconds, image_file })
+        if (!existsSync(image_file)) {
+          // slicing after video ends, move backward a bit
+          continue
+        }
+      }
+
+      let row = find(proxy.image, { path: image_file })
+      if (row) {
         // slicing into same frame, taking too much images from this video
         // TODO mark in db to skip this video from future picking
-        return
+        break
       }
-      take_from_video({ video_file, seconds, image_file })
-      if (!existsSync(image_file)) {
-        // slicing after video ends, move backward a bit
-        continue
-      }
+
       // successfully slice from the video
       proxy.image.push({
         video_id,

@@ -1153,125 +1153,319 @@ let loadOhip14Form = genLoadSamplerForm({
   }),
 })
 
+async function initWordList(options: {
+  type: 'is_animal' | 'is_fruit' | 'is_transport'
+  dataList: HTMLDataListElement
+  field: HTMLDivElement
+  words: { content: string; order: number }[]
+  hints: {
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
+    is_animal: null | 0
+  }[]
+}) {
+  let { type, dataList, field } = options
+
+  let words_json = await getWords({ query: { type } })
+
+  type State = CheckWordOutput['state']
+
+  let words: Record<string, State> = {}
+
+  // Populate auto-complete list
+  dataList.textContent = ''
+  for (let word of words_json.words) {
+    let option = document.createElement('option')
+    option.value = word
+    dataList.appendChild(option)
+    words[word] = 'correct'
+  }
+  for (let hint of options.hints) {
+    let option = document.createElement('option')
+    let word = hint.content
+    option.value = word
+    dataList.appendChild(option)
+    switch (hint[type]) {
+      case null:
+        words[word] = 'default'
+        continue
+      case 0:
+        words[word] = 'incorrect'
+        continue
+    }
+  }
+
+  // Populate static fields
+  let inputItems = querySelector<HTMLDivElement>('.input-items', field)
+  let wordList = querySelector<HTMLDivElement>('[data-list="words"]', field)
+  let field_all = querySelector<HTMLSpanElement>('[data-field="all"]', field)
+  let field_repeated = querySelector<HTMLSpanElement>(
+    '[data-field="repeated"]',
+    field,
+  )
+  let field_incorrect = querySelector<HTMLSpanElement>(
+    '[data-field="incorrect"]',
+    field,
+  )
+  let field_correct = querySelector<HTMLSpanElement>(
+    '[data-field="correct"]',
+    field,
+  )
+  let field_score = querySelector<HTMLSpanElement>(
+    '[data-field="score"]',
+    field,
+  )
+
+  async function checkWords() {
+    let inputs = Array.from(
+      inputItems.querySelectorAll<HTMLInputElement>('input'),
+    )
+    let total = 0
+    let repeated = 0
+    // let correct = 0
+    let wrong = 0
+    let seen = new Set<string>()
+    wordList.textContent = ''
+    let placeholderButton = document.createElement('button')
+    placeholderButton.style.width = '1px'
+    setButtonText(placeholderButton, '.')
+    wordList.appendChild(placeholderButton)
+    for (let input of inputs) {
+      let word = input.value.trim()
+      if (!word) continue
+      total++
+      if (seen.has(word)) {
+        repeated++
+        continue
+      }
+      seen.add(word)
+
+      // check word state
+      let state = words[word]
+      if (!state) {
+        let json = await checkWord({ query: { type, word } })
+        state = json.state
+        words[word] = state
+      }
+      switch (state) {
+        case 'correct':
+          // correct++
+          break
+        case 'incorrect':
+          wrong++
+          break
+        case 'default':
+          // unknown word, to be marked by the user
+          wrong++
+          break
+      }
+
+      // show the word button
+      let button = document.createElement('button')
+      button.type = 'button'
+      setButtonText(button, word)
+      button.dataset.state = state
+      button.dataset.word = word
+      button.onclick = () => {
+        switch (button.dataset.state) {
+          case 'correct':
+            button.dataset.state = 'incorrect'
+            words[word] = 'incorrect'
+            break
+          case 'incorrect':
+            button.dataset.state = 'default'
+            words[word] = 'default'
+            break
+          case 'default':
+            button.dataset.state = 'correct'
+            words[word] = 'correct'
+            break
+        }
+        checkWords()
+      }
+      placeholderButton.remove()
+      wordList.appendChild(button)
+    }
+    let correct = total - repeated - wrong
+    if (correct < 0) correct = 0
+    field_all.textContent = total.toString()
+    field_repeated.textContent = repeated.toString()
+    field_incorrect.textContent = wrong.toString()
+    field_correct.textContent = correct.toString()
+    let score = correct * 0.5
+    if (score > 9) score = 9
+    field_score.textContent = score.toFixed(1)
+    placeholderButton.remove()
+  }
+
+  function initItems() {
+    inputItems.textContent = ''
+    function updateLabels() {
+      for (let i = 0; i < inputItems.children.length; i++) {
+        let item = inputItems.children[i]
+        let span = querySelector<HTMLSpanElement>('span', item)
+        span.textContent = `${i + 1}. `
+      }
+    }
+    function addEmptyItem() {
+      let items = inputItems.querySelectorAll<HTMLElement>('[data-order]')
+      let maxOrder =
+        items.length == 0 ? 0 : +items[items.length - 1].dataset.order!
+      return addItem({ content: '', order: maxOrder + 1 })
+    }
+    function addItem(word: { content: string; order: number }) {
+      let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
+      let input = querySelector<HTMLInputElement>('input', item)
+      let addBeforeBtn = querySelector<HTMLButtonElement>('.add-item-btn', item)
+      let removeBtn = querySelector<HTMLButtonElement>('.remove-item-btn', item)
+      input.value = word.content
+      input.dataset.order = word.order.toString()
+      input.setAttribute('list', dataList.id)
+      input.oninput = checkInput
+      addBeforeBtn.onclick = () => {
+        let before =
+          item.previousElementSibling?.querySelector('input')?.dataset.order
+        let after = +input.dataset.order!
+        if (before) {
+          let mid = (+before + after) / 2
+          inputItems.insertBefore(addItem({ content: '', order: mid }), item)
+          if (+before == mid || mid == after) {
+            inputItems
+              .querySelectorAll<HTMLInputElement>('[data-order]')
+              .forEach((input, index) => {
+                input.dataset.order = (index + 1).toString()
+              })
+          }
+        } else {
+          inputItems.insertBefore(
+            addItem({ content: '', order: after - 1 }),
+            item,
+          )
+        }
+        updateLabels()
+      }
+      removeBtn.onclick = () => {
+        if (inputItems.childElementCount == 1) {
+          input.value = ''
+        } else {
+          item.remove()
+          updateLabels()
+        }
+        checkWords()
+      }
+      inputItems.appendChild(item)
+      return item
+    }
+    function checkInput(event: Event) {
+      let input = event.currentTarget as HTMLInputElement
+      let currentItem = input.closest<HTMLDivElement>('.inline-label')!
+      let lastItem = inputItems.children[inputItems.children.length - 1]
+      if (currentItem != lastItem) {
+        checkWords()
+        return
+      }
+      if (input.value) {
+        addEmptyItem()
+        updateLabels()
+        checkWords()
+      }
+    }
+    for (let word of options.words) {
+      addItem(word)
+    }
+    addEmptyItem()
+    updateLabels()
+  }
+
+  initItems()
+  checkWords()
+}
+
+function getWordState(field: HTMLElement, word: string) {
+  if (!word) return null
+  let button = querySelector(`[data-word="${word}"][data-state]`, field)
+  switch (button.dataset.state) {
+    case 'correct':
+      return true
+    case 'incorrect':
+      return false
+    default:
+      return null
+  }
+}
+
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
-      if (!form.s1_fruits_correct) {
-        await new Promise(resolve => {
-          // this event will be trigger again soon,
-          // at that time the input should be present in the DOM.
-        })
-      }
-      let fruitsCorrect = querySelector<HTMLInputElement>(
-        'input[name="s1_fruits_correct"]',
-        form,
-      )
-      let transportationCorrect = querySelector<HTMLInputElement>(
-        'input[name="s1_transportation_correct"]',
-        form,
-      )
-      let fruitsItems = querySelector<HTMLDivElement>(
-        '.input-items[data-list="fruits"]',
-        form,
-      )
-      let transportationItems = querySelector<HTMLDivElement>(
-        '.input-items[data-list="transportation"]',
-        form,
-      )
+      console.log('load s1 form')
 
-      fruitsCorrect.disabled = true
-      transportationCorrect.disabled = true
-      fruitsItems.textContent = 'Loading...'
-      transportationItems.textContent = 'Loading...'
+      let fruitField = querySelector<HTMLDivElement>(
+        '[data-field="fruit"]',
+        form,
+      )
+      let transportField = querySelector<HTMLDivElement>(
+        '[data-field="transport"]',
+        form,
+      )
 
       let json = await getSamplerS1Form({ params: { code: sampler_code } })
 
-      fruitsCorrect.value = json.formData.fruits_correct?.toString() || ''
-      fruitsCorrect.disabled = false
+      await initWordList({
+        type: 'is_fruit',
+        dataList: fruitDataList,
+        field: fruitField,
+        words: json.formData.fruits,
+        hints: json.fruit_hints,
+      })
 
-      transportationCorrect.value =
-        json.formData.transportation_correct?.toString() || ''
-      transportationCorrect.disabled = false
-
-      function initItems(items: HTMLDivElement, values: string[]) {
-        items.textContent = ''
-        function updateLabels() {
-          for (let i = 0; i < items.children.length; i++) {
-            let item = items.children[i]
-            let span = querySelector<HTMLSpanElement>('span', item)
-            span.textContent = `${i + 1}. `
-          }
-        }
-        function addItem(value: string) {
-          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
-          let input = querySelector<HTMLInputElement>('input', item)
-          let addBeforeBtn = querySelector<HTMLButtonElement>(
-            '.add-item-btn',
-            item,
-          )
-          let removeBtn = querySelector<HTMLButtonElement>(
-            '.remove-item-btn',
-            item,
-          )
-          input.value = value
-          input.oninput = checkInput
-          addBeforeBtn.onclick = () => {
-            items.insertBefore(addItem(''), item)
-            updateLabels()
-          }
-          removeBtn.onclick = () => {
-            if (items.childElementCount == 1) {
-              input.value = ''
-            } else {
-              item.remove()
-              updateLabels()
-            }
-          }
-          if (items.childElementCount == 0) {
-          }
-          items.appendChild(item)
-          return item
-        }
-        function checkInput(event: Event) {
-          let input = event.currentTarget as HTMLInputElement
-          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
-          let lastItem = items.children[items.children.length - 1]
-          if (currentItem != lastItem) {
-            return
-          }
-          if (input.value) {
-            addItem('')
-            updateLabels()
-          }
-        }
-        for (let value of values) {
-          addItem(value)
-        }
-        addItem('')
-        updateLabels()
-      }
-
-      initItems(fruitsItems, json.formData.fruits)
-      initItems(transportationItems, json.formData.transportation)
+      await initWordList({
+        type: 'is_transport',
+        dataList: transportDataList,
+        field: transportField,
+        words: json.formData.transports,
+        hints: json.transport_hints,
+      })
     },
     async saveFormData() {
-      function getAllString(key: string): string[] {
-        let items = querySelector<HTMLDivElement>(
-          `.input-items[data-list="${key}"]`,
-          form,
-        )
-        return Array.from(items.children).map(
-          item => querySelector<HTMLInputElement>('input', item).value,
-        )
-      }
+      let fruitField = querySelector<HTMLDivElement>(
+        '.field[data-field="fruit"]',
+        form,
+      )
+      let fruits = Array.from(
+        fruitField.querySelectorAll<HTMLInputElement>('.input-items input'),
+        input => {
+          return {
+            content: input.value,
+            order: +input.dataset.order!,
+            is_fruit: getWordState(fruitField, input.value),
+          }
+        },
+      )
+
+      let transportField = querySelector<HTMLDivElement>(
+        '.field[data-field="transport"]',
+        form,
+      )
+      let transports = Array.from(
+        transportField.querySelectorAll<HTMLInputElement>('.input-items input'),
+        input => {
+          return {
+            content: input.value,
+            order: +input.dataset.order!,
+            is_transport: getWordState(transportField, input.value),
+          }
+        },
+      )
+
       await saveSamplerS1Form({
         params: { code: sampler_code },
         body: {
-          fruits: getAllString('fruits'),
-          transportation: getAllString('transportation'),
-          fruits_correct: form.s1_fruits_correct.valueAsNumber,
-          transportation_correct: form.s1_transportation_correct.valueAsNumber,
+          fruits,
+          transports,
+          // fruits_correct: form.s1_fruits_correct.valueAsNumber,
+          // transportation_correct: form.s1_transportation_correct.valueAsNumber,
         },
       })
     },
@@ -1356,39 +1550,25 @@ let loadS3Form = genLoadSamplerForm({
     },
   }),
 })
+
 let loadS8Form = genLoadSamplerForm({
   formName: 'S8: MOCA-5',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
-      let words_json = await getWords({ query: { type: 'is_animal' } })
       let json = await getSamplerS8Form({ params: { code: sampler_code } })
 
-      type State = CheckWordOutput['state']
-
-      // Populate word list
-      let words: Record<string, State> = {}
-
       // Populate the auto-complete list
-      animalDataList.textContent = ''
-      for (let word of words_json.words) {
-        let option = document.createElement('option')
-        option.value = word
-        animalDataList.appendChild(option)
-        words[word] = 'correct'
-      }
-      for (let hint of json.hints) {
-        let option = document.createElement('option')
-        option.value = hint.word
-        animalDataList.appendChild(option)
-        switch (hint.is_animal) {
-          case null:
-            words[hint.word] = 'default'
-            continue
-          case 0:
-            words[hint.word] = 'incorrect'
-            continue
-        }
-      }
+      let field = querySelector<HTMLDivElement>(
+        '.field[data-field="animal"]',
+        form,
+      )
+      await initWordList({
+        type: 'is_animal',
+        dataList: animalDataList,
+        field,
+        words: json.formData.animals,
+        hints: json.hints,
+      })
 
       // Populate static fields
       form.read_face_1.value = json.formData.read_face_1
@@ -1422,191 +1602,6 @@ let loadS8Form = genLoadSamplerForm({
       form.multiple_choice_church.value = json.formData.multiple_choice_church
       form.multiple_choice_flower.value = json.formData.multiple_choice_flower
       form.multiple_choice_red.value = json.formData.multiple_choice_red
-
-      let animalItems = querySelector<HTMLDivElement>(
-        '.input-items[data-list="animals"]',
-        form,
-      )
-      let wordList = querySelector<HTMLDivElement>('[data-list="words"]', form)
-      let s8_all = querySelector<HTMLSpanElement>('#s8_all', form)
-      let s8_repeated = querySelector<HTMLSpanElement>('#s8_repeated', form)
-      let s8_non_animal = querySelector<HTMLSpanElement>('#s8_non_animal', form)
-      let s8_animals_correct = querySelector<HTMLSpanElement>(
-        '#s8_animals_correct',
-        form,
-      )
-      let s8_animals_score = querySelector<HTMLSpanElement>(
-        '#s8_animals_score',
-        form,
-      )
-
-      async function checkWords() {
-        let inputs = Array.from(
-          animalItems.querySelectorAll<HTMLInputElement>('input'),
-        )
-        let total = 0
-        let repeated = 0
-        let correct = 0
-        let wrong = 0
-        let seen = new Set<string>()
-        wordList.textContent = ''
-        let placeholderButton = document.createElement('button')
-        placeholderButton.style.width = '1px'
-        setButtonText(placeholderButton, '.')
-        wordList.appendChild(placeholderButton)
-        for (let input of inputs) {
-          let word = input.value.trim()
-          if (!word) continue
-          total++
-          if (seen.has(word)) {
-            repeated++
-            continue
-          }
-          seen.add(word)
-
-          // check word state
-          let state = words[word]
-          if (!state) {
-            let json = await checkWord({ query: { type: 'is_animal', word } })
-            state = json.state
-            words[word] = state
-          }
-          switch (state) {
-            case 'correct':
-              correct++
-              break
-            case 'incorrect':
-              wrong++
-              break
-            case 'default':
-              // unknown word, to be marked by the user
-              break
-          }
-
-          // show the word button
-          let button = document.createElement('button')
-          button.type = 'button'
-          setButtonText(button, word)
-          button.dataset.state = state
-          button.dataset.word = word
-          button.onclick = () => {
-            switch (button.dataset.state) {
-              case 'correct':
-                button.dataset.state = 'incorrect'
-                words[word] = 'incorrect'
-                break
-              case 'incorrect':
-                button.dataset.state = 'default'
-                words[word] = 'default'
-                break
-              case 'default':
-                button.dataset.state = 'correct'
-                words[word] = 'correct'
-                break
-            }
-          }
-          placeholderButton.remove()
-          wordList.appendChild(button)
-        }
-        s8_all.textContent = total.toString()
-        s8_repeated.textContent = repeated.toString()
-        s8_non_animal.textContent = wrong.toString()
-        s8_animals_correct.textContent = correct.toString()
-        let score = correct * 0.5
-        if (score > 9) score = 9
-        s8_animals_score.textContent = score.toFixed(1)
-        placeholderButton.remove()
-      }
-
-      function initItems(animals: { word: string; order: number }[]) {
-        animalItems.textContent = ''
-        function updateLabels() {
-          for (let i = 0; i < animalItems.children.length; i++) {
-            let item = animalItems.children[i]
-            let span = querySelector<HTMLSpanElement>('span', item)
-            span.textContent = `${i + 1}. `
-          }
-        }
-        function addEmptyItem() {
-          let items = animalItems.querySelectorAll<HTMLElement>('[data-order]')
-          let maxOrder =
-            items.length == 0 ? 0 : +items[items.length - 1].dataset.order!
-          return addItem({ word: '', order: maxOrder + 1 })
-        }
-        function addItem(animal: { word: string; order: number }) {
-          let item = multiInputItemTemplate.cloneNode(true) as HTMLDivElement
-          let input = querySelector<HTMLInputElement>('input', item)
-          let addBeforeBtn = querySelector<HTMLButtonElement>(
-            '.add-item-btn',
-            item,
-          )
-          let removeBtn = querySelector<HTMLButtonElement>(
-            '.remove-item-btn',
-            item,
-          )
-          input.value = animal.word
-          input.dataset.order = animal.order.toString()
-          input.setAttribute('list', 'animalDataList')
-          input.oninput = checkInput
-          addBeforeBtn.onclick = () => {
-            let before =
-              item.previousElementSibling?.querySelector('input')?.dataset.order
-            let after = +input.dataset.order!
-            if (before) {
-              let mid = (+before + after) / 2
-              animalItems.insertBefore(addItem({ word: '', order: mid }), item)
-              if (+before == mid || mid == after) {
-                animalItems
-                  .querySelectorAll<HTMLInputElement>('[data-order]')
-                  .forEach((input, index) => {
-                    input.dataset.order = (index + 1).toString()
-                  })
-              }
-            } else {
-              animalItems.insertBefore(
-                addItem({ word: '', order: after - 1 }),
-                item,
-              )
-            }
-            updateLabels()
-          }
-          removeBtn.onclick = () => {
-            if (animalItems.childElementCount == 1) {
-              input.value = ''
-            } else {
-              item.remove()
-              updateLabels()
-            }
-            checkWords()
-          }
-          if (animalItems.childElementCount == 0) {
-          }
-          animalItems.appendChild(item)
-          return item
-        }
-        function checkInput(event: Event) {
-          let input = event.currentTarget as HTMLInputElement
-          let currentItem = input.closest<HTMLDivElement>('.inline-label')!
-          let lastItem = animalItems.children[animalItems.children.length - 1]
-          if (currentItem != lastItem) {
-            checkWords()
-            return
-          }
-          if (input.value) {
-            addEmptyItem()
-            updateLabels()
-            checkWords()
-          }
-        }
-        for (let value of animals) {
-          addItem(value)
-        }
-        addEmptyItem()
-        updateLabels()
-      }
-
-      initItems(json.formData.animals || [])
-      checkWords()
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -1621,28 +1616,14 @@ let loadS8Form = genLoadSamplerForm({
         }
       }
 
-      function getState(word: string) {
-        if (!word) return null
-        let button = querySelector(`[data-word="${word}"][data-state]`, form)
-        switch (button.dataset.state) {
-          case 'correct':
-            return true
-          case 'incorrect':
-            return false
-          default:
-            return null
-        }
-      }
-
+      let animalField = querySelector('.field[data-field="animal"]', form)
       let animals = Array.from(
-        form.querySelectorAll<HTMLInputElement>(
-          '.input-items[data-list="animals"] input',
-        ),
+        animalField.querySelectorAll<HTMLInputElement>('.input-items input'),
         input => {
           return {
-            word: input.value,
+            content: input.value,
             order: +input.dataset.order!,
-            is_animal: getState(input.value),
+            is_animal: getWordState(animalField, input.value),
           }
         },
       )

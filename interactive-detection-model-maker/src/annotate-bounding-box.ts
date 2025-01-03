@@ -52,7 +52,6 @@ export let postBoundingBoxAnnotationParser = object({
       width: number(),
       height: number(),
     }),
-    { minLength: 1 },
   ),
 })
 

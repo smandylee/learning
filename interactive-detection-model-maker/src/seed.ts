@@ -1,13 +1,12 @@
-import { find, filter } from 'better-sqlite3-proxy'
+import { find } from 'better-sqlite3-proxy'
 import { array, object, string } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
-import { extname } from 'path'
-import { mkdirSync, readFileSync } from 'fs'
+import { basename, extname, join } from 'path'
+import { existsSync, mkdirSync, readFileSync, renameSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
-import { convertFile, scanVideo } from 'ffmpeg-progress'
 import { scanVideoDuration } from './scan-duration'
 
 let parser = object({
@@ -20,6 +19,12 @@ let parser = object({
   ),
 })
 
+function count_unique_filename(videos: { path: string }[]) {
+  let filenames = videos.map(video => basename(video.path))
+  let unique = new Set(filenames)
+  return unique.size
+}
+
 async function main() {
   let timer = startTimer('load seed file')
 
@@ -29,6 +34,8 @@ async function main() {
   let videos = seedData.videos
   let persons = Array.from(new Set(videos.map(video => video.person_name)))
   let actions = Array.from(new Set(videos.map(video => video.action_name)))
+
+  let is_all_filename_unique = count_unique_filename(videos) === videos.length
 
   timer.next('seed persons')
   timer.setEstimateProgress(persons.length)
@@ -76,8 +83,15 @@ async function main() {
         continue
       }
 
-      let file = 'videos/' + randomUUID() + extname(video.path)
-      await download_file(url, file)
+      let filename = is_all_filename_unique
+        ? basename(video.path)
+        : randomUUID() + extname(video.path)
+      let file = 'videos/' + filename
+      if (!existsSync(file)) {
+        let tmp_file = file + '.tmp'
+        await download_file(url, tmp_file)
+        renameSync(tmp_file, file)
+      }
 
       let id = proxy.video.push({
         url,
