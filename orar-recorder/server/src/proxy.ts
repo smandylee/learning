@@ -178,6 +178,9 @@ export type S8Form = {
   read_church_2: null | boolean
   read_flower_2: null | boolean
   read_red_2: null | boolean
+  fluency_total_word: null | number
+  fluency_wrong_word: null | number
+  fluency_repeat_word: null | number
   orientation_day: null | boolean
   orientation_month: null | boolean
   orientation_year: null | boolean
