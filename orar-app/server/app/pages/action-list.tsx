@@ -7,7 +7,7 @@ import { DynamicContext, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
-import { proxy } from '../../../db/proxy.js'
+import { ActionPerform, proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
@@ -23,6 +23,7 @@ import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { formatActionDesc } from '../format/action.js'
+import { formatDateTimeText } from '../components/datetime.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -45,6 +46,63 @@ let style = Style(/* css */ `
 
 #ActionList ion-card-title {
   flex-wrap: wrap;
+}
+
+.diagnose--record-score-container {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+[data-state="not-performed"] .diagnose--record-score-container ion-badge {
+  --ion-color-primary: var(--ion-color-dark);
+  --ion-color-primary-contrast: var(--ion-color-dark-contrast);
+}
+[data-state="normal"] .diagnose--record-score-container ion-badge {
+  --ion-color-primary: var(--ion-color-success);
+  --ion-color-primary-contrast: var(--ion-color-success-contrast);
+}
+[data-state="abnormal"] .diagnose--record-score-container ion-badge {
+  --ion-color-primary: var(--ion-color-danger);
+  --ion-color-primary-contrast: var(--ion-color-danger-contrast);
+}
+[data-state="outlier"] .diagnose--record-score-container ion-badge {
+  --ion-color-primary: var(--ion-color-warning);
+  --ion-color-primary-contrast: var(--ion-color-warning-contrast);
+}
+
+[data-word-state] {
+  display: none;
+}
+[data-state="not-performed"] [data-word-state="not-performed"] {
+  display: inline;
+}
+[data-state="normal"] [data-word-state="normal"] {
+  display: inline;
+}
+[data-state="abnormal"] [data-word-state="abnormal"] {
+  display: inline;
+}
+[data-state="outlier"] [data-word-state="outlier"] {
+  display: inline;
+}
+
+[data-state="not-performed"] .diagnose--record-select {
+  background-color:var(--ion-color-dark);
+  color: var(--ion-color-dark-contrast);
+}
+[data-state="normal"] .diagnose--record-select {
+  background-color:var(--ion-color-success);
+  color: var(--ion-color-success-contrast);
+}
+[data-state="abnormal"] .diagnose--record-select {
+  background-color:var(--ion-color-danger);
+  color: var(--ion-color-danger-contrast);
+}
+[data-state="outlier"] .diagnose--record-select {
+  background-color:var(--ion-color-warning);
+  color: var(--ion-color-warning-contrast);
 }
 `)
 
@@ -188,6 +246,30 @@ limit 1
 `,
   )
   .pluck()
+
+let select_diagnose_record = db.prepare<
+  {
+    action_id: number
+    patient_id: number
+  },
+  {
+    id: number
+    submit_time: number
+    score: number
+    is_final: number
+  }
+>(/* sql */ `
+select
+  id
+, submit_time
+, score
+, is_final
+from action_perform
+where action_id = :action_id
+  and patient_id = :patient_id
+  and is_diagnosis = 1
+order by submit_time desc
+`)
 
 export let count_action_perform = db.prepare<
   {
@@ -385,6 +467,83 @@ function Main(
               </>
             )
           }
+          function renderDiagnoseRecord() {
+            let records = select_diagnose_record.all({
+              action_id,
+              patient_id,
+            })
+            let url = toRouteUrl(routes, '/action-perform/final', {
+              params: {
+                id: records,
+              },
+            })
+            let selected_record =
+              records.find(record => record.is_final) ||
+              records[records.length - 1]
+            let state = getActionPerformState(
+              selected_record ? proxy.action_perform[selected_record.id] : null,
+            )
+            return (
+              /* 
+                    - not performed
+                    - performed: normal
+                    - performed: abnormal
+                    - performed: outlier
+                  */
+              <div data-state={state} data-action-id={action_id}>
+                <div class="diagnose--record-score-container">
+                  <div>
+                    <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
+                    {action.min_score} - {action.max_score}){' '}
+                  </div>
+                  <ion-badge
+                    color="primary"
+                    fill="outline"
+                    style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                  >
+                    <span data-word-state="not-performed">
+                      <Locale
+                        en="Not performed"
+                        zh_hk="未進行"
+                        zh_cn="未进行"
+                      />
+                    </span>
+                    <span data-word-state="normal">
+                      <Locale en="Normal" zh_hk="正常" zh_cn="正常" />
+                    </span>
+                    <span data-word-state="abnormal">
+                      <Locale en="Abnormal" zh_hk="異常" zh_cn="异常" />
+                    </span>
+                    <span data-word-state="outlier">
+                      <Locale en="Outlier" zh_hk="異常值" zh_cn="异常值" />
+                    </span>
+                  </ion-badge>
+                </div>
+                <div>
+                  <select
+                    class="diagnose--record-select"
+                    onchange={`emit("${url}", event.target.value)`}
+                  >
+                    {/* <option> - </option> */}
+                    {mapArray(records, record => {
+                      return (
+                        <option
+                          value={record.id}
+                          selected={record == selected_record ? '' : undefined}
+                        >
+                          {record.score} -{' '}
+                          {formatDateTimeText(
+                            { time: record.submit_time },
+                            context,
+                          )}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </div>
+              </div>
+            )
+          }
           return (
             <ion-card>
               <ion-card-header>
@@ -418,18 +577,6 @@ function Main(
               </ion-card-header>
               <ion-card-content>
                 <div>
-                  {(type === 'diagnose' || role === 'clinician') &&
-                  last_perform ? (
-                    <ion-badge color="success" fill="outline">
-                      <Locale
-                        en="Last score"
-                        zh_hk="上次分數"
-                        zh_cn="上次分数"
-                      />
-                      : {last_perform.score} ({action.min_score} -{' '}
-                      {action.max_score})
-                    </ion-badge>
-                  ) : null}
                   {role === 'clinician' ? (
                     <>
                       <div class="action--labels">
@@ -462,29 +609,7 @@ function Main(
                     </ion-badge>
                   </div>
                 ) : null}
-                <div>
-                  {/* 
-                    - not performed
-                    - performed: normal
-                    - performed: abnormal
-                    - performed: outlier
-                  */}
-                  <div>
-                    Score: ({action.min_score} - {action.max_score})
-                  </div>
-                  <select
-                    style={
-                      false
-                        ? 'background-color:var(--ion-color-success); color: var(--ion-color-success-contrast)'
-                        : 'background-color:var(--ion-color-dark); color: var(--ion-color-dark-contrast)'
-                    }
-                  >
-                    <option selected> - </option>
-                    <option value="1">0.33 - 2025-01-06 17:15</option>
-                    <option value="2">0.34 - 2025-01-06 17:15</option>
-                    <option value="3">0.35 - 2025-01-06 17:15</option>
-                  </select>
-                </div>
+                {type === 'diagnose' ? renderDiagnoseRecord() : null}
                 {role === 'clinician' ? (
                   <p>{formatActionDesc(type, action, context)}</p>
                 ) : null}
@@ -534,6 +659,27 @@ function Main(
   )
 }
 
+type ActionPerformState = 'not-performed' | 'normal' | 'abnormal' | 'outlier'
+function getActionPerformState(
+  record: ActionPerform | null,
+): ActionPerformState {
+  if (!record) {
+    return 'not-performed'
+  }
+  let action = record.action!
+  let score = record.score!
+  let mid = (action.min_score! + action.max_score!) / 2
+  // TODO change the score with the standard score
+  if (score < action.min_score! || score > action.max_score!) {
+    return 'outlier'
+  }
+  if (score < mid) {
+    return 'abnormal'
+  } else {
+    return 'normal'
+  }
+}
+
 function SaveDiagnosisReportRemark(attrs: {}, context: WsContext) {
   try {
     // TODO access control checking
@@ -567,6 +713,51 @@ function SaveDiagnosisReportRemark(attrs: {}, context: WsContext) {
   }
 }
 
+let clear_action_perform_final = db.prepare<{
+  patient_id: number
+  action_id: number
+}>(/* sql */ `
+update action_perform
+set is_final = null
+where id in (
+  select id
+  from action_perform
+  where patient_id = :patient_id
+    and action_id = :action_id
+    and is_diagnosis = 1
+    and is_final is not null
+)
+`)
+
+function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
+  try {
+    // TODO access control checking
+    let id = context.args![0] as any
+    let record = proxy.action_perform[id]
+    if (!record) {
+      throw `Action perform #${id} not found.`
+    }
+    clear_action_perform_final.run({
+      patient_id: record.patient_id,
+      action_id: record.action_id,
+    })
+    record.is_final = true
+    throw new MessageException([
+      'update-attrs',
+      `[data-action-id="${record.action_id}"][data-state]`,
+      { 'data-state': getActionPerformState(record) },
+    ])
+  } catch (error) {
+    if (error == EarlyTerminate || error instanceof MessageException) {
+      throw error
+    }
+    throw new MessageException([
+      'eval',
+      `alert(${JSON.stringify(String(error))})`,
+    ])
+  }
+}
+
 let routes = {
   '/action-list': {
     resolve(context) {
@@ -587,6 +778,11 @@ let routes = {
     title: apiEndpointTitle,
     description: 'save diagnosis report remark',
     node: <SaveDiagnosisReportRemark />,
+  },
+  '/action-perform/final': {
+    title: apiEndpointTitle,
+    description: 'mark an action performed as final for diagnosis report',
+    node: <MarkActionPerformAsFinal />,
   },
 } satisfies Routes
 

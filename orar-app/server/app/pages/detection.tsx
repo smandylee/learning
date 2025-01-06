@@ -1008,6 +1008,7 @@ function attachRoutes(app: Router) {
         face_blendshapes,
         tongue_landmarks: null,
         score,
+        is_final: null,
       })
 
       let context = toExpressContext(req, res, next)
