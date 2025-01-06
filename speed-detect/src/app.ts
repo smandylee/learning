@@ -148,11 +148,11 @@ function drawAudio(normalized: Float32Array) {
   context.fillStyle = 'red'
   for (let frame = 0; frame < frameLength; frame++) {
     let value = normalized[frame]
-    let height = value * canvas.height
-    let top = canvas.height - height
-    let left = (frame / frameLength) * canvas.width
+    let y = (1 - value) * canvas.height
+    let x = (frame / frameLength) * canvas.width
     let width = 1
-    context.fillRect(left, top, width, height)
+    let height = 1
+    context.fillRect(x, y, width, height)
   }
 }
 
