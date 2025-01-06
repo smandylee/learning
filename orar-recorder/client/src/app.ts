@@ -36,6 +36,9 @@ import {
   saveSamplerS8Form,
   getSamplerS8Form,
   SaveSamplerS8FormInput,
+  getSamplerB1Form,
+  SaveSamplerB1FormInput,
+  saveSamplerB1Form,
   getSamplerC4Form,
   saveSamplerC4Form,
 } from './api/sampler'
@@ -1397,24 +1400,6 @@ function getWordState(field: HTMLElement, word: string) {
   }
 }
 
-let loadC4Form = genLoadSamplerForm({
-  formName: 'C4 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerC4Form({ params: { code: sampler_code } })
-      form.liquid.value = json.formData.liquid || ''
-    },
-    async saveFormData() {
-      await saveSamplerC4Form({
-        params: { code: sampler_code },
-        body: {
-          liquid: form.liquid.value || null,
-        },
-      })
-    },
-  }),
-})
-
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
@@ -1714,6 +1699,65 @@ let loadS8Form = genLoadSamplerForm({
   }),
 })
 
+let loadB1Form = genLoadSamplerForm({
+  formName: 'B1 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerB1Form({ params: { code: sampler_code } })
+      let select = querySelector<HTMLSelectElement>(
+        'select[name="read_semg_resting"]',
+        form,
+      )
+      select.value =
+        json.formData.read_semg_resting === null
+          ? 'null'
+          : json.formData.read_semg_resting.toString()
+    },
+    async saveFormData() {
+      function getValue(key: keyof SaveSamplerB1FormInput['body']) {
+        let select = querySelector<HTMLSelectElement>(
+          `select[name="${key}"]`,
+          form,
+        )
+        let value = select.value
+        switch (value) {
+          case 'true':
+            return true
+          case 'false':
+            return false
+          default:
+            return null
+        }
+      }
+
+      await saveSamplerB1Form({
+        params: { code: sampler_code },
+        body: {
+          read_semg_resting: getValue('read_semg_resting'),
+        },
+      })
+    },
+  }),
+})
+
+let loadC4Form = genLoadSamplerForm({
+  formName: 'C4 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerC4Form({ params: { code: sampler_code } })
+      form.liquid.value = json.formData.liquid || ''
+    },
+    async saveFormData() {
+      await saveSamplerC4Form({
+        params: { code: sampler_code },
+        body: {
+          liquid: form.liquid.value || null,
+        },
+      })
+    },
+  }),
+})
+
 let loadTomForm = genLoadSamplerForm({
   formName: 'Tom Form',
   attach: ({ form, sampler_code }) => {
@@ -1845,11 +1889,12 @@ Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
   loadOhip14Form,
-  loadC4Form,
   loadS1Form,
   loadS2Form,
   loadS3Form,
   loadS8Form,
+  loadB1Form,
+  loadC4Form,
   loadTomForm,
 })
 
