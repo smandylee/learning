@@ -7,6 +7,7 @@ import {
 import { checkAdminPassword } from './api/auth'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
 import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import { check_admin_password_for_sync } from './utils'
 
 let faceLandmarkerPromise = createFaceLandmarker()
 
@@ -75,12 +76,7 @@ async function local_analysis() {
 }
 
 async function upload_to_remote() {
-  let admin_password = new URLSearchParams(location.search).get('admin')
-  if (!admin_password) {
-    throw new Error('missing admin password')
-  }
-  switchToRemoteServer()
-  await checkAdminPassword({ body: { password: admin_password } })
+  await check_admin_password_for_sync()
 
   for (;;) {
     switchToRemoteServer()

@@ -68,6 +68,7 @@ import { getAvailableVideoSizes, Size } from './camera-size'
 import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
+import './audio-analyser'
 
 let device_id_promise = autoLoadDeviceToken()
 
