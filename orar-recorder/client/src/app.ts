@@ -36,6 +36,8 @@ import {
   saveSamplerS8Form,
   getSamplerS8Form,
   SaveSamplerS8FormInput,
+  getSamplerC4Form,
+  saveSamplerC4Form,
 } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
@@ -1395,6 +1397,24 @@ function getWordState(field: HTMLElement, word: string) {
   }
 }
 
+let loadC4Form = genLoadSamplerForm({
+  formName: 'C4 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerC4Form({ params: { code: sampler_code } })
+      form.liquid.value = json.formData.liquid || ''
+    },
+    async saveFormData() {
+      await saveSamplerC4Form({
+        params: { code: sampler_code },
+        body: {
+          liquid: form.liquid.value || null,
+        },
+      })
+    },
+  }),
+})
+
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
@@ -1825,6 +1845,7 @@ Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
   loadOhip14Form,
+  loadC4Form,
   loadS1Form,
   loadS2Form,
   loadS3Form,

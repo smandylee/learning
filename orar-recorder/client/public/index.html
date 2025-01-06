@@ -1013,6 +1013,37 @@
               </div>
             </template>
           </details>
+          <details ontoggle="loadC4Form(event)">
+            <summary>C4: Swallowing Trials</summary>
+            <form class="c4Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S4 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  呢度有一杯水同啫喱(每杯
+                  50mL)，陣間我會用茶匙餵你飲三啖水，我示意話 OK 就請你好似平
+                  常咁樣吞就可以嘞。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label>Liquid</label>
+                <label class="inline-label">
+                  <span>IDDSI Level:</span>
+                  <select name="liquid">
+                    <option value=""></option>
+                    <option value="liquid_0">Level 0</option>
+                    <option value="liquid_1">Level 1</option>
+                    <option value="liquid_2">Level 2</option>
+                    <option value="liquid_3">Level 3</option>
+                    <option value="liquid_4">Level 4</option>
+                  </select>
+                </label>
+              </div>
+            </form>
+          </details>
           <details ontoggle="loadS1Form(event)">
             <summary>S1: Category Fluency</summary>
             <form class="s1Form">

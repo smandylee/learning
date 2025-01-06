@@ -246,6 +246,22 @@ export type GetSamplerS2FormOutput = {
   }
 }
 
+// GET /api/samplers/:code/c4
+export function getSamplerC4Form(input: GetSamplerC4FormInput): Promise<GetSamplerC4FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/c4`)
+}
+export type GetSamplerC4FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerC4FormOutput = {
+  formData: {
+    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+  }
+}
+
 // GET /api/samplers/:code/s1
 export function getSamplerS1Form(input: GetSamplerS1FormInput): Promise<GetSamplerS1FormOutput & { error?: string }> {
   let { params } = input
@@ -281,6 +297,22 @@ export type GetSamplerS1FormOutput = {
     is_transport: null | 0
     is_animal: null | 0
   }>
+}
+
+// POST /api/samplers/:code/c4
+export function saveSamplerC4Form(input: SaveSamplerC4FormInput): Promise<SaveSamplerC4FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/c4`, input.body)
+}
+export type SaveSamplerC4FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+  }
+}
+export type SaveSamplerC4FormOutput = {
 }
 
 // POST /api/samplers/:code/s1

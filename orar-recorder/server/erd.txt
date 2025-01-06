@@ -149,6 +149,12 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+c4_form
+-------
+id integer PK FK >0- sampler.id
+liquid enum('liquid_0','liquid_1','liquid_2','liquid_3','liquid_4') NULL
+
+
 s1_form
 -------
 id integer PK FK >0- sampler.id

@@ -16,6 +16,7 @@ import {
 import { defModule } from '../api'
 import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
 import {
+  C4Form,
   proxy,
   S1Form,
   S2Form,
@@ -834,6 +835,40 @@ let hint_item = object({
   is_animal: nullable(literal(0)),
 })
 
+let c4Form = object({
+  liquid: nullable(
+    values([
+      'liquid_0' as const,
+      'liquid_1' as const,
+      'liquid_2' as const,
+      'liquid_3' as const,
+      'liquid_4' as const,
+    ]),
+  ),
+})
+
+defAPI('GET', '/samplers/:code/c4', {
+  name: 'getSamplerC4Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: c4Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.c4_form[sampler_id]
+    return {
+      formData: {
+        liquid: form?.liquid || null,
+      },
+    }
+  },
+})
+
 defAPI('GET', '/samplers/:code/s1', {
   name: 'getSamplerS1Form',
   inputParser: object({
@@ -1020,6 +1055,27 @@ let saveAnimalList = (options: {
   }
 }
 saveAnimalList = db.transaction(saveAnimalList)
+
+defAPI('POST', '/samplers/:code/c4', {
+  name: 'saveSamplerC4Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: c4Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    let row: Omit<C4Form, 'id'> = {
+      liquid: input.body.liquid,
+    }
+    saveForm(proxy.c4_form, sampler.id!, row)
+    return {}
+  },
+})
 
 defAPI('POST', '/samplers/:code/s1', {
   name: 'saveSamplerS1Form',
