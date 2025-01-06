@@ -1,0 +1,163 @@
+let audioFile = querySelector('#audioFile') as HTMLInputElement
+
+let analyzeButton = querySelector('#analyze-button') as HTMLButtonElement
+let playButton = querySelector('#play-button') as HTMLButtonElement
+
+let result = querySelector('#result')
+
+let audioCanvas = querySelector('#audio-canvas') as HTMLCanvasElement
+let audioContext = audioCanvas.getContext('2d')!
+
+let progressCanvas = querySelector('#progress-canvas') as HTMLCanvasElement
+let progressContext = progressCanvas.getContext('2d')!
+
+analyzeButton.onclick = analyzeAudio
+audioFile.onchange = analyzeAudio
+
+let width = 1000
+let height = 400
+
+audioCanvas.width = width
+audioCanvas.height = height
+progressCanvas.width = width
+progressCanvas.height = height
+
+async function analyzeAudio() {
+  let file = audioFile.files?.[0]
+  if (!file) return
+
+  let reader = new FileReader()
+  reader.readAsArrayBuffer(file)
+  await new Promise(resolve => {
+    reader.onload = resolve
+  })
+  let arrayBuffer = reader.result as ArrayBuffer
+  if (!arrayBuffer) return
+
+  reader = new FileReader()
+  reader.readAsDataURL(file)
+  await new Promise(resolve => {
+    reader.onload = resolve
+  })
+  let dataURL = reader.result as string
+  if (!dataURL) return
+
+  let audioContext = new AudioContext({
+    //	sampleRate: 16000
+  })
+  let audioBuffer = await audioContext.decodeAudioData(arrayBuffer)
+  let duration = audioBuffer.duration
+  let sampleRate = audioBuffer.sampleRate
+  let channelCount = audioBuffer.numberOfChannels
+  let frameLength = audioBuffer.length
+
+  let audioData = getAudioData(audioBuffer)
+  let { max, min, range, normalized } = normalizeAudioData(audioData)
+
+  console.log({ audioData, normalized })
+
+  result.textContent = Object.entries({
+    'Duration': duration.toFixed(2) + 's',
+    'Sample Rate': sampleRate / 1000 + 'kHz',
+    'Channel Count': channelCount,
+    'Frame Length': frameLength.toLocaleString(),
+    'Max': max.toLocaleString(),
+    'Min': min.toLocaleString(),
+    'Range': range.toLocaleString(),
+  })
+    .map(([key, value]) => `${key}: ${value}`)
+    .join(', ')
+
+  drawAudio(normalized)
+
+  let audio = new Audio()
+
+  playButton.onclick = () => {
+    audio.src = dataURL
+    audio.play()
+    tick()
+  }
+
+  function tick() {
+    if (audio.ended) {
+      return
+    }
+    let progress = audio.currentTime / duration
+    drawProgress(progress)
+    requestAnimationFrame(tick)
+  }
+}
+
+analyzeAudio()
+
+function getAudioData(audioBuffer: AudioBuffer) {
+  let channelCount = audioBuffer.numberOfChannels
+  if (channelCount == 1) {
+    return audioBuffer.getChannelData(0)
+  }
+  let frameLength = audioBuffer.length
+
+  let channels = Array.from({ length: channelCount }, (_, i) =>
+    audioBuffer.getChannelData(i),
+  )
+
+  let audioData = new Float32Array(frameLength)
+  for (let frame = 0; frame < frameLength; frame++) {
+    let acc = 0
+    for (let channel = 0; channel < channelCount; channel++) {
+      acc += channels[channel][frame]
+    }
+    audioData[frame] = acc / channelCount
+  }
+  return audioData
+}
+
+function normalizeAudioData(audioData: Float32Array) {
+  let max = audioData[0]
+  let min = audioData[0]
+  let frameLength = audioData.length
+  for (let frame = 1; frame < frameLength; frame++) {
+    let value = audioData[frame]
+    if (value > max) max = value
+    if (value < min) min = value
+  }
+  let range = max - min
+  let normalized = audioData.map(value => (value - min) / range)
+  return { max, min, range, normalized }
+}
+
+function drawAudio(normalized: Float32Array) {
+  let canvas = audioCanvas
+  let context = audioContext
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  let frameLength = normalized.length
+  context.fillStyle = 'red'
+  for (let frame = 0; frame < frameLength; frame++) {
+    let value = normalized[frame]
+    let height = value * canvas.height
+    let top = canvas.height - height
+    let left = (frame / frameLength) * canvas.width
+    let width = 1
+    context.fillRect(left, top, width, height)
+  }
+}
+
+function drawProgress(progress: number) {
+  let canvas = progressCanvas
+  let context = progressContext
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  let left = progress * canvas.width
+  let width = 1
+  let height = canvas.height
+  let top = 0
+  context.fillStyle = 'blue'
+  context.fillRect(left, top, width, height)
+}
+
+function querySelector(selector: string) {
+  let element = document.querySelector(selector)
+  if (!element) {
+    throw new Error(`Element with selector ${selector} not found`)
+  }
+  return element
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Analysis</title>
+    <style>
+      canvas {
+        outline: 1px solid red;
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Audio Analysis</h1>
+    <p>Upload an audio file to analyze its content.</p>
+    <input type="file" id="audioFile" accept="audio/*" />
+    <button id="analyze-button">Analyze</button>
+    <button id="play-button">Play</button>
+    <p id="result"></p>
+    <div style="position: relative">
+      <canvas id="audio-canvas"></canvas>
+      <canvas
+        id="progress-canvas"
+        style="position: absolute; top: 0; left: 0"
+      ></canvas>
+    </div>
+    <script src="dist/app.js"></script>
+  </body>
+</html>
