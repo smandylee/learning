@@ -211,6 +211,12 @@ export type Word = {
   is_transport: null | boolean
 }
 
+export type B1Form = {
+  id?: null | number
+  sampler?: Sampler
+  read_semg_resting: null | boolean
+}
+
 export type S8Animal = {
   id?: null | number
   s8_form_id: number
@@ -287,6 +293,7 @@ export type DBProxy = {
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
+  b1_form: B1Form[]
   s8_animal: S8Animal[]
   ohip14_question: Ohip14Question[]
   ohip14_response: Ohip14Response[]
@@ -350,6 +357,10 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
+    b1_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     s8_animal: [
       /* foreign references */
       ['s8_form', { field: 's8_form_id', table: 's8_form' }],

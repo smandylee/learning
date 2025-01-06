@@ -499,6 +499,16 @@
         gap: 0.5rem;
       }
 
+      .b1Form .inline-select-container-group {
+        margin: 0.5rem;
+        margin-left: 0.75rem;
+      }
+      .b1Form .inline-select-container {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+      }
+
       .d-flex {
         display: flex;
       }
@@ -1595,6 +1605,30 @@
                     <div class="word-item">
                       <label>紅色</label>
                       <select name="multiple_choice_red">
+                        <option value="null"></option>
+                        <option value="true">✓</option>
+                        <option value="false">✗</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadB1Form(event)">
+            <summary>B1: sEMG</summary>
+            <form class="b1Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save B1 Form</button>
+              </div>
+              <p>Masseter resting state sEMG</p>
+              <div class="field">
+                <label>sEMG (resting) </label>
+                <div class="inline-select-container-group">
+                  <b>DONE?</b>
+                  <div class="word-list inline-select-container">
+                    <div class="word-item">
+                      <select name="read_semg_resting">
                         <option value="null"></option>
                         <option value="true">✓</option>
                         <option value="false">✗</option>

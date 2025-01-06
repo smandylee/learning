@@ -36,6 +36,9 @@ import {
   saveSamplerS8Form,
   getSamplerS8Form,
   SaveSamplerS8FormInput,
+  getSamplerB1Form,
+  SaveSamplerB1FormInput,
+  saveSamplerB1Form,
 } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
@@ -1815,6 +1818,47 @@ let loadTomForm = genLoadSamplerForm({
   },
 })
 
+let loadB1Form = genLoadSamplerForm({
+  formName: 'B1 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerB1Form({ params: { code: sampler_code } })
+      let select = querySelector<HTMLSelectElement>(
+        'select[name="read_semg_resting"]',
+        form,
+      )
+      select.value =
+        json.formData.read_semg_resting === null
+          ? 'null'
+          : json.formData.read_semg_resting.toString()
+    },
+    async saveFormData() {
+      function getValue(key: keyof SaveSamplerB1FormInput['body']) {
+        let select = querySelector<HTMLSelectElement>(
+          `select[name="${key}"]`,
+          form,
+        )
+        let value = select.value
+        switch (value) {
+          case 'true':
+            return true
+          case 'false':
+            return false
+          default:
+            return null
+        }
+      }
+
+      await saveSamplerB1Form({
+        params: { code: sampler_code },
+        body: {
+          read_semg_resting: getValue('read_semg_resting'),
+        },
+      })
+    },
+  }),
+})
+
 Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
@@ -1824,6 +1868,7 @@ Object.assign(window, {
   loadS3Form,
   loadS8Form,
   loadTomForm,
+  loadB1Form,
 })
 
 devBtn.onclick = () => {

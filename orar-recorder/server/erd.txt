@@ -224,6 +224,11 @@ is_animal boolean NULL
 is_fruit boolean NULL
 is_transport boolean NULL
 
+b1_form
+-------
+id integer PK FK >0- sampler.id
+read_semg_resting boolean NULL
+
 
 s8_animal
 ---------
