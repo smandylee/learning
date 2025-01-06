@@ -11,13 +11,21 @@ def is_single_character_folder(folder_name):
     pattern = r'\(Word reading\) [\u4e00-\u9fff]$'
     return bool(re.match(pattern, folder_name))
 
+def is_multiple_character_folder(folder_name):
+    """
+    检查是否是多个汉字的文件夹
+    """
+    # 匹配 "(Word reading) X" 格式，其中X是多个汉字
+    pattern = r'\(Word reading\) [\u4e00-\u9fff]+$'
+    return bool(re.match(pattern, folder_name))
+
 def process_txt_files():
     """
     处理所有txt文件中的时间戳并保存到新位置
     """
     # 基础路径
     base_dirs = [
-        os.path.join('orar-recorder', 'server', 'res', 'video_0_25')
+        os.path.join('orar-recorder', 'server', 'res', 'video_0_25'),
         os.path.join('orar-recorder', 'server', 'res', 'videos')
     ]
     
@@ -28,7 +36,7 @@ def process_txt_files():
             
         print(f"\n处理目录: {base_path}")
         # 目标路径
-        target_base = os.path.join(base_path, 'txt_pick')
+        target_base = os.path.join(base_path, 'txt_multi_pick')
         
         # 创建目标目录
         os.makedirs(target_base, exist_ok=True)
@@ -38,7 +46,7 @@ def process_txt_files():
             item_path = os.path.join(base_path, item)
             
             # 检查是否是目录且是单字文件夹
-            if os.path.isdir(item_path) and is_single_character_folder(item):
+            if os.path.isdir(item_path) and is_multiple_character_folder(item) and not is_single_character_folder(item):
                 print(f"\n处理文件夹: {item}")
                 
                 # 遍历该文件夹下的所有子文件夹
