@@ -10,7 +10,7 @@ import {
 } from './api/utils'
 import { check_admin_password_for_sync } from './utils'
 
-let action_id = 26
+let action_id = 26 // DDK (pataka)
 
 async function local_analysis() {
   switchToLocalServer()
