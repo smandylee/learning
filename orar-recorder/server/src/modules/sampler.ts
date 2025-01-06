@@ -501,13 +501,16 @@ let s8Form = object({
   read_church_2: nullable(boolean()),
   read_flower_2: nullable(boolean()),
   read_red_2: nullable(boolean()),
-  animals: array(
-    object({
-      content: string({ trim: true }),
-      order: float(),
-      is_animal: nullable(boolean()),
-    }),
-  ),
+  fluency_total_word: nullable(number({ min: 0 })),
+  fluency_wrong_word: nullable(number({ min: 0 })),
+  fluency_repeat_word: nullable(number({ min: 0 })),
+  // animals: array(
+  //   object({
+  //     content: string({ trim: true }),
+  //     order: float(),
+  //     is_animal: nullable(boolean()),
+  //   }),
+  // ),
   orientation_day: nullable(boolean()),
   orientation_month: nullable(boolean()),
   orientation_year: nullable(boolean()),
@@ -580,14 +583,14 @@ defAPI('GET', '/samplers/:code/s8', {
   }),
   outputParser: object({
     formData: s8Form,
-    hints: array(
-      object({
-        content: string(),
-        is_fruit: nullable(literal(0)),
-        is_transport: nullable(literal(0)),
-        is_animal: nullable(literal(0)),
-      }),
-    ),
+    // hints: array(
+    //   object({
+    //     content: string(),
+    //     is_fruit: nullable(literal(0)),
+    //     is_transport: nullable(literal(0)),
+    //     is_animal: nullable(literal(0)),
+    //   }),
+    // ),
   }),
   jwt: true,
   fn(input) {
@@ -595,9 +598,9 @@ defAPI('GET', '/samplers/:code/s8', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let form = proxy.s8_form[sampler.id!]
-    let animals = select_s8_form_animals.all({ s8_form_id: sampler.id! })
+    // let animals = select_s8_form_animals.all({ s8_form_id: sampler.id! })
 
-    let hints = select_s8_hint.all()
+    // let hints = select_s8_hint.all()
 
     return {
       formData: {
@@ -611,7 +614,10 @@ defAPI('GET', '/samplers/:code/s8', {
         read_church_2: form?.read_church_2 ?? null,
         read_flower_2: form?.read_flower_2 ?? null,
         read_red_2: form?.read_red_2 ?? null,
-        animals,
+        fluency_total_word: form?.fluency_total_word ?? null,
+        fluency_wrong_word: form?.fluency_wrong_word ?? null,
+        fluency_repeat_word: form?.fluency_repeat_word ?? null,
+        // animals,
         orientation_day: form?.orientation_day ?? null,
         orientation_month: form?.orientation_month ?? null,
         orientation_year: form?.orientation_year ?? null,
@@ -634,7 +640,7 @@ defAPI('GET', '/samplers/:code/s8', {
         multiple_choice_flower: form?.multiple_choice_flower ?? null,
         multiple_choice_red: form?.multiple_choice_red ?? null,
       },
-      hints,
+      // hints,
     }
   },
 })
@@ -1121,9 +1127,9 @@ defAPI('POST', '/samplers/:code/s8', {
       throw new HttpError(404, 'sampler not found')
     }
 
-    let new_animals = input.body.animals.filter(
-      animal => animal.content.length > 0,
-    )
+    // let new_animals = input.body.animals.filter(
+    //   animal => animal.content.length > 0,
+    // )
 
     let row: Omit<S8Form, 'id'> = {
       read_face_1: input.body.read_face_1,
@@ -1136,6 +1142,9 @@ defAPI('POST', '/samplers/:code/s8', {
       read_church_2: input.body.read_church_2,
       read_flower_2: input.body.read_flower_2,
       read_red_2: input.body.read_red_2,
+      fluency_total_word: input.body.fluency_total_word,
+      fluency_wrong_word: input.body.fluency_wrong_word,
+      fluency_repeat_word: input.body.fluency_repeat_word,
       orientation_day: input.body.orientation_day,
       orientation_month: input.body.orientation_month,
       orientation_year: input.body.orientation_year,
@@ -1161,10 +1170,10 @@ defAPI('POST', '/samplers/:code/s8', {
 
     saveForm(proxy.s8_form, sampler.id!, row)
 
-    saveAnimalList({
-      sampler_id: sampler.id!,
-      new_animals,
-    })
+    // saveAnimalList({
+    //   sampler_id: sampler.id!,
+    //   new_animals,
+    // })
 
     return {}
   },

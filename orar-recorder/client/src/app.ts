@@ -1562,13 +1562,13 @@ let loadS8Form = genLoadSamplerForm({
         '.field[data-field="animal"]',
         form,
       )
-      await initWordList({
-        type: 'is_animal',
-        dataList: animalDataList,
-        field,
-        words: json.formData.animals,
-        hints: json.hints,
-      })
+      // await initWordList({
+      //   type: 'is_animal',
+      //   dataList: animalDataList,
+      //   field,
+      //   words: json.formData.animals,
+      //   hints: json.hints,
+      // })
 
       // Populate static fields
       form.read_face_1.value = json.formData.read_face_1
@@ -1581,6 +1581,9 @@ let loadS8Form = genLoadSamplerForm({
       form.read_church_2.value = json.formData.read_church_2
       form.read_flower_2.value = json.formData.read_flower_2
       form.read_red_2.value = json.formData.read_red_2
+      form.fluency_total_word.value = json.formData.fluency_total_word
+      form.fluency_wrong_word.value = json.formData.fluency_wrong_word
+      form.fluency_repeat_word.value = json.formData.fluency_repeat_word
       form.orientation_day.value = json.formData.orientation_day
       form.orientation_month.value = json.formData.orientation_month
       form.orientation_year.value = json.formData.orientation_year
@@ -1602,6 +1605,25 @@ let loadS8Form = genLoadSamplerForm({
       form.multiple_choice_church.value = json.formData.multiple_choice_church
       form.multiple_choice_flower.value = json.formData.multiple_choice_flower
       form.multiple_choice_red.value = json.formData.multiple_choice_red
+
+      let fluencyCorrectWord = querySelector<HTMLSpanElement>(
+        '#fluency_correct_word',
+        form,
+      )
+      let fluencyScore = querySelector<HTMLSpanElement>('#fluency_score', form)
+      function updateFluencyCorrectWord() {
+        let total = +form.fluency_total_word.value
+        let wrong = +form.fluency_wrong_word.value
+        let repeat = +form.fluency_repeat_word.value
+        let correct = Math.max(0, total - wrong - repeat)
+        let score = Math.max(0, Math.min(9, correct * 0.5))
+        fluencyCorrectWord.textContent = correct.toString()
+        fluencyScore.textContent = score.toFixed(1)
+      }
+      updateFluencyCorrectWord()
+      form.fluency_total_word.oninput = updateFluencyCorrectWord
+      form.fluency_wrong_word.oninput = updateFluencyCorrectWord
+      form.fluency_repeat_word.oninput = updateFluencyCorrectWord
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -1641,7 +1663,10 @@ let loadS8Form = genLoadSamplerForm({
           read_church_2: getValue('read_church_2'),
           read_flower_2: getValue('read_flower_2'),
           read_red_2: getValue('read_red_2'),
-          animals,
+          fluency_total_word: form.fluency_total_word.valueAsNumber,
+          fluency_wrong_word: form.fluency_wrong_word.valueAsNumber,
+          fluency_repeat_word: form.fluency_repeat_word.valueAsNumber,
+          // animals,
           orientation_day: getValue('orientation_day'),
           orientation_month: getValue('orientation_month'),
           orientation_year: getValue('orientation_year'),

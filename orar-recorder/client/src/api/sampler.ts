@@ -177,11 +177,9 @@ export type GetSamplerS8FormOutput = {
     read_church_2: null | boolean
     read_flower_2: null | boolean
     read_red_2: null | boolean
-    animals: Array<{
-      content: string
-      order: number
-      is_animal: null | boolean
-    }>
+    fluency_total_word: null | number
+    fluency_wrong_word: null | number
+    fluency_repeat_word: null | number
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean
@@ -204,12 +202,6 @@ export type GetSamplerS8FormOutput = {
     multiple_choice_flower: null | boolean
     multiple_choice_red: null | boolean
   }
-  hints: Array<{
-    content: string
-    is_fruit: null | 0
-    is_transport: null | 0
-    is_animal: null | 0
-  }>
 }
 
 // GET /api/samplers/:code/s3
@@ -378,11 +370,9 @@ export type SaveSamplerS8FormInput = {
     read_church_2: null | boolean
     read_flower_2: null | boolean
     read_red_2: null | boolean
-    animals: Array<{
-      content: string
-      order: number
-      is_animal: null | boolean
-    }>
+    fluency_total_word: null | number
+    fluency_wrong_word: null | number
+    fluency_repeat_word: null | number
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean

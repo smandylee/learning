@@ -191,6 +191,9 @@ read_silk_2 boolean NULL
 read_church_2 boolean NULL
 read_flower_2 boolean NULL
 read_red_2 boolean NULL
+fluency_total_word integer NULL
+fluency_wrong_word integer NULL
+fluency_repeat_word integer NULL
 orientation_day boolean NULL
 orientation_month boolean NULL
 orientation_year boolean NULL
