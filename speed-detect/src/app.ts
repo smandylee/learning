@@ -17,6 +17,9 @@ let audioContext = audioCanvas.getContext('2d')!
 let progressCanvas = querySelector('#progress-canvas') as HTMLCanvasElement
 let progressContext = progressCanvas.getContext('2d')!
 
+let fftCanvas = querySelector('#fft-canvas') as HTMLCanvasElement
+let fftContext = fftCanvas.getContext('2d')!
+
 analyzeButton.onclick = analyzeAudio
 audioFile.onchange = analyzeAudio
 
@@ -24,12 +27,16 @@ speedInput.oninput = updateSpeed
 updateSpeed()
 
 let width = 1200
-let height = 400
+let height = 220
 
 audioCanvas.width = width
 audioCanvas.height = height
+
 progressCanvas.width = width
 progressCanvas.height = height
+
+fftCanvas.width = width
+fftCanvas.height = height
 
 audioCanvas.onclick = event => {
   let rect = audioCanvas.getBoundingClientRect()
@@ -41,10 +48,10 @@ audioCanvas.onclick = event => {
 recordButton.onclick = recordAudio
 
 async function recordAudio() {
-  let stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  let audioContext = new AudioContext({
-    //	sampleRate: 16000
+  let stream = await navigator.mediaDevices.getUserMedia({
+    audio: true,
   })
+  let audioContext = new AudioContext()
   let source = audioContext.createMediaStreamSource(stream)
   let analyzer = audioContext.createAnalyser()
   source.connect(analyzer)
@@ -55,11 +62,15 @@ async function recordAudio() {
 
   function tick() {
     analyzer.getFloatFrequencyData(dataArray)
-    let { min, max, range, normalized } = normalizeAudioData(dataArray)
-    result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
-      2,
-    )}, Range: ${range.toFixed(2)}`
-    drawAudio(normalized)
+    // let { min, max, range, normalized } = normalizeAudioData(dataArray)
+    let min = -165
+    let max = -55
+    let range = max - min
+    let normalized = dataArray.map(value => (value - min) / range)
+    // result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
+    //   2,
+    // )}, Range: ${range.toFixed(2)}`
+    drawFFT(normalized)
     requestAnimationFrame(tick)
   }
   tick()
@@ -132,8 +143,6 @@ async function analyzeAudio() {
   }
 }
 
-analyzeAudio()
-
 function getAudioData(audioBuffer: AudioBuffer) {
   let channelCount = audioBuffer.numberOfChannels
   if (channelCount == 1) {
@@ -181,15 +190,22 @@ function getAudioVolume(audioData: Float32Array) {
 }
 
 function drawAudio(normalized: Float32Array) {
-  let canvas = audioCanvas
-  let context = audioContext
+  drawPoints(audioCanvas, audioContext, normalized, 'red')
+}
+
+function drawPoints(
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  points: Float32Array,
+  color: string,
+) {
   context.clearRect(0, 0, canvas.width, canvas.height)
-  let frameLength = normalized.length
-  context.fillStyle = 'red'
+  context.fillStyle = color
+  let frameLength = points.length
   for (let frame = 0; frame < frameLength; frame++) {
-    let value = normalized[frame]
-    let y = (1 - value) * canvas.height
+    let value = points[frame]
     let x = (frame / frameLength) * canvas.width
+    let y = (1 - value) * canvas.height
     let width = 1
     let height = 1
     context.fillRect(x, y, width, height)
@@ -208,6 +224,10 @@ function drawProgress(progress: number) {
   context.fillRect(left, top, width, height)
 }
 
+function drawFFT(fftData: Float32Array) {
+  drawPoints(fftCanvas, fftContext, fftData, 'red')
+}
+
 function updateSpeed() {
   speedValue.textContent = speedInput.value
   audio.playbackRate = speedInput.valueAsNumber
@@ -220,3 +240,5 @@ function querySelector(selector: string) {
   }
   return element
 }
+
+analyzeAudio()
