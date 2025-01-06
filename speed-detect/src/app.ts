@@ -1,5 +1,6 @@
 let audioFile = querySelector('#audioFile') as HTMLInputElement
 
+let recordButton = querySelector('#record-button') as HTMLButtonElement
 let analyzeButton = querySelector('#analyze-button') as HTMLButtonElement
 let playButton = querySelector('#play-button') as HTMLButtonElement
 
@@ -37,6 +38,33 @@ audioCanvas.onclick = event => {
   audio.currentTime = progress * audio.duration
 }
 
+recordButton.onclick = recordAudio
+
+async function recordAudio() {
+  let stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  let audioContext = new AudioContext({
+    //	sampleRate: 16000
+  })
+  let source = audioContext.createMediaStreamSource(stream)
+  let analyzer = audioContext.createAnalyser()
+  source.connect(analyzer)
+
+  analyzer.fftSize = 2048
+  let bufferLength = analyzer.frequencyBinCount
+  let dataArray = new Float32Array(bufferLength)
+
+  function tick() {
+    analyzer.getFloatFrequencyData(dataArray)
+    let { min, max, range, normalized } = normalizeAudioData(dataArray)
+    result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
+      2,
+    )}, Range: ${range.toFixed(2)}`
+    drawAudio(normalized)
+    requestAnimationFrame(tick)
+  }
+  tick()
+}
+
 async function analyzeAudio() {
   let file = audioFile.files?.[0]
   if (!file) return
@@ -68,6 +96,7 @@ async function analyzeAudio() {
 
   let audioData = getAudioData(audioBuffer)
   let { max, min, range, normalized } = normalizeAudioData(audioData)
+  let volume = getAudioVolume(audioData)
 
   console.log({ audioData, normalized })
 
@@ -79,6 +108,7 @@ async function analyzeAudio() {
     'Max': max.toLocaleString(),
     'Min': min.toLocaleString(),
     'Range': range.toLocaleString(),
+    'Volume': volume.toLocaleString(),
   })
     .map(([key, value]) => `${key}: ${value}`)
     .join(', ')
@@ -138,6 +168,16 @@ function normalizeAudioData(audioData: Float32Array) {
   let range = max - min
   let normalized = audioData.map(value => (value - min) / range)
   return { max, min, range, normalized }
+}
+
+function getAudioVolume(audioData: Float32Array) {
+  let max = Math.abs(audioData[0])
+  let frameLength = audioData.length
+  for (let frame = 1; frame < frameLength; frame++) {
+    let value = Math.abs(audioData[frame])
+    if (value > max) max = value
+  }
+  return max
 }
 
 function drawAudio(normalized: Float32Array) {
