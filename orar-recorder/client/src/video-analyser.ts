@@ -6,7 +6,7 @@ import {
 } from './api/action'
 import { checkAdminPassword } from './api/auth'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 
 let faceLandmarkerPromise = createFaceLandmarker()
 
@@ -32,7 +32,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let score_max = -Infinity
 
   for (; video.currentTime < video.duration; ) {
-    let faceLandmarkResult = await detectionFaceLandmarks(faceLandmarker, video)
+    let faceLandmarkResult = await detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
       let scoreResult = calcActionScore({
         action_id: args.action_id,
