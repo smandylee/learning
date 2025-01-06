@@ -5,6 +5,11 @@ let playButton = querySelector('#play-button') as HTMLButtonElement
 
 let result = querySelector('#result')
 
+let speedInput = querySelector('#speed-input') as HTMLInputElement
+let speedValue = querySelector('#speed-value') as HTMLSpanElement
+
+let audio = querySelector('#audio') as HTMLAudioElement
+
 let audioCanvas = querySelector('#audio-canvas') as HTMLCanvasElement
 let audioContext = audioCanvas.getContext('2d')!
 
@@ -14,13 +19,23 @@ let progressContext = progressCanvas.getContext('2d')!
 analyzeButton.onclick = analyzeAudio
 audioFile.onchange = analyzeAudio
 
-let width = 1000
+speedInput.oninput = updateSpeed
+updateSpeed()
+
+let width = 1200
 let height = 400
 
 audioCanvas.width = width
 audioCanvas.height = height
 progressCanvas.width = width
 progressCanvas.height = height
+
+audioCanvas.onclick = event => {
+  let rect = audioCanvas.getBoundingClientRect()
+  let x = event.clientX - rect.left
+  let progress = x / width
+  audio.currentTime = progress * audio.duration
+}
 
 async function analyzeAudio() {
   let file = audioFile.files?.[0]
@@ -70,10 +85,9 @@ async function analyzeAudio() {
 
   drawAudio(normalized)
 
-  let audio = new Audio()
-
   playButton.onclick = () => {
     audio.src = dataURL
+    audio.playbackRate = speedInput.valueAsNumber
     audio.play()
     tick()
   }
@@ -152,6 +166,11 @@ function drawProgress(progress: number) {
   let top = 0
   context.fillStyle = 'blue'
   context.fillRect(left, top, width, height)
+}
+
+function updateSpeed() {
+  speedValue.textContent = speedInput.value
+  audio.playbackRate = speedInput.valueAsNumber
 }
 
 function querySelector(selector: string) {
