@@ -462,6 +462,29 @@ function Main(
                     </ion-badge>
                   </div>
                 ) : null}
+                <div>
+                  {/* 
+                    - not performed
+                    - performed: normal
+                    - performed: abnormal
+                    - performed: outlier
+                  */}
+                  <div>
+                    Score: ({action.min_score} - {action.max_score})
+                  </div>
+                  <select
+                    style={
+                      false
+                        ? 'background-color:var(--ion-color-success); color: var(--ion-color-success-contrast)'
+                        : 'background-color:var(--ion-color-dark); color: var(--ion-color-dark-contrast)'
+                    }
+                  >
+                    <option selected> - </option>
+                    <option value="1">0.33 - 2025-01-06 17:15</option>
+                    <option value="2">0.34 - 2025-01-06 17:15</option>
+                    <option value="3">0.35 - 2025-01-06 17:15</option>
+                  </select>
+                </div>
                 {role === 'clinician' ? (
                   <p>{formatActionDesc(type, action, context)}</p>
                 ) : null}

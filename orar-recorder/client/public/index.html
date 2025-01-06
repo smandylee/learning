@@ -468,18 +468,18 @@
         margin-top: 0 !important;
         margin-bottom: 0 !important;
       }
-      .s8Form [data-list='words'] {
+      [data-list='words'] {
         display: flex;
         flex-wrap: wrap;
         gap: 0.25rem;
       }
-      .s8Form [data-list='words'] [data-state='correct'] {
+      [data-list='words'] [data-state='correct'] {
         background-color: lightgreen;
       }
-      .s8Form [data-list='words'] [data-state='incorrect'] {
+      [data-list='words'] [data-state='incorrect'] {
         background-color: lightcoral;
       }
-      .s8Form [data-list='words'] [data-state='default'] {
+      [data-list='words'] [data-state='default'] {
         background-color: lightgray;
       }
       .s8Form .inline-select-container-group {
@@ -491,7 +491,7 @@
         gap: 0.25rem;
         flex-wrap: wrap;
       }
-      .s8Form .category-stats {
+      .category-stats {
         margin: 0.5rem;
         margin-left: 0.75rem;
         display: flex;
@@ -1042,10 +1042,18 @@
               </div>
               <div class="field" data-field="fruit">
                 <label>Result (水果)</label>
-                <label class="inline-label">
-                  <span># of correct items:</span>
-                  <input type="number" name="s1_fruits_correct" min="0" />
-                </label>
+                <div class="category-stats">
+                  <div>全部詞語: <span data-field="all">-</span></div>
+                  <div>重複詞語: <span data-field="repeated">-</span></div>
+                  <div>非水果詞語: <span data-field="incorrect">-</span></div>
+                  <div>總正確答案: <span data-field="correct">-</span></div>
+                  <div>總分: <span data-field="score">-</span>/9</div>
+                </div>
+                <div data-list="words">
+                  <button data-state="correct">Correct</button>
+                  <button data-state="incorrect">Incorrect</button>
+                  <button data-state="default">Default</button>
+                </div>
                 <div class="input-items" data-list="fruits">
                   <label class="inline-label">
                     <span>1. </span>
@@ -1062,19 +1070,23 @@
                   Loading...
                 </div>
               </div>
-              <div class="field" data-field="transportation">
+              <div class="field" data-field="transport">
                 <label>Result (交通工具)</label>
-                <label class="inline-label">
-                  <span># of correct items:</span>
-                  <input
-                    type="number"
-                    name="s1_transportation_correct"
-                    min="0"
-                  />
-                </label>
-                <div class="input-items" data-list="transportation">
-                  Loading...
+                <div class="category-stats">
+                  <div>全部詞語: <span data-field="all">-</span></div>
+                  <div>重複詞語: <span data-field="repeated">-</span></div>
+                  <div>
+                    非交通工具詞語: <span data-field="incorrect">-</span>
+                  </div>
+                  <div>總正確答案: <span data-field="correct">-</span></div>
+                  <div>總分: <span data-field="score">-</span>/9</div>
                 </div>
+                <div data-list="words">
+                  <button data-state="correct">Correct</button>
+                  <button data-state="incorrect">Incorrect</button>
+                  <button data-state="default">Default</button>
+                </div>
+                <div class="input-items" data-list="transports">Loading...</div>
               </div>
             </form>
           </details>
@@ -1390,14 +1402,37 @@
                   </div>
                 </div>
               </div>
-              <div class="field" data-field="animal">
+              <div class="field">
+                <label>2. 語言流暢度</label>
+                <label class="inline-label">
+                  <span>全部詞語: </span>
+                  <input type="number" id="fluency_total_word" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>非動物詞語: </span>
+                  <input type="number" id="fluency_wrong_word" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>重複詞語: </span>
+                  <input type="number" id="fluency_repeat_word" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>總正確答案: </span>
+                  <span id="fluency_correct_word"></span>
+                </label>
+                <label class="inline-label">
+                  <span>分數: </span>
+                  <span id="fluency_score"></span> / 9
+                </label>
+              </div>
+              <div class="field" data-field="animal" hidden>
                 <label>2. 語言流暢度</label>
                 <div class="category-stats">
-                  <div>全部詞語: <span id="s8_all">-</span></div>
-                  <div>重複詞語: <span id="s8_repeated">-</span></div>
-                  <div>非動物詞語: <span id="s8_non_animal">-</span></div>
-                  <div>總正確答案: <span id="s8_animals_correct">-</span></div>
-                  <div>總分: <span id="s8_animals_score">-</span>/9</div>
+                  <div>全部詞語: <span data-field="all">-</span></div>
+                  <div>重複詞語: <span data-field="repeated">-</span></div>
+                  <div>非動物詞語: <span data-field="incorrect">-</span></div>
+                  <div>總正確答案: <span data-field="correct">-</span></div>
+                  <div>總分: <span data-field="score">-</span>/9</div>
                 </div>
                 <div data-list="words">
                   <button data-state="correct">Correct</button>
@@ -1636,6 +1671,37 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadC4Form(event)">
+            <summary>C4: Swallowing Trials</summary>
+            <form class="c4Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save S4 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  呢度有一杯水同啫喱(每杯
+                  50mL)，陣間我會用茶匙餵你飲三啖水，我示意話 OK 就請你好似平
+                  常咁樣吞就可以嘞。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label>Liquid</label>
+                <label class="inline-label">
+                  <span>IDDSI Level:</span>
+                  <select name="liquid">
+                    <option value=""></option>
+                    <option value="liquid_0">Level 0</option>
+                    <option value="liquid_1">Level 1</option>
+                    <option value="liquid_2">Level 2</option>
+                    <option value="liquid_3">Level 3</option>
+                    <option value="liquid_4">Level 4</option>
+                  </select>
+                </label>
               </div>
             </form>
           </details>

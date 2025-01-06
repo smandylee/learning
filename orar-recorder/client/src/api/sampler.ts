@@ -155,6 +155,22 @@ export type GetSamplerDemographicFormOutput = {
   }
 }
 
+// GET /api/samplers/:code/c4
+export function getSamplerC4Form(input: GetSamplerC4FormInput): Promise<GetSamplerC4FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/c4`)
+}
+export type GetSamplerC4FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerC4FormOutput = {
+  formData: {
+    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+  }
+}
+
 // GET /api/samplers/:code/b1
 export function getSamplerB1Form(input: GetSamplerB1FormInput): Promise<GetSamplerB1FormOutput & { error?: string }> {
   let { params } = input
@@ -193,11 +209,9 @@ export type GetSamplerS8FormOutput = {
     read_church_2: null | boolean
     read_flower_2: null | boolean
     read_red_2: null | boolean
-    animals: Array<{
-      word: string
-      order: number
-      is_animal: null | boolean
-    }>
+    fluency_total_word: null | number
+    fluency_wrong_word: null | number
+    fluency_repeat_word: null | number
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean
@@ -220,10 +234,6 @@ export type GetSamplerS8FormOutput = {
     multiple_choice_flower: null | boolean
     multiple_choice_red: null | boolean
   }
-  hints: Array<{
-    word: string
-    is_animal: null | 0
-  }>
 }
 
 // GET /api/samplers/:code/s3
@@ -280,11 +290,29 @@ export type GetSamplerS1FormInput = {
 }
 export type GetSamplerS1FormOutput = {
   formData: {
-    fruits_correct: null | number
-    transportation_correct: null | number
-    fruits: Array<string>
-    transportation: Array<string>
+    fruits: Array<{
+      content: string
+      order: number
+      is_fruit: null | boolean
+    }>
+    transports: Array<{
+      content: string
+      order: number
+      is_transport: null | boolean
+    }>
   }
+  fruit_hints: Array<{
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
+    is_animal: null | 0
+  }>
+  transport_hints: Array<{
+    content: string
+    is_fruit: null | 0
+    is_transport: null | 0
+    is_animal: null | 0
+  }>
 }
 
 // POST /api/samplers/:code/s1
@@ -297,10 +325,16 @@ export type SaveSamplerS1FormInput = {
     code: string
   }
   body: {
-    fruits_correct: null | number
-    transportation_correct: null | number
-    fruits: Array<string>
-    transportation: Array<string>
+    fruits: Array<{
+      content: string
+      order: number
+      is_fruit: null | boolean
+    }>
+    transports: Array<{
+      content: string
+      order: number
+      is_transport: null | boolean
+    }>
   }
 }
 export type SaveSamplerS1FormOutput = {
@@ -368,11 +402,9 @@ export type SaveSamplerS8FormInput = {
     read_church_2: null | boolean
     read_flower_2: null | boolean
     read_red_2: null | boolean
-    animals: Array<{
-      word: string
-      order: number
-      is_animal: null | boolean
-    }>
+    fluency_total_word: null | number
+    fluency_wrong_word: null | number
+    fluency_repeat_word: null | number
     orientation_day: null | boolean
     orientation_month: null | boolean
     orientation_year: null | boolean
@@ -413,6 +445,22 @@ export type SaveSamplerB1FormInput = {
   }
 }
 export type SaveSamplerB1FormOutput = {
+}
+
+// POST /api/samplers/:code/c4
+export function saveSamplerC4Form(input: SaveSamplerC4FormInput): Promise<SaveSamplerC4FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/c4`, input.body)
+}
+export type SaveSamplerC4FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+  }
+}
+export type SaveSamplerC4FormOutput = {
 }
 
 // POST /api/samplers/demographic

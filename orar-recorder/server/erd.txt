@@ -149,13 +149,17 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+c4_form
+-------
+id integer PK FK >0- sampler.id
+liquid enum('liquid_0','liquid_1','liquid_2','liquid_3','liquid_4') NULL
+
+
 s1_form
 -------
 id integer PK FK >0- sampler.id
 fruits_correct integer NULL
 transportation_correct integer NULL
-fruits json NULL
-transportation json NULL
 
 
 s2_form
@@ -193,6 +197,9 @@ read_silk_2 boolean NULL
 read_church_2 boolean NULL
 read_flower_2 boolean NULL
 read_red_2 boolean NULL
+fluency_total_word integer NULL
+fluency_wrong_word integer NULL
+fluency_repeat_word integer NULL
 orientation_day boolean NULL
 orientation_month boolean NULL
 orientation_year boolean NULL
@@ -228,6 +235,22 @@ b1_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_resting boolean NULL
+
+
+s1_fruit
+--------
+id integer PK
+s1_form_id integer FK >0- s1_form.id
+order real
+word_id integer FK >0- word.id
+
+
+s1_transport
+------------
+id integer PK
+s1_form_id integer FK >0- s1_form.id
+order real
+word_id integer FK >0- word.id
 
 
 s8_animal

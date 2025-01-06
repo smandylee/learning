@@ -58,6 +58,12 @@ ion-content ion-button {
   font-size: 1.25rem;
 }
 
+/* the [data-status] is stored in #detection */
+[data-status="init"] #submitButton,
+[data-status="init"] #webcamVideo {
+  display: none;
+}
+
 #buttons_webcam ion-button {
   font-size: 1.1rem;
   /* max-width: calc(50% - 0.5rem); */
@@ -77,12 +83,18 @@ ion-content ion-button {
   transform: scaleX(1);
 }
 
-[data-status="start"] .start-camera {
+[data-status="started"] .start-camera {
   display: none;
 }
-[data-status="stop"] .stop-camera {
+
+.stop-camera {
   display: none;
 }
+[data-status="started"] .stop-camera {
+  display: initial;
+}
+
+
 
 [data-status="upload"] .uploading,
 [data-status="upload"] .uploaded {
@@ -95,6 +107,58 @@ ion-content ion-button {
 [data-status="uploaded"] .upload,
 [data-status="uploaded"] .uploading {
   display: none;
+}
+
+
+/* Camera state button is always visible */
+#cameraStateButton {
+  display: initial;
+}
+
+/* when recording is stopped, submit button will display*/
+[data-status="stopped"] #submitButton {
+  display: initial;
+}
+/* in the state of init, started, and demo, submit button
+ is hidden*/
+[data-status="started"] #submitButton,
+[data-status="demo"] #submitButton,
+[data-status="init"] #submitButton {
+  display: none;
+}
+
+/* in the state of init and demo, demo button will display*/
+[data-status="init"] #demoButton,
+[data-status="demo"] #demoButton {
+  display: initial;
+}
+/* in the state of started and stopped, demo button
+ is hidden*/
+[data-status="started"] #demoButton,
+[data-status="stopped"] #demoButton {
+  display: none;
+}
+
+/* in the state of init and stopped, web cam output is hidden*/
+[data-status="init"] #webcamOutput,
+[data-status="stopped"] #webcamOutput {
+  display: none;
+}
+/* in the state of started and demo, web cam output is display*/
+[data-status="started"] #webcamOutput,
+[data-status="demo"] #webcamOutput {
+  display: block;
+}
+
+/* in the state of init and demo, score bar is hidden*/
+[data-status="init"] #scoreBar,
+[data-status="demo"] #scoreBar {
+  display: none;
+}
+/* in the state of started and stopped, score bar is display*/
+[data-status="started"] #scoreBar,
+[data-status="stopped"] #scoreBar {
+  display: initial;
 }
 
 #scoreBar {
@@ -446,7 +510,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           </ion-title>
         </ion-toolbar>
       </ion-header>
-      <ion-content id="detection" data-facing-mode="user">
+      <ion-content id="detection" data-facing-mode="user" data-status="init">
         {type === 'diagnose' ? (
           <>
             <ion-item>
@@ -524,74 +588,97 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             margin: 0 auto;
           "
         >
-          <ion-button
-            onclick="toggleCameraDirection(this)"
-            id="cameraDirectionButton"
-          >
-            <ion-icon name="camera-reverse" slot="start"></ion-icon>
-            <span class="front-camera">
-              <Locale en="Front Camera" zh_hk="前鏡頭" zh_cn="前摄像头" />
-            </span>
-            <span class="back-camera">
-              <Locale en="Back Camera" zh_hk="後鏡頭" zh_cn="后摄像头" />
-            </span>
-          </ion-button>
-          <ion-button
-            onclick="toggleWebcam(this)"
-            disabled
-            id="cameraStateButton"
-            data-status="stop"
-          >
-            <ion-icon name="play" class="start-camera" slot="start"></ion-icon>
-            <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
-            <span class="start-camera">
-              {type === 'training' ? (
-                <Locale en="Start" zh_hk="開始練習" zh_cn="开始练习" />
-              ) : (
-                <Locale en="Start" zh_hk="開始診斷" zh_cn="开始诊断" />
-              )}
-            </span>
-            <span class="stop-camera">
-              {type === 'training' ? (
-                <Locale en="End Training" zh_hk="結束練習" zh_cn="结束练习" />
-              ) : (
-                <Locale en="End Diagnosis" zh_hk="結束診斷" zh_cn="结束诊断" />
-              )}
-            </span>
-          </ion-button>
-          <div></div>
-          <ion-button
-            onclick="submit(this)"
-            disabled
-            id="submitButton"
-            data-status="upload"
-          >
-            <ion-icon name="cloud-upload" slot="start"></ion-icon>
-            <span class="upload">
-              <Locale en="Upload" zh_hk="上傳結果" zh_cn="上传结果" />
-            </span>
-            <span class="uploading">
-              <Locale en="Uploading..." zh_hk="上傳中..." zh_cn="上传中..." />
-            </span>
-            <span class="uploaded">
-              <Locale
-                en="Uploaded Result"
-                zh_hk="已上傳結果"
-                zh_cn="已上传结果"
-              />
-            </span>
-          </ion-button>
-          <ion-button onclick="playDemo()" hidden={has_demo ? undefined : ''}>
-            <ion-icon name="videocam" slot="start"></ion-icon>
-            <span>
-              <Locale en="Demo" zh_hk="示範" zh_cn="示范" />
-            </span>
-          </ion-button>
+          <div style="display: flex; align-items: center;">
+            <ion-loading
+              style="font-size: 1.4rem;"
+              message="Uploading... Keep the app open"
+            ></ion-loading>
+
+            <p style="margin-right: 10px; font-size: 1.5em;">
+              Camera: <span id="cameraStatus">Front</span>
+            </p>
+            <ion-button
+              onclick="toggleCameraDirection(this)"
+              id="cameraDirectionButton"
+              data-facing-mode="user"
+            >
+              <ion-icon name="repeat-outline" slot="start"></ion-icon>
+              <span>Switch</span>
+            </ion-button>
+          </div>
+
+          <div style="display: flex; align-items: center;">
+            <ion-button
+              onclick="toggleWebcam(this)"
+              disabled
+              id="cameraStateButton"
+              data-status="stop"
+            >
+              <ion-icon
+                name="play"
+                class="start-camera"
+                slot="start"
+              ></ion-icon>
+              <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
+              <span class="start-camera">
+                {type === 'training' ? (
+                  <Locale en="Start" zh_hk="開始練習" zh_cn="开始练习" />
+                ) : (
+                  <Locale en="Start" zh_hk="開始診斷" zh_cn="开始诊断" />
+                )}
+              </span>
+              <span class="stop-camera">
+                {type === 'training' ? (
+                  <Locale en="End Training" zh_hk="結束練習" zh_cn="结束练习" />
+                ) : (
+                  <Locale
+                    en="End Diagnosis"
+                    zh_hk="結束診斷"
+                    zh_cn="结束诊断"
+                  />
+                )}
+              </span>
+            </ion-button>
+            <div></div>
+            <ion-button
+              onclick="submit(this)"
+              disabled
+              id="submitButton"
+              data-status="upload"
+            >
+              <ion-icon name="cloud-upload" slot="start"></ion-icon>
+              <span class="upload">
+                <Locale en="Upload" zh_hk="上傳結果" zh_cn="上传结果" />
+              </span>
+              <span class="uploading">
+                <Locale en="Uploading..." zh_hk="上傳中..." zh_cn="上传中..." />
+              </span>
+              <span class="uploaded">
+                <Locale
+                  en="Uploaded Result"
+                  zh_hk="已上傳結果"
+                  zh_cn="已上传结果"
+                />
+              </span>
+            </ion-button>
+            <ion-button
+              onclick="playDemo()"
+              id="demoButton"
+              hidden={has_demo ? undefined : ''}
+            >
+              <ion-icon name="videocam" slot="start"></ion-icon>
+              <span>
+                <Locale en="Demo" zh_hk="示範" zh_cn="示范" />
+              </span>
+            </ion-button>
+          </div>
+
           {webcamPlugin.node}
           {confettiPlugin.node}
           {Script(/* javascript */ `
+          setStatus('init')
           function playDemo() {
-            cameraStateButton.dataset.status = 'stop'
+            setStatus('demo')
             if (${use_poster}) {
               if (webcamVideo.srcObject) {
                 resetCamera()
@@ -611,31 +698,40 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             webcamVideo.controls = true
             webcamVideo.play()
           }
+
+          
           function toggleCameraDirection(button) {
-            let mode = detection.dataset.facingMode
-            if (mode === 'user') {
-              detection.dataset.facingMode = 'environment'
-            } else {
-              detection.dataset.facingMode = 'user'
-            }
-            let status = cameraStateButton.dataset.status
-            if (status === 'start') {
-              stopCamera()
-              setTimeout(() => {
-                startCamera()
-              }, 100)
-            }
+              let mode = button.dataset.facingMode;
+              if (mode === 'user') {
+                  button.dataset.facingMode = 'environment';
+              } else {
+                  button.dataset.facingMode = 'user';
+              }
+              updateCameraStatus();
           }
+
+          function updateCameraStatus() {
+              let mode = document.getElementById('cameraDirectionButton').dataset.facingMode;
+              document.getElementById('cameraStatus').textContent = mode === 'user' ? 'Front' : 'Back';
+          }
+
+          function setStatus(status) {
+            detection.dataset.status = status
+          }
+
+          function getStatus() {
+            return detection.dataset.status
+          }
+
           function toggleWebcam(button) {
             let performProgressSpan = document.getElementById('performProgressSpan')
             performProgressSpan?.classList.remove('jump-shaking')
-            submitButton.disabled = true
-            let status = button.dataset.status
-            if (status === 'stop') {
-              startCamera()
-            } else {
+            let status = getStatus()
+            if (status == "started") {
               status_webcam.textContent = '${words.paused}'
               stopCamera()
+            } else {
+              startCamera()
             }
           }
           function getArgs() {
@@ -679,29 +775,23 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             resetWebcam(args)
             return args
           }
-          function setCameraState(visible) {
-            scoreBar.hidden = !visible
-            webcamOutput.hidden = !visible
-          }
-          setCameraState(false)
           function startCamera() {
-            setCameraState(true)
+            setStatus('started')
             webcamVideo.removeAttribute('src')
             webcamVideo.removeAttribute('poster')
             let args = resetCamera()
-            cameraStateButton.dataset.status = 'start'
-            submitButton.disabled = true
-            submitButton.dataset.status = 'upload'
             buttons_webcam.scrollIntoView({ behavior: 'smooth', block: 'start' })
             startWebcam(args)
           }
           function stopCamera() {
             let result = stopWebcam()
-            setCameraState(false)
+            setStatus('stopped')
             onFinish(result)
           }
           function onFinish(result) {
-            cameraStateButton.dataset.status = 'stop'
+            setStatus('stopped')
+            const uploadButton = document.getElementById('submitButton');
+            
             let session = result?.session
             let has_data = session?.all_timestamps.length > 0
             submitButton.disabled = !has_data
@@ -714,7 +804,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             let duration = endTime - startTime
             submitButton.onclick = () => {
               submitButton.disabled = true
-              submitButton.dataset.status = 'uploading'
+              // TODO show loading popup
+              const loadingPopup = document.querySelector('ion-loading');
+              loadingPopup.present();
+
               let formData = new FormData()
               let type = 'application/octet-stream'
               formData.set('timestamps', new Blob([new Float32Array(session.all_timestamps)], { type }))
@@ -730,12 +823,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                 method: 'POST',
                 body: formData,
               }).then(json => {
-                if (json.error) {
-                  submitButton.disabled = false
-                  submitButton.dataset.status = 'upload'
-                } else {
-                  submitButton.dataset.status = 'uploaded'
+                submitButton.disabled = false
+                if (!json.error) {
+                  setStatus('init')
                 }
+                loadingPopup.dismiss();
               })
             }
           }
@@ -802,6 +894,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 let finishStyle = /* css */ `
 :root {
   --ion-color-primary: oklab(40.1% -1.1143 0.045);
+	--ion-color-primary: #009b40;
+	--ion-color-primary-rgb: 0,155,64;
+	--ion-color-primary-contrast: #ffffff;
+	--ion-color-primary-contrast-rgb: 255,255,255;
+	--ion-color-primary-shade: #008838;
+	--ion-color-primary-tint: #1aa553;
 }
 `
 
