@@ -13,5 +13,5 @@ dump.sql
 uploads/
 *.xlsx
 .~lock.*.xlsx#
-chart.png
+stats/*.png
 res/
