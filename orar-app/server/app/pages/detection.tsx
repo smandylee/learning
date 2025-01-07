@@ -222,17 +222,43 @@ ion-content ion-button {
 
 export type DetectionType = 'diagnose' | 'training'
 
+function getNextActionId(args: {
+  action_id: number
+  patient_id: number
+  type: DetectionType
+}) {
+  let { patient_id, type } = args
+  let date_start_time = get_date_start_time()
+  for (let action of proxy.action) {
+    if (action.id == args.action_id) {
+      continue
+    }
+    let perform_count =
+      count_action_perform
+        .all({
+          patient_id,
+          is_training: type === 'training' ? 1 : 0,
+          is_diagnosis: type === 'diagnose' ? 1 : 0,
+          date_start_time,
+        })
+        .find(row => row.action_id === action.id)?.perform_count || 0
+    let train_times = getTrainingTimes({
+      patient_id,
+      action_id: action.id!,
+    })
+    if (perform_count < train_times) {
+      return action.id!
+    }
+  }
+  return null
+}
+
 function Detection(attrs: { title: string }, context: DynamicContext) {
   let { title } = attrs
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +params.get('patient')!
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
-
-  let train_times = getTrainingTimes({
-    patient_id,
-    action_id,
-  })
 
   let duration_seconds = type === 'diagnose' ? 10 : 5
 
@@ -307,6 +333,28 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         date_start_time: get_date_start_time(),
       })
       .find(row => row.action_id === action_id)?.perform_count || 0
+
+  let train_times = getTrainingTimes({
+    patient_id,
+    action_id,
+  })
+
+  let next_action_id = getNextActionId({
+    action_id,
+    patient_id,
+    type,
+  })
+  let next_action_url = next_action_id
+    ? detectionUrl({
+        patient: patient_id,
+        type,
+        action: next_action_id,
+      })
+    : null
+  let is_completed =
+    type === 'training' ? perform_count >= train_times : perform_count >= 1
+  let is_next_button_visible = next_action_url && is_completed
+  let is_all_finished = is_completed && !next_action_url
 
   let has_video = existsSync(`public/demo/${action_id}.mp4`)
   let has_image = existsSync(`public/demo/${action_id}.png`)
@@ -876,6 +924,38 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="apple"></div>
         </div>
 
+        <ion-button
+          id="nextButton"
+          onclick="emitHref(event)"
+          href={next_action_url}
+          expand="block"
+          class="ion-margin-top"
+          color="primary"
+          shape="round"
+          style="font-size: 1.25rem; margin-bottom: 1.2rem; margin-left: 1.2rem; margin-right: 1.2rem"
+          hidden={is_next_button_visible ? undefined : ''}
+        >
+          <ion-icon name="play-outline" slot="start"></ion-icon>
+          <span>
+            <Locale en="Next Exercise" zh_hk="下一個運動" zh_cn="下一个练习" />
+          </span>
+        </ion-button>
+
+        <div id="finishedAllMessage" hidden={is_all_finished ? undefined : ''}>
+          <p style="font-size: 1.5rem;">You have completed all exercises</p>
+          <IonButton
+            color="primary"
+            class="ion-margin-top"
+            style="font-size: 1.25rem; ; margin-bottom: 1.2rem; margin-left: 1.2rem; margin-right: 1.2rem"
+            expand="block"
+            shape="round"
+            is-back
+            url={actionListUrl({ type, patient: patient_id })}
+          >
+            <ion-icon name="arrow-undo-outline" slot="start"></ion-icon> Back
+          </IonButton>
+        </div>
+
         {type === 'training' ? (
           <div
             class="ion-margin-horizontal ion-text-center"
@@ -890,10 +970,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               value={perform_count / train_times}
               color={perform_count >= train_times ? 'success' : 'primary'}
             ></ion-progress-bar>
-            <style id="progressStyle"></style>
-            {type === 'training' && perform_count >= train_times
-              ? Style(finishStyle)
-              : null}
+            <style id="progressStyle">
+              {is_completed ? <>{finishStyle}</> : null}
+            </style>
           </div>
         ) : null}
 
@@ -912,6 +991,15 @@ let finishStyle = /* css */ `
 	--ion-color-primary-contrast-rgb: 255,255,255;
 	--ion-color-primary-shade: #008838;
 	--ion-color-primary-tint: #1aa553;
+}
+
+#nextButton {
+  --ion-color-primary: #803de5;
+  --ion-color-primary-rgb: 128, 61, 229;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #7136ca;
+  --ion-color-primary-tint: #8d50e8;
 }
 `
 
@@ -1068,8 +1156,17 @@ function attachRoutes(app: Router) {
         if (perform_count >= train_times) {
           messages.push([
             'eval',
-            /* javascript */
             `progressStyle.innerHTML = ${JSON.stringify(finishStyle)}`,
+          ])
+          let next_action_id = getNextActionId({
+            action_id,
+            patient_id,
+            type,
+          })
+          messages.push([
+            'update-props',
+            next_action_id ? '#nextButton' : '#finishedAllMessage',
+            { hidden: false },
           ])
         }
       }
