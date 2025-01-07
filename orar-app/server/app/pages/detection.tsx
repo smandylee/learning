@@ -109,6 +109,10 @@ ion-content ion-button {
   display: none;
 }
 
+[data-status="init"] #scoreMaxContainer,
+[data-status="stopped"] #scoreMaxContainer {
+  display: none;
+}
 
 /* Camera state button is always visible */
 #cameraStateButton {
@@ -539,6 +543,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     action_id,
   })
 
+  let show_score = dev || type === 'diagnose'
+
   return (
     <>
       {style}
@@ -851,14 +857,20 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           function onFinish(result) {
             setStatus('stopped')
             const uploadButton = document.getElementById('submitButton');
+            scoreSpan.textContent = scoreMaxSpan.textContent
             
             let session = result?.session
             let has_data = session?.all_timestamps.length > 0
             submitButton.disabled = !has_data
+            console.log({has_data})
             if (!has_data) {
               return
             }
-            let score = scoreMaxSpan.textContent
+            let score = +scoreMaxSpan.textContent
+            let min = ${action.min_score}
+            let max = ${action.max_score}
+            let left = (score - min) / (max - min) * 100
+            scoreBarIndex.style.left = left + '%'
             let startTime = session.all_timestamps[0]
             let endTime = session.all_timestamps[session.all_timestamps.length - 1]
             let duration = endTime - startTime
@@ -897,10 +909,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
-        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
+        <div
+          class="ion-margin-horizontal"
+          id="scoreMaxContainer"
+          hidden={show_score ? undefined : ''}
+        >
           Score (max): <span id="scoreMaxSpan"></span>
         </div>
-        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
+        <div class="ion-margin-horizontal" hidden={show_score ? undefined : ''}>
           Score ({action.min_score} - {action.max_score}):{' '}
           <span id="scoreSpan"></span>
         </div>
