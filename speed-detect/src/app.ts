@@ -149,6 +149,9 @@ async function analyzeAudio() {
 
   console.log({ audioData, normalized })
 
+  let timestamps = detectTimestamps(normalized, sampleRate)
+  console.log({ timestamps })
+
   result.textContent = Object.entries({
     'Duration': duration.toFixed(2) + 's',
     'Sample Rate': sampleRate / 1000 + 'kHz',
@@ -269,6 +272,52 @@ function drawFFT(fftData: Float32Array) {
 function updateSpeed() {
   speedValue.textContent = speedInput.value
   audio.playbackRate = speedInput.valueAsNumber
+}
+
+type Timestamps = {
+  start_time: number[]
+  end_time: number[]
+  volume_level: number[] // 1 | 0.5
+}
+
+function detectTimestamps(
+  normalized: Float32Array,
+  sampleRate: number,
+): Timestamps {
+  let frameLength = normalized.length
+  let timestamps: Timestamps = {
+    start_time: [],
+    end_time: [],
+    volume_level: [],
+  }
+
+  let IDLE = 0
+  let STARTED = 1
+  let state = IDLE
+  let level = 0
+
+  for (let frame = 0; frame < frameLength; frame++) {
+    let value = Math.abs((normalized[frame] - 0.5) * 2)
+    if (value > 0.5) {
+      // > 0.5
+      if (state == IDLE) {
+        let timestamp = frame / sampleRate
+        timestamps.start_time.push(timestamp)
+        state = STARTED
+      }
+      level = 1
+    } else {
+      // <= 0.5
+      if (state == STARTED) {
+        let timestamp = frame / sampleRate
+        timestamps.end_time.push(timestamp)
+        timestamps.volume_level.push(level)
+        state = IDLE
+      }
+      level = 0
+    }
+  }
+  return timestamps
 }
 
 function querySelector(selector: string) {
