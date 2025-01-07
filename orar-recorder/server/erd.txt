@@ -43,6 +43,8 @@ duration real NULL
 resolution text NULL
 sample_rate integer NULL
 volume real NULL
+payload_start_time real NULL
+payload_finish_time real NULL
 
 
 level

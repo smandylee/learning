@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
-let dir = '泳衣_txt'
+let mark_dir = 'res/泳衣_txt'
 
-readdirSync(dir).forEach(filename => {
-  let file = join(dir, filename)
+readdirSync(mark_dir).forEach(filename => {
+  let file = join(mark_dir, filename)
   let text = readFileSync(file).toString().trim()
   let parts = text.split(' ')
   if (parts.length !== 2) {
@@ -22,7 +22,7 @@ readdirSync(dir).forEach(filename => {
     )
     return
   }
-  let action_dir = `res/(Word reading) 泳衣`
+  let action_dir = `res/videos/(Word reading) 泳衣`
   let persons = readdirSync(action_dir)
   let person = persons.find(person => person.startsWith(person_id))
   if (!person) {
@@ -58,6 +58,8 @@ readdirSync(dir).forEach(filename => {
   if (new_text != old_text) {
     writeFileSync(video_file, new_text)
     console.log('updated:', video_file)
+  } else {
+    // console.log('skip:', video_file)
   }
 })
 

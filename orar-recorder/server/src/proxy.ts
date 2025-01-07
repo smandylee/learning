@@ -24,6 +24,8 @@ export type File = {
   resolution: null | string
   sample_rate: null | number
   volume: null | number
+  payload_start_time: null | number
+  payload_finish_time: null | number
 }
 
 export type Level = {
