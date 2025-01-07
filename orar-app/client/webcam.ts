@@ -353,6 +353,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
     if (score > accScore) {
       accScore = score
       scoreMaxSpan.textContent = score.toFixed(2)
+    } else if (!scoreMaxSpan.textContent) {
+      scoreMaxSpan.textContent = score.toFixed(2)
     }
     scoreSpan.textContent = score.toFixed(2)
 
