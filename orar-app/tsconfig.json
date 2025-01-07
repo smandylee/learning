@@ -18,6 +18,7 @@
     "outDir": "dist"
   },
   "exclude": [
+    "remote",
     "public",
     "build",
     "dist"

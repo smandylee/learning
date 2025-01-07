@@ -41,6 +41,8 @@ compressed_size integer NULL
 final_size integer NULL
 duration real NULL
 resolution text NULL
+sample_rate integer NULL
+volume real NULL
 
 
 level
@@ -149,6 +151,12 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+c4_form
+-------
+id integer PK FK >0- sampler.id
+liquid enum('liquid_0','liquid_1','liquid_2','liquid_3','liquid_4') NULL
+
+
 s1_form
 -------
 id integer PK FK >0- sampler.id
@@ -191,6 +199,9 @@ read_silk_2 boolean NULL
 read_church_2 boolean NULL
 read_flower_2 boolean NULL
 read_red_2 boolean NULL
+fluency_total_word integer NULL
+fluency_wrong_word integer NULL
+fluency_repeat_word integer NULL
 orientation_day boolean NULL
 orientation_month boolean NULL
 orientation_year boolean NULL
@@ -221,6 +232,11 @@ content text
 is_animal boolean NULL
 is_fruit boolean NULL
 is_transport boolean NULL
+
+b1_form
+-------
+id integer PK FK >0- sampler.id
+read_semg_resting boolean NULL
 
 
 s1_fruit

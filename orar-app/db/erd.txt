@@ -203,6 +203,7 @@ face_landmarks blob NULL
 face_blendshapes blob NULL
 tongue_landmarks blob NULL
 score real NULL
+is_final boolean NULL
 
 
 diagnosis_report_action

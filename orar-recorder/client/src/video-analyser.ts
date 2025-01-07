@@ -6,7 +6,8 @@ import {
 } from './api/action'
 import { checkAdminPassword } from './api/auth'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
-import { createFaceLandmarker, detectionFaceLandmarks } from './face-landmarker'
+import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import { check_admin_password_for_sync } from './utils'
 
 let faceLandmarkerPromise = createFaceLandmarker()
 
@@ -32,7 +33,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let score_max = -Infinity
 
   for (; video.currentTime < video.duration; ) {
-    let faceLandmarkResult = await detectionFaceLandmarks(faceLandmarker, video)
+    let faceLandmarkResult = await detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
       let scoreResult = calcActionScore({
         action_id: args.action_id,
@@ -75,12 +76,7 @@ async function local_analysis() {
 }
 
 async function upload_to_remote() {
-  let admin_password = new URLSearchParams(location.search).get('admin')
-  if (!admin_password) {
-    throw new Error('missing admin password')
-  }
-  switchToRemoteServer()
-  await checkAdminPassword({ body: { password: admin_password } })
+  await check_admin_password_for_sync()
 
   for (;;) {
     switchToRemoteServer()

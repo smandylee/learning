@@ -188,6 +188,7 @@ export type ActionPerform = {
   face_blendshapes: null | Buffer
   tongue_landmarks: null | Buffer
   score: null | number
+  is_final: null | boolean
 }
 
 export type DiagnosisReportAction = {

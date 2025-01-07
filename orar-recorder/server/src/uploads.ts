@@ -86,6 +86,8 @@ router.post('/:folder', (req, res) => {
               final_size: null,
               duration: null,
               resolution: null,
+              sample_rate: null,
+              volume: null,
             })
             return { id, ...row }
           }),

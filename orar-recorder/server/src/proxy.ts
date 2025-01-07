@@ -22,6 +22,8 @@ export type File = {
   final_size: null | number
   duration: null | number
   resolution: null | string
+  sample_rate: null | number
+  volume: null | number
 }
 
 export type Level = {
@@ -136,6 +138,12 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
+export type C4Form = {
+  id?: null | number
+  sampler?: Sampler
+  liquid: null | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
+}
+
 export type S1Form = {
   id?: null | number
   sampler?: Sampler
@@ -178,6 +186,9 @@ export type S8Form = {
   read_church_2: null | boolean
   read_flower_2: null | boolean
   read_red_2: null | boolean
+  fluency_total_word: null | number
+  fluency_wrong_word: null | number
+  fluency_repeat_word: null | number
   orientation_day: null | boolean
   orientation_month: null | boolean
   orientation_year: null | boolean
@@ -207,6 +218,12 @@ export type Word = {
   is_animal: null | boolean
   is_fruit: null | boolean
   is_transport: null | boolean
+}
+
+export type B1Form = {
+  id?: null | number
+  sampler?: Sampler
+  read_semg_resting: null | boolean
 }
 
 export type S1Fruit = {
@@ -298,11 +315,13 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
+  c4_form: C4Form[]
   s1_form: S1Form[]
   s2_form: S2Form[]
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
+  b1_form: B1Form[]
   s1_fruit: S1Fruit[]
   s1_transport: S1Transport[]
   s8_animal: S8Animal[]
@@ -351,6 +370,10 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
+    c4_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     s1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
@@ -368,6 +391,10 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
+    b1_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     s1_fruit: [
       /* foreign references */
       ['s1_form', { field: 's1_form_id', table: 's1_form' }],

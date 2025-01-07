@@ -342,6 +342,87 @@ defAPI('PATCH', '/actions/:record_id/final', {
   },
 })
 
+let select_action_sample_without_volume = db
+  .prepare<{ action_id: number }, string>(
+    /* sql */ `
+select
+  file.filename
+from file
+where volume is null
+  and id in (
+    select file_id from action_sample
+    where action_id = :action_id
+  )
+`,
+  )
+  .pluck()
+
+defAPI('GET', '/actions/audio-without-volume', {
+  name: 'getAudioWithoutVolume',
+  inputParser: object({
+    query: object({
+      action_id: id(),
+    }),
+  }),
+  outputParser: object({
+    filenames: array(string()),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let filenames = select_action_sample_without_volume.all({
+      action_id: input.query.action_id,
+    })
+    return {
+      filenames,
+    }
+  },
+})
+
+defAPI('POST', '/actions/:filename/audio-stats', {
+  name: 'saveAudioStats',
+  inputParser: object({
+    params: object({ filename: string() }),
+    body: object({
+      sample_rate: int(),
+      volume: float(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let row = find(proxy.file, { filename: input.params.filename })
+    if (!row) throw new HttpError(404, 'file not found')
+    row.sample_rate = input.body.sample_rate
+    row.volume = input.body.volume
+    return {}
+  },
+})
+
+defAPI('GET', '/actions/audio-stats', {
+  name: 'getAudioStats',
+  inputParser: object({
+    query: object({
+      filename: string(),
+    }),
+  }),
+  outputParser: object({
+    sample_rate: int(),
+    volume: float(),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let row = find(proxy.file, { filename: input.query.filename })
+    if (!row) throw new HttpError(404, 'file not found')
+    return {
+      sample_rate: row.sample_rate!,
+      volume: row.volume!,
+    }
+  },
+})
+
 let select_action_for_analysis = db.prepare<
   { action_id: number },
   { action_sample_id: number; filename: string }

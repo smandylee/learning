@@ -150,6 +150,50 @@ export type MarkActionSampleFinalInput = {
 export type MarkActionSampleFinalOutput = {
 }
 
+// GET /api/actions/audio-without-volume
+export function getAudioWithoutVolume(input: GetAudioWithoutVolumeInput): Promise<GetAudioWithoutVolumeOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/audio-without-volume?` + toParams(input.query))
+}
+export type GetAudioWithoutVolumeInput = {
+  query: {
+    action_id: number
+  }
+}
+export type GetAudioWithoutVolumeOutput = {
+  filenames: Array<string>
+}
+
+// POST /api/actions/:filename/audio-stats
+export function saveAudioStats(input: SaveAudioStatsInput): Promise<SaveAudioStatsOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/actions/${params.filename}/audio-stats`, input.body)
+}
+export type SaveAudioStatsInput = {
+  params: {
+    filename: string
+  }
+  body: {
+    sample_rate: number
+    volume: number
+  }
+}
+export type SaveAudioStatsOutput = {
+}
+
+// GET /api/actions/audio-stats
+export function getAudioStats(input: GetAudioStatsInput): Promise<GetAudioStatsOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/audio-stats?` + toParams(input.query))
+}
+export type GetAudioStatsInput = {
+  query: {
+    filename: string
+  }
+}
+export type GetAudioStatsOutput = {
+  sample_rate: number
+  volume: number
+}
+
 // GET /api/actions/analysis
 export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
   return call('GET', api_origin + `/actions/analysis?` + toParams(input.query))
