@@ -595,7 +595,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             ></ion-loading>
 
             <p style="margin-right: 10px; font-size: 1.5em;">
-              Camera: <span id="cameraStatus">Front</span>
+              <span>
+                <Locale en="Camera: " zh_hk="相機: " zh_cn="相机: " />
+              </span>
+              <span id="cameraStatus">
+                <span>
+                  <Locale en="Front" zh_hk="相機" zh_cn="相机" />
+                </span>
+              </span>
             </p>
             <ion-button
               onclick="toggleCameraDirection(this)"
@@ -603,7 +610,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               data-facing-mode="user"
             >
               <ion-icon name="repeat-outline" slot="start"></ion-icon>
-              <span>Switch</span>
+              <span>
+                {' '}
+                <span>
+                  <Locale en="Switch" zh_hk="切換" zh_cn="转变" />
+                </span>
+              </span>
             </ion-button>
           </div>
 
