@@ -569,7 +569,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
       }
     }
 
-    function drawTongueLandmark(tongueLandmark: TongueLandmark, ) {
+    function drawTongueLandmark(tongueLandmark: TongueLandmark) {
       let { width, height } = tongueLandmark
       let x = (tongueLandmark.x * canvas.width) / tongueConfig.img_width
       let y = (tongueLandmark.y * canvas.height) / tongueConfig.img_height
