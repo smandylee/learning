@@ -31,11 +31,19 @@ readdirSync(mark_dir).forEach(filename => {
   }
   let person_dir = join(action_dir, person)
   let videos = readdirSync(person_dir)
-  let video = videos.find(video => video.endsWith('.mp4.txt'))
-  if (!video) {
+  videos = videos.filter(video => video.endsWith('.mp4.txt'))
+  if (videos.length == 0) {
     console.error(`Error: video not found, file: ${file}`)
     return
   }
+  if (videos.length > 1) {
+    console.error(
+      `Error: multiple video files matched, file: ${file}, videos:`,
+      videos,
+    )
+    return
+  }
+  let video = videos[0]
   let video_file = join(person_dir, video)
   let old_text = readFileSync(video_file).toString().trim()
   let times = old_text.split(' ').map(part => +part)
