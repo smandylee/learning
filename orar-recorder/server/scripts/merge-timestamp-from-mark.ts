@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
 let mark_dir = 'res/泳衣_txt'
+// mark_dir = 'res/ah-audio-txt'
 
 readdirSync(mark_dir).forEach(filename => {
   let file = join(mark_dir, filename)

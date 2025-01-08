@@ -3,7 +3,9 @@ import { mkdirSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 
 async function main() {
-  let seedData = require('../res/word-reading.json')
+  let jsonFile = '../res/word-reading.json'
+  // jsonFile = '../res/ah-length.json'
+  let seedData = require(jsonFile)
   let timer = startTimer('download-video')
   timer.setEstimateProgress(seedData.videos.length)
   for (let video of seedData.videos) {
