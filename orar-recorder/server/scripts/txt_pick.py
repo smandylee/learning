@@ -25,8 +25,8 @@ def process_txt_files():
     """
     # 基础路径
     base_dirs = [
-        os.path.join('orar-recorder', 'server', 'res', 'video_0_25'),
-        os.path.join('orar-recorder', 'server', 'res', 'videos')
+        os.path.join( 'res', 'video_0_25'),
+        os.path.join( 'res', 'videos')
     ]
     
     for base_path in base_dirs:
