@@ -50,12 +50,12 @@ def process_single_folder(segments_path):
         for txt_file in txt_files:
             process_txt_file(txt_file)
                 
-    # if mp4_count == 4:
-    #     print(f"发现 ({mp4_count}) 个MP4文件，需要删除第一个RA指导")
-    #     # 查找 txt 文件
-    #     txt_files = glob.glob(os.path.join(segments_path, '*.txt'))
-    #     for txt_file in txt_files:
-    #         process_txt_file_4(txt_file)
+    if mp4_count == 4:
+        print(f"发现 ({mp4_count}) 个MP4文件，需要删除第一个RA指导")
+        # 查找 txt 文件
+        txt_files = glob.glob(os.path.join(segments_path, '*.txt'))
+        for txt_file in txt_files:
+            process_txt_file_4(txt_file)
     
     if mp4_count == 0:
         print(f"发现 ({mp4_count}) MP4 文件，检查txt文件内容")
@@ -174,7 +174,7 @@ def main():
     # 指定目标文件夹路径
     current_dir = os.path.dirname(os.path.abspath(__file__))
     print(f"当前目录: {current_dir}")
-    target_path = os.path.join(current_dir, '../', 'res', 'videos', '(Word reading) 錶')
+    target_path = os.path.join(current_dir, '../', 'res', 'video_extra', '(Word reading) 圓')
     print(f"目标路径: {target_path}")
     
     if not os.path.exists(target_path):
