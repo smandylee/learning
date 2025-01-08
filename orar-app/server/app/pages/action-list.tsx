@@ -104,6 +104,15 @@ let style = Style(/* css */ `
   background-color:var(--ion-color-warning);
   color: var(--ion-color-warning-contrast);
 }
+
+.daily-chart {
+  height: 200px;
+  margin: 1rem 0 5rem 0;
+}
+
+.daily-chart canvas {
+  max-height: 100%;
+}
 `)
 
 let script = Script(/* js */ `
@@ -303,7 +312,66 @@ export function get_date_start_time() {
   return date_start.getTime()
 }
 
-function get_action_score_chart_data(query: { action_id: number }) {}
+function get_action_score_chart_data(query: {
+  action_id: number
+  patient_id: number
+  date_start_time: number
+}) {
+  let labels: string[] = []
+  let scores: number[] = []
+
+  // Get today's attempts only
+  let rows = filter(proxy.action_perform, {
+    score: notNull,
+    patient_id: query.patient_id,
+    action_id: query.action_id,
+    is_training: true,
+  })
+    .filter(row => row.submit_time >= query.date_start_time)
+    .map(row => ({
+      score: row.score!,
+      submit_time: row.submit_time,
+    }))
+    .sort((a, b) => a.submit_time - b.submit_time)
+
+  // Get training times required for this action
+  let train_times = getTrainingTimes({
+    patient_id: query.patient_id,
+    action_id: query.action_id,
+  })
+
+  // Only show chart if all attempts are completed
+  if (rows.length >= train_times) {
+    for (let row of rows) {
+      let date = new TimezoneDate(row.submit_time)
+      date.timezone = +8
+      let h = d2(date.getHours())
+      let m = d2(date.getMinutes())
+      let label = `${h}:${m}`
+      labels.push(label)
+      scores.push(row.score)
+    }
+
+    return {
+      labels,
+      datasets: [
+        {
+          label: 'Score',
+          data: scores,
+          borderWidth: 1,
+        },
+      ],
+      stats: {
+        max: max(scores)!,
+        min: min(scores)!,
+        avg: average(scores),
+        count: scores.length,
+      },
+    }
+  }
+
+  return null
+}
 
 function Main(
   attrs: {
@@ -359,6 +427,7 @@ function Main(
             ? proxy.action_perform[last_perform_id]
             : null
           // TODO calc standard-score
+
           function renderChart() {
             let labels: string[] = []
             let scores: number[][] = []
@@ -600,14 +669,82 @@ function Main(
                   ) : null}
                 </div>
                 {type === 'training' ? (
-                  <div>
-                    <ion-badge
-                      color={perform_count >= train_times ? 'success' : 'light'}
-                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                    >
-                      {progressText({ perform_count, train_times }, context)}
-                    </ion-badge>
-                  </div>
+                  <>
+                    <div>
+                      <ion-badge
+                        color={
+                          perform_count >= train_times ? 'success' : 'light'
+                        }
+                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      >
+                        {progressText({ perform_count, train_times }, context)}
+                      </ion-badge>
+                    </div>
+                    {perform_count >= train_times && (
+                      <div class="daily-chart">
+                        {(() => {
+                          let chartData = get_action_score_chart_data({
+                            action_id,
+                            patient_id,
+                            date_start_time: get_date_start_time(),
+                          })
+                          if (!chartData) return null
+                          return (
+                            <>
+                              <Chart
+                                canvas_id={`action_${action_id}_daily_chart`}
+                                type="line"
+                                data_labels={chartData.labels}
+                                datasets={chartData.datasets}
+                              />
+                              <table class="score--table">
+                                <thead>
+                                  <tr>
+                                    <th>
+                                      <Locale
+                                        en="Count"
+                                        zh_hk="次數"
+                                        zh_cn="次数"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Max"
+                                        zh_hk="最高"
+                                        zh_cn="最高"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Min"
+                                        zh_hk="最低"
+                                        zh_cn="最低"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Avg"
+                                        zh_hk="平均"
+                                        zh_cn="平均"
+                                      />
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    <td>{chartData.stats.count}</td>
+                                    <td>{chartData.stats.max.toFixed(2)}</td>
+                                    <td>{chartData.stats.min.toFixed(2)}</td>
+                                    <td>{chartData.stats.avg.toFixed(2)}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </>
+                          )
+                        })()}
+                      </div>
+                    )}
+                  </>
                 ) : null}
                 {type === 'diagnose' ? renderDiagnoseRecord() : null}
                 {role === 'clinician' ? (
