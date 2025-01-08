@@ -60,17 +60,55 @@ async function recordAudio() {
   let bufferLength = analyzer.frequencyBinCount
   let dataArray = new Float32Array(bufferLength)
 
+  // TODO: take reference on https://www.tensorflow.org/tutorials/audio/simple_audio and https://github.com/lvillasen/Spectrogram
   function tick() {
-    analyzer.getFloatFrequencyData(dataArray)
+    // analyzer.getFloatFrequencyData(dataArray)
     // let { min, max, range, normalized } = normalizeAudioData(dataArray)
-    let min = -165
-    let max = -55
-    let range = max - min
-    let normalized = dataArray.map(value => (value - min) / range)
+    // let min = -165
+    // let max = -55
+    // let range = max - min
+    // let normalized = dataArray.map(value => (value - min) / range)
     // result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
     //   2,
     // )}, Range: ${range.toFixed(2)}`
-    drawFFT(normalized)
+    // drawFFT(normalized)
+
+    analyzer.getFloatTimeDomainData(dataArray)
+    let max = dataArray[0]
+    let min = dataArray[0]
+    for (let i = 0; i < bufferLength; i++) {
+      let value = dataArray[i]
+      if (value > max) max = value
+      if (value < min) min = value
+    }
+    let range = max - min
+    result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
+      2,
+    )}, Range: ${range.toFixed(2)}`
+
+    let canvas = fftCanvas
+    let context = fftContext
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.lineWidth = 2
+    context.strokeStyle = 'rgb(0 0 0)'
+    context.beginPath()
+    let sliceWidth = canvas.width / bufferLength
+    let x = 0
+    for (let i = 0; i < bufferLength; i++) {
+      let value = dataArray[i] + 1
+      let y = value * (canvas.height / 2)
+      if (i === 0) {
+        context.moveTo(x, y)
+      } else {
+        context.lineTo(x, y)
+      }
+      // context.fillStyle = 'red'
+      // context.fillRect(x, y, 1, 1)
+      x += sliceWidth
+    }
+    context.lineTo(canvas.width, canvas.height / 2)
+    context.stroke()
+
     requestAnimationFrame(tick)
   }
   tick()
@@ -111,13 +149,16 @@ async function analyzeAudio() {
 
   console.log({ audioData, normalized })
 
+  let timestamps = detectTimestamps(normalized, sampleRate)
+  console.log({ timestamps })
+
   result.textContent = Object.entries({
     'Duration': duration.toFixed(2) + 's',
     'Sample Rate': sampleRate / 1000 + 'kHz',
     'Channel Count': channelCount,
     'Frame Length': frameLength.toLocaleString(),
-    'Max': max.toLocaleString(),
     'Min': min.toLocaleString(),
+    'Max': max.toLocaleString(),
     'Range': range.toLocaleString(),
     'Volume': volume.toLocaleString(),
   })
@@ -231,6 +272,52 @@ function drawFFT(fftData: Float32Array) {
 function updateSpeed() {
   speedValue.textContent = speedInput.value
   audio.playbackRate = speedInput.valueAsNumber
+}
+
+type Timestamps = {
+  start_time: number[]
+  end_time: number[]
+  volume_level: number[] // 1 | 0.5
+}
+
+function detectTimestamps(
+  normalized: Float32Array,
+  sampleRate: number,
+): Timestamps {
+  let frameLength = normalized.length
+  let timestamps: Timestamps = {
+    start_time: [],
+    end_time: [],
+    volume_level: [],
+  }
+
+  let IDLE = 0
+  let STARTED = 1
+  let state = IDLE
+  let level = 0
+
+  for (let frame = 0; frame < frameLength; frame++) {
+    let value = Math.abs((normalized[frame] - 0.5) * 2)
+    if (value > 0.5) {
+      // > 0.5
+      if (state == IDLE) {
+        let timestamp = frame / sampleRate
+        timestamps.start_time.push(timestamp)
+        state = STARTED
+      }
+      level = 1
+    } else {
+      // <= 0.5
+      if (state == STARTED) {
+        let timestamp = frame / sampleRate
+        timestamps.end_time.push(timestamp)
+        timestamps.volume_level.push(level)
+        state = IDLE
+      }
+      level = 0
+    }
+  }
+  return timestamps
 }
 
 function querySelector(selector: string) {

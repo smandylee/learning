@@ -109,6 +109,10 @@ ion-content ion-button {
   display: none;
 }
 
+[data-status="init"] #scoreMaxContainer,
+[data-status="stopped"] #scoreMaxContainer {
+  display: none;
+}
 
 /* Camera state button is always visible */
 #cameraStateButton {
@@ -222,17 +226,43 @@ ion-content ion-button {
 
 export type DetectionType = 'diagnose' | 'training'
 
+function getNextActionId(args: {
+  action_id: number
+  patient_id: number
+  type: DetectionType
+}) {
+  let { patient_id, type } = args
+  let date_start_time = get_date_start_time()
+  for (let action of proxy.action) {
+    if (action.id == args.action_id) {
+      continue
+    }
+    let perform_count =
+      count_action_perform
+        .all({
+          patient_id,
+          is_training: type === 'training' ? 1 : 0,
+          is_diagnosis: type === 'diagnose' ? 1 : 0,
+          date_start_time,
+        })
+        .find(row => row.action_id === action.id)?.perform_count || 0
+    let train_times = getTrainingTimes({
+      patient_id,
+      action_id: action.id!,
+    })
+    if (perform_count < train_times) {
+      return action.id!
+    }
+  }
+  return null
+}
+
 function Detection(attrs: { title: string }, context: DynamicContext) {
   let { title } = attrs
   let params = new URLSearchParams(context.routerMatch?.search)
   let patient_id = +params.get('patient')!
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
-
-  let train_times = getTrainingTimes({
-    patient_id,
-    action_id,
-  })
 
   let duration_seconds = type === 'diagnose' ? 10 : 5
 
@@ -307,6 +337,28 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         date_start_time: get_date_start_time(),
       })
       .find(row => row.action_id === action_id)?.perform_count || 0
+
+  let train_times = getTrainingTimes({
+    patient_id,
+    action_id,
+  })
+
+  let next_action_id = getNextActionId({
+    action_id,
+    patient_id,
+    type,
+  })
+  let next_action_url = next_action_id
+    ? detectionUrl({
+        patient: patient_id,
+        type,
+        action: next_action_id,
+      })
+    : null
+  let is_completed =
+    type === 'training' ? perform_count >= train_times : perform_count >= 1
+  let is_next_button_visible = next_action_url && is_completed
+  let is_all_finished = is_completed && !next_action_url
 
   let has_video = existsSync(`public/demo/${action_id}.mp4`)
   let has_image = existsSync(`public/demo/${action_id}.png`)
@@ -491,6 +543,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     action_id,
   })
 
+  let show_score = dev || type === 'diagnose'
+
   return (
     <>
       {style}
@@ -595,7 +649,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             ></ion-loading>
 
             <p style="margin-right: 10px; font-size: 1.5em;">
-              Camera: <span id="cameraStatus">Front</span>
+              <span>
+                <Locale en="Camera: " zh_hk="相機: " zh_cn="相机: " />
+              </span>
+              <span id="cameraStatus">
+                <span>
+                  <Locale en="Front" zh_hk="相機" zh_cn="相机" />
+                </span>
+              </span>
             </p>
             <ion-button
               onclick="toggleCameraDirection(this)"
@@ -603,7 +664,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               data-facing-mode="user"
             >
               <ion-icon name="repeat-outline" slot="start"></ion-icon>
-              <span>Switch</span>
+              <span>
+                {' '}
+                <span>
+                  <Locale en="Switch" zh_hk="切換" zh_cn="转变" />
+                </span>
+              </span>
             </ion-button>
           </div>
 
@@ -791,14 +857,20 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           function onFinish(result) {
             setStatus('stopped')
             const uploadButton = document.getElementById('submitButton');
+            scoreSpan.textContent = scoreMaxSpan.textContent
             
             let session = result?.session
             let has_data = session?.all_timestamps.length > 0
             submitButton.disabled = !has_data
+            console.log({has_data})
             if (!has_data) {
               return
             }
-            let score = scoreMaxSpan.textContent
+            let score = +scoreMaxSpan.textContent
+            let min = ${action.min_score}
+            let max = ${action.max_score}
+            let left = (score - min) / (max - min) * 100
+            scoreBarIndex.style.left = left + '%'
             let startTime = session.all_timestamps[0]
             let endTime = session.all_timestamps[session.all_timestamps.length - 1]
             let duration = endTime - startTime
@@ -837,10 +909,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
         <p id="status_webcam" class="ion-margin"></p>
 
-        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
+        <div
+          class="ion-margin-horizontal"
+          id="scoreMaxContainer"
+          hidden={show_score ? undefined : ''}
+        >
           Score (max): <span id="scoreMaxSpan"></span>
         </div>
-        <div class="ion-margin-horizontal" hidden={dev ? undefined : ''}>
+        <div class="ion-margin-horizontal" hidden={show_score ? undefined : ''}>
           Score ({action.min_score} - {action.max_score}):{' '}
           <span id="scoreSpan"></span>
         </div>
@@ -864,6 +940,38 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="apple"></div>
         </div>
 
+        <ion-button
+          id="nextButton"
+          onclick="emitHref(event)"
+          href={next_action_url}
+          expand="block"
+          class="ion-margin-top"
+          color="primary"
+          shape="round"
+          style="font-size: 1.25rem; margin-bottom: 1.2rem; margin-left: 1.2rem; margin-right: 1.2rem"
+          hidden={is_next_button_visible ? undefined : ''}
+        >
+          <ion-icon name="play-outline" slot="start"></ion-icon>
+          <span>
+            <Locale en="Next Exercise" zh_hk="下一個運動" zh_cn="下一个练习" />
+          </span>
+        </ion-button>
+
+        <div id="finishedAllMessage" hidden={is_all_finished ? undefined : ''}>
+          <p style="font-size: 1.5rem;">You have completed all exercises</p>
+          <IonButton
+            color="primary"
+            class="ion-margin-top"
+            style="font-size: 1.25rem; ; margin-bottom: 1.2rem; margin-left: 1.2rem; margin-right: 1.2rem"
+            expand="block"
+            shape="round"
+            is-back
+            url={actionListUrl({ type, patient: patient_id })}
+          >
+            <ion-icon name="arrow-undo-outline" slot="start"></ion-icon> Back
+          </IonButton>
+        </div>
+
         {type === 'training' ? (
           <div
             class="ion-margin-horizontal ion-text-center"
@@ -878,10 +986,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               value={perform_count / train_times}
               color={perform_count >= train_times ? 'success' : 'primary'}
             ></ion-progress-bar>
-            <style id="progressStyle"></style>
-            {type === 'training' && perform_count >= train_times
-              ? Style(finishStyle)
-              : null}
+            <style id="progressStyle">
+              {is_completed ? <>{finishStyle}</> : null}
+            </style>
           </div>
         ) : null}
 
@@ -900,6 +1007,15 @@ let finishStyle = /* css */ `
 	--ion-color-primary-contrast-rgb: 255,255,255;
 	--ion-color-primary-shade: #008838;
 	--ion-color-primary-tint: #1aa553;
+}
+
+#nextButton {
+  --ion-color-primary: #803de5;
+  --ion-color-primary-rgb: 128, 61, 229;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #7136ca;
+  --ion-color-primary-tint: #8d50e8;
 }
 `
 
@@ -1057,8 +1173,17 @@ function attachRoutes(app: Router) {
         if (perform_count >= train_times) {
           messages.push([
             'eval',
-            /* javascript */
             `progressStyle.innerHTML = ${JSON.stringify(finishStyle)}`,
+          ])
+          let next_action_id = getNextActionId({
+            action_id,
+            patient_id,
+            type,
+          })
+          messages.push([
+            'update-props',
+            next_action_id ? '#nextButton' : '#finishedAllMessage',
+            { hidden: false },
           ])
         }
       }

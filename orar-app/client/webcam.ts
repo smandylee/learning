@@ -353,6 +353,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
     if (score > accScore) {
       accScore = score
       scoreMaxSpan.textContent = score.toFixed(2)
+    } else if (!scoreMaxSpan.textContent) {
+      scoreMaxSpan.textContent = score.toFixed(2)
     }
     scoreSpan.textContent = score.toFixed(2)
 
@@ -567,7 +569,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
       }
     }
 
-    function drawTongueLandmark(tongueLandmark: TongueLandmark, ) {
+    function drawTongueLandmark(tongueLandmark: TongueLandmark) {
       let { width, height } = tongueLandmark
       let x = (tongueLandmark.x * canvas.width) / tongueConfig.img_width
       let y = (tongueLandmark.y * canvas.height) / tongueConfig.img_height
