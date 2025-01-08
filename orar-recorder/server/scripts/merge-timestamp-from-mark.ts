@@ -1,8 +1,12 @@
 import { readdirSync, readFileSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { basename, join } from 'path'
+import { SeedData } from '../export/common'
 
 let mark_dir = 'res/泳衣_txt'
-// mark_dir = 'res/ah-audio-txt'
+mark_dir = 'res/ah-audio-txt'
+
+let jsonFile = '../res/ah-length.json'
+let seedData = require(jsonFile) as SeedData
 
 readdirSync(mark_dir).forEach(filename => {
   let file = join(mark_dir, filename)
@@ -23,7 +27,15 @@ readdirSync(mark_dir).forEach(filename => {
     )
     return
   }
-  let action_dir = `res/videos/(Word reading) 泳衣`
+  let video = seedData.videos
+    .filter(video => video.person_name.split(' ')[0] == person_id)
+    .pop()
+  if (!video) {
+    console.error(`Error: video not found, file: ${file}`)
+    return
+  }
+  let action_name = video.action_name.replaceAll('/', '_')
+  let action_dir = `res/videos/${action_name}`
   let persons = readdirSync(action_dir)
   let person = persons.find(person => person.startsWith(person_id))
   if (!person) {
@@ -31,21 +43,8 @@ readdirSync(mark_dir).forEach(filename => {
     return
   }
   let person_dir = join(action_dir, person)
-  let videos = readdirSync(person_dir)
-  videos = videos.filter(video => video.endsWith('.mp4.txt'))
-  if (videos.length == 0) {
-    console.error(`Error: video not found, file: ${file}`)
-    return
-  }
-  if (videos.length > 1) {
-    console.error(
-      `Error: multiple video files matched, file: ${file}, videos:`,
-      videos,
-    )
-    return
-  }
-  let video = videos[0]
-  let video_file = join(person_dir, video)
+  let video_filename = basename(video.path) + '.txt'
+  let video_file = join(person_dir, video_filename)
   let old_text = readFileSync(video_file).toString().trim()
   let times = old_text.split(' ').map(part => +part)
 
