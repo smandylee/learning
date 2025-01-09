@@ -24,6 +24,7 @@ import {
   S8Form,
   B1Form,
   B3Form,
+  C1Form,
   SamplerDemographic,
   TomForm,
 } from '../proxy'
@@ -531,6 +532,58 @@ let c1Form = object({
   read_semg_resting_c1: nullable(boolean()),
 })
 
+defAPI('GET', '/samplers/:code/c1', {
+  name: 'getSamplerC1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: c1Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.c1_form[sampler.id!]
+    return {
+      formData: {
+        read_semg_resting_c1: form?.read_semg_resting_c1 ?? null,
+      },
+    }
+  },
+})
+
+let b3Form = object({
+  read_semg_chewing_b3: nullable(number()),
+})
+
+defAPI('GET', '/samplers/:code/b3', {
+  name: 'getSamplerB3Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: object({
+      read_semg_chewing_b3: nullable(number()),
+    }),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.b3_form[sampler.id!]
+    return {
+      formData: {
+        read_semg_chewing_b3: form?.read_semg_chewing_b3 ?? null,
+      },
+    }
+  },
+})
+
+let b1Form = object({
+  read_semg_resting_b1: nullable(boolean()),
+})
+
 defAPI('GET', '/samplers/:code/b1', {
   name: 'getSamplerB1Form',
   inputParser: object({
@@ -546,30 +599,7 @@ defAPI('GET', '/samplers/:code/b1', {
     let form = proxy.b1_form[sampler.id!]
     return {
       formData: {
-        read_semg_resting: form?.read_semg_resting ?? null,
-      },
-    }
-  },
-})
-
-defAPI('GET', '/samplers/:code/b3', {
-  name: 'getSamplerB3Form',
-  inputParser: object({
-    params: object({ code: string() }),
-  }),
-  outputParser: object({
-    formData: object({
-      read_semg_chewing: nullable(number()),
-    }),
-  }),
-  jwt: true,
-  fn(input) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-    let form = proxy.b3_form[sampler.id!]
-    return {
-      formData: {
-        read_semg_chewing: form?.read_semg_chewing ?? null,
+        read_semg_resting_b1: form?.read_semg_resting_b1 ?? null,
       },
     }
   },
@@ -1304,6 +1334,27 @@ defAPI('POST', '/samplers/:code/b3', {
       read_semg_chewing_b3: input.body.read_semg_chewing_b3,
     }
     saveForm(proxy.b3_form, sampler.id!, row)
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/c1', {
+  name: 'saveSamplerC1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: c1Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) {
+      throw new HttpError(404, 'sampler not found')
+    }
+    let row: Omit<C1Form, 'id'> = {
+      read_semg_resting_c1: input.body.read_semg_resting_c1,
+    }
+    saveForm(proxy.c1_form, sampler.id!, row)
     return {}
   },
 })

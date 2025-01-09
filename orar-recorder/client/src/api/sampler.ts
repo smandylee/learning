@@ -171,19 +171,19 @@ export type GetSamplerC4FormOutput = {
   }
 }
 
-// GET /api/samplers/:code/b1
-export function getSamplerB1Form(input: GetSamplerB1FormInput): Promise<GetSamplerB1FormOutput & { error?: string }> {
+// GET /api/samplers/:code/c1
+export function getSamplerC1Form(input: GetSamplerC1FormInput): Promise<GetSamplerC1FormOutput & { error?: string }> {
   let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/b1`)
+  return call('GET', api_origin + `/samplers/${params.code}/c1`)
 }
-export type GetSamplerB1FormInput = {
+export type GetSamplerC1FormInput = {
   params: {
     code: string
   }
 }
-export type GetSamplerB1FormOutput = {
+export type GetSamplerC1FormOutput = {
   formData: {
-    read_semg_resting: null | boolean
+    read_semg_resting_c1: null | boolean
   }
 }
 
@@ -199,7 +199,23 @@ export type GetSamplerB3FormInput = {
 }
 export type GetSamplerB3FormOutput = {
   formData: {
-    read_semg_chewing: null | number
+    read_semg_chewing_b3: null | number
+  }
+}
+
+// GET /api/samplers/:code/b1
+export function getSamplerB1Form(input: GetSamplerB1FormInput): Promise<GetSamplerB1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/b1`)
+}
+export type GetSamplerB1FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerB1FormOutput = {
+  formData: {
+    read_semg_resting_b1: null | boolean
   }
 }
 
@@ -477,6 +493,22 @@ export type SaveSamplerB3FormInput = {
   }
 }
 export type SaveSamplerB3FormOutput = {
+}
+
+// POST /api/samplers/:code/c1
+export function saveSamplerC1Form(input: SaveSamplerC1FormInput): Promise<SaveSamplerC1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/c1`, input.body)
+}
+export type SaveSamplerC1FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    read_semg_resting_c1: null | boolean
+  }
+}
+export type SaveSamplerC1FormOutput = {
 }
 
 // POST /api/samplers/:code/c4

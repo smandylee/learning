@@ -1693,7 +1693,28 @@
                 <label>Reading </label>
                 <label class="inline-label">
                   <span>mg/dL: </span>
-                  <input type="text" name="read_semg_chewing" />
+                  <input type="text" name="read_semg_chewing_b3" />
+                </label>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadC1Form(event)">
+            <summary>
+              C1: Suprahyoids and infrahyoids resting state sEMG
+            </summary>
+            <form class="c1Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save C1 Form</button>
+              </div>
+              <div class="field">
+                <label>sEMG (resting) </label>
+                <label class="inline-label">
+                  <span>DONE?</span>
+                  <select name="read_semg_resting_c1">
+                    <option value="null"></option>
+                    <option value="true">✓</option>
+                    <option value="false">✗</option>
+                  </select>
                 </label>
               </div>
             </form>
