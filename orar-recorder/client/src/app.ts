@@ -37,16 +37,12 @@ import {
   getSamplerS8Form,
   SaveSamplerS8FormInput,
   getSamplerB1Form,
-  SaveSamplerB1FormInput,
   saveSamplerB1Form,
   getSamplerB3Form,
-  SaveSamplerB3FormInput,
   saveSamplerB3Form,
   getSamplerC1Form,
-  SaveSamplerC1FormInput,
   saveSamplerC1Form,
   getSamplerC3Form,
-  SaveSamplerC3FormInput,
   saveSamplerC3Form,
   getSamplerC4Form,
   saveSamplerC4Form,
@@ -1714,36 +1710,13 @@ let loadB1Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerB1Form({ params: { code: sampler_code } })
-      let select = querySelector<HTMLSelectElement>(
-        'select[name="read_semg_resting_b1"]',
-        form,
-      )
-      select.value =
-        json.formData.read_semg_resting_b1 === null
-          ? 'null'
-          : json.formData.read_semg_resting_b1.toString()
+      form.read_semg_resting_b1.value = json.formData.read_semg_resting_b1
     },
     async saveFormData() {
-      function getValue(key: keyof SaveSamplerB1FormInput['body']) {
-        let select = querySelector<HTMLSelectElement>(
-          `select[name="${key}"]`,
-          form,
-        )
-        let value = select.value
-        switch (value) {
-          case 'true':
-            return true
-          case 'false':
-            return false
-          default:
-            return null
-        }
-      }
-
       await saveSamplerB1Form({
         params: { code: sampler_code },
         body: {
-          read_semg_resting_b1: getValue('read_semg_resting_b1'),
+          read_semg_resting_b1: form.read_semg_resting_b1.value,
         },
       })
     },
