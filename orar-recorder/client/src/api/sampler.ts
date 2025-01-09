@@ -171,6 +171,22 @@ export type GetSamplerC4FormOutput = {
   }
 }
 
+// GET /api/samplers/:code/c3
+export function getSamplerC3Form(input: GetSamplerC3FormInput): Promise<GetSamplerC3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/c3`)
+}
+export type GetSamplerC3FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerC3FormOutput = {
+  formData: {
+    read_semg_rsst_c3: null | number
+  }
+}
+
 // GET /api/samplers/:code/c1
 export function getSamplerC1Form(input: GetSamplerC1FormInput): Promise<GetSamplerC1FormOutput & { error?: string }> {
   let { params } = input
@@ -509,6 +525,22 @@ export type SaveSamplerC1FormInput = {
   }
 }
 export type SaveSamplerC1FormOutput = {
+}
+
+// POST /api/samplers/:code/c3
+export function saveSamplerC3Form(input: SaveSamplerC3FormInput): Promise<SaveSamplerC3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/c3`, input.body)
+}
+export type SaveSamplerC3FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    read_semg_rsst_c3: null | number
+  }
+}
+export type SaveSamplerC3FormOutput = {
 }
 
 // POST /api/samplers/:code/c4

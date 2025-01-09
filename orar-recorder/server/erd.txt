@@ -235,20 +235,25 @@ is_animal boolean NULL
 is_fruit boolean NULL
 is_transport boolean NULL
 
-b1_form
+c3_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_resting_b1 boolean NULL
+read_semg_rsst_c3 real NULL
+
+c1_form
+-------
+id integer PK FK >0- sampler.id
+read_semg_resting_c1 boolean NULL
 
 b3_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_chewing_b3 real NULL
 
-c1_form
+b1_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_resting_c1 boolean NULL
+read_semg_resting_b1 boolean NULL
 
 s1_fruit
 --------
