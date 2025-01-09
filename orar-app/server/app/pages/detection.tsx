@@ -31,6 +31,7 @@ import { IonButton } from '../components/ion-button.js'
 import { MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
+import { ActionChart } from '../components/action-chart.js'
 
 let dev = env.MODE === 'dev'
 
@@ -114,55 +115,60 @@ ion-content ion-button {
   display: none;
 }
 
-/* Camera state button is always visible */
+
 #cameraStateButton {
   display: initial;
 }
 
-/* when recording is stopped, submit button will display*/
+
 [data-status="stopped"] #submitButton {
   display: initial;
 }
-/* in the state of init, started, and demo, submit button
- is hidden*/
+
 [data-status="started"] #submitButton,
 [data-status="demo"] #submitButton,
 [data-status="init"] #submitButton {
   display: none;
 }
 
-/* in the state of init and demo, demo button will display*/
-[data-status="init"] #demoButton,
+
 [data-status="demo"] #demoButton {
   display: initial;
 }
-/* in the state of started and stopped, demo button
- is hidden*/
+
 [data-status="started"] #demoButton,
 [data-status="stopped"] #demoButton {
   display: none;
 }
 
-/* in the state of init and stopped, web cam output is hidden*/
+
 [data-status="init"] #webcamOutput,
 [data-status="stopped"] #webcamOutput {
   display: none;
 }
-/* in the state of started and demo, web cam output is display*/
+
 [data-status="started"] #webcamOutput,
 [data-status="demo"] #webcamOutput {
   display: block;
 }
 
-/* in the state of init and demo, score bar is hidden*/
+
 [data-status="init"] #scoreBar,
 [data-status="demo"] #scoreBar {
   display: none;
 }
-/* in the state of started and stopped, score bar is display*/
+
 [data-status="started"] #scoreBar,
 [data-status="stopped"] #scoreBar {
   display: initial;
+}
+
+#stats-container {
+  display: none;
+}
+
+[data-completed="true"][data-status="init"] #stats-container {
+  display: block;
 }
 
 #scoreBar {
@@ -564,7 +570,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           </ion-title>
         </ion-toolbar>
       </ion-header>
-      <ion-content id="detection" data-facing-mode="user" data-status="init">
+      <ion-content
+        id="detection"
+        data-facing-mode="user"
+        data-completed={is_completed ? 'true' : 'false'}
+        data-status="init"
+      >
         {type === 'diagnose' ? (
           <>
             <ion-item>
@@ -688,9 +699,17 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <ion-icon name="stop" class="stop-camera" slot="start"></ion-icon>
               <span class="start-camera">
                 {type === 'training' ? (
-                  <Locale en="Start" zh_hk="開始練習" zh_cn="开始练习" />
+                  <Locale
+                    en="Start Training"
+                    zh_hk="開始練習"
+                    zh_cn="开始练习"
+                  />
                 ) : (
-                  <Locale en="Start" zh_hk="開始診斷" zh_cn="开始诊断" />
+                  <Locale
+                    en="Start Diagnosis"
+                    zh_hk="開始診斷"
+                    zh_cn="开始诊断"
+                  />
                 )}
               </span>
               <span class="stop-camera">
@@ -900,11 +919,20 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   setStatus('init')
                 }
                 loadingPopup.dismiss();
+                
+                successAudio.play();
+                console.log("working");
+                
               })
             }
           }
         `)}
-          {sweetalertPlugin.node}
+
+          <audio
+            id="successAudio"
+            src="/audio/success-sound.mp3"
+            hidden
+          ></audio>
         </div>
 
         <p id="status_webcam" class="ion-margin"></p>
@@ -938,6 +966,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             id="webcamCanvas"
           ></canvas>
           <div id="apple"></div>
+        </div>
+
+        <div id="stats-container">
+          <ActionChart patient_id={patient_id} action_id={action_id} />
         </div>
 
         <ion-button
@@ -1180,6 +1212,11 @@ function attachRoutes(app: Router) {
             patient_id,
             type,
           })
+          messages.push([
+            'update-attrs',
+            `[data-completed]`,
+            { 'data-completed': 'true' },
+          ])
           messages.push([
             'update-props',
             next_action_id ? '#nextButton' : '#finishedAllMessage',
