@@ -457,7 +457,7 @@ export type SaveSamplerB1FormInput = {
     code: string
   }
   body: {
-    read_semg_resting: null | boolean
+    read_semg_resting_b1: null | boolean
   }
 }
 export type SaveSamplerB1FormOutput = {
@@ -473,7 +473,7 @@ export type SaveSamplerB3FormInput = {
     code: string
   }
   body: {
-    read_semg_chewing: null | number
+    read_semg_chewing_b3: null | number
   }
 }
 export type SaveSamplerB3FormOutput = {

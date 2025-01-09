@@ -527,12 +527,8 @@ defAPI('GET', '/samplers/:code/c4', {
   },
 })
 
-let b1Form = object({
-  read_semg_resting: nullable(boolean()),
-})
-
-let b3Form = object({
-  read_semg_chewing: nullable(number()),
+let c1Form = object({
+  read_semg_resting_c1: nullable(boolean()),
 })
 
 defAPI('GET', '/samplers/:code/b1', {
@@ -1283,7 +1279,7 @@ defAPI('POST', '/samplers/:code/b1', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<B1Form, 'id'> = {
-      read_semg_resting: input.body.read_semg_resting,
+      read_semg_resting_b1: input.body.read_semg_resting_b1,
     }
 
     saveForm(proxy.b1_form, sampler.id!, row)
@@ -1305,7 +1301,7 @@ defAPI('POST', '/samplers/:code/b3', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<B3Form, 'id'> = {
-      read_semg_chewing: input.body.read_semg_chewing,
+      read_semg_chewing_b3: input.body.read_semg_chewing_b3,
     }
     saveForm(proxy.b3_form, sampler.id!, row)
     return {}

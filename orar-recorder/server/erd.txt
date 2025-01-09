@@ -238,13 +238,17 @@ is_transport boolean NULL
 b1_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_resting boolean NULL
+read_semg_resting_b1 boolean NULL
 
 b3_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_chewing real NULL
+read_semg_chewing_b3 real NULL
 
+c1_form
+-------
+id integer PK FK >0- sampler.id
+read_semg_resting_c1 boolean NULL
 
 s1_fruit
 --------

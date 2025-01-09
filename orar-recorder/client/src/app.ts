@@ -1709,13 +1709,13 @@ let loadB1Form = genLoadSamplerForm({
     async loadFormData() {
       let json = await getSamplerB1Form({ params: { code: sampler_code } })
       let select = querySelector<HTMLSelectElement>(
-        'select[name="read_semg_resting"]',
+        'select[name="read_semg_resting_b1"]',
         form,
       )
       select.value =
-        json.formData.read_semg_resting === null
+        json.formData.read_semg_resting_b1 === null
           ? 'null'
-          : json.formData.read_semg_resting.toString()
+          : json.formData.read_semg_resting_b1.toString()
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerB1FormInput['body']) {
@@ -1737,7 +1737,7 @@ let loadB1Form = genLoadSamplerForm({
       await saveSamplerB1Form({
         params: { code: sampler_code },
         body: {
-          read_semg_resting: getValue('read_semg_resting'),
+          read_semg_resting_b1: getValue('read_semg_resting_b1'),
         },
       })
     },
@@ -1749,7 +1749,7 @@ let loadB3Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerB3Form({ params: { code: sampler_code } })
-      form.read_semg_chewing.value = json.formData.read_semg_chewing
+      form.read_semg_chewing_b3.value = json.formData.read_semg_chewing_b3
     },
     async saveFormData() {
       await saveSamplerB3Form({
