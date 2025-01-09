@@ -142,7 +142,9 @@ connectWS({
         win._navigation_type_,
         win._navigation_method_,
       ]
-      ws.send(message)
+      if (location.pathname !== '/detection') {
+        ws.send(message)
+      }
     }
 
     if (ws_status) {
@@ -260,11 +262,9 @@ win.upload = upload
 win.fetch_json = (input, init) => {
   return fetch(input, init)
     .then(res =>
-      res
-        .json()
-        .catch(error => ({
-          error: res.statusText || `Status Code: ${res.status}`,
-        })),
+      res.json().catch(error => ({
+        error: res.statusText || `Status Code: ${res.status}`,
+      })),
     )
     .catch(res => ({ error: String(res) }))
     .then(json => {
