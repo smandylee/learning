@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spectrogram Example</title>
+    <style>
+      canvas {
+        image-rendering: pixelated;
+        outline: 1px solid red;
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="audio" controls>
+      <source src="res/ah-2.mp3" type="audio/mpeg" />
+      Your browser does not support the audio element.
+    </audio>
+    <canvas id="spectrogram" width="800" height="400"></canvas>
+    <script>
+      let audio = document.getElementById('audio')
+      let canvas = document.getElementById('spectrogram')
+      let ctx = canvas.getContext('2d')
+
+      let audioContext = new AudioContext({ latencyHint: 'interactive' })
+      let analyser = audioContext.createAnalyser()
+      // female voice frequency range is 350Hz to 17KHz
+      // male voice frequency range is 100Hz to 8KHz
+      // analyser.fftSize = 2 ** 15 // fftSize 32768 translate to 16.384KHz
+      // analyser.fftSize = 2048 // fftSize 2048 translate to 1024Hz
+      analyser.fftSize = 8192 // fftSize 8192 translate to 4096Hz
+      analyser.minDecibels = -180
+      analyser.maxDecibels = -0
+
+      let source = audioContext.createMediaElementSource(audio)
+      source.connect(analyser)
+      analyser.connect(audioContext.destination)
+
+      let bufferLength = analyser.frequencyBinCount
+
+      let buffer = new Uint8Array(bufferLength)
+
+      let doneX = new Array(canvas.width).fill(0)
+      let doneCount = 0
+      function draw() {
+        analyser.getByteFrequencyData(buffer)
+
+        let frameCount = audio.duration * audioContext.sampleRate
+        let frame = audio.currentTime * audioContext.sampleRate
+        let x = Math.floor((frame / frameCount) * canvas.width)
+        if (doneX[x] == 0) {
+          doneX[x] = 1
+          doneCount++
+        }
+
+        for (let i = 0; i < bufferLength; i++) {
+          let y = (1 - i / bufferLength) * canvas.height
+          let value = buffer[i]
+          let color = `rgb(${value},${value},${value})`
+          ctx.fillStyle = color
+          let width = 1
+          ctx.fillRect(x, y, width, 1)
+        }
+
+        if (doneCount == canvas.width) {
+          audio.loop = false
+          audio.pause()
+        } else {
+          requestAnimationFrame(draw)
+        }
+      }
+
+      audio.onplay = () => {
+        // audio.playbackRate = 0.5
+        audio.loop = true
+        audioContext.resume().then(() => {
+          draw()
+        })
+      }
+
+      audio.onended = () => {
+        console.log({ frameTaken })
+      }
+    </script>
+  </body>
+</html>
