@@ -23,6 +23,7 @@ import {
   S3Form,
   S8Form,
   B1Form,
+  B3Form,
   SamplerDemographic,
   TomForm,
 } from '../proxy'
@@ -530,6 +531,10 @@ let b1Form = object({
   read_semg_resting: nullable(boolean()),
 })
 
+let b3Form = object({
+  read_semg_chewing: nullable(number()),
+})
+
 defAPI('GET', '/samplers/:code/b1', {
   name: 'getSamplerB1Form',
   inputParser: object({
@@ -546,6 +551,29 @@ defAPI('GET', '/samplers/:code/b1', {
     return {
       formData: {
         read_semg_resting: form?.read_semg_resting ?? null,
+      },
+    }
+  },
+})
+
+defAPI('GET', '/samplers/:code/b3', {
+  name: 'getSamplerB3Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: object({
+      read_semg_chewing: nullable(number()),
+    }),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.b3_form[sampler.id!]
+    return {
+      formData: {
+        read_semg_chewing: form?.read_semg_chewing ?? null,
       },
     }
   },
@@ -1260,6 +1288,26 @@ defAPI('POST', '/samplers/:code/b1', {
 
     saveForm(proxy.b1_form, sampler.id!, row)
 
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/b3', {
+  name: 'saveSamplerB3Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: b3Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let row: Omit<B3Form, 'id'> = {
+      read_semg_chewing: input.body.read_semg_chewing,
+    }
+    saveForm(proxy.b3_form, sampler.id!, row)
     return {}
   },
 })

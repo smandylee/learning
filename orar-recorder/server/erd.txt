@@ -240,6 +240,11 @@ b1_form
 id integer PK FK >0- sampler.id
 read_semg_resting boolean NULL
 
+b3_form
+-------
+id integer PK FK >0- sampler.id
+read_semg_chewing real NULL
+
 
 s1_fruit
 --------

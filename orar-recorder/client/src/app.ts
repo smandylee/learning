@@ -39,6 +39,9 @@ import {
   getSamplerB1Form,
   SaveSamplerB1FormInput,
   saveSamplerB1Form,
+  getSamplerB3Form,
+  SaveSamplerB3FormInput,
+  saveSamplerB3Form,
   getSamplerC4Form,
   saveSamplerC4Form,
 } from './api/sampler'
@@ -1741,6 +1744,24 @@ let loadB1Form = genLoadSamplerForm({
   }),
 })
 
+let loadB3Form = genLoadSamplerForm({
+  formName: 'B3 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerB3Form({ params: { code: sampler_code } })
+      form.read_semg_chewing.value = json.formData.read_semg_chewing
+    },
+    async saveFormData() {
+      await saveSamplerB3Form({
+        params: { code: sampler_code },
+        body: {
+          read_semg_chewing: form.read_semg_chewing.value,
+        },
+      })
+    },
+  }),
+})
+
 let loadC4Form = genLoadSamplerForm({
   formName: 'C4 Form',
   attach: ({ form, sampler_code }) => ({
@@ -1895,6 +1916,7 @@ Object.assign(window, {
   loadS3Form,
   loadS8Form,
   loadB1Form,
+  loadB3Form,
   loadC4Form,
   loadTomForm,
 })

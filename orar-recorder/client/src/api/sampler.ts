@@ -187,6 +187,22 @@ export type GetSamplerB1FormOutput = {
   }
 }
 
+// GET /api/samplers/:code/b3
+export function getSamplerB3Form(input: GetSamplerB3FormInput): Promise<GetSamplerB3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/b3`)
+}
+export type GetSamplerB3FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerB3FormOutput = {
+  formData: {
+    read_semg_chewing: null | number
+  }
+}
+
 // GET /api/samplers/:code/s8
 export function getSamplerS8Form(input: GetSamplerS8FormInput): Promise<GetSamplerS8FormOutput & { error?: string }> {
   let { params } = input
@@ -445,6 +461,22 @@ export type SaveSamplerB1FormInput = {
   }
 }
 export type SaveSamplerB1FormOutput = {
+}
+
+// POST /api/samplers/:code/b3
+export function saveSamplerB3Form(input: SaveSamplerB3FormInput): Promise<SaveSamplerB3FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/b3`, input.body)
+}
+export type SaveSamplerB3FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    read_semg_chewing: null | number
+  }
+}
+export type SaveSamplerB3FormOutput = {
 }
 
 // POST /api/samplers/:code/c4
