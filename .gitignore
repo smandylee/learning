@@ -41,5 +41,7 @@ yolo/label/*.txt
 *.weights
 *.onnx
 *.tflite
-
 variables/
+
+# log files
+*.log
