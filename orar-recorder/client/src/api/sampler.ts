@@ -6,7 +6,9 @@ import { call, toParams } from './utils'
 export let api_origin = '/api'
 
 // GET /api/samplers/:code
-export function checkSamplerCode(input: CheckSamplerCodeInput): Promise<CheckSamplerCodeOutput & { error?: string }> {
+export function checkSamplerCode(
+  input: CheckSamplerCodeInput,
+): Promise<CheckSamplerCodeOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}`)
 }
@@ -20,7 +22,9 @@ export type CheckSamplerCodeOutput = {
 }
 
 // GET /api/samplers
-export function getSamplerList(input: GetSamplerListInput): Promise<GetSamplerListOutput & { error?: string }> {
+export function getSamplerList(
+  input: GetSamplerListInput,
+): Promise<GetSamplerListOutput & { error?: string }> {
   return call('GET', api_origin + `/samplers?` + toParams(input.query))
 }
 export type GetSamplerListInput = {
@@ -37,7 +41,9 @@ export type GetSamplerListOutput = {
 }
 
 // GET /api/samplers/:code/tom
-export function getSamplerTomForm(input: GetSamplerTomFormInput): Promise<GetSamplerTomFormOutput & { error?: string }> {
+export function getSamplerTomForm(
+  input: GetSamplerTomFormInput,
+): Promise<GetSamplerTomFormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/tom`)
 }
@@ -70,7 +76,9 @@ export type GetSamplerTomFormOutput = {
 }
 
 // GET /api/samplers/:code/ohip14
-export function getOhip14Form(input: GetOhip14FormInput): Promise<GetOhip14FormOutput & { error?: string }> {
+export function getOhip14Form(
+  input: GetOhip14FormInput,
+): Promise<GetOhip14FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/ohip14`)
 }
@@ -83,12 +91,14 @@ export type GetOhip14FormOutput = {
   questions: Array<{
     id: number
     question: string
-    frequency: null | ("0" | "1" | "2" | "3" | "4")
+    frequency: null | ('0' | '1' | '2' | '3' | '4')
   }>
 }
 
 // GET /api/samplers/:code/eat10
-export function getEat10Form(input: GetEat10FormInput): Promise<GetEat10FormOutput & { error?: string }> {
+export function getEat10Form(
+  input: GetEat10FormInput,
+): Promise<GetEat10FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/eat10`)
 }
@@ -101,12 +111,14 @@ export type GetEat10FormOutput = {
   questions: Array<{
     id: number
     question: string
-    severity: null | ("0" | "1" | "2" | "3" | "4")
+    severity: null | ('0' | '1' | '2' | '3' | '4')
   }>
 }
 
 // GET /api/samplers/:code/demographic
-export function getSamplerDemographicForm(input: GetSamplerDemographicFormInput): Promise<GetSamplerDemographicFormOutput & { error?: string }> {
+export function getSamplerDemographicForm(
+  input: GetSamplerDemographicFormInput,
+): Promise<GetSamplerDemographicFormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/demographic`)
 }
@@ -118,45 +130,106 @@ export type GetSamplerDemographicFormInput = {
 export type GetSamplerDemographicFormOutput = {
   sampler: {
     code: string
-    is_healthy_normal: null | ("non_stroke" | "stroke")
+    is_healthy_normal: null | ('non_stroke' | 'stroke')
     name_zh: null | string
-    gender: null | ("male" | "female" | "others")
+    gender: null | ('male' | 'female' | 'others')
     gender_others: null | string
     nationality: null | string
     date_of_birth: null | string
-    state_of_employment: null | ("employed" | "unemployed" | "retired" | "others")
+    state_of_employment:
+      | null
+      | ('employed' | 'unemployed' | 'retired' | 'others')
     state_of_employment_others: null | string
     occupation: null | string
-    economic_status: null | ("1" | "2" | "3" | "4" | "5")
-    marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
+    economic_status: null | ('1' | '2' | '3' | '4' | '5')
+    marital_status:
+      | null
+      | ('single' | 'married' | 'divorced' | 'widowed' | 'separated' | 'others')
     marital_status_others: null | string
-    residential_type: null | ("living_alone" | "live_with_family" | "community_dwelling" | "institutionalized")
-    level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
-    education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
-    literacy: null | ("literate" | "illiterate")
+    residential_type:
+      | null
+      | (
+          | 'living_alone'
+          | 'live_with_family'
+          | 'community_dwelling'
+          | 'institutionalized'
+        )
+    level_of_dependence_in_adl:
+      | null
+      | ('independent' | 'partially_dependent' | 'totally_dependent')
+    education_level:
+      | null
+      | (
+          | 'below_primary_school'
+          | 'primary_school'
+          | 'secondary_school'
+          | 'tertiary_education_or_above'
+        )
+    literacy: null | ('literate' | 'illiterate')
     literacy_year: null | number
-    medical_history: null | (Array<string>)
+    medical_history: null | Array<string>
     medical_history_others: null | string
-    stroke_onset_date_year: null | ((string | number))
-    stroke_onset_date_month: null | ((string | number))
-    stroke_onset_date_day: null | ((string | number))
+    stroke_onset_date_year: null | (string | number)
+    stroke_onset_date_month: null | (string | number)
+    stroke_onset_date_day: null | (string | number)
     num_of_times_of_stroke: null | number
-    hemiparesis: null | ("left" | "right" | "both")
-    stroke_subtype: null | (Array<"Ischemia" | "Hemorrhagic" | "TIA" | "AVM">)
+    hemiparesis: null | ('left' | 'right' | 'both')
+    stroke_subtype: null | Array<'Ischemia' | 'Hemorrhagic' | 'TIA' | 'AVM'>
     stroke_subtype_others: null | string
-    use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "partial_upper_and_lower" | "full")
+    use_of_denture_occlusion:
+      | null
+      | (
+          | 'nil'
+          | 'partial_upper'
+          | 'partial_lower'
+          | 'partial_upper_and_lower'
+          | 'full'
+        )
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
-    moca_corrected_percentile: null | (">16th" | "≤16th" | "≤7th" | "≤2nd")
-    diet_consumed_liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
-    diet_consumed_solid: null | ("solid_4" | "solid_5" | "solid_6" | "solid_7")
+    moca_corrected_percentile: null | ('>16th' | '≤16th' | '≤7th' | '≤2nd')
+    diet_consumed_liquid:
+      | null
+      | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
+    diet_consumed_solid: null | ('solid_4' | 'solid_5' | 'solid_6' | 'solid_7')
     diet_consumed_remarks: null | string
-    inclusion_in_main_study: null | ("yes" | "no")
+    inclusion_in_main_study: null | ('yes' | 'no')
+  }
+}
+
+// GET /api/samplers/:code/d2
+export function getSamplerD2Form(
+  input: GetSamplerD2FormInput,
+): Promise<GetSamplerD2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/d2`)
+}
+export type GetSamplerD2FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerD2FormOutput = {
+  formData: {
+    read_semg_pitch_1_done: null | boolean
+    read_semg_pitch_1_input: null | string
+    read_semg_pitch_2_done: null | boolean
+    read_semg_pitch_2_input: null | string
+    read_semg_pitch_3_done: null | boolean
+    read_semg_pitch_3_input: null | string
+    read_semg_pitch_4_done: null | boolean
+    read_semg_pitch_4_input: null | string
+    read_semg_pitch_5_done: null | boolean
+    read_semg_pitch_5_input: null | string
+    read_semg_pitch_6_done: null | boolean
+    read_semg_pitch_6_input: null | string
   }
 }
 
 // GET /api/samplers/:code/d1
-export function getSamplerD1Form(input: GetSamplerD1FormInput): Promise<GetSamplerD1FormOutput & { error?: string }> {
+export function getSamplerD1Form(
+  input: GetSamplerD1FormInput,
+): Promise<GetSamplerD1FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/d1`)
 }
@@ -177,7 +250,9 @@ export type GetSamplerD1FormOutput = {
 }
 
 // GET /api/samplers/:code/c4
-export function getSamplerC4Form(input: GetSamplerC4FormInput): Promise<GetSamplerC4FormOutput & { error?: string }> {
+export function getSamplerC4Form(
+  input: GetSamplerC4FormInput,
+): Promise<GetSamplerC4FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/c4`)
 }
@@ -188,12 +263,16 @@ export type GetSamplerC4FormInput = {
 }
 export type GetSamplerC4FormOutput = {
   formData: {
-    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+    liquid:
+      | null
+      | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
   }
 }
 
 // GET /api/samplers/:code/c3
-export function getSamplerC3Form(input: GetSamplerC3FormInput): Promise<GetSamplerC3FormOutput & { error?: string }> {
+export function getSamplerC3Form(
+  input: GetSamplerC3FormInput,
+): Promise<GetSamplerC3FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/c3`)
 }
@@ -209,7 +288,9 @@ export type GetSamplerC3FormOutput = {
 }
 
 // GET /api/samplers/:code/c1
-export function getSamplerC1Form(input: GetSamplerC1FormInput): Promise<GetSamplerC1FormOutput & { error?: string }> {
+export function getSamplerC1Form(
+  input: GetSamplerC1FormInput,
+): Promise<GetSamplerC1FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/c1`)
 }
@@ -225,7 +306,9 @@ export type GetSamplerC1FormOutput = {
 }
 
 // GET /api/samplers/:code/b3
-export function getSamplerB3Form(input: GetSamplerB3FormInput): Promise<GetSamplerB3FormOutput & { error?: string }> {
+export function getSamplerB3Form(
+  input: GetSamplerB3FormInput,
+): Promise<GetSamplerB3FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/b3`)
 }
@@ -241,7 +324,9 @@ export type GetSamplerB3FormOutput = {
 }
 
 // GET /api/samplers/:code/b1
-export function getSamplerB1Form(input: GetSamplerB1FormInput): Promise<GetSamplerB1FormOutput & { error?: string }> {
+export function getSamplerB1Form(
+  input: GetSamplerB1FormInput,
+): Promise<GetSamplerB1FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/b1`)
 }
@@ -257,7 +342,9 @@ export type GetSamplerB1FormOutput = {
 }
 
 // GET /api/samplers/:code/s8
-export function getSamplerS8Form(input: GetSamplerS8FormInput): Promise<GetSamplerS8FormOutput & { error?: string }> {
+export function getSamplerS8Form(
+  input: GetSamplerS8FormInput,
+): Promise<GetSamplerS8FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/s8`)
 }
@@ -306,7 +393,9 @@ export type GetSamplerS8FormOutput = {
 }
 
 // GET /api/samplers/:code/s3
-export function getSamplerS3Form(input: GetSamplerS3FormInput): Promise<GetSamplerS3FormOutput & { error?: string }> {
+export function getSamplerS3Form(
+  input: GetSamplerS3FormInput,
+): Promise<GetSamplerS3FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/s3`)
 }
@@ -322,7 +411,9 @@ export type GetSamplerS3FormOutput = {
 }
 
 // GET /api/samplers/:code/s2
-export function getSamplerS2Form(input: GetSamplerS2FormInput): Promise<GetSamplerS2FormOutput & { error?: string }> {
+export function getSamplerS2Form(
+  input: GetSamplerS2FormInput,
+): Promise<GetSamplerS2FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/s2`)
 }
@@ -333,22 +424,24 @@ export type GetSamplerS2FormInput = {
 }
 export type GetSamplerS2FormOutput = {
   formData: {
-    time: "yes" | "partial" | "no" | null
-    setting_location: "yes" | "partial" | "no" | null
-    characters: "yes" | "partial" | "no" | null
-    introduction: "yes" | "partial" | "no" | null
-    plot: "yes" | "partial" | "no" | null
-    conflict: "yes" | "partial" | "no" | null
-    resolution_to_conflict: "yes" | "partial" | "no" | null
-    conclusion: "yes" | "partial" | "no" | null
-    use_of_connectives: "yes" | "partial" | "no" | null
-    use_of_complex_sentences: "yes" | "partial" | "no" | null
-    use_of_vocabularies: "yes" | "partial" | "no" | null
+    time: 'yes' | 'partial' | 'no' | null
+    setting_location: 'yes' | 'partial' | 'no' | null
+    characters: 'yes' | 'partial' | 'no' | null
+    introduction: 'yes' | 'partial' | 'no' | null
+    plot: 'yes' | 'partial' | 'no' | null
+    conflict: 'yes' | 'partial' | 'no' | null
+    resolution_to_conflict: 'yes' | 'partial' | 'no' | null
+    conclusion: 'yes' | 'partial' | 'no' | null
+    use_of_connectives: 'yes' | 'partial' | 'no' | null
+    use_of_complex_sentences: 'yes' | 'partial' | 'no' | null
+    use_of_vocabularies: 'yes' | 'partial' | 'no' | null
   }
 }
 
 // GET /api/samplers/:code/s1
-export function getSamplerS1Form(input: GetSamplerS1FormInput): Promise<GetSamplerS1FormOutput & { error?: string }> {
+export function getSamplerS1Form(
+  input: GetSamplerS1FormInput,
+): Promise<GetSamplerS1FormOutput & { error?: string }> {
   let { params } = input
   return call('GET', api_origin + `/samplers/${params.code}/s1`)
 }
@@ -385,7 +478,9 @@ export type GetSamplerS1FormOutput = {
 }
 
 // POST /api/samplers/:code/s1
-export function saveSamplerS1Form(input: SaveSamplerS1FormInput): Promise<SaveSamplerS1FormOutput & { error?: string }> {
+export function saveSamplerS1Form(
+  input: SaveSamplerS1FormInput,
+): Promise<SaveSamplerS1FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/s1`, input.body)
 }
@@ -406,11 +501,12 @@ export type SaveSamplerS1FormInput = {
     }>
   }
 }
-export type SaveSamplerS1FormOutput = {
-}
+export type SaveSamplerS1FormOutput = {}
 
 // POST /api/samplers/:code/s2
-export function saveSamplerS2Form(input: SaveSamplerS2FormInput): Promise<SaveSamplerS2FormOutput & { error?: string }> {
+export function saveSamplerS2Form(
+  input: SaveSamplerS2FormInput,
+): Promise<SaveSamplerS2FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/s2`, input.body)
 }
@@ -419,24 +515,25 @@ export type SaveSamplerS2FormInput = {
     code: string
   }
   body: {
-    time: "yes" | "partial" | "no" | null
-    setting_location: "yes" | "partial" | "no" | null
-    characters: "yes" | "partial" | "no" | null
-    introduction: "yes" | "partial" | "no" | null
-    plot: "yes" | "partial" | "no" | null
-    conflict: "yes" | "partial" | "no" | null
-    resolution_to_conflict: "yes" | "partial" | "no" | null
-    conclusion: "yes" | "partial" | "no" | null
-    use_of_connectives: "yes" | "partial" | "no" | null
-    use_of_complex_sentences: "yes" | "partial" | "no" | null
-    use_of_vocabularies: "yes" | "partial" | "no" | null
+    time: 'yes' | 'partial' | 'no' | null
+    setting_location: 'yes' | 'partial' | 'no' | null
+    characters: 'yes' | 'partial' | 'no' | null
+    introduction: 'yes' | 'partial' | 'no' | null
+    plot: 'yes' | 'partial' | 'no' | null
+    conflict: 'yes' | 'partial' | 'no' | null
+    resolution_to_conflict: 'yes' | 'partial' | 'no' | null
+    conclusion: 'yes' | 'partial' | 'no' | null
+    use_of_connectives: 'yes' | 'partial' | 'no' | null
+    use_of_complex_sentences: 'yes' | 'partial' | 'no' | null
+    use_of_vocabularies: 'yes' | 'partial' | 'no' | null
   }
 }
-export type SaveSamplerS2FormOutput = {
-}
+export type SaveSamplerS2FormOutput = {}
 
 // POST /api/samplers/:code/s3
-export function saveSamplerS3Form(input: SaveSamplerS3FormInput): Promise<SaveSamplerS3FormOutput & { error?: string }> {
+export function saveSamplerS3Form(
+  input: SaveSamplerS3FormInput,
+): Promise<SaveSamplerS3FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/s3`, input.body)
 }
@@ -448,11 +545,12 @@ export type SaveSamplerS3FormInput = {
     s3_dry_swallow: null | number
   }
 }
-export type SaveSamplerS3FormOutput = {
-}
+export type SaveSamplerS3FormOutput = {}
 
 // POST /api/samplers/:code/s8
-export function saveSamplerS8Form(input: SaveSamplerS8FormInput): Promise<SaveSamplerS8FormOutput & { error?: string }> {
+export function saveSamplerS8Form(
+  input: SaveSamplerS8FormInput,
+): Promise<SaveSamplerS8FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/s8`, input.body)
 }
@@ -497,11 +595,12 @@ export type SaveSamplerS8FormInput = {
     multiple_choice_red: null | boolean
   }
 }
-export type SaveSamplerS8FormOutput = {
-}
+export type SaveSamplerS8FormOutput = {}
 
 // POST /api/samplers/:code/b1
-export function saveSamplerB1Form(input: SaveSamplerB1FormInput): Promise<SaveSamplerB1FormOutput & { error?: string }> {
+export function saveSamplerB1Form(
+  input: SaveSamplerB1FormInput,
+): Promise<SaveSamplerB1FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/b1`, input.body)
 }
@@ -513,11 +612,12 @@ export type SaveSamplerB1FormInput = {
     read_semg_resting_b1: null | boolean
   }
 }
-export type SaveSamplerB1FormOutput = {
-}
+export type SaveSamplerB1FormOutput = {}
 
 // POST /api/samplers/:code/b3
-export function saveSamplerB3Form(input: SaveSamplerB3FormInput): Promise<SaveSamplerB3FormOutput & { error?: string }> {
+export function saveSamplerB3Form(
+  input: SaveSamplerB3FormInput,
+): Promise<SaveSamplerB3FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/b3`, input.body)
 }
@@ -529,11 +629,12 @@ export type SaveSamplerB3FormInput = {
     read_semg_chewing_b3: null | number
   }
 }
-export type SaveSamplerB3FormOutput = {
-}
+export type SaveSamplerB3FormOutput = {}
 
 // POST /api/samplers/:code/c1
-export function saveSamplerC1Form(input: SaveSamplerC1FormInput): Promise<SaveSamplerC1FormOutput & { error?: string }> {
+export function saveSamplerC1Form(
+  input: SaveSamplerC1FormInput,
+): Promise<SaveSamplerC1FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/c1`, input.body)
 }
@@ -545,11 +646,12 @@ export type SaveSamplerC1FormInput = {
     read_semg_resting_c1: null | boolean
   }
 }
-export type SaveSamplerC1FormOutput = {
-}
+export type SaveSamplerC1FormOutput = {}
 
 // POST /api/samplers/:code/c3
-export function saveSamplerC3Form(input: SaveSamplerC3FormInput): Promise<SaveSamplerC3FormOutput & { error?: string }> {
+export function saveSamplerC3Form(
+  input: SaveSamplerC3FormInput,
+): Promise<SaveSamplerC3FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/c3`, input.body)
 }
@@ -561,11 +663,12 @@ export type SaveSamplerC3FormInput = {
     read_semg_rsst_c3: null | number
   }
 }
-export type SaveSamplerC3FormOutput = {
-}
+export type SaveSamplerC3FormOutput = {}
 
 // POST /api/samplers/:code/c4
-export function saveSamplerC4Form(input: SaveSamplerC4FormInput): Promise<SaveSamplerC4FormOutput & { error?: string }> {
+export function saveSamplerC4Form(
+  input: SaveSamplerC4FormInput,
+): Promise<SaveSamplerC4FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/c4`, input.body)
 }
@@ -574,14 +677,17 @@ export type SaveSamplerC4FormInput = {
     code: string
   }
   body: {
-    liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
+    liquid:
+      | null
+      | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
   }
 }
-export type SaveSamplerC4FormOutput = {
-}
+export type SaveSamplerC4FormOutput = {}
 
 // POST /api/samplers/:code/d1
-export function saveSamplerD1Form(input: SaveSamplerD1FormInput): Promise<SaveSamplerD1FormOutput & { error?: string }> {
+export function saveSamplerD1Form(
+  input: SaveSamplerD1FormInput,
+): Promise<SaveSamplerD1FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/d1`, input.body)
 }
@@ -598,57 +704,117 @@ export type SaveSamplerD1FormInput = {
     read_semg_vowel_3_input: null | string
   }
 }
-export type SaveSamplerD1FormOutput = {
+export type SaveSamplerD1FormOutput = {}
+
+// POST /api/samplers/:code/d2
+export function saveSamplerD2Form(
+  input: SaveSamplerD2FormInput,
+): Promise<SaveSamplerD2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/d2`, input.body)
 }
+export type SaveSamplerD2FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    read_semg_pitch_1_done: null | boolean
+    read_semg_pitch_1_input: null | string
+    read_semg_pitch_2_done: null | boolean
+    read_semg_pitch_2_input: null | string
+    read_semg_pitch_3_done: null | boolean
+    read_semg_pitch_3_input: null | string
+    read_semg_pitch_4_done: null | boolean
+    read_semg_pitch_4_input: null | string
+    read_semg_pitch_5_done: null | boolean
+    read_semg_pitch_5_input: null | string
+    read_semg_pitch_6_done: null | boolean
+    read_semg_pitch_6_input: null | string
+  }
+}
+export type SaveSamplerD2FormOutput = {}
 
 // POST /api/samplers/demographic
-export function saveSamplerDemographic(input: SaveSamplerDemographicInput): Promise<SaveSamplerDemographicOutput & { error?: string }> {
+export function saveSamplerDemographic(
+  input: SaveSamplerDemographicInput,
+): Promise<SaveSamplerDemographicOutput & { error?: string }> {
   return call('POST', api_origin + `/samplers/demographic`, input.body)
 }
 export type SaveSamplerDemographicInput = {
   body: {
     code: string
-    is_healthy_normal: null | ("non_stroke" | "stroke")
+    is_healthy_normal: null | ('non_stroke' | 'stroke')
     name_zh: null | string
-    gender: null | ("male" | "female" | "others")
+    gender: null | ('male' | 'female' | 'others')
     gender_others: null | string
     nationality: null | string
     date_of_birth: null | string
-    state_of_employment: null | ("employed" | "unemployed" | "retired" | "others")
+    state_of_employment:
+      | null
+      | ('employed' | 'unemployed' | 'retired' | 'others')
     state_of_employment_others: null | string
     occupation: null | string
-    economic_status: null | ("1" | "2" | "3" | "4" | "5")
-    marital_status: null | ("single" | "married" | "divorced" | "widowed" | "separated" | "others")
+    economic_status: null | ('1' | '2' | '3' | '4' | '5')
+    marital_status:
+      | null
+      | ('single' | 'married' | 'divorced' | 'widowed' | 'separated' | 'others')
     marital_status_others: null | string
-    residential_type: null | ("living_alone" | "live_with_family" | "community_dwelling" | "institutionalized")
-    level_of_dependence_in_adl: null | ("independent" | "partially_dependent" | "totally_dependent")
-    education_level: null | ("below_primary_school" | "primary_school" | "secondary_school" | "tertiary_education_or_above")
-    literacy: null | ("literate" | "illiterate")
+    residential_type:
+      | null
+      | (
+          | 'living_alone'
+          | 'live_with_family'
+          | 'community_dwelling'
+          | 'institutionalized'
+        )
+    level_of_dependence_in_adl:
+      | null
+      | ('independent' | 'partially_dependent' | 'totally_dependent')
+    education_level:
+      | null
+      | (
+          | 'below_primary_school'
+          | 'primary_school'
+          | 'secondary_school'
+          | 'tertiary_education_or_above'
+        )
+    literacy: null | ('literate' | 'illiterate')
     literacy_year: null | number
-    medical_history: null | (Array<string>)
+    medical_history: null | Array<string>
     medical_history_others: null | string
-    stroke_onset_date_year: null | ((string | number))
-    stroke_onset_date_month: null | ((string | number))
-    stroke_onset_date_day: null | ((string | number))
+    stroke_onset_date_year: null | (string | number)
+    stroke_onset_date_month: null | (string | number)
+    stroke_onset_date_day: null | (string | number)
     num_of_times_of_stroke: null | number
-    hemiparesis: null | ("left" | "right" | "both")
-    stroke_subtype: null | (Array<"Ischemia" | "Hemorrhagic" | "TIA" | "AVM">)
+    hemiparesis: null | ('left' | 'right' | 'both')
+    stroke_subtype: null | Array<'Ischemia' | 'Hemorrhagic' | 'TIA' | 'AVM'>
     stroke_subtype_others: null | string
-    use_of_denture_occlusion: null | ("nil" | "partial_upper" | "partial_lower" | "partial_upper_and_lower" | "full")
+    use_of_denture_occlusion:
+      | null
+      | (
+          | 'nil'
+          | 'partial_upper'
+          | 'partial_lower'
+          | 'partial_upper_and_lower'
+          | 'full'
+        )
     num_of_occluded_teeth_pair: null | number
     moca_score: null | number
-    moca_corrected_percentile: null | (">16th" | "≤16th" | "≤7th" | "≤2nd")
-    diet_consumed_liquid: null | ("liquid_0" | "liquid_1" | "liquid_2" | "liquid_3" | "liquid_4")
-    diet_consumed_solid: null | ("solid_4" | "solid_5" | "solid_6" | "solid_7")
+    moca_corrected_percentile: null | ('>16th' | '≤16th' | '≤7th' | '≤2nd')
+    diet_consumed_liquid:
+      | null
+      | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
+    diet_consumed_solid: null | ('solid_4' | 'solid_5' | 'solid_6' | 'solid_7')
     diet_consumed_remarks: null | string
-    inclusion_in_main_study: null | ("yes" | "no")
+    inclusion_in_main_study: null | ('yes' | 'no')
   }
 }
-export type SaveSamplerDemographicOutput = {
-}
+export type SaveSamplerDemographicOutput = {}
 
 // POST /api/samplers/:code/eat10
-export function saveEat10Form(input: SaveEat10FormInput): Promise<SaveEat10FormOutput & { error?: string }> {
+export function saveEat10Form(
+  input: SaveEat10FormInput,
+): Promise<SaveEat10FormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/eat10`, input.body)
 }
@@ -659,17 +825,22 @@ export type SaveEat10FormInput = {
   body: {
     responses: Array<{
       question_id: number
-      severity: "0" | "1" | "2" | "3" | "4"
+      severity: '0' | '1' | '2' | '3' | '4'
     }>
   }
 }
-export type SaveEat10FormOutput = {
-}
+export type SaveEat10FormOutput = {}
 
 // POST /api/samplers/:code/ohip14
-export function saveOhip14Form(input: SaveOhip14FormInput): Promise<SaveOhip14FormOutput & { error?: string }> {
+export function saveOhip14Form(
+  input: SaveOhip14FormInput,
+): Promise<SaveOhip14FormOutput & { error?: string }> {
   let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/ohip14`, input.body)
+  return call(
+    'POST',
+    api_origin + `/samplers/${params.code}/ohip14`,
+    input.body,
+  )
 }
 export type SaveOhip14FormInput = {
   params: {
@@ -678,15 +849,16 @@ export type SaveOhip14FormInput = {
   body: {
     responses: Array<{
       question_id: number
-      frequency: "0" | "1" | "2" | "3" | "4"
+      frequency: '0' | '1' | '2' | '3' | '4'
     }>
   }
 }
-export type SaveOhip14FormOutput = {
-}
+export type SaveOhip14FormOutput = {}
 
 // POST /api/samplers/:code/tom
-export function saveSamplerTomForm(input: SaveSamplerTomFormInput): Promise<SaveSamplerTomFormOutput & { error?: string }> {
+export function saveSamplerTomForm(
+  input: SaveSamplerTomFormInput,
+): Promise<SaveSamplerTomFormOutput & { error?: string }> {
   let { params } = input
   return call('POST', api_origin + `/samplers/${params.code}/tom`, input.body)
 }
@@ -715,5 +887,4 @@ export type SaveSamplerTomFormInput = {
     pharyngeal_dysphagia_score: null | number
   }
 }
-export type SaveSamplerTomFormOutput = {
-}
+export type SaveSamplerTomFormOutput = {}

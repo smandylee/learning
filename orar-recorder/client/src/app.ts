@@ -48,6 +48,9 @@ import {
   saveSamplerC4Form,
   saveSamplerD1Form,
   getSamplerD1Form,
+  saveSamplerD2Form,
+  getSamplerD2Form,
+  SaveSamplerD2FormInput,
 } from './api/sampler'
 import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
@@ -1820,6 +1823,55 @@ let loadD1Form = genLoadSamplerForm({
   }),
 })
 
+let loadD2Form = genLoadSamplerForm({
+  formName: 'D2 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerD2Form({ params: { code: sampler_code } })
+      form.read_semg_pitch_1_done.value = json.formData.read_semg_pitch_1_done
+      form.read_semg_pitch_1_input.value = json.formData.read_semg_pitch_1_input
+      form.read_semg_pitch_2_done.value = json.formData.read_semg_pitch_2_done
+      form.read_semg_pitch_2_input.value = json.formData.read_semg_pitch_2_input
+      form.read_semg_pitch_3_done.value = json.formData.read_semg_pitch_3_done
+      form.read_semg_pitch_3_input.value = json.formData.read_semg_pitch_3_input
+      form.read_semg_pitch_4_done.value = json.formData.read_semg_pitch_4_done
+      form.read_semg_pitch_4_input.value = json.formData.read_semg_pitch_4_input
+      form.read_semg_pitch_5_done.value = json.formData.read_semg_pitch_5_done
+      form.read_semg_pitch_5_input.value = json.formData.read_semg_pitch_5_input
+      form.read_semg_pitch_6_done.value = json.formData.read_semg_pitch_6_done
+      form.read_semg_pitch_6_input.value = json.formData.read_semg_pitch_6_input
+    },
+    async saveFormData() {
+      function getValue(key: keyof SaveSamplerD2FormInput['body']) {
+        let value = form[key].value
+        if (value === '') return null
+        if (value === 'null') return null
+        if (value === 'true') return true
+        if (value === 'false') return false
+        return value
+      }
+
+      await saveSamplerD2Form({
+        params: { code: sampler_code },
+        body: {
+          read_semg_pitch_1_done: getValue('read_semg_pitch_1_done'),
+          read_semg_pitch_1_input: getValue('read_semg_pitch_1_input'),
+          read_semg_pitch_2_done: getValue('read_semg_pitch_2_done'),
+          read_semg_pitch_2_input: getValue('read_semg_pitch_2_input'),
+          read_semg_pitch_3_done: getValue('read_semg_pitch_3_done'),
+          read_semg_pitch_3_input: getValue('read_semg_pitch_3_input'),
+          read_semg_pitch_4_done: getValue('read_semg_pitch_4_done'),
+          read_semg_pitch_4_input: getValue('read_semg_pitch_4_input'),
+          read_semg_pitch_5_done: getValue('read_semg_pitch_5_done'),
+          read_semg_pitch_5_input: getValue('read_semg_pitch_5_input'),
+          read_semg_pitch_6_done: getValue('read_semg_pitch_6_done'),
+          read_semg_pitch_6_input: getValue('read_semg_pitch_6_input'),
+        },
+      })
+    },
+  }),
+})
+
 let loadTomForm = genLoadSamplerForm({
   formName: 'Tom Form',
   attach: ({ form, sampler_code }) => {
@@ -1961,6 +2013,7 @@ Object.assign(window, {
   loadC3Form,
   loadC4Form,
   loadD1Form,
+  loadD2Form,
   loadTomForm,
 })
 

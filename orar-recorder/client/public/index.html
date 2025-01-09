@@ -515,6 +515,17 @@
         flex-wrap: wrap;
       }
 
+      .d2Form .inline-select-input-container {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+      }
+
+      .d2Form .field-title {
+        font-weight: bold;
+        font-size: 1.2rem;
+      }
+
       .d-flex {
         display: flex;
       }
@@ -1840,6 +1851,131 @@
                     </div>
                   </div>
                 </label>
+              </div>
+            </form>
+          </details>
+          <details ontoggle="loadD2Form(event)">
+            <summary>D2: Pitch glide</summary>
+            <form class="d2Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save D2 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  我地跟住會測試控制聲調嘅能力，我地首先從低至高音開始，好似我咁
+                  （DEMONSTRATION）。 [After finishing first trial]
+                  我地跟住會試下由高去低音，好似咁樣 （DEMONSTRATION）。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <label class="field-title"
+                >Low to high: WFL/ reduced range/ monopitch
+              </label>
+              <div class="field">
+                <div class="inline-select-container-group">
+                  <label class="inline-label">
+                    <b>1st trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_1_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_1_input" />
+                      </div>
+                    </div>
+                    <b>2nd trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_2_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_2_input" />
+                      </div>
+                    </div>
+                    <b>3rd trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_3_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_3_input" />
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <label class="field-title"
+                >High to low: WFL/ reduced range/ monopitch
+              </label>
+              <div class="field">
+                <div class="inline-select-container-group">
+                  <label class="inline-label">
+                    <b>4th trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_4_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_4_input" />
+                      </div>
+                    </div>
+                    <b>5th trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_5_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_5_input" />
+                      </div>
+                    </div>
+                    <b>6th trial: </b>
+                    <div class="word-list inline-select-input-container">
+                      <div class="word-item">
+                        <label>DONE? </label>
+                        <select name="read_semg_pitch_6_done">
+                          <option value="null"></option>
+                          <option value="true">✓</option>
+                          <option value="false">✗</option>
+                        </select>
+                      </div>
+                      <div class="word-item">
+                        <label>sEMG: </label>
+                        <input type="text" name="read_semg_pitch_6_input" />
+                      </div>
+                    </div>
+                  </label>
+                </div>
               </div>
             </form>
           </details>

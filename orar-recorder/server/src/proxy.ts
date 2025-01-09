@@ -114,11 +114,29 @@ export type SamplerDemographic = {
   state_of_employment_others: null | string
   occupation: null | string
   economic_status: null | ('1' | '2' | '3' | '4' | '5')
-  marital_status: null | ('single' | 'married' | 'divorced' | 'widowed' | 'separated' | 'others')
+  marital_status:
+    | null
+    | ('single' | 'married' | 'divorced' | 'widowed' | 'separated' | 'others')
   marital_status_others: null | string
-  residential_type: null | ('living_alone' | 'live_with_family' | 'community_dwelling' | 'institutionalized')
-  level_of_dependence_in_adl: null | ('independent' | 'partially_dependent' | 'totally_dependent')
-  education_level: null | ('below_primary_school' | 'primary_school' | 'secondary_school' | 'tertiary_education_or_above')
+  residential_type:
+    | null
+    | (
+        | 'living_alone'
+        | 'live_with_family'
+        | 'community_dwelling'
+        | 'institutionalized'
+      )
+  level_of_dependence_in_adl:
+    | null
+    | ('independent' | 'partially_dependent' | 'totally_dependent')
+  education_level:
+    | null
+    | (
+        | 'below_primary_school'
+        | 'primary_school'
+        | 'secondary_school'
+        | 'tertiary_education_or_above'
+      )
   literacy: null | ('literate' | 'illiterate')
   literacy_year: null | number
   medical_history: null | string // json
@@ -130,11 +148,21 @@ export type SamplerDemographic = {
   hemiparesis: null | ('left' | 'right' | 'both')
   stroke_subtype: null | string // json
   stroke_subtype_others: null | string
-  use_of_denture_occlusion: null | ('nil' | 'partial_upper' | 'partial_lower' | 'partial_upper_and_lower' | 'full')
+  use_of_denture_occlusion:
+    | null
+    | (
+        | 'nil'
+        | 'partial_upper'
+        | 'partial_lower'
+        | 'partial_upper_and_lower'
+        | 'full'
+      )
   num_of_occluded_teeth_pair: null | number
   moca_score: null | number
   moca_corrected_percentile: null | ('>16th' | '≤16th' | '≤7th' | '≤2nd')
-  diet_consumed_liquid: null | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
+  diet_consumed_liquid:
+    | null
+    | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
   diet_consumed_solid: null | ('solid_4' | 'solid_5' | 'solid_6' | 'solid_7')
   diet_consumed_remarks: null | string
   inclusion_in_main_study: null | ('yes' | 'no')
@@ -143,7 +171,9 @@ export type SamplerDemographic = {
 export type C4Form = {
   id?: null | number
   sampler?: Sampler
-  liquid: null | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
+  liquid:
+    | null
+    | ('liquid_0' | 'liquid_1' | 'liquid_2' | 'liquid_3' | 'liquid_4')
 }
 
 export type S1Form = {
@@ -222,6 +252,23 @@ export type Word = {
   is_transport: null | boolean
 }
 
+export type D2Form = {
+  id?: null | number
+  sampler?: Sampler
+  read_semg_pitch_1_done: null | boolean
+  read_semg_pitch_1_input: null | string
+  read_semg_pitch_2_done: null | boolean
+  read_semg_pitch_2_input: null | string
+  read_semg_pitch_3_done: null | boolean
+  read_semg_pitch_3_input: null | string
+  read_semg_pitch_4_done: null | boolean
+  read_semg_pitch_4_input: null | string
+  read_semg_pitch_5_done: null | boolean
+  read_semg_pitch_5_input: null | string
+  read_semg_pitch_6_done: null | boolean
+  read_semg_pitch_6_input: null | string
+}
+
 export type D1Form = {
   id?: null | number
   sampler?: Sampler
@@ -295,7 +342,7 @@ export type Ohip14Response = {
   sampler?: Sampler
   question_id: number
   question?: Ohip14Question
-  frequency: ('0' | '1' | '2' | '3' | '4')
+  frequency: '0' | '1' | '2' | '3' | '4'
 }
 
 export type Eat10Question = {
@@ -309,7 +356,7 @@ export type Eat10Response = {
   sampler?: Sampler
   question_id: number
   question?: Eat10Question
-  severity: ('0' | '1' | '2' | '3' | '4')
+  severity: '0' | '1' | '2' | '3' | '4'
 }
 
 export type TomForm = {
@@ -352,6 +399,7 @@ export type DBProxy = {
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
+  d2_form: D2Form[]
   d1_form: D1Form[]
   c3_form: C3Form[]
   c1_form: C1Form[]
@@ -387,7 +435,10 @@ export let proxy = proxySchema<DBProxy>({
     action_category: [],
     action: [
       /* foreign references */
-      ['action_category', { field: 'action_category_id', table: 'action_category' }],
+      [
+        'action_category',
+        { field: 'action_category_id', table: 'action_category' },
+      ],
       ['file', { field: 'file_id', table: 'file' }],
     ],
     sampler: [
@@ -426,6 +477,10 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
+    d2_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     d1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],

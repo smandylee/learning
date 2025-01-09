@@ -27,6 +27,7 @@ import {
   C1Form,
   C3Form,
   D1Form,
+  D2Form,
   SamplerDemographic,
   TomForm,
 } from '../proxy'
@@ -493,6 +494,53 @@ defAPI('GET', '/samplers/:code/demographic', {
       }
     }
     return getForm()
+  },
+})
+
+let d2Form = object({
+  read_semg_pitch_1_done: nullable(boolean()),
+  read_semg_pitch_1_input: nullable(string()),
+  read_semg_pitch_2_done: nullable(boolean()),
+  read_semg_pitch_2_input: nullable(string()),
+  read_semg_pitch_3_done: nullable(boolean()),
+  read_semg_pitch_3_input: nullable(string()),
+  read_semg_pitch_4_done: nullable(boolean()),
+  read_semg_pitch_4_input: nullable(string()),
+  read_semg_pitch_5_done: nullable(boolean()),
+  read_semg_pitch_5_input: nullable(string()),
+  read_semg_pitch_6_done: nullable(boolean()),
+  read_semg_pitch_6_input: nullable(string()),
+})
+
+defAPI('GET', '/samplers/:code/d2', {
+  name: 'getSamplerD2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: d2Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.d2_form[sampler.id!]
+    return {
+      formData: {
+        read_semg_pitch_1_done: form?.read_semg_pitch_1_done ?? null,
+        read_semg_pitch_1_input: form?.read_semg_pitch_1_input ?? null,
+        read_semg_pitch_2_done: form?.read_semg_pitch_2_done ?? null,
+        read_semg_pitch_2_input: form?.read_semg_pitch_2_input ?? null,
+        read_semg_pitch_3_done: form?.read_semg_pitch_3_done ?? null,
+        read_semg_pitch_3_input: form?.read_semg_pitch_3_input ?? null,
+        read_semg_pitch_4_done: form?.read_semg_pitch_4_done ?? null,
+        read_semg_pitch_4_input: form?.read_semg_pitch_4_input ?? null,
+        read_semg_pitch_5_done: form?.read_semg_pitch_5_done ?? null,
+        read_semg_pitch_5_input: form?.read_semg_pitch_5_input ?? null,
+        read_semg_pitch_6_done: form?.read_semg_pitch_6_done ?? null,
+        read_semg_pitch_6_input: form?.read_semg_pitch_6_input ?? null,
+      },
+    }
   },
 })
 
@@ -1485,6 +1533,37 @@ defAPI('POST', '/samplers/:code/d1', {
       read_semg_vowel_3_input: input.body.read_semg_vowel_3_input,
     }
     saveForm(proxy.d1_form, sampler.id!, row)
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/d2', {
+  name: 'saveSamplerD2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: d2Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let row: Omit<D2Form, 'id'> = {
+      read_semg_pitch_1_done: input.body.read_semg_pitch_1_done,
+      read_semg_pitch_1_input: input.body.read_semg_pitch_1_input,
+      read_semg_pitch_2_done: input.body.read_semg_pitch_2_done,
+      read_semg_pitch_2_input: input.body.read_semg_pitch_2_input,
+      read_semg_pitch_3_done: input.body.read_semg_pitch_3_done,
+      read_semg_pitch_3_input: input.body.read_semg_pitch_3_input,
+      read_semg_pitch_4_done: input.body.read_semg_pitch_4_done,
+      read_semg_pitch_4_input: input.body.read_semg_pitch_4_input,
+      read_semg_pitch_5_done: input.body.read_semg_pitch_5_done,
+      read_semg_pitch_5_input: input.body.read_semg_pitch_5_input,
+      read_semg_pitch_6_done: input.body.read_semg_pitch_6_done,
+      read_semg_pitch_6_input: input.body.read_semg_pitch_6_input,
+    }
+    saveForm(proxy.d2_form, sampler.id!, row)
     return {}
   },
 })
