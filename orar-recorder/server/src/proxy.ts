@@ -222,6 +222,17 @@ export type Word = {
   is_transport: null | boolean
 }
 
+export type D1Form = {
+  id?: null | number
+  sampler?: Sampler
+  read_semg_vowel_1_done: null | boolean
+  read_semg_vowel_1_input: null | string
+  read_semg_vowel_2_done: null | boolean
+  read_semg_vowel_2_input: null | string
+  read_semg_vowel_3_done: null | boolean
+  read_semg_vowel_3_input: null | string
+}
+
 export type C3Form = {
   id?: null | number
   sampler?: Sampler
@@ -341,6 +352,7 @@ export type DBProxy = {
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
+  d1_form: D1Form[]
   c3_form: C3Form[]
   c1_form: C1Form[]
   b3_form: B3Form[]
@@ -414,6 +426,10 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
+    d1_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     c3_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],

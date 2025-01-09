@@ -155,6 +155,27 @@ export type GetSamplerDemographicFormOutput = {
   }
 }
 
+// GET /api/samplers/:code/d1
+export function getSamplerD1Form(input: GetSamplerD1FormInput): Promise<GetSamplerD1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/d1`)
+}
+export type GetSamplerD1FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerD1FormOutput = {
+  formData: {
+    read_semg_vowel_1_done: null | boolean
+    read_semg_vowel_1_input: null | string
+    read_semg_vowel_2_done: null | boolean
+    read_semg_vowel_2_input: null | string
+    read_semg_vowel_3_done: null | boolean
+    read_semg_vowel_3_input: null | string
+  }
+}
+
 // GET /api/samplers/:code/c4
 export function getSamplerC4Form(input: GetSamplerC4FormInput): Promise<GetSamplerC4FormOutput & { error?: string }> {
   let { params } = input
@@ -557,6 +578,27 @@ export type SaveSamplerC4FormInput = {
   }
 }
 export type SaveSamplerC4FormOutput = {
+}
+
+// POST /api/samplers/:code/d1
+export function saveSamplerD1Form(input: SaveSamplerD1FormInput): Promise<SaveSamplerD1FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/d1`, input.body)
+}
+export type SaveSamplerD1FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    read_semg_vowel_1_done: null | boolean
+    read_semg_vowel_1_input: null | string
+    read_semg_vowel_2_done: null | boolean
+    read_semg_vowel_2_input: null | string
+    read_semg_vowel_3_done: null | boolean
+    read_semg_vowel_3_input: null | string
+  }
+}
+export type SaveSamplerD1FormOutput = {
 }
 
 // POST /api/samplers/demographic

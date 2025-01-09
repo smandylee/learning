@@ -26,6 +26,7 @@ import {
   B3Form,
   C1Form,
   C3Form,
+  D1Form,
   SamplerDemographic,
   TomForm,
 } from '../proxy'
@@ -492,6 +493,41 @@ defAPI('GET', '/samplers/:code/demographic', {
       }
     }
     return getForm()
+  },
+})
+
+let d1Form = object({
+  read_semg_vowel_1_done: nullable(boolean()),
+  read_semg_vowel_1_input: nullable(string()),
+  read_semg_vowel_2_done: nullable(boolean()),
+  read_semg_vowel_2_input: nullable(string()),
+  read_semg_vowel_3_done: nullable(boolean()),
+  read_semg_vowel_3_input: nullable(string()),
+})
+
+defAPI('GET', '/samplers/:code/d1', {
+  name: 'getSamplerD1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: d1Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let form = proxy.d1_form[sampler.id!]
+    return {
+      formData: {
+        read_semg_vowel_1_done: form?.read_semg_vowel_1_done ?? null,
+        read_semg_vowel_1_input: form?.read_semg_vowel_1_input ?? null,
+        read_semg_vowel_2_done: form?.read_semg_vowel_2_done ?? null,
+        read_semg_vowel_2_input: form?.read_semg_vowel_2_input ?? null,
+        read_semg_vowel_3_done: form?.read_semg_vowel_3_done ?? null,
+        read_semg_vowel_3_input: form?.read_semg_vowel_3_input ?? null,
+      },
+    }
   },
 })
 
@@ -1424,6 +1460,31 @@ defAPI('POST', '/samplers/:code/c4', {
       liquid: input.body.liquid,
     }
     saveForm(proxy.c4_form, sampler.id!, row)
+    return {}
+  },
+})
+
+defAPI('POST', '/samplers/:code/d1', {
+  name: 'saveSamplerD1Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: d1Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let row: Omit<D1Form, 'id'> = {
+      read_semg_vowel_1_done: input.body.read_semg_vowel_1_done,
+      read_semg_vowel_1_input: input.body.read_semg_vowel_1_input,
+      read_semg_vowel_2_done: input.body.read_semg_vowel_2_done,
+      read_semg_vowel_2_input: input.body.read_semg_vowel_2_input,
+      read_semg_vowel_3_done: input.body.read_semg_vowel_3_done,
+      read_semg_vowel_3_input: input.body.read_semg_vowel_3_input,
+    }
+    saveForm(proxy.d1_form, sampler.id!, row)
     return {}
   },
 })
