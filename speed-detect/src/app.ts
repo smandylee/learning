@@ -4,7 +4,10 @@ let recordButton = querySelector('#record-button') as HTMLButtonElement
 let analyzeButton = querySelector('#analyze-button') as HTMLButtonElement
 let playButton = querySelector('#play-button') as HTMLButtonElement
 
-let result = querySelector('#result')
+let audioMessage = querySelector('#audio-message') as HTMLParagraphElement
+let timeDomainMessage = querySelector('#time-domain-message') as HTMLDivElement
+let frequencyMessage = querySelector('#frequency-message') as HTMLDivElement
+let spectrogramMessage = querySelector('#spectrogram-message') as HTMLDivElement
 
 let speedInput = querySelector('#speed-input') as HTMLInputElement
 let speedValue = querySelector('#speed-value') as HTMLSpanElement
@@ -17,8 +20,16 @@ let audioContext = audioCanvas.getContext('2d')!
 let progressCanvas = querySelector('#progress-canvas') as HTMLCanvasElement
 let progressContext = progressCanvas.getContext('2d')!
 
-let fftCanvas = querySelector('#fft-canvas') as HTMLCanvasElement
-let fftContext = fftCanvas.getContext('2d')!
+let timeDomainCanvas = querySelector('#time-domain-canvas') as HTMLCanvasElement
+let timeDomainContext = timeDomainCanvas.getContext('2d')!
+
+let frequencyCanvas = querySelector('#frequency-canvas') as HTMLCanvasElement
+let frequencyContext = frequencyCanvas.getContext('2d')!
+
+let spectrogramCanvas = querySelector(
+  '#spectrogram-canvas',
+) as HTMLCanvasElement
+let spectrogramContext = spectrogramCanvas.getContext('2d')!
 
 analyzeButton.onclick = analyzeAudio
 audioFile.onchange = analyzeAudio
@@ -27,16 +38,12 @@ speedInput.oninput = updateSpeed
 updateSpeed()
 
 let width = 1200
-let height = 220
+let height = 125
 
-audioCanvas.width = width
-audioCanvas.height = height
-
-progressCanvas.width = width
-progressCanvas.height = height
-
-fftCanvas.width = width
-fftCanvas.height = height
+for (let canvas of document.querySelectorAll('canvas')) {
+  canvas.width = width
+  canvas.height = height
+}
 
 audioCanvas.onclick = event => {
   let rect = audioCanvas.getBoundingClientRect()
@@ -47,67 +54,49 @@ audioCanvas.onclick = event => {
 
 recordButton.onclick = recordAudio
 
-async function recordAudio() {
-  let stream = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-  })
-  let audioContext = new AudioContext()
-  let source = audioContext.createMediaStreamSource(stream)
-  let analyzer = audioContext.createAnalyser()
-  source.connect(analyzer)
+function getAudioCapabilities() {
+  let constraints = navigator.mediaDevices.getSupportedConstraints()
+  let { autoGainControl, echoCancellation, noiseSuppression } = constraints
+  return { autoGainControl, echoCancellation, noiseSuppression }
+}
 
-  analyzer.fftSize = 2048
-  let bufferLength = analyzer.frequencyBinCount
+async function recordAudio() {
+  let audioCapabilities = getAudioCapabilities()
+  console.log('audioCapabilities:', audioCapabilities)
+  let stream = await navigator.mediaDevices.getUserMedia({
+    audio: audioCapabilities,
+  })
+  let audioContext = new AudioContext({
+    latencyHint: 'interactive',
+  })
+  let source = audioContext.createMediaStreamSource(stream)
+  let analyser = audioContext.createAnalyser()
+  source.connect(analyser)
+  console.log('sampleRate:', audioContext.sampleRate)
+  console.log('analyser:', analyser)
+
+  /* Must be a power of 2 between 2^5 and 2^15, so one of:
+     32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, and 32768. */
+  analyser.fftSize = 8192 // default is 2048
+
+  /* 0 is the loudest possible value */
+  // analyser.minDecibels = -90 // default is -100
+  // analyser.maxDecibels = -10 // default is -30
+
+  /* Between 0 and 1. (0 meaning no time averaging) */
+  // analyser.smoothingTimeConstant = 0.85 // default is 0.8
+
+  let bufferLength = analyser.frequencyBinCount
   let dataArray = new Float32Array(bufferLength)
 
   // TODO: take reference on https://www.tensorflow.org/tutorials/audio/simple_audio and https://github.com/lvillasen/Spectrogram
+  // reference: https://mdn.github.io/voice-change-o-matic-float-data/
   function tick() {
-    // analyzer.getFloatFrequencyData(dataArray)
-    // let { min, max, range, normalized } = normalizeAudioData(dataArray)
-    // let min = -165
-    // let max = -55
-    // let range = max - min
-    // let normalized = dataArray.map(value => (value - min) / range)
-    // result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
-    //   2,
-    // )}, Range: ${range.toFixed(2)}`
-    // drawFFT(normalized)
+    analyser.getFloatTimeDomainData(dataArray)
+    drawTimeDomain(dataArray)
 
-    analyzer.getFloatTimeDomainData(dataArray)
-    let max = dataArray[0]
-    let min = dataArray[0]
-    for (let i = 0; i < bufferLength; i++) {
-      let value = dataArray[i]
-      if (value > max) max = value
-      if (value < min) min = value
-    }
-    let range = max - min
-    result.textContent = `Min: ${min.toFixed(2)}, Max: ${max.toFixed(
-      2,
-    )}, Range: ${range.toFixed(2)}`
-
-    let canvas = fftCanvas
-    let context = fftContext
-    context.clearRect(0, 0, canvas.width, canvas.height)
-    context.lineWidth = 2
-    context.strokeStyle = 'rgb(0 0 0)'
-    context.beginPath()
-    let sliceWidth = canvas.width / bufferLength
-    let x = 0
-    for (let i = 0; i < bufferLength; i++) {
-      let value = dataArray[i] + 1
-      let y = value * (canvas.height / 2)
-      if (i === 0) {
-        context.moveTo(x, y)
-      } else {
-        context.lineTo(x, y)
-      }
-      // context.fillStyle = 'red'
-      // context.fillRect(x, y, 1, 1)
-      x += sliceWidth
-    }
-    context.lineTo(canvas.width, canvas.height / 2)
-    context.stroke()
+    analyser.getFloatFrequencyData(dataArray)
+    drawFrequency(dataArray)
 
     requestAnimationFrame(tick)
   }
@@ -145,25 +134,23 @@ async function analyzeAudio() {
 
   let audioData = getAudioData(audioBuffer)
   let { max, min, range, normalized } = normalizeAudioData(audioData)
-  let volume = getAudioVolume(audioData)
+  let volume = Math.max(Math.abs(max), Math.abs(min))
 
   console.log({ audioData, normalized })
 
   let timestamps = detectTimestamps(normalized, sampleRate)
   console.log({ timestamps })
 
-  result.textContent = Object.entries({
+  showMessage(audioMessage, {
     'Duration': duration.toFixed(2) + 's',
     'Sample Rate': sampleRate / 1000 + 'kHz',
     'Channel Count': channelCount,
-    'Frame Length': frameLength.toLocaleString(),
-    'Min': min.toLocaleString(),
-    'Max': max.toLocaleString(),
-    'Range': range.toLocaleString(),
-    'Volume': volume.toLocaleString(),
+    'Frame Length': frameLength,
+    'Min': min,
+    'Max': max,
+    'Range': range,
+    'Volume': volume,
   })
-    .map(([key, value]) => `${key}: ${value}`)
-    .join(', ')
 
   drawAudio(normalized)
 
@@ -207,6 +194,13 @@ function getAudioData(audioBuffer: AudioBuffer) {
 }
 
 function normalizeAudioData(audioData: Float32Array) {
+  let { min, max } = scanRange(audioData)
+  let range = max - min
+  let normalized = scaleAudioData(audioData, { min, max })
+  return { min, max, range, normalized }
+}
+
+function scanRange(audioData: Float32Array) {
   let max = audioData[0]
   let min = audioData[0]
   let frameLength = audioData.length
@@ -215,9 +209,16 @@ function normalizeAudioData(audioData: Float32Array) {
     if (value > max) max = value
     if (value < min) min = value
   }
+  return { min, max }
+}
+
+function scaleAudioData(
+  audioData: Float32Array,
+  options: { min: number; max: number },
+) {
+  let { min, max } = options
   let range = max - min
-  let normalized = audioData.map(value => (value - min) / range)
-  return { max, min, range, normalized }
+  return audioData.map(value => (value - min) / range)
 }
 
 function getAudioVolume(audioData: Float32Array) {
@@ -265,8 +266,74 @@ function drawProgress(progress: number) {
   context.fillRect(left, top, width, height)
 }
 
-function drawFFT(fftData: Float32Array) {
-  drawPoints(fftCanvas, fftContext, fftData, 'red')
+let time_domain_min: number | null = null
+let time_domain_max: number | null = null
+
+function drawTimeDomain(dataArray: Float32Array) {
+  let bufferLength = dataArray.length
+  let canvas = timeDomainCanvas
+  let context = timeDomainContext
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  context.lineWidth = 2
+  context.strokeStyle = 'rgb(0 0 0)'
+  context.beginPath()
+  let sliceWidth = canvas.width / bufferLength
+  let x = 0
+  for (let i = 0; i < bufferLength; i++) {
+    let value = dataArray[i] + 1
+    let y = value * (canvas.height / 2)
+    if (i === 0) {
+      context.moveTo(x, y)
+    } else {
+      context.lineTo(x, y)
+    }
+    x += sliceWidth
+  }
+  context.lineTo(canvas.width, canvas.height / 2)
+  context.stroke()
+  let range = scanRange(dataArray)
+  if (time_domain_min == null || range.min < time_domain_min) {
+    time_domain_min = range.min
+  }
+  if (time_domain_max == null || range.max > time_domain_max) {
+    time_domain_max = range.max
+  }
+  showMessage(timeDomainMessage, {
+    Max: time_domain_max,
+    Min: time_domain_min,
+    Range: time_domain_max - time_domain_min,
+    Length: dataArray.length,
+  })
+}
+
+// e.g. -160
+let frequency_min: number | null = null
+// e.g. -65
+let frequency_max: number | null = null
+
+function drawFrequency(dataArray: Float32Array) {
+  let sample = dataArray[0]
+  if (!Number.isFinite(sample)) {
+    return
+  }
+  let range = scanRange(dataArray)
+  if (frequency_min == null || range.min < frequency_min) {
+    frequency_min = range.min
+  }
+  if (frequency_max == null || range.max > frequency_max) {
+    frequency_max = range.max
+  }
+  let normalized = scaleAudioData(dataArray, {
+    min: frequency_min,
+    max: frequency_max,
+  })
+  showMessage(frequencyMessage, {
+    Max: frequency_max,
+    Min: frequency_min,
+    Range: frequency_max - frequency_min,
+    Length: dataArray.length,
+  })
+  drawPoints(frequencyCanvas, frequencyContext, normalized, 'red')
 }
 
 function updateSpeed() {
@@ -318,6 +385,15 @@ function detectTimestamps(
     }
   }
   return timestamps
+}
+
+function showMessage(
+  element: HTMLElement,
+  messages: Record<string, string | number>,
+) {
+  element.textContent = Object.entries(messages)
+    .map(([key, value]) => `${key}: ${value.toLocaleString()}`)
+    .join(', ')
 }
 
 function querySelector(selector: string) {
