@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spectrogram Example</title>
+    <style>
+      canvas {
+        image-rendering: pixelated;
+        outline: 1px solid red;
+        height: 400px;
+        width: 800px;
+      }
+    </style>
+  </head>
+  <body>
+    <input type="file" id="input" />
+    <audio id="audio" controls></audio>
+    <canvas id="canvas" width="800" height="400"></canvas>
+    <script src="dist/spectrogram-final.js"></script>
+  </body>
+</html>

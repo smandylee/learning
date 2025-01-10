@@ -8,6 +8,7 @@
     "dev:tfjs": "esbuild --watch src/spectrogram-tfjs.ts --bundle --outfile=dist/spectrogram-tfjs.js",
     "dev:tfjs-float": "esbuild --watch src/spectrogram-tfjs-float.ts --bundle --outfile=dist/spectrogram-tfjs-float.js",
     "dev:lib": "esbuild --watch src/spectrogram-lib.ts --bundle --outfile=dist/spectrogram-lib.js",
+    "dev:final": "esbuild --watch src/spectrogram-final.ts --bundle --outfile=dist/spectrogram-final.js",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
