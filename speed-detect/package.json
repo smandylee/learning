@@ -4,6 +4,10 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/app.js",
+    "dev:offline": "esbuild --watch src/spectrogram-offline.ts --bundle --outfile=dist/spectrogram-offline.js",
+    "dev:tfjs": "esbuild --watch src/spectrogram-tfjs.ts --bundle --outfile=dist/spectrogram-tfjs.js",
+    "dev:tfjs-float": "esbuild --watch src/spectrogram-tfjs-float.ts --bundle --outfile=dist/spectrogram-tfjs-float.js",
+    "dev:lib": "esbuild --watch src/spectrogram-lib.ts --bundle --outfile=dist/spectrogram-lib.js",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
@@ -16,6 +20,7 @@
   "description": "",
   "devDependencies": {
     "@types/node": "^22.10.3",
+    "@types/spectrogram": "^0.0.4",
     "esbuild": "^0.24.2",
     "rimraf": "^6.0.1",
     "ts-node": "^10.9.2",
@@ -25,5 +30,9 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist"
-  ]
+  ],
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "spectrogram": "^0.0.7"
+  }
 }
