@@ -24,6 +24,7 @@ import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { formatActionDesc } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
+import { ActionChart } from '../components/action-chart.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -751,7 +752,12 @@ function Main(
                   <p>{formatActionDesc(type, action, context)}</p>
                 ) : null}
                 {type == 'training' && role === 'clinician' && last_perform ? (
-                  <div>{renderChart()}</div>
+                  <div>
+                    <ActionChart
+                      patient_id={patient_id}
+                      action_id={action_id}
+                    />
+                  </div>
                 ) : null}
                 {type === 'training' && role == 'clinician' ? null : (
                   <IonButton

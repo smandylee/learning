@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spectrogram Example</title>
+  </head>
+  <body>
+    <audio id="audio" controls>
+      <source src="res/ah-0.mp3" type="audio/mpeg" />
+      Your browser does not support the audio element.
+    </audio>
+    <canvas id="spectrogram" width="800" height="400"></canvas>
+    <script>
+      let audioElement = document.getElementById('audio')
+      let canvas = document.getElementById('spectrogram')
+      let ctx = canvas.getContext('2d')
+
+      let audioContext = new (window.AudioContext ||
+        window.webkitAudioContext)()
+      let analyser = audioContext.createAnalyser()
+      analyser.fftSize = 2048 // Size of FFT
+
+      let source = audioContext.createMediaElementSource(audioElement)
+      source.connect(analyser)
+      analyser.connect(audioContext.destination)
+
+      let frequencyBinCount = analyser.frequencyBinCount
+      let frequencyBins = new Uint8Array(frequencyBinCount)
+
+      function draw() {
+        requestAnimationFrame(draw)
+        analyser.getByteFrequencyData(frequencyBins)
+
+        ctx.fillStyle = 'black'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        let barWidth = (canvas.width / frequencyBinCount) * 2.5
+        let x = 0
+
+        for (let i = 0; i < frequencyBinCount; i++) {
+          let value = frequencyBins[i]
+          let red = (value + 100) * 2 // Color scaling
+          let green = 0
+          let blue = value
+          let color = `rgb(${red},${green},${blue})`
+          ctx.fillStyle = color
+          let y = canvas.height - value / 2
+          let barHeight = value / 2
+          ctx.fillRect(x, y, barWidth, barHeight)
+          x += barWidth + 1
+        }
+      }
+
+      audioElement.onplay = () => {
+        audioContext.resume().then(() => {
+          draw()
+        })
+      }
+    </script>
+  </body>
+</html>
