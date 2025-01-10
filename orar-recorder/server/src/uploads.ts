@@ -77,6 +77,8 @@ router.post('/:folder', (req, res) => {
               size: file.size,
               mimetype: file.mimetype || 'application/octet-stream',
               original_filename: file.originalFilename || null,
+              payload_start_time: null,
+              payload_finish_time: null,
             }
             let id = proxy.file.push({
               ...row,

@@ -122,6 +122,8 @@ async function main() {
     resolution: null,
     sample_rate: null,
     volume: null,
+    payload_start_time: null,
+    payload_finish_time: null,
   }
   proxy.file[2] ||= {
     device_id: 1,
@@ -137,6 +139,8 @@ async function main() {
     resolution: null,
     sample_rate: null,
     volume: null,
+    payload_start_time: null,
+    payload_finish_time: null,
   }
   proxy.file[3] ||= {
     device_id: 1,
@@ -152,6 +156,8 @@ async function main() {
     resolution: null,
     sample_rate: null,
     volume: null,
+    payload_start_time: null,
+    payload_finish_time: null,
   }
 
   mkdirSync('uploads/action', { recursive: true })
