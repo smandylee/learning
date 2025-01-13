@@ -1806,6 +1806,11 @@ let loadD1Form = genLoadSamplerForm({
     async loadFormData() {
       let json = await getSamplerD1Form({ params: { code: sampler_code } })
       form.read_semg_vowel_1_done.value = json.formData.read_semg_vowel_1_done
+      form.read_semg_vowel_1_input.value = json.formData.read_semg_vowel_1_input
+      form.read_semg_vowel_2_done.value = json.formData.read_semg_vowel_2_done
+      form.read_semg_vowel_2_input.value = json.formData.read_semg_vowel_2_input
+      form.read_semg_vowel_3_done.value = json.formData.read_semg_vowel_3_done
+      form.read_semg_vowel_3_input.value = json.formData.read_semg_vowel_3_input
     },
     async saveFormData() {
       await saveSamplerD1Form({
