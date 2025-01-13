@@ -4,12 +4,21 @@ set -o pipefail
 
 ssh orar "
 cd ~/orar-recorder/ && \
-sqlite3 db.sqlite3 '.backup remote.sqlite3'
+du -h db.sqlite3 && \
+sqlite3 db.sqlite3 '.dump' | zstd > dump.sql.zst
 "
 
 rsync -SavLP \
-  orar:~/orar-recorder/remote.sqlite3 \
+  orar:~/orar-recorder/dump.sql.zst \
   .
+
+du -h dump.sql.zst
+
+zstd -d -f dump.sql.zst
+rm -f remote.sqlite3
+sqlite3 remote.sqlite3 < dump.sql
+
+du -h remote.sqlite3
 
 read -p "Replace local db? (y/N): " ans
 if [ "$ans" = "y" ]; then
