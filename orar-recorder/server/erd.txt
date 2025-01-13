@@ -235,6 +235,7 @@ is_animal boolean NULL
 is_fruit boolean NULL
 is_transport boolean NULL
 
+
 d2_form
 -------
 id integer PK FK >0- sampler.id
@@ -251,6 +252,7 @@ read_semg_pitch_5_input text NULL
 read_semg_pitch_6_done boolean NULL
 read_semg_pitch_6_input text NULL
 
+
 d1_form
 -------
 id integer PK FK >0- sampler.id
@@ -261,25 +263,30 @@ read_semg_vowel_2_input text NULL
 read_semg_vowel_3_done boolean NULL
 read_semg_vowel_3_input text NULL
 
+
 c3_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_rsst_c3 real NULL
+
 
 c1_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_resting_c1 boolean NULL
 
+
 b3_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_chewing_b3 real NULL
 
+
 b1_form
 -------
 id integer PK FK >0- sampler.id
 read_semg_resting_b1 boolean NULL
+
 
 s1_fruit
 --------
@@ -356,8 +363,8 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
-# zoom: 0.686
-# view: (-758, 46)
+# zoom: 1.000
+# view: (0, 0)
 # text-bg: #6495ed
 # text-color: #000000
 # diagram-bg: #f5f5f5
@@ -366,22 +373,31 @@ pharyngeal_dysphagia_score real NULL
 # table-text: #000000
 # log (40, 37)
 # file (845, 490)
-# level (-207, 391)
+# level (58, 578)
 # device (410, 174)
-# error (849, 35)
-# action_category (60, 817)
+# error (823, 143)
+# action_category (74, 845)
 # action (389, 748)
 # sampler (60, 399)
 # action_sample (396, 404)
-# sampler_demographic (-42, 1085)
-# s1_form (-906, 68)
-# s2_form (-465, 64)
-# s3_form (-804, 264)
-# s8_form (-497, 487)
-# word (-501, 1247)
-# s8_animal (-497, 1025)
+# sampler_demographic (327, 1168)
+# c4_form (449, -196)
+# s1_form (-955, 111)
+# s2_form (-1286, -704)
+# s3_form (-1161, -330)
+# s8_form (-961, 811)
+# word (-1752, 318)
+# d2_form (-636, -664)
+# d1_form (-637, -904)
+# c3_form (449, -299)
+# c1_form (448, -404)
+# b3_form (-608, -149)
+# b1_form (-608, -256)
+# s1_fruit (-1320, -27)
+# s1_transport (-1318, 187)
+# s8_animal (-1323, 633)
 # ohip14_question (-1049, 572)
 # ohip14_response (-777, 572)
 # eat10_question (-1047, 396)
 # eat10_response (-777, 396)
-# tom_form (-1038, 780)
+# tom_form (-202, 1171)
