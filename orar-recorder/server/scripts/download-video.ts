@@ -5,7 +5,9 @@ import { SeedData } from '../export/common'
 
 async function main() {
   let jsonFile = '../res/word-reading.json'
-  // jsonFile = '../res/ah-length.json'
+  jsonFile = '../res/ah-length.json'
+  jsonFile = '../res/throat.json'
+  jsonFile = '../res/ddk.json'
   let seedData = require(jsonFile) as SeedData
   let timer = startTimer('download-video')
   timer.setEstimateProgress(seedData.videos.length)
