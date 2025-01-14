@@ -505,6 +505,9 @@ async function loadActionList() {
             sampler_code: samplerInput.value,
           },
         })
+        recordList
+          .querySelectorAll('.record--item')
+          .forEach(item => item.classList.remove('final'))
         addRecord({
           record_id,
           filename: null,
@@ -534,6 +537,9 @@ async function loadActionList() {
 
         if (record.mark_final_time) {
           recordItem.classList.add('final')
+        }
+        if (!record.filename) {
+          recordItem.classList.add('aborted')
         }
         if (record.mark_final_time && !record.filename) {
           abortActionButton.disabled = true
@@ -581,9 +587,13 @@ async function loadActionList() {
               params: { record_id: record.record_id },
             })
             recordList
+              .querySelectorAll('.record--item.aborted')
+              .forEach(item => item.remove())
+            recordList
               .querySelectorAll('.record--item')
               .forEach(item => item.classList.remove('final'))
             recordItem.classList.add('final')
+            abortActionButton.disabled = false
           }
 
         recordList.appendChild(recordItem)

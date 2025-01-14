@@ -46,7 +46,7 @@
     "@mediapipe/tasks-vision": "0.10.18",
     "@types/express-serve-static-core": "^4.19.6",
     "bcryptjs": "^2.4.3",
-    "better-sqlite3-proxy": "^2.10.0",
+    "better-sqlite3-proxy": "^2.10.1",
     "better-sqlite3-schema": "^3.1.7",
     "cast.ts": "^1.14.3",
     "cors": "^2.8.5",

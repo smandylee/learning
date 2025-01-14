@@ -13,7 +13,7 @@ import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
-import { filter, find, notNull } from 'better-sqlite3-proxy'
+import { del, filter, find, notNull, update } from 'better-sqlite3-proxy'
 import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { writeFile } from 'fs/promises'
@@ -287,17 +287,33 @@ defAPI('POST', '/actions/abort', {
 
     let abort_time = Date.now()
 
-    let record_id = proxy.action_sample.push({
-      device_id: jwt.id,
-      file_id: null,
-      sampler_id: sampler.id!,
-      action_id: input.body.action_id,
-      remark: null,
-      upload_time: abort_time,
-      mark_final_time: abort_time,
-      score_min: null,
-      score_max: null,
-    })
+    let record_id = db.transaction(() => {
+      update(
+        proxy.action_sample,
+        {
+          sampler_id: sampler.id!,
+          action_id: input.body.action_id,
+          mark_final_time: notNull,
+        },
+        { mark_final_time: null },
+      )
+      del(proxy.action_sample, {
+        action_id: input.body.action_id,
+        sampler_id: sampler.id!,
+        file_id: null,
+      })
+      return proxy.action_sample.push({
+        device_id: jwt.id,
+        file_id: null,
+        sampler_id: sampler.id!,
+        action_id: input.body.action_id,
+        remark: null,
+        upload_time: abort_time,
+        mark_final_time: abort_time,
+        score_min: null,
+        score_max: null,
+      })
+    })()
 
     return { record_id, abort_time }
   },
@@ -328,14 +344,20 @@ defAPI('PATCH', '/actions/:record_id/final', {
     let row = proxy.action_sample[input.params.record_id]
     if (!row) throw new HttpError(404, 'record not found')
     db.transaction(() => {
-      let rows = filter(proxy.action_sample, {
+      del(proxy.action_sample, {
         action_id: row.action_id,
         sampler_id: row.sampler_id,
-        mark_final_time: notNull,
+        file_id: null,
       })
-      for (let row of rows) {
-        row.mark_final_time = null
-      }
+      update(
+        proxy.action_sample,
+        {
+          action_id: row.action_id,
+          sampler_id: row.sampler_id,
+          mark_final_time: notNull,
+        },
+        { mark_final_time: null },
+      )
       row.mark_final_time = Date.now()
     })()
     return {}
