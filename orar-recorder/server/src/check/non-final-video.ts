@@ -1,4 +1,4 @@
-import { to_csv } from '@beenotung/tslib/csv'
+import { json_to_csv, to_csv } from '@beenotung/tslib/csv'
 import { db } from '../db'
 import { writeFileSync } from 'fs'
 
@@ -32,26 +32,24 @@ order by sampler.code asc
 `)
 
 function checkFinalVideo() {
-  let rows = select_video.all().map(row => {
+  type Row = {
+    sampler_code: string
+    action_name: string
+    entries: number
+  }
+  let rows: Row[] = select_video.all().map(row => {
     let file_ids = JSON.parse(row.file_ids) as number[]
     let mark_final_times = JSON.parse(row.mark_final_times) as number[]
     return {
-      ...row,
-      file_ids,
-      mark_final_times,
+      sampler_code: row.sampler_code,
+      action_name: row.action_name,
+      entries: file_ids.length,
     }
   })
-  let csv: string[][] = [['sampler_code', 'action_name', 'entries']]
-  for (let row of rows) {
-    csv.push([
-      `${row.sampler_code}`,
-      `${row.action_name}`,
-      `${row.file_ids.length}`,
-    ])
-  }
-  let text = to_csv(csv)
-  writeFileSync('res/non-final-video.csv', text)
-  console.log('saved to res/non-final-video.csv')
+  let text = to_csv(json_to_csv(rows))
+  let file = 'res/non-final-video.csv'
+  writeFileSync(file, text)
+  console.log('saved to', file)
   console.log('total', rows.length, 'rows')
 }
 
