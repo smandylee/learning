@@ -10,6 +10,7 @@ import { join } from 'path'
 import { values } from 'cast.ts'
 import { auto_compress } from './compression'
 import { update_video_stats } from './video'
+import { mimeToExt } from 'mime-detect'
 
 let log = debug('uploadFiles')
 log.enabled = true
@@ -47,16 +48,16 @@ router.post('/:folder', (req, res) => {
       uploadDir: join(uploadDir, folder),
       multiples: true,
       filter(part) {
-        return part.mimetype?.startsWith('video/') || false
+        let mimetype = part.mimetype || ''
+        return (
+          mimetype.startsWith('video/') ||
+          mimetype.startsWith('audio/') ||
+          false
+        )
       },
       filename(name, ext, part, form) {
-        let extname = part.mimetype?.split('/').pop()?.split(';')[0]
-        if (extname == 'x-matroska') {
-          extname = 'mkv'
-        }
-        if (extname == 'quicktime') {
-          extname = 'mov'
-        }
+        let mimetype = part.mimetype || ''
+        let extname = mimeToExt(mimetype)
         return randomUUID() + '.' + extname
       },
       maxFileSize: 2000 * 1024 ** 2,

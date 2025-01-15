@@ -52,7 +52,11 @@ import {
   getSamplerD2Form,
   SaveSamplerD2FormInput,
 } from './api/sampler'
-import { fileToBase64String, selectVideo } from '@beenotung/tslib/file'
+import {
+  fileToBase64String,
+  selectFile,
+  selectVideo,
+} from '@beenotung/tslib/file'
 import { checkAdminPassword } from './api/auth'
 import { client_version } from './client-version'
 import { showError, showInfoToast } from './alert'
@@ -2074,7 +2078,9 @@ async function startRecordAction(action: SelectedAction) {
 
 async function selectActionFile(action: SelectedAction) {
   uploadFileBtn.onclick = () => {}
-  let [file] = await selectVideo({})
+  let [file] = await selectFile({
+    accept: 'video/*,audio/*',
+  })
   if (!file) return
 
   // fix invalid file type
@@ -2086,7 +2092,7 @@ async function selectActionFile(action: SelectedAction) {
   }
 
   // ensure file type is video
-  if (!file.type.startsWith('video/')) {
+  if (!file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
     let message = `unknown file type: ${file.type}, filename: ${file.name}`
     submitError(new Error(message))
     showError({
@@ -2097,9 +2103,15 @@ async function selectActionFile(action: SelectedAction) {
   }
 
   let dataUrl = URL.createObjectURL(file)
+  video.muted = false
+  video.controls = true
   video.src = dataUrl
+  video.play()
   uploadFileBtn.hidden = false
   uploadFileBtn.onclick = async () => {
+    video.removeAttribute('src')
+    video.pause()
+    URL.revokeObjectURL(dataUrl)
     await saveFile(action, file)
   }
 }
@@ -2288,7 +2300,11 @@ class ActionCamera {
       setBoundingBoxMessage('')
       this.detectFace(faceLandmarker, action)
     }
+    video.muted = true
+    video.controls = false
+    video.removeAttribute('src')
     video.srcObject = stream
+    video.play()
     canvas.height = parseFloat(video.style.height)
     canvas.hidden = false
     setUIState('started')
@@ -2620,7 +2636,7 @@ class ActionRecorder {
   }
 }
 
-async function saveFile(action: SelectedAction, blob: Blob) {
+async function saveFile(action: SelectedAction, blob: Blob | File) {
   // e.g. "video/webm;codecs=vp8,opus"
   console.log('save video type:', blob.type)
 
@@ -2634,6 +2650,7 @@ async function saveFile(action: SelectedAction, blob: Blob) {
       action_id: action.id,
       sampler_code: samplerInput.value,
       video_blob: blob,
+      original_filename: blob instanceof File ? blob.name : null,
     })
   } catch (error) {
     submitError(error as Error)

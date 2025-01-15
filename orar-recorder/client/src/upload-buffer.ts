@@ -5,6 +5,7 @@ import { submitActionSample } from './api/action'
 import { querySelector } from './ui'
 import { formatError } from './format'
 import { submitError } from './error'
+import { mimeToExt } from 'mime-detect'
 
 let uploadProgressMessage = querySelector(
   '#uploadProgressMessage',
@@ -38,14 +39,7 @@ export async function uploadVideoRow(
   renderUploadMessage()
 
   let blob = videoRow.video_blob
-  let ext = blob.type.split(';')[0].split('/')[1]
-  if (ext == 'x-matroska') {
-    ext = 'mkv'
-  }
-  if (ext == 'quicktime') {
-    ext = 'mov'
-  }
-  let filename = 'record.' + ext
+  let filename = videoRow.original_filename || 'record.' + mimeToExt(blob.type)
   let file = new File([blob], filename, {
     type: blob.type,
     lastModified: Date.now(),

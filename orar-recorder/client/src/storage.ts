@@ -5,6 +5,7 @@ export type VideoRow = {
   sampler_code: string
   action_id: number
   video_blob: Blob
+  original_filename: string | null
 }
 
 export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
