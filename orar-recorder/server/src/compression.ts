@@ -2,7 +2,7 @@ import { filter } from 'better-sqlite3-proxy'
 import { proxy } from './proxy'
 import { ProgressCli } from '@beenotung/tslib/progress-cli'
 import { db, dbFile } from './db'
-import { join } from 'path'
+import { extname, join } from 'path'
 import { existsSync, statSync } from 'fs'
 import { format_byte } from '@beenotung/tslib/format'
 import { convertFile, estimateOutSize } from 'ffmpeg-progress'
@@ -14,7 +14,7 @@ let select_file = db
     /* sql */ `
 select id
 from file
-where mimetype like 'video/%'
+where (mimetype like 'video/%' or mimetype like 'audio/%')
   and id in (select file_id from action_sample)
   and compress_finish_time is null
 `,
@@ -40,8 +40,14 @@ export async function auto_compress() {
       if (filenameParts.length > 1) {
         filenameParts.pop()
       }
-      let outFile = join('uploads/sample', filenameParts.join('.') + '-out.mp4')
-      let finalFile = join('uploads/sample', filenameParts.join('.') + '.mp4')
+      let outExt = file.mimetype.startsWith('video/')
+        ? '.mp4'
+        : extname(file.filename)
+      let outFile = join(
+        'uploads/sample',
+        filenameParts.join('.') + '-out' + outExt,
+      )
+      let finalFile = join('uploads/sample', filenameParts.join('.') + outExt)
       let inSize = statSync(inFile).size
       if (file.size != inSize) {
         file.size = inSize
@@ -106,7 +112,7 @@ export async function auto_compress() {
       } else {
         await rename(outFile, finalFile)
         await unlink(inFile)
-        file.filename = filenameParts.join('.') + '.mp4'
+        file.filename = filenameParts.join('.') + outExt
       }
       cli.nextLine()
     }

@@ -9,7 +9,7 @@ let select_file = db
     /* sql */ `
 select id
 from file
-where mimetype like 'video/%'
+where (mimetype like 'video/%' or mimetype like 'audio/%')
   and duration is null
 `,
   )
@@ -31,7 +31,9 @@ export async function update_video_stats() {
         if (seconds) {
           row.duration = seconds
         }
-        row.resolution = resolution
+        if (resolution) {
+          row.resolution = resolution
+        }
       })()
     }
     is_running = false
