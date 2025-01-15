@@ -92,6 +92,7 @@ import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './audio-analyser'
 import { d2 } from 'cast.ts'
 import { getsEMGTypes, uploadsEMG } from './api/sEMG'
+import { parse_sEMG_file, parse_sEMG_filename } from './sEMG'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -803,6 +804,14 @@ sEMGUploadInput.onchange = async () => {
                 button.textContent = 'Uploading...'
                 button.disabled = true
                 try {
+                  // TODO show progress
+                  for (let subject of normal_subjects) {
+                    for (let file of subject.files) {
+                      console.log(file)
+                      let result = await parse_sEMG_file(file.file)
+                      console.log(result)
+                    }
+                  }
                   await uploadsEMG({
                     body: {
                       files: normal_subjects.flatMap(subject =>
@@ -842,72 +851,6 @@ sEMGUploadInput.onchange = async () => {
   }
 }
 sEMGUploadInput.onchange(null as any)
-
-function f(s: string) {
-  return JSON.stringify(s)
-}
-
-function parse_sEMG_filename(filename: string) {
-  // e.g. "s016 13_9_2024 11_34_04 am.txt"
-  if (!filename.endsWith('.txt')) {
-    throw new Error(
-      `invalid sEMG filename: ${f(filename)}, expected ".txt" extension`,
-    )
-  }
-  let parts = filename.slice(0, -4).split(' ')
-  if (parts.length != 4) {
-    throw new Error(
-      `invalid sEMG filename: ${f(filename)}, expected format: "sxxx d_m_yyyy H_MM_SS am.txt"`,
-    )
-  }
-  let [subject, date_str, time_str, am_pm_str] = parts
-
-  // e.g. "s016"
-  let match = subject.match(/^s(\d{3})$/)
-  if (!match) {
-    throw new Error(
-      `invalid subject code: ${f(subject)}, expected format "sxxx"`,
-    )
-  }
-  let sampler_code = match[1]
-
-  // e.g. "13_9_2024"
-  match = date_str.match(/^(\d{1,2})_(\d{1,2})_(\d{4})$/)
-  if (!match) {
-    throw new Error(`invalid date: ${f(date_str)}, expected format "d_m_yyyy"`)
-  }
-  let d = +match[1]
-  let m = +match[2]
-  let y = +match[3]
-  let date = `${y}-${d2(m)}-${d2(d)}`
-
-  // e.g. "11_34_04"
-  match = time_str.match(/^(\d{1,2})_(\d{1,2})_(\d{1,2})$/)
-  if (!match) {
-    throw new Error(`invalid time: ${f(time_str)}, expected format "H_MM_SS"`)
-  }
-  let H = +match[1]
-  let M = +match[2]
-  let S = +match[3]
-
-  if (am_pm_str == 'am') {
-    // no need to change in am
-  } else if (am_pm_str == 'pm') {
-    // 12pm is in fact 12nn
-    if (H != 12) {
-      H += 12
-    }
-  } else {
-    throw new Error(`invalid am/pm: ${f(am_pm_str)}, expected "am" or "pm"`)
-  }
-  let time = `${d2(H)}:${d2(M)}:${d2(S)}`
-
-  let timestamp = `${date} ${time}`
-  return {
-    sampler_code,
-    timestamp,
-  }
-}
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
