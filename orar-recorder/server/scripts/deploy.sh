@@ -24,8 +24,9 @@ rsync -SavLP \
 ssh orar "
 cd ~/orar-recorder && \
 source ~/.nvm/nvm.sh && \
-pnpm i && \
-npx knex migrate:latest && \
-npx ts-node seed.ts && \
-pm2 reload orar-recorder
+set -x && \
+time pnpm i && \
+time npx knex migrate:latest && \
+time npx ts-node seed.ts && \
+time pm2 reload orar-recorder
 "
