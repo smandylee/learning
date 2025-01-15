@@ -66,10 +66,17 @@ import { querySelector } from './ui'
 import { getDiskSpace } from './api/disk'
 import { format_byte } from '@beenotung/tslib/format'
 import {
+  button,
+  details,
   div,
   fragment,
   h2,
+  hr,
+  option,
   p,
+  select,
+  span,
+  summary,
   table,
   tbody,
   td,
@@ -83,6 +90,8 @@ import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
 import './audio-analyser'
+import { d2 } from 'cast.ts'
+import { getsEMGTypes, uploadsEMG } from './api/sEMG'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -134,6 +143,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
+let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
@@ -156,6 +166,7 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
+let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
@@ -167,6 +178,10 @@ let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
+let sEMGExistingDiv = querySelector('#sEMGExistingDiv')
+let sEMGUploadDiv = querySelector('#sEMGUploadDiv')
+let sEMGUploadInput = querySelector('#sEMGUploadInput') as HTMLInputElement
+let sEMGUploadBtn = querySelector('#sEMGUploadBtn') as HTMLButtonElement
 let samplerList = querySelector('#samplerList')
 let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 let animalDataList = querySelector('#animalDataList') as HTMLDataListElement
@@ -677,6 +692,222 @@ cameraControlBtn.addEventListener('click', () => {
     canvas.classList.remove('anti-mirror')
   }
 })
+
+sEMGBtn.onclick = () => {
+  sEMGDialog.open = !sEMGDialog.open
+  if (!sEMGDialog.open) return
+
+  sEMGExistingDiv.textContent = 'Loading...'
+
+  // sEMGExistingDiv.textContent = ''
+  // sEMGUploadDiv.textContent = ''
+  // sEMGExistingDiv.appendChild(fragment([h2(['sEMG Data']), p(['sEMG Data'])]))
+  // sEMGUploadDiv.appendChild(fragment([h2(['sEMG Data']), p(['sEMG Data'])]))
+}
+
+sEMGUploadInput.onchange = async () => {
+  let files = sEMGUploadInput.files
+  if (!files) return
+
+  let { types } = await getsEMGTypes({})
+
+  sEMGUploadDiv.textContent = 'Loading...'
+
+  type SubjectItem = {
+    sampler_code: string
+    files: {
+      file: File
+      timestamp: string
+      actionTypeSelect: HTMLSelectElement
+    }[]
+  }
+
+  try {
+    // sampler_code -> SubjectItem
+    let subject_dict: Record<string, SubjectItem> = {}
+    for (let file of files) {
+      // e.g. "s016 13_9_2024 11_34_04 am.txt"
+      let { sampler_code, timestamp } = parse_sEMG_filename(file.name)
+      subject_dict[sampler_code] ??= { sampler_code, files: [] }
+      subject_dict[sampler_code].files.push({
+        file,
+        timestamp,
+        actionTypeSelect: select(types.map(type => option([type]))),
+      })
+    }
+
+    let subjects = Object.values(subject_dict)
+
+    function is_normal(subject: SubjectItem): true | string {
+      if (subject.files.length < 26) {
+        return 'less than 26 files'
+      }
+      if (subject.files.length > 26) {
+        return 'more than 26 files'
+      }
+      let dates = subject.files.map(file => file.timestamp.split(' ')[0])
+      let unique_dates = new Set(dates)
+      if (unique_dates.size != 1) {
+        return 'not within the same date'
+      }
+      return true
+    }
+
+    let normal_subjects = subjects.filter(
+      subject => is_normal(subject) === true,
+    )
+    let abnormal_subjects = subjects.filter(
+      subject => is_normal(subject) !== true,
+    )
+
+    function subjectItem(subject: SubjectItem) {
+      let normal = is_normal(subject)
+      let reason = normal === true ? '' : `(${normal})`
+      subject.files.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+      return div(
+        {
+          className:
+            'subject--item ' + (normal === true ? 'normal' : 'abnormal'),
+        },
+        [
+          `${subject.sampler_code}: ${subject.files.length} files ${reason}`,
+          details([
+            summary([`see files`]),
+            div(
+              { className: 'file--list' },
+              subject.files.map((file, index) => {
+                file.actionTypeSelect.value = types[index]
+                return div({ className: 'file--item' }, [
+                  span([`${file.timestamp}`]),
+                  file.actionTypeSelect,
+                ])
+              }),
+            ),
+          ]),
+        ],
+      )
+    }
+
+    sEMGUploadDiv.textContent = ''
+    sEMGUploadDiv.appendChild(
+      fragment([
+        p(['# of files: ' + files.length]),
+        p(['# of subjects: ' + subjects.length]),
+        hr(),
+        p(['# of normal subjects: ' + normal_subjects.length]),
+        p([
+          button(
+            {
+              async onclick(event) {
+                let button = event.target as HTMLButtonElement
+                button.textContent = 'Uploading...'
+                button.disabled = true
+                try {
+                  await uploadsEMG({
+                    body: {
+                      files: normal_subjects.flatMap(subject =>
+                        subject.files.map(file => ({
+                          sampler_code: subject.sampler_code,
+                          timestamp: file.timestamp,
+                          action_type: file.actionTypeSelect.value,
+                        })),
+                      ),
+                    },
+                  })
+                } catch (error) {
+                  alert(String(error))
+                }
+                button.textContent = 'Uploaded'
+                button.disabled = false
+              },
+            },
+            [`upload all normal subjects`],
+          ),
+        ]),
+        div(
+          { className: 'subject--list' },
+          normal_subjects.map(subject => subjectItem(subject)),
+        ),
+        hr(),
+        p(['# of abnormal subjects: ' + abnormal_subjects.length]),
+        div(
+          { className: 'subject--list' },
+          abnormal_subjects.map(subject => subjectItem(subject)),
+        ),
+        hr(),
+      ]),
+    )
+  } catch (error) {
+    sEMGUploadDiv.textContent = String(error)
+  }
+}
+sEMGUploadInput.onchange(null as any)
+
+function f(s: string) {
+  return JSON.stringify(s)
+}
+
+function parse_sEMG_filename(filename: string) {
+  // e.g. "s016 13_9_2024 11_34_04 am.txt"
+  if (!filename.endsWith('.txt')) {
+    throw new Error(
+      `invalid sEMG filename: ${f(filename)}, expected ".txt" extension`,
+    )
+  }
+  let parts = filename.slice(0, -4).split(' ')
+  if (parts.length != 4) {
+    throw new Error(
+      `invalid sEMG filename: ${f(filename)}, expected format: "sxxx d_m_yyyy H_MM_SS am.txt"`,
+    )
+  }
+  let [subject, date_str, time_str, am_pm_str] = parts
+
+  // e.g. "s016"
+  let match = subject.match(/^s(\d{3})$/)
+  if (!match) {
+    throw new Error(
+      `invalid subject code: ${f(subject)}, expected format "sxxx"`,
+    )
+  }
+  let sampler_code = match[1]
+
+  // e.g. "13_9_2024"
+  match = date_str.match(/^(\d{1,2})_(\d{1,2})_(\d{4})$/)
+  if (!match) {
+    throw new Error(`invalid date: ${f(date_str)}, expected format "d_m_yyyy"`)
+  }
+  let d = +match[1]
+  let m = +match[2]
+  let y = +match[3]
+  let date = `${y}-${d2(m)}-${d2(d)}`
+
+  // e.g. "11_34_04"
+  match = time_str.match(/^(\d{1,2})_(\d{1,2})_(\d{1,2})$/)
+  if (!match) {
+    throw new Error(`invalid time: ${f(time_str)}, expected format "H_MM_SS"`)
+  }
+  let H = +match[1]
+  let M = +match[2]
+  let S = +match[3]
+
+  if (am_pm_str == 'am') {
+    // no need to change in am
+  } else if (am_pm_str == 'pm') {
+    // 12pm is in fact 12nn
+    if (H != 12) {
+      H += 12
+    }
+  } else {
+    throw new Error(`invalid am/pm: ${f(am_pm_str)}, expected "am" or "pm"`)
+  }
+  let time = `${d2(H)}:${d2(M)}:${d2(S)}`
+
+  let timestamp = `${date} ${time}`
+  return {
+    sampler_code,
+    timestamp,
+  }
+}
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)

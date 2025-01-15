@@ -526,6 +526,37 @@
         font-size: 1.2rem;
       }
 
+      .subject--list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .subject--item {
+        padding: 0.5rem;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.5rem;
+      }
+      .subject--item.normal {
+        background-color: #00ff0022;
+      }
+      .subject--item.abnormal {
+        background-color: #ff000022;
+      }
+      .file--list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: fit-content;
+      }
+      .file--item {
+        padding: 0.5rem;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
       .d-flex {
         display: flex;
       }
@@ -581,6 +612,7 @@
         <div style="flex-grow: 1"></div>
         <div id="devContainer">
           <div style="flex-grow: 1"></div>
+          <button id="sEMGBtn">sEMG Data</button>
           <button id="checkVersionBtn">Check Version</button>
           <button id="checkSpaceBtn">Check Disk Space</button>
           <button id="devBtn">💾</button>
@@ -699,6 +731,18 @@
           <button onclick="devDialog.open = false">Close</button>
         </div>
         <div id="systemDiv"></div>
+      </dialog>
+      <dialog id="sEMGDialog" open>
+        <div class="controlBtnSet">
+          <button onclick="sEMGDialog.open = false">Close</button>
+        </div>
+        <h2>sEMG Data</h2>
+        <h3>Existing Data</h3>
+        <div id="sEMGExistingDiv"></div>
+        <h3>Upload Data</h3>
+        <input type="file" id="sEMGUploadInput" multiple accept="text/plain" />
+        <button id="sEMGUploadBtn">Upload</button>
+        <div id="sEMGUploadDiv"></div>
       </dialog>
       <dialog id="samplerDialog">
         <div class="controlBtnSet">
