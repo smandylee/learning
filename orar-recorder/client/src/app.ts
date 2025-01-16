@@ -850,7 +850,7 @@ sEMGUploadInput.onchange = async () => {
     sEMGUploadDiv.textContent = String(error)
   }
 }
-sEMGUploadInput.onchange(null as any)
+// sEMGUploadInput.onchange(null as any)
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
