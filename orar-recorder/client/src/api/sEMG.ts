@@ -15,18 +15,41 @@ export type GetsEMGTypesOutput = {
   types: Array<string>
 }
 
+// GET /api/sEMG/uploaded
+export function getUploadedEMGSamples(input: GetUploadedEMGSamplesInput): Promise<GetUploadedEMGSamplesOutput & { error?: string }> {
+  return call('GET', api_origin + `/sEMG/uploaded`)
+}
+export type GetUploadedEMGSamplesInput = {
+}
+export type GetUploadedEMGSamplesOutput = {
+  files: Array<{
+    filename: string
+    action_type: string
+  }>
+}
+
 // POST /api/sEMG/upload
-export function uploadsEMG(input: UploadsEMGInput): Promise<UploadsEMGOutput & { error?: string }> {
+export function uploadEMGSample(input: UploadEMGSampleInput): Promise<UploadEMGSampleOutput & { error?: string }> {
   return call('POST', api_origin + `/sEMG/upload`, input.body)
 }
-export type UploadsEMGInput = {
+export type UploadEMGSampleInput = {
   body: {
-    files: Array<{
-      sampler_code: string
-      timestamp: string
-      action_type: string
+    action_type: string
+    sampler_code: string
+    sampler_name: string
+    channel_set: string
+    session_date: string
+    session_time: string
+    start_time: number
+    end_time: number
+    rows: Array<{
+      0: number
+      1: number
+      2: number
+      3: string
     }>
   }
 }
-export type UploadsEMGOutput = {
+export type UploadEMGSampleOutput = {
+  sample_id: number
 }

@@ -91,8 +91,8 @@ import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
 import './audio-analyser'
 import { d2 } from 'cast.ts'
-import { getsEMGTypes, uploadsEMG } from './api/sEMG'
-import { parse_sEMG_file, parse_sEMG_filename } from './sEMG'
+import { getsEMGTypes, getUploadedEMGSamples, uploadEMGSample } from './api/sEMG'
+import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -711,15 +711,20 @@ sEMGUploadInput.onchange = async () => {
   if (!files) return
 
   let { types } = await getsEMGTypes({})
+  let json = await getUploadedEMGSamples({})
+  let existingFilenames = json.filenames
+  console.log('existingFilenames', existingFilenames)
 
   sEMGUploadDiv.textContent = 'Loading...'
 
   type SubjectItem = {
     sampler_code: string
+    subjectStatusSpan: HTMLSpanElement
     files: {
       file: File
       timestamp: string
       actionTypeSelect: HTMLSelectElement
+      uploadStatusSpan: HTMLSpanElement
     }[]
   }
 
@@ -729,11 +734,16 @@ sEMGUploadInput.onchange = async () => {
     for (let file of files) {
       // e.g. "s016 13_9_2024 11_34_04 am.txt"
       let { sampler_code, timestamp } = parse_sEMG_filename(file.name)
-      subject_dict[sampler_code] ??= { sampler_code, files: [] }
+      subject_dict[sampler_code] ??= {
+        sampler_code,
+        subjectStatusSpan: span(),
+        files: [],
+      }
       subject_dict[sampler_code].files.push({
         file,
         timestamp,
         actionTypeSelect: select(types.map(type => option([type]))),
+        uploadStatusSpan: span(),
       })
     }
 
@@ -771,8 +781,9 @@ sEMGUploadInput.onchange = async () => {
             'subject--item ' + (normal === true ? 'normal' : 'abnormal'),
         },
         [
-          `${subject.sampler_code}: ${subject.files.length} files ${reason}`,
-          details([
+          `${subject.sampler_code}: ${subject.files.length} files ${reason} `,
+          subject.subjectStatusSpan,
+          details({ open: false }, [
             summary([`see files`]),
             div(
               { className: 'file--list' },
@@ -780,6 +791,7 @@ sEMGUploadInput.onchange = async () => {
                 file.actionTypeSelect.value = types[index]
                 return div({ className: 'file--item' }, [
                   span([`${file.timestamp}`]),
+                  file.uploadStatusSpan,
                   file.actionTypeSelect,
                 ])
               }),
@@ -803,29 +815,50 @@ sEMGUploadInput.onchange = async () => {
                 let button = event.target as HTMLButtonElement
                 button.textContent = 'Uploading...'
                 button.disabled = true
-                try {
-                  // TODO show progress
-                  for (let subject of normal_subjects) {
-                    for (let file of subject.files) {
-                      console.log(file)
-                      let result = await parse_sEMG_file(file.file)
-                      console.log(result)
-                    }
+
+                // TODO show progress
+                for (let subject of normal_subjects) {
+                  let uploaded = 0
+                  let errors = 0
+                  for (let file of subject.files) {
+                    console.log('parse sEMG file:', file.file.name)
+                    let file_content = await parse_sEMG_file(file.file)
+                    file.uploadStatusSpan.textContent = '[uploading]'
+                    await uploadEMGSample({
+                      body: {
+                        action_type: file.actionTypeSelect.value,
+                        sampler_code: file_content.sampler_code,
+                        sampler_name: file_content.sampler_name,
+                        channel_set: file_content.channel_set,
+                        session_date: file_content.session_date,
+                        session_time: file_content.session_time,
+                        start_time: file_content.start_time,
+                        end_time: file_content.end_time,
+                        rows: file_content.rows,
+                      },
+                    })
+                      .then(() => {
+                        uploaded++
+                        file.uploadStatusSpan.textContent = '[uploaded]'
+                      })
+                      .catch(error => {
+                        errors++
+                        file.uploadStatusSpan.textContent = String(error)
+                      })
+                      .then(() => {
+                        let status =
+                          uploaded + errors == subject.files.length
+                            ? 'uploaded'
+                            : 'uploading'
+                        let message = `[${status}: ${uploaded}/${subject.files.length}]`
+                        if (errors > 0) {
+                          message += ` [${errors} errors]`
+                        }
+                        subject.subjectStatusSpan.textContent = message
+                      })
                   }
-                  await uploadsEMG({
-                    body: {
-                      files: normal_subjects.flatMap(subject =>
-                        subject.files.map(file => ({
-                          sampler_code: subject.sampler_code,
-                          timestamp: file.timestamp,
-                          action_type: file.actionTypeSelect.value,
-                        })),
-                      ),
-                    },
-                  })
-                } catch (error) {
-                  alert(String(error))
                 }
+
                 button.textContent = 'Uploaded'
                 button.disabled = false
               },

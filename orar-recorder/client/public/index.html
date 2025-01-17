@@ -48,6 +48,13 @@
       #devContainer button#devBtn {
         display: initial;
       }
+      #sEMGDialog {
+        top: 10dvh;
+        bottom: 10dvh;
+        max-height: 80dvh;
+        overflow: auto;
+        width: calc(min(25rem, 100vw - 3rem));
+      }
       #devDialog {
         top: 10dvh;
         bottom: 10dvh;
@@ -546,7 +553,6 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        width: fit-content;
       }
       .file--item {
         padding: 0.5rem;

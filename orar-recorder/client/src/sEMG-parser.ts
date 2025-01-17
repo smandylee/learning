@@ -6,7 +6,7 @@ function f(s: string) {
 }
 
 export function parse_sEMG_filename(filename: string) {
-  // e.g. "s016 13_9_2024 11_34_04 am.txt"
+  // e.g. "s029 27_9_2024 1_25_51 pm.txt"
   if (!filename.endsWith('.txt')) {
     throw new Error(
       `invalid sEMG filename: ${f(filename)}, expected ".txt" extension`,
