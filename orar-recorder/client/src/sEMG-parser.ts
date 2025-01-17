@@ -81,8 +81,7 @@ export function parse_sEMG_filename(filename: string) {
 9: 0.00097656250,3.611,-7.454, 
 ---
 */
-export async function parse_sEMG_file(file: File) {
-  let text = await file.text()
+function parse_sEMG_file_content(text: string) {
   let lines = text.split('\n').map(line => line.trim())
 
   let expected = `Export Channel Data with rate of 2048 samples per second.`
@@ -211,6 +210,25 @@ export async function parse_sEMG_file(file: File) {
   }
 }
 
+export async function parse_sEMG_file(file: File) {
+  let text = await file.text()
+  let content_result = parse_sEMG_file_content(text)
+  let filename_result = parse_sEMG_filename(file.name)
+  if (content_result.sampler_code !== filename_result.sampler_code) {
+    throw new Error(
+      `sampler_code mismatch, expected: ${filename_result.sampler_code}, got: ${content_result.sampler_code}`,
+    )
+  }
+  let content_timestamp =
+    content_result.session_date + ' ' + content_result.session_time
+  if (content_timestamp !== filename_result.timestamp) {
+    throw new Error(
+      `session_date mismatch, expected: ${filename_result.timestamp}, got: ${content_timestamp}`,
+    )
+  }
+  return content_result
+}
+
 // e.g. "00:00:22.0000" -> time in seconds
 function parse_time(text: string): number {
   let match = text.match(/^(\d{2}):(\d{2}):(\d{2})\.(\d+)$/)
@@ -224,5 +242,3 @@ function parse_time(text: string): number {
   let time = H * HOUR + M * MINUTE + +(S_digits + '.' + S_frac) * SECOND
   return time / SECOND
 }
-
-console.log(parse_time('01:02:22.300'))
