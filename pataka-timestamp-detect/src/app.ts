@@ -20,10 +20,14 @@ let progressContext = progressCanvas.getContext('2d')!
 let fftCanvas = querySelector('#fft-canvas') as HTMLCanvasElement
 let fftContext = fftCanvas.getContext('2d')!
 
+let frameDisplay = querySelector('#frame-display') as HTMLSpanElement;
 
 const startTimeInput = document.querySelector('#start-time-input') as HTMLInputElement;
 const endTimeInput = document.querySelector('#end-time-input') as HTMLInputElement;
 const period_frame = 120; // used as global variable
+
+const lowFreq = 60;  // minimum frequency to analyze
+const highFreq = 400;  // maximum frequency to analyze
 
 analyzeButton.onclick = analyzeAudio
 audioFile.onchange = analyzeAudio
@@ -124,6 +128,7 @@ async function analyzeAudio() {
   if (!file) return
   console.log('Loaded audio file:', file.name)
   const ah_or_apk = file.name.toLowerCase().includes('ah') ? 1 : 0
+  const pitch = file.name.toLowerCase().includes('pit') ? 1 : 0
   // get audio data
   let reader = new FileReader()
   reader.readAsArrayBuffer(file)
@@ -158,21 +163,34 @@ async function analyzeAudio() {
   let volume = getAudioVolume(audioData)
   let period_frame = estimate_voice_period(audioData, sampleRate)
 
+  function avg(arr: Float32Array): number {
+    return arr.reduce((sum, val) => sum + Math.abs(val-0.5)*2, 0) / arr.length;
+  }
+  
   console.log({ audioData, normalized })
 
+
 // analyze data after normalized here
-let totalDuration
-  if (ah_or_apk == 1){
-    totalDuration = detectaudiolength(normalized, sampleRate)
-    console.log('a')
-  }
-  else{
-    let timestamps = detectTimestamps(normalized, sampleRate)
-    totalDuration = calculateTotalDuration(timestamps)
-    console.log('b')
-  }
+let totalDuration;
+let startFrame;
+let endFrame;
 
+if (ah_or_apk == 1 || pitch == 1){
+    ({ totalDuration, startFrame, endFrame } = detectaudiolength(normalized, sampleRate));
+    console.log('a');
+}
+else{
+    let timestamps = detectTimestamps(normalized, sampleRate);
+    totalDuration = calculateTotalDuration(timestamps);
+    drawFFT_frew(audioData, sampleRate,0,30000)
+ 
+    console.log('b');
+}
 
+detect_audio_level_breaks(startFrame,endFrame,normalized,sampleRate)
+
+test(audioData, sampleRate,startFrame,endFrame)
+  //plotFFTDistribution(frequencies, magnitudes)  
   //console.log({ timestamps })
 
   result.textContent = Object.entries({
@@ -191,6 +209,8 @@ let totalDuration
     .join(', ')
 
   drawAudio(normalized)
+  //drawAudio(normalized.slice(83633-20000, 83633+10000))
+  //console.log('ssssss', normalized.slice(83633-200, 83633+100))
 
   playButton.onclick = () => {
     audio.src = dataURL
@@ -203,9 +223,11 @@ let totalDuration
     if (audio.ended) {
       return
     }
-    let progress = audio.currentTime / duration
-    drawProgress(progress)
-    requestAnimationFrame(tick)
+    let progress = audio.currentTime / duration;
+    let currentFrame = Math.floor(progress * frameLength); // Convert time to frame number
+    frameDisplay.textContent = `Current Frame: ${currentFrame}`;
+    drawProgress(progress);
+    requestAnimationFrame(tick);
   }
 }
 
@@ -329,71 +351,122 @@ function detectaudiolength(
     let level = 0
     let end_frame=0
     let start_frame=0
-    let seq = normalized.map(value => Math.abs((value - 0.5) * 2));
+    let seq = normalized.map(value => Math.abs((value - 0.5) * 2));//convert to 0-1, and only keep the peaks in of  each period
+    
+    seq = new Float32Array(Array.from({ length: Math.ceil(seq.length / period_frame) }, (_, i) => {
+      let start = i * period_frame;
+      let end = Math.min((i + 1) * period_frame, seq.length);
+      let window = seq.slice(start, end);
+      return Math.max(...window);
+    }).flatMap(val => Array(period_frame).fill(val)));
+    seq = seq.slice(0, normalized.length); // Trim any excess values
 
-    let voice_threshold = seq.reduce((acc, value) => acc + value, 0)/seq.length*1.2
 
+    let sortedSeq = Array.from(seq).sort((a, b) => a - b);
+    let medianValue = sortedSeq[Math.floor(sortedSeq.length / 2)];
+    let voice_threshold = seq.reduce((acc, value) => acc + value, 0)/seq.length
+    voice_threshold = (voice_threshold+medianValue)/2*0.8
+    let start_threshold = seq.reduce((acc, value) => acc + value, 0)/seq.length*0.8
+
+    console.log('voice_threshold:', start_threshold)
     let silent_frame_count_range = 5000 // initial is 500,0.0312s 
     let expected_silent_time = Math.ceil(silent_frame_count_range/period_frame)
-    let sound_frame_count_range = 5000 // initial is 500,0.0312s 
+    let sound_frame_count_range = 20000 // initial is 500,0.0312s 
     let expected_sound_time = Math.ceil(sound_frame_count_range/period_frame)
-
-
-    progressContext.clearRect(0, 0, progressCanvas.width, progressCanvas.height); // clear the progress canvas from previous iteration
-    for (let frame = 0; frame < frameLength; frame++) {
-      let value = Math.abs((normalized[frame] - 0.5) * 2) // 0-1
-      if (value > voice_threshold) {
- 
-        if (state == IDLE){
-          let check_sound_time = 0
+    let start_positiom=[]
+    let end_positiom=[]
+    //let largest_volume = seq.reduce((max, val) => Math.max(max, val), seq[0]);
+    let largest_volume = sortedSeq[Math.floor(sortedSeq.length*0.95)]
+    //console.log('largest_volume:', largest_volume)
     
+    progressContext.clearRect(0, 0, progressCanvas.width, progressCanvas.height); // clear the progress canvas from previous iteration
+    for (let frame = 0; frame < frameLength; frame+=period_frame) {
+      
+      let value =   seq[frame]     //Math.abs((normalized[frame] - 0.5) * 2) // 0-1
+      //console.log('value:', value)
+      if (  value > start_threshold ) {
+       
+        let pre_state =  seq.slice(  Math.max(0,frame-1000),frame)
+        let belowThresholdCount = pre_state.reduce((count, v) => v < start_threshold ? count + 1 : count, 0);
+       
+        let next_state = seq.slice(frame,frame+3000)
+        // maybe the below tresh is not good ,belowThresholdCount / pre_state.length >= 0.8
+        
+        //console.log('pre:', (pre_state.reduce((sum, val) => sum + val, 0) / pre_state.length))
+        //console.log('post:',Math.max(...next_state))
+
+        if ((pre_state.reduce((sum, val) => sum + val, 0) / pre_state.length) / Math.max(...next_state) < 0.5) {
+          let check_sound_time = 0
+          let check_flag=0
+          let max_exist=0
           for(; check_sound_time < expected_sound_time; check_sound_time++){
-            let temp_check_range = normalized.slice(check_sound_time*period_frame+frame,(check_sound_time+1)*period_frame+frame )
+            let temp_check_range = seq.slice(check_sound_time*period_frame+frame,(check_sound_time+1)*period_frame+frame )
             
-            if (temp_check_range.every(v => Math.abs((v - 0.5) * 2) < voice_threshold)){
-              break 
+            if (  Math.max(...temp_check_range)  > start_threshold)  {
+              check_flag++ 
+            }
+            if (Math.max(...temp_check_range) > largest_volume*0.4){
+              max_exist++
             }
           }
-        // console.log('chech times :', check_sound_time) 
+       //console.log('check_flag:', check_flag)
+       //console.log('expected:', expected_sound_time)
+       //console.log('check_flag:', check_flag)
+       //console.log('max:', max_exist)
 
-          if (check_sound_time == expected_sound_time){
+
+
+          if (check_flag > 0.5*expected_sound_time && max_exist > 1 ){
 
             state = STARTED  // Mark that we're now tracking a sound
             start_frame=frame
+            start_positiom.push(frame)
             //draw a line indicate the start of sound
-            let x = (frame / frameLength) * progressCanvas.width
-            let y  =0 
-            let width = 1
-            let height = progressCanvas.height
-            progressContext.fillStyle = 'green'
-            progressContext.fillRect(x,y,width,height)
-
+            //let x = (frame / frameLength) * progressCanvas.width
+            //let y  =0 
+            //let width = 1
+            //let height = progressCanvas.height
+            //progressContext.fillStyle = 'green'
+            //progressContext.fillRect(x,y,width,height)
+            //console.log('draw:', frame)
           }
         }
         level = 1  // Set volume level to full
   
 
+
+
+
       } else {
         // <= 0.5
         if (state == STARTED) {
+          let initialSeqSorted = Array.from(seq.slice(0, start_positiom[0])).sort((a, b) => a - b);
+          let drop_threshold = initialSeqSorted[Math.floor(initialSeqSorted.length / 2.5)];
+          //drop treshold is the median of expected noise
+
+          //let drop_threshold = seq.slice(0,start_positiom[0]).reduce((acc, value) => acc + value, 0)/start_positiom[0]
+
+          //console.log('drop_threshold:', drop_threshold)
           let check_silent_time = 0
+          let check_flag=0
           for(; check_silent_time < expected_silent_time; check_silent_time++){
-            let temp_check_range = normalized.slice(check_silent_time*period_frame+frame,(check_silent_time+1)*period_frame+frame )
+            let temp_check_range = seq.slice(check_silent_time*period_frame+frame,(check_silent_time+1)*period_frame+frame )
           
-            if (temp_check_range.some(v => Math.abs((v - 0.5) * 2) > voice_threshold)){
-              break
+            if ( Math.max(...temp_check_range)  < drop_threshold){
+              check_flag++
             }
           }
-          if (check_silent_time == expected_silent_time){
+          if (check_flag > 0.8*expected_silent_time){
 
             state = IDLE
             end_frame=frame//draw a line indicate the end of sound
-            let x = (frame / frameLength) * progressCanvas.width
-            let y  =0 
-            let width = 1
-            let height = progressCanvas.height
-            progressContext.fillStyle = 'blue'
-            progressContext.fillRect(x,y,width,height)
+            end_positiom.push(frame)
+            //let x = (frame / frameLength) * progressCanvas.width
+            //let y  =0 
+            //let width = 1
+            //let height = progressCanvas.height
+            //progressContext.fillStyle = 'blue'
+            //progressContext.fillRect(x,y,width,height)
 
 
           }
@@ -401,41 +474,158 @@ function detectaudiolength(
         level = 0
       }
 
-  
+  // detect the large gap of different voice strength
     }
-    for (let frame = start_frame+10000; frame < end_frame; frame+=200) {
-      let prev_window = normalized.slice(Math.max(0, frame-1000), frame);
-      let next_window = normalized.slice(frame, Math.min(frame+3000, frameLength));
+    // draw the start and end of sound
+
+    let x = (start_positiom[0] / frameLength) * progressCanvas.width
+    let y  =0 
+    let width = 1
+    let height = progressCanvas.height
+    progressContext.fillStyle = 'green'
+    progressContext.fillRect(x,y,width,height)
+
+    x = (end_positiom[end_positiom.length-1] / frameLength) * progressCanvas.width
+    y  =0 
+    progressContext.fillStyle = 'blue'
+    progressContext.fillRect(x,y,width,height)
+
+    let totalDuration = (end_positiom[end_positiom.length-1]-start_positiom[0])/sampleRate
+
+    return {
+      totalDuration,
+      startFrame: start_positiom[0],
+      endFrame: end_positiom[end_positiom.length-1]
+    }
+  }
+
+function detect_audio_level_breaks(
+  start_frame: number,
+  end_frame: number,
+  normalized: Float32Array,
+  sampleRate: number,
+){
+    type Breaktype = {
+      pre_avg: number[];
+      next_avg: number[];
+      timestamp: number[];
+      chunks: number[][];
+    }
+
+    let breaks: Breaktype = {
+      pre_avg: [],
+      next_avg: [],
+      timestamp: [],
+      chunks:[],
+    }
+    let frameLength = normalized.length
+    
+    let seq = normalized.map(value => Math.abs((value - 0.5) * 2));//convert to 0-1, and only keep the peaks in of  each period
+    
+    seq = new Float32Array(Array.from({ length: Math.ceil(seq.length / period_frame) }, (_, i) => {
+      let start = i * period_frame;
+      let end = Math.min((i + 1) * period_frame, seq.length);
+      let window = seq.slice(start, end);
+      return Math.max(...window);
+    }).flatMap(val => Array(period_frame).fill(val)));
+    seq = seq.slice(0, normalized.length); // Trim any excess values
+
+
+    let last_break=start_frame
+    let cur_break=start_frame
+    for (let frame = start_frame+10000; frame < end_frame-30000; frame+=200) {
+      let prev_window = seq.slice(last_break, frame);
+      let next_window = seq.slice(frame, Math.min(frame+10000, frameLength));
       
-      let prev_avg = prev_window.reduce((sum, val) => val > 0.5 ? sum + val : sum, 0) / prev_window.length;
-      let next_avg = next_window.reduce((sum, val) => val > 0.5 ? sum + val : sum, 0) / next_window.length;
+
+    //  let prev_avg = prev_window.reduce((sum, val) => val > 0.5 ? sum + val : sum, 0) / prev_window.length;
+    //  let next_avg = next_window.reduce((sum, val) => val > 0.5 ? sum + val : sum, 0) / next_window.length;
       
-      let diff = Math.abs(prev_avg - next_avg) / prev_avg;
-      if (diff > 0.3) {
-        let x = (frame / frameLength) * progressCanvas.width
+      // try use maximum value in a frame to detect the gap
+      // Process previous window chunks
+      // Split windows into chunks of 200 frames
+     let prev_chunks = [];
+     let next_chunks = [];
+     for (let i = 0; i < prev_window.length; i += 500) {
+      let chunk = prev_window.slice(i, Math.min(i + 500, prev_window.length));
+      let maxVal = Math.max(...chunk);
+      prev_chunks.push(maxVal);
+      }
+    
+    // Process next window chunks
+     for (let i = 0; i < next_window.length; i += 500) {
+      let chunk = next_window.slice(i, Math.min(i + 500, next_window.length));
+      let maxVal = Math.max(...chunk);
+      next_chunks.push(maxVal);
+      }
+    
+    // Calculate averages
+      let prev_avg = prev_chunks.reduce((sum, val) => sum + val, 0) / prev_chunks.length;
+      let next_avg = next_chunks.reduce((sum, val) => sum + val, 0) / next_chunks.length;
+
+      //if (frame == 110809){
+      //  console.log('prev_avg:', prev_avg) 
+      //  console.log('next_avg:', next_avg) 
+      //}
+
+      let diff = Math.abs(prev_avg - next_avg) / Math.max(prev_avg,next_avg);
+      let cur_diff_drop = Math.abs(seq[frame]-Math.max(...seq.slice(frame-3500,frame)) )/Math.max(seq[frame],Math.max(...seq.slice(frame-3500,frame)))
+      let cur_diff_rise = Math.abs(seq[frame]-Math.max(...seq.slice(frame,frame+3500)) )/Math.max(seq[frame],Math.max(...seq.slice(frame,frame+3500)))
+      if (diff > 0.4  &&  ( cur_diff_drop>0.4 || cur_diff_rise>0.3 ) ) {
+        last_break=cur_break
+        cur_break=frame
+        breaks.pre_avg.push(prev_avg)
+        breaks.next_avg.push(next_avg)
+        breaks.timestamp.push(frame)
+        breaks.chunks.push(prev_chunks)
+
+
+        //let x = (frame / frameLength) * progressCanvas.width
+        //let y  =0 
+        //let width = 1
+        //let height = progressCanvas.height
+        //progressContext.fillStyle = 'yellow'
+        //progressContext.fillRect(x,y,width,height)
+        //console.log('voice_threshold:', normalized.slice(frame-500 ,frame+1000 )) 
+        //console.log('pre:', prev_avg) 
+        //console.log('aft:', next_avg) 
+        //console.log('FRAMS:', frame) 
+      }
+
+
+    }
+    console.log('breaks:', breaks)  
+  //combine the breaks if the distance between two breaks is less than treshold
+    let break_threshold = 8000
+    let filtered_breaks = [breaks.timestamp[0]]
+
+    let x = (breaks.timestamp[0] / frameLength) * progressCanvas.width
+    let y  =0 
+    let width = 1
+    let height = progressCanvas.height
+    progressContext.fillStyle = 'yellow'
+    progressContext.fillRect(x,y,width,height)
+
+
+    for (let i = 1; i <= breaks.timestamp.length; i++) {
+
+      if(breaks.timestamp[i]-breaks.timestamp[i-1] > break_threshold){
+        filtered_breaks.push(breaks.timestamp[i]) 
+        let x = (breaks.timestamp[i] / frameLength) * progressCanvas.width
         let y  =0 
         let width = 1
         let height = progressCanvas.height
         progressContext.fillStyle = 'yellow'
         progressContext.fillRect(x,y,width,height)
-        console.log('voice_threshold:', normalized.slice(frame-500 ,frame+1000 )) 
-        console.log('pre:', prev_avg) 
-        console.log('aft:', next_avg) 
       }
 
-
     }
+    console.log('filtered_breaks:', filtered_breaks)  
 
 
+ }
 
-
-
-    let totalDuration = (end_frame-start_frame)/sampleRate
-    return totalDuration
-
-  }
-
-
+  
 
 
 
@@ -499,7 +689,7 @@ function detectTimestamps(
   
 
   let seq = normalized.map(value => Math.abs((value - 0.5) * 2));
-
+  console.log('seq:', seq)
   let voice_threshold = seq.reduce((acc, value) => acc + value, 0)/seq.length*1.5
   console.log('voice_threshold:', voice_threshold) 
 
@@ -627,7 +817,7 @@ function detectTimestamps(
   )
 
   console.log(`Converged after ${iteration} iterations`);
-
+  console.log('time stamp :', timestamps )
   return timestamps
 }
 
@@ -650,6 +840,370 @@ function calculateTotalDuration(timestamps: Timestamps): number {
   
   return lastEnd - firstStart;
 }
+
+
+function test  (audioData: Float32Array, sampleRate: number,start_frame:number,end_frame:number) {
+
+
+let chunk_size = 1000; // Size of each analysis window
+
+let maxFrequencies = [];
+let timePoints = [];
+
+// Analyze each chunk
+for (let frame = start_frame; frame < end_frame; frame += chunk_size) {
+  // Get chunk of audio data
+  let chunk_end = Math.min(frame + chunk_size, end_frame);
+  let detect_piece = audioData.slice(frame, chunk_end);
+  
+  // Perform FFT on this chunk
+  const fftResult = fft(Array.from(detect_piece));
+  
+  // Calculate magnitudes and frequencies for this chunk
+  const magnitudes = fftResult.map(([re, im]: [number, number]) => Math.sqrt(re * re + im * im));
+  const frequencies = Array.from({ length: magnitudes.length }, (_, i) => 
+    (i * sampleRate) / detect_piece.length
+  );
+  
+  // Find the frequency with maximum magnitude within the specified range
+  let maxMagnitude = 0;
+  let maxFrequency = 0;
+  
+  for (let i = 0; i < frequencies.length; i++) {
+    if (frequencies[i] >= lowFreq && frequencies[i] <= highFreq) {
+      if (magnitudes[i] > maxMagnitude) {
+        maxMagnitude = magnitudes[i];
+        maxFrequency = frequencies[i];
+      }
+    }
+  }
+  
+  maxFrequencies.push(maxFrequency);
+  timePoints.push(frame / sampleRate); // Convert frame to time
+}
+
+// detect pitch change
+let windowSize = 5;
+let stepSize = 5;
+let windowAverages: number[] = [];
+let avgDiffs: number[] = [];
+
+// Calculate moving averages
+for (let i = 0; i < maxFrequencies.length - windowSize + 1; i += stepSize) {
+    let window = maxFrequencies.slice(i, i + windowSize);
+    let avg = window.reduce((sum, val) => sum + val, 0) / windowSize;
+    windowAverages.push(avg);
+}
+
+// Calculate differences between consecutive window averages
+for (let i = 1; i < windowAverages.length; i++) {
+    let diff = windowAverages[i] - windowAverages[i - 1];
+    avgDiffs.push(diff);
+}
+
+console.log('Window averages:', windowAverages);
+console.log('Differences between windows:', avgDiffs);
+// Calculate percentage of positive and negative values
+let positiveCount = avgDiffs.filter(val => val > 0).length;
+let negativeCount = avgDiffs.filter(val => val < 0).length;
+let positivePercentage = (positiveCount / windowAverages.length) * 100;
+let negativePercentage = (negativeCount / windowAverages.length) * 100;
+
+
+let trend = 'stable';
+if (negativePercentage > 45 ) {
+    trend = 'drop';
+} else if (positivePercentage > 45) {
+    trend = 'rise';
+}
+console.log('neg:', negativePercentage);
+console.log('pos:', positivePercentage);
+console.log('Trend:', trend);
+
+
+// Plot the results
+let canvas = fftCanvas;
+let context = fftContext;
+
+// Clear canvas
+context.clearRect(0, 0, canvas.width, canvas.height);
+
+// Draw axes
+context.beginPath();
+context.strokeStyle = 'black';
+context.moveTo(0, canvas.height);
+context.lineTo(canvas.width, canvas.height); // x-axis
+context.moveTo(0, canvas.height);
+context.lineTo(0, 0); // y-axis
+context.stroke();
+
+// Plot points
+context.beginPath();
+context.strokeStyle = 'red';
+context.lineWidth = 2;
+
+for (let i = 0; i < maxFrequencies.length; i++) {
+  let x = (i / (maxFrequencies.length - 1)) * canvas.width;
+  let y = canvas.height - ((maxFrequencies[i] - lowFreq) / (highFreq - lowFreq)) * canvas.height;
+  
+  if (i === 0) {
+    context.moveTo(x, y);
+  } else {
+    context.lineTo(x, y);
+  }
+  
+  // Add point markers
+  context.fillStyle = 'blue';
+  context.beginPath();
+  context.arc(x, y, 3, 0, 2 * Math.PI);
+  context.fill();
+}
+
+context.stroke();
+
+// Add labels
+context.fillStyle = 'black';
+context.font = '12px Arial';
+context.textAlign = 'right';
+
+// Y-axis labels (frequencies)
+for (let freq = lowFreq; freq <= highFreq; freq += 50) {
+  let y = canvas.height - ((freq - lowFreq) / (highFreq - lowFreq)) * canvas.height;
+  context.fillText(`${freq}Hz`, 30, y);
+}
+
+// X-axis labels (time)
+context.textAlign = 'center';
+for (let i = 0; i < timePoints.length; i += Math.ceil(timePoints.length / 5)) {
+  let x = (i / (timePoints.length - 1)) * canvas.width;
+  context.fillText(`${timePoints[i].toFixed(2)}s`, x, canvas.height - 5);
+}
+
+//return { magnitudes, frequencies }
+
+}
+
+
+function drawFFT_frew(audioData: Float32Array, sampleRate: number, start_frame: number, end_frame: number) {
+    let chunk_size = 1000; // Size of each analysis window
+    let frequencyDistributions: number[][] = []; // Array to hold magnitudes for each chunk
+    let timePoints: number[] = []; // Array to hold time points for each chunk
+
+    // Define frequency bins
+    const binSize = 20; // Size of each frequency bin in Hz
+    const numBins = Math.floor(highFreq / binSize); // Number of bins based on high frequency
+    const frequencyBins = Array.from({ length: numBins }, (_, i) => i * binSize); // Create bins
+
+    // Analyze each chunk
+    for (let frame = start_frame; frame < end_frame; frame += chunk_size) {
+        // Get chunk of audio data
+        let chunk_end = Math.min(frame + chunk_size, end_frame);
+        let detect_piece = audioData.slice(frame, chunk_end);
+
+        // Perform FFT on this chunk
+        const fftResult = fft(Array.from(detect_piece));
+
+        // Calculate magnitudes for this chunk
+        const magnitudes = fftResult.map(([re, im]: [number, number]) => Math.sqrt(re * re + im * im));
+        const frequencies = Array.from({ length: magnitudes.length }, (_, i) => 
+            (i * sampleRate) / detect_piece.length
+        );
+
+        // Only keep the first half of the frequencies and magnitudes
+        const halfLength = Math.floor(magnitudes.length / 2);
+        const halfMagnitudes = magnitudes.slice(0, halfLength);
+        const halfFrequencies = frequencies.slice(0, halfLength);
+
+        // Create an array to hold the magnitude for each frequency bin
+        const binMagnitudes = new Array(numBins).fill(0);
+        const binCounts = new Array(numBins).fill(0);
+
+        // Accumulate magnitudes into bins
+        for (let i = 0; i < halfFrequencies.length; i++) {
+            const freq = halfFrequencies[i];
+            const mag = halfMagnitudes[i];
+            const binIndex = Math.floor(freq / binSize);
+
+            if (binIndex < numBins) {
+                binMagnitudes[binIndex] += mag; // Sum magnitudes in the bin
+                binCounts[binIndex] += 1; // Count how many values are in the bin
+            }
+        }
+
+        // Average the magnitudes in each bin
+        for (let i = 0; i < numBins; i++) {
+            if (binCounts[i] > 0) {
+                binMagnitudes[i] /= binCounts[i]; // Average magnitude for the bin
+            }
+        }
+
+        // Store the bin magnitudes for this chunk
+        frequencyDistributions.push(binMagnitudes);
+        timePoints.push(frame / sampleRate); // Convert frame to time
+    }
+
+
+    console.log('frequencyDistributions:', frequencyDistributions)
+    // Plot the results
+    let canvas = fftCanvas;
+    let context = fftContext;
+
+    // Clear canvas
+    context.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw axes
+    context.beginPath();
+    context.strokeStyle = 'black';
+    context.moveTo(0, canvas.height);
+    context.lineTo(canvas.width, canvas.height); // x-axis
+    context.moveTo(0, canvas.height);
+    context.lineTo(0, 0); // y-axis
+    context.stroke();
+
+    // Plot each chunk's frequency distribution vertically
+    const chunkWidth = canvas.width / frequencyDistributions.length; // Width for each chunk's plot
+    for (let chunkIndex = 0; chunkIndex < frequencyDistributions.length; chunkIndex++) {
+        const binMagnitudes = frequencyDistributions[chunkIndex];
+
+        // Plot each bin's magnitude
+        for (let i = 0; i < binMagnitudes.length; i++) {
+            let x = chunkIndex * chunkWidth + (binMagnitudes[i] / Math.max(...binMagnitudes)) * chunkWidth; // Position for each bin
+            let y = (i / binMagnitudes.length) * canvas.height; // Scale y based on bin index
+
+            // Draw a point or line for each bin
+            context.fillStyle = 'red'; // Color for the points
+            context.fillRect(x, y, 2, canvas.height / binMagnitudes.length); // Draw a small rectangle for each bin
+        }
+    }
+
+    // Draw axes
+    context.beginPath();
+    context.strokeStyle = 'black';
+    context.moveTo(0, canvas.height);
+    context.lineTo(canvas.width, canvas.height); // x-axis
+    context.moveTo(0, canvas.height);
+    context.lineTo(0, 0); // y-axis
+    context.stroke();
+
+    // Add labels for frequencies and time
+    context.fillStyle = 'black';
+    context.font = '12px Arial';
+    context.textAlign = 'right';
+
+    // Y-axis labels (frequency bins)
+    for (let i = 0; i < numBins; i++) {
+        let freqLabel = `${frequencyBins[i]}-${frequencyBins[i] + binSize} Hz`;
+        let y = canvas.height - ((i / numBins) * canvas.height);
+        context.fillText(freqLabel, 30, y);
+    }
+
+    // X-axis labels (time)
+    context.textAlign = 'center';
+    for (let i = 0; i < timePoints.length; i += Math.ceil(timePoints.length / 5)) {
+        let x = (i / (timePoints.length - 1)) * canvas.width;
+        context.fillText(`${timePoints[i].toFixed(2)}s`, x, canvas.height - 5);
+    }
+}
+
+
+
+
+
+
+function plotFFTDistribution(frequencies: number[], magnitudes: number[], lowFreq: number = 60, highFreq: number = 300) {
+  let canvas = fftCanvas;
+  let context = fftContext;
+  
+  // Clear canvas
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  
+  // Only use first half of the data (up to Nyquist frequency)
+  const nyquistIndex = Math.floor(frequencies.length / 2);
+  let usefulFrequencies = frequencies.slice(0, nyquistIndex);
+  let usefulMagnitudes = magnitudes.slice(0, nyquistIndex);
+  
+  // Filter frequencies within the specified range
+  const filteredData = usefulFrequencies.reduce((acc, freq, i) => {
+    if (freq >= lowFreq && freq <= highFreq) {
+      acc.frequencies.push(freq);
+      acc.magnitudes.push(usefulMagnitudes[i]);
+    }
+    return acc;
+  }, { frequencies: [] as number[], magnitudes: [] as number[] });
+  
+  // Draw axes
+  context.beginPath();
+  context.strokeStyle = 'black';
+  context.moveTo(0, canvas.height);
+  context.lineTo(canvas.width, canvas.height);
+  context.stroke();
+  
+  // Plot frequency distribution
+  context.beginPath();
+  context.strokeStyle = 'red';
+  
+  // Find max magnitude in the filtered range for proper scaling
+  const maxMagnitude = Math.max(...filteredData.magnitudes);
+  
+  for (let i = 0; i < filteredData.frequencies.length; i++) {
+    // Scale x-axis based on the frequency range
+    let x = ((filteredData.frequencies[i] - lowFreq) / (highFreq - lowFreq)) * canvas.width;
+    // Scale y-axis based on the maximum magnitude
+    let y = canvas.height - (filteredData.magnitudes[i] / maxMagnitude) * canvas.height;
+    
+    if (i === 0) {
+      context.moveTo(x, y);
+    } else {
+      context.lineTo(x, y);
+    }
+  }
+  context.stroke();
+}
+
+function fft(signal: number[]): Array<[number, number]> {
+  const N = signal.length;
+  if (!signal || N === 0) return [];
+  if (N === 1) return [[signal[0], 0]];
+
+  // Pad array to power of 2
+  const nextPow2 = Math.pow(2, Math.ceil(Math.log2(N)));
+  const paddedSignal = [...signal];
+  while (paddedSignal.length < nextPow2) {
+    paddedSignal.push(0);
+  }
+
+  const even = fft(paddedSignal.filter((_, i) => i % 2 === 0));
+  const odd = fft(paddedSignal.filter((_, i) => i % 2 === 1));
+  const result: Array<[number, number]> = new Array(paddedSignal.length);
+
+  for (let k = 0; k < paddedSignal.length / 2; k++) {
+    if (!even[k] || !odd[k]) continue;
+    
+    const angle = -2 * Math.PI * k / paddedSignal.length;
+    const twiddle: [number, number] = [Math.cos(angle), Math.sin(angle)];
+    const oddReal = odd[k][0] * twiddle[0] - odd[k][1] * twiddle[1];
+    const oddImag = odd[k][0] * twiddle[1] + odd[k][1] * twiddle[0];
+    
+    result[k] = [even[k][0] + oddReal, even[k][1] + oddImag];
+    result[k + paddedSignal.length/2] = [even[k][0] - oddReal, even[k][1] - oddImag];
+  }
+  return result;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 function estimate_voice_period  (audioData: Float32Array, sampleRate: number) {
