@@ -189,7 +189,6 @@ let systemDiv = querySelector('#systemDiv')
 let sEMGExistingDiv = querySelector('#sEMGExistingDiv')
 let sEMGUploadDiv = querySelector('#sEMGUploadDiv')
 let sEMGUploadInput = querySelector('#sEMGUploadInput') as HTMLInputElement
-let sEMGUploadBtn = querySelector('#sEMGUploadBtn') as HTMLButtonElement
 let samplerList = querySelector('#samplerList')
 let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 let animalDataList = querySelector('#animalDataList') as HTMLDataListElement
@@ -871,13 +870,70 @@ sEMGUploadInput.onchange = async () => {
       let normal = is_normal(subject)
       let reason = normal === true ? '' : `(${normal})`
       subject.files.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-      return div(
+      let subjectItemNode = div(
         {
           className:
             'subject--item ' + (normal === true ? 'normal' : 'abnormal'),
         },
         [
           `${subject.sampler_code}: ${subject.files.length} files ${reason} `,
+          button(
+            {
+              className: 'upload-button',
+              hidden: normal === true,
+              async onclick() {
+                let selects =
+                  subjectItemNode.querySelectorAll<HTMLSelectElement>(
+                    'select[data-timestamp]',
+                  )
+                let uploaded = 0
+                let errors = 0
+                let total = selects.length
+                for (let select of selects) {
+                  let action_type = select.value
+                  let timestamp = select.dataset.timestamp
+                  let file = subject.files.find(
+                    file => file.timestamp == timestamp,
+                  )
+                  if (!file) {
+                    throw new Error('failed to find file')
+                  }
+                  let file_content = await parse_sEMG_file(file.file)
+                  await uploadEMGSample({
+                    body: {
+                      action_type,
+                      sampler_code: subject.sampler_code,
+                      sampler_name: file_content.sampler_name,
+                      channel_set: file_content.channel_set,
+                      session_date: file_content.session_date,
+                      session_time: file_content.session_time,
+                      start_time: file_content.start_time,
+                      end_time: file_content.end_time,
+                      rows: file_content.rows,
+                    },
+                  })
+                    .then(() => {
+                      uploaded++
+                      file.uploadStatusSpan.textContent = '[uploaded]'
+                    })
+                    .catch(error => {
+                      errors++
+                      file.uploadStatusSpan.textContent = String(error)
+                    })
+                    .then(() => {
+                      let status =
+                        uploaded + errors == total ? 'uploaded' : 'uploading'
+                      let message = `[${status}: ${uploaded}/${total}]`
+                      if (errors > 0) {
+                        message += ` [${errors} errors]`
+                      }
+                      subject.subjectStatusSpan.textContent = message
+                    })
+                }
+              },
+            },
+            ['upload'],
+          ),
           subject.subjectStatusSpan,
           details({ open: false }, [
             summary([`see files`]),
@@ -885,16 +941,36 @@ sEMGUploadInput.onchange = async () => {
               { className: 'file--list' },
               subject.files.map((file, index) => {
                 file.actionTypeSelect.value = types[index]
-                return div({ className: 'file--item' }, [
+                file.actionTypeSelect.dataset.timestamp = file.timestamp
+                let fileItemNode = div({ className: 'file--item' }, [
                   span([`${file.timestamp}`]),
                   file.uploadStatusSpan,
+                  button(
+                    {
+                      hidden: normal === true,
+                      onclick() {
+                        // auto set the actions
+                        let next = fileItemNode.nextElementSibling
+                        let value = fileItemNode.querySelector('select')!.value
+                        let i = types.indexOf(value)
+                        for (; next; i++, next = next.nextElementSibling) {
+                          next.querySelector('select')!.value = types[i]
+                        }
+
+                        fileItemNode.remove()
+                      },
+                    },
+                    ['skip'],
+                  ),
                   file.actionTypeSelect,
                 ])
+                return fileItemNode
               }),
             ),
           ]),
         ],
       )
+      return subjectItemNode
     }
 
     sEMGUploadDiv.textContent = ''
