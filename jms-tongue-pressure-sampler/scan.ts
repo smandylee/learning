@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import {
   csv_to_json,
@@ -7,18 +7,12 @@ import {
   to_csv,
 } from '@beenotung/tslib/csv'
 import { float, object } from 'cast.ts'
-import { average, median } from '@beenotung/tslib/array'
+import { average, binArrayBy, median } from '@beenotung/tslib/array'
 import { fix_precision } from './number'
 import { startTimer } from '@beenotung/tslib/timer'
 import { createInterface } from 'readline'
-
-let dir = 'res'
-let filenames = readdirSync(dir)
-
-let parser = object({
-  '測定時間（秒）': float(),
-  '測定値（kPa）': float(),
-})
+import { parseFile } from './file'
+import { files } from './scan-name'
 
 let result: {
   'subject_code': string
@@ -35,66 +29,39 @@ let result: {
   'duration sample 6 (second)': number
 }[] = []
 
+let incompleteSubjects: { subject_code: string; trials: number[] }[] = []
+
+let zeroDurationSubjects: {
+  subject_code: string
+  trials: number[]
+  value_threshold: number
+}[] = []
+
+let subjects = Array.from(binArrayBy(files, file => file.subject_code).values())
+
 let timer = startTimer('scan csv files')
-timer.setEstimateProgress(filenames.length)
-for (let filename of filenames) {
-  // e.g. "004_A4(1).csv"
-  let match = filename.match(/^(\d+)_A4\((\d+)\)\.csv$/)
-  if (!match) {
-    continue
-  }
-  let subject_code = match[1]
-  let trial = match[2]
+timer.setEstimateProgress(subjects.length)
+for (let files of subjects) {
+  let subject_code = files[0].subject_code
+  let trials = files.length
 
-  if (trial != '1') {
-    continue
-  }
-
-  function parseFile(filename: string) {
+  if (trials != 6) {
+    incompleteSubjects.push({
+      subject_code,
+      trials: files.map(file => file.trial),
+    })
     timer.tick()
-    let file = join(dir, filename)
-    let text = readFileSync(file).toString()
-    let lines = text.split('\n')
-
-    function skip(expected_prefix: string) {
-      if (!expected_prefix && lines[0].trim()) {
-        console.log('expect empty line:', {
-          line: lines[0],
-        })
-        throw new Error('missing empty line, file: ' + file)
-      }
-      if (!lines[0].trim().startsWith(expected_prefix)) {
-        console.error({
-          expected_prefix,
-          line: lines[0],
-        })
-        throw new Error('missing expected prefix, file: ' + file)
-      }
-      lines.splice(0, 1)
-    }
-
-    skip(`氏名,${subject_code}`)
-    skip(`測定日時,`)
-    skip(``)
-    skip(`1回目,,,`)
-    skip(`最大値（kPa）,`)
-    skip(`目標圧（kPa）,`)
-
-    let header = `測定時間（秒）,測定値（kPa）,,`
-    skip(header)
-    lines.unshift(header)
-
-    text = lines.join('\n')
-    let rows = csv_to_json(from_csv(text))
-    return rows.map(row => parser.parse(row))
+    continue
   }
 
-  function parseRangeSample(filename: string) {
-    let rows = parseFile(filename)
+  function parseRangeSample(file: string) {
+    let rows = parseFile({ file, subject_code: '' })
+    if (!rows) {
+      return null
+    }
     let max = 0
     for (let row of rows) {
-      let input = parser.parse(row)
-      let value = input['測定値（kPa）']
+      let value = row.kPa
       if (value >= max) {
         max = value
       }
@@ -102,13 +69,16 @@ for (let filename of filenames) {
     return max
   }
 
-  function parseDurationSample(filename: string) {
-    let rows = parseFile(filename)
+  function parseDurationSample(file: string) {
+    let rows = parseFile({ file, subject_code: '' })
+    if (!rows) {
+      return null
+    }
 
     function scanDuration(offset: number) {
       let start_index = 0
       for (let i = offset; i < rows.length; i++) {
-        if (rows[i]['測定値（kPa）'] >= value_threshold) {
+        if (rows[i].kPa >= value_threshold) {
           start_index = i
           break
         }
@@ -116,14 +86,14 @@ for (let filename of filenames) {
 
       let end_index = 0
       for (let i = start_index; i < rows.length; i++) {
-        if (rows[i]['測定値（kPa）'] < value_threshold) {
+        if (rows[i].kPa < value_threshold) {
           end_index = i
           break
         }
       }
 
-      let start_time = rows[start_index]['測定時間（秒）']
-      let end_time = rows[end_index]['測定時間（秒）']
+      let start_time = rows[start_index].second
+      let end_time = rows[end_index].second
 
       let duration = end_time - start_time
       duration = fix_precision(duration)
@@ -141,7 +111,7 @@ for (let filename of filenames) {
 
     let result = scanDuration(0)
     if (result.duration == 0) {
-      throw new Error(`no peak exceed the threshold: ${value_threshold}（秒）`)
+      // throw new Error(`no peak exceed the threshold: ${value_threshold}（秒）`)
     }
     durations.push(result.duration)
 
@@ -157,10 +127,10 @@ for (let filename of filenames) {
   }
 
   let max_values = [
-    parseRangeSample(`${subject_code}_A4(1).csv`),
-    parseRangeSample(`${subject_code}_A4(2).csv`),
-    parseRangeSample(`${subject_code}_A4(3).csv`),
-  ]
+    parseRangeSample(files.find(file => file.trial == 1)!.file),
+    parseRangeSample(files.find(file => file.trial == 2)!.file),
+    parseRangeSample(files.find(file => file.trial == 3)!.file),
+  ].filter(x => x != null)
   let max_value = average(max_values)
   max_value = fix_precision(max_value)
 
@@ -168,10 +138,21 @@ for (let filename of filenames) {
   value_threshold = fix_precision(value_threshold)
 
   let durations = [
-    parseDurationSample(`${subject_code}_A4(4).csv`),
-    parseDurationSample(`${subject_code}_A4(5).csv`),
-    parseDurationSample(`${subject_code}_A4(6).csv`),
-  ]
+    parseDurationSample(files.find(file => file.trial == 4)!.file),
+    parseDurationSample(files.find(file => file.trial == 5)!.file),
+    parseDurationSample(files.find(file => file.trial == 6)!.file),
+  ].filter(x => x != null)
+
+  if (durations.some(d => d == 0)) {
+    zeroDurationSubjects.push({
+      subject_code,
+      trials: durations
+        .map((duration, index) => ({ duration, index }))
+        .filter(trial => trial.duration == 0)
+        .map(trial => trial.index + 1 + 3),
+      value_threshold,
+    })
+  }
 
   result.push({
     'subject_code': subject_code,
@@ -187,6 +168,8 @@ for (let filename of filenames) {
     'duration sample 5 (second)': durations[1],
     'duration sample 6 (second)': durations[2],
   })
+
+  timer.tick()
 }
 
 let file = 'summary.csv'
@@ -196,11 +179,44 @@ writeFileSync(file, to_csv(json_to_csv(result)))
 
 timer.end()
 
+if (incompleteSubjects.length > 0) {
+  console.log(incompleteSubjects.length, 'incomplete subjects')
+  let text = to_csv(
+    json_to_csv(
+      incompleteSubjects.map(subject => ({
+        subject: subject.subject_code,
+        missing_trials: [1, 2, 3, 4, 5, 6]
+          .filter(trial => !subject.trials.includes(trial))
+          .join(','),
+      })),
+    ),
+    '\t',
+  )
+  writeFileSync('incomplete-subjects.tsv', text)
+  console.log('saved to incomplete-subjects.tsv')
+}
+
+if (zeroDurationSubjects.length > 0) {
+  console.log(zeroDurationSubjects.length, 'zero duration subjects')
+  let text = to_csv(
+    json_to_csv(
+      zeroDurationSubjects.map(subject => ({
+        'subject': subject.subject_code,
+        'value threshold (kPa)': subject.value_threshold,
+        'zero duration trials': subject.trials.join(','),
+      })),
+    ),
+    '\t',
+  )
+  writeFileSync('zero-duration-subjects.tsv', text)
+  console.log('saved to zero-duration-subjects.tsv')
+}
+
 let io = createInterface({
   input: process.stdin,
   output: process.stdout,
 })
 
-io.question('Please any key to leave...', ans => {
+io.question('Please [Enter] key to leave...', ans => {
   io.close()
 })
