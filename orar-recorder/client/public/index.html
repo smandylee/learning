@@ -543,6 +543,10 @@
         border: 1px solid rgba(0, 0, 0, 0.1);
         border-radius: 0.5rem;
       }
+      .subject--item .delete-button {
+        color: red;
+        margin-inline-start: 1rem;
+      }
       .subject--item.normal {
         background-color: #00ff0022;
       }
@@ -738,7 +742,7 @@
         </div>
         <div id="systemDiv"></div>
       </dialog>
-      <dialog id="sEMGDialog" open>
+      <dialog id="sEMGDialog">
         <div class="controlBtnSet">
           <button onclick="sEMGDialog.open = false">Close</button>
         </div>

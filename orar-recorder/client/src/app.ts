@@ -80,6 +80,7 @@ import {
   table,
   tbody,
   td,
+  text,
   th,
   thead,
   tr,
@@ -91,7 +92,13 @@ import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
 import './audio-analyser'
 import { d2 } from 'cast.ts'
-import { getsEMGTypes, getUploadedEMGSamples, uploadEMGSample } from './api/sEMG'
+import {
+  deleteEMGSample,
+  getsEMGTypes,
+  getUploadedEMGSamples,
+  updateEMGSampleActionType,
+  uploadEMGSample,
+} from './api/sEMG'
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 
 let device_id_promise = autoLoadDeviceToken()
@@ -694,28 +701,110 @@ cameraControlBtn.addEventListener('click', () => {
   }
 })
 
-sEMGBtn.onclick = () => {
+let normal_number_of_files = 26
+
+let sEMGTypesPromise = getsEMGTypes({})
+
+sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open
   if (!sEMGDialog.open) return
 
   sEMGExistingDiv.textContent = 'Loading...'
 
-  // sEMGExistingDiv.textContent = ''
-  // sEMGUploadDiv.textContent = ''
-  // sEMGExistingDiv.appendChild(fragment([h2(['sEMG Data']), p(['sEMG Data'])]))
-  // sEMGUploadDiv.appendChild(fragment([h2(['sEMG Data']), p(['sEMG Data'])]))
+  let { types } = await sEMGTypesPromise
+  let { subjects } = await getUploadedEMGSamples({})
+
+  sEMGExistingDiv.textContent = ''
+  let numberOfSubjectText = text(subjects.length)
+  sEMGExistingDiv.appendChild(
+    fragment([
+      p([`# of subjects: `, numberOfSubjectText]),
+      div(
+        { className: 'subject--list' },
+        subjects.map(subject => {
+          let normal = subject.files.length == normal_number_of_files
+          let subjectItemNode = div(
+            {
+              className: 'subject--item ' + (normal ? 'normal' : 'abnormal'),
+              dataset: { samplerCode: subject.sampler_code },
+            },
+            [
+              `${subject.sampler_code}: ${subject.files.length} files`,
+              button(
+                {
+                  className: 'delete-button',
+                  onclick: async () => {
+                    let ans = confirm(
+                      `Are you sure to delete samples from ${subject.sampler_code}?`,
+                    )
+                    if (!ans) {
+                      return
+                    }
+                    await deleteEMGSample({
+                      params: { sampler_code: subject.sampler_code },
+                    })
+                    subjectItemNode.remove()
+                    numberOfSubjectText.textContent = String(
+                      Number(numberOfSubjectText.textContent) - 1,
+                    )
+                  },
+                },
+                [`delete`],
+              ),
+              details([
+                summary([`see files`]),
+                div(
+                  { className: 'file--list' },
+                  subject.files.map(file => {
+                    let updateButton = button(
+                      {
+                        hidden: true,
+                        async onclick() {
+                          await updateEMGSampleActionType({
+                            params: {
+                              sample_id: file.sample_id,
+                              action_type: actionTypeSelect.value,
+                            },
+                          })
+                          updateButton.hidden = true
+                        },
+                      },
+                      ['update'],
+                    )
+                    let actionTypeSelect = select(
+                      {
+                        value: file.action_type,
+                        onchange() {
+                          updateButton.hidden = false
+                        },
+                      },
+                      types.map(type => option([type])),
+                    )
+                    return div({ className: 'file--item' }, [
+                      span([`${file.filename}`]),
+                      actionTypeSelect,
+                      updateButton,
+                    ])
+                  }),
+                ),
+              ]),
+            ],
+          )
+          return subjectItemNode
+        }),
+      ),
+    ]),
+  )
 }
+// sEMGBtn.onclick(null as any)
 
 sEMGUploadInput.onchange = async () => {
   let files = sEMGUploadInput.files
   if (!files) return
 
-  let { types } = await getsEMGTypes({})
-  let json = await getUploadedEMGSamples({})
-  let existingFilenames = json.filenames
-  console.log('existingFilenames', existingFilenames)
-
   sEMGUploadDiv.textContent = 'Loading...'
+
+  let { types } = await sEMGTypesPromise
 
   type SubjectItem = {
     sampler_code: string
@@ -750,11 +839,18 @@ sEMGUploadInput.onchange = async () => {
     let subjects = Object.values(subject_dict)
 
     function is_normal(subject: SubjectItem): true | string {
-      if (subject.files.length < 26) {
-        return 'less than 26 files'
+      if (
+        sEMGExistingDiv.querySelector(
+          `[data-sampler-code="${subject.sampler_code}"]`,
+        )
+      ) {
+        return `already uploaded`
       }
-      if (subject.files.length > 26) {
-        return 'more than 26 files'
+      if (subject.files.length < normal_number_of_files) {
+        return `less than ${normal_number_of_files} files`
+      }
+      if (subject.files.length > normal_number_of_files) {
+        return `more than ${normal_number_of_files} files`
       }
       let dates = subject.files.map(file => file.timestamp.split(' ')[0])
       let unique_dates = new Set(dates)
@@ -883,7 +979,7 @@ sEMGUploadInput.onchange = async () => {
     sEMGUploadDiv.textContent = String(error)
   }
 }
-sEMGUploadInput.onchange(null as any)
+// sEMGUploadInput.onchange(null as any)
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)

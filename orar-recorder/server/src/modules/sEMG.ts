@@ -11,6 +11,7 @@ import {
 } from 'cast.ts'
 import { defModule } from '../api'
 import { extract_lines } from '@beenotung/tslib/string'
+import { binArrayBy, partitionArrayBy } from '@beenotung/tslib/array'
 import { proxy as sEMGProxy } from '../../sEMG-store/proxy'
 import { proxy } from '../proxy'
 import { find, seedRow } from 'better-sqlite3-proxy'
@@ -74,6 +75,7 @@ let select_uploaded = sEMG_DB.prepare<
     session_date: string
     session_time: string
     action_type: string
+    sample_id: number
   }
 >(/* sql */ `
 select
@@ -81,6 +83,7 @@ select
 , sample.session_date
 , sample.session_time
 , action.type as action_type
+, sample.id as sample_id
 from sample
 inner join sampler on sampler.id = sample.sampler_id
 inner join action on action.id = sample.action_id
@@ -89,10 +92,16 @@ defAPI('GET', '/sEMG/uploaded', {
   name: 'getUploadedEMGSamples',
   inputParser: object({}),
   outputParser: object({
-    files: array(
+    subjects: array(
       object({
-        filename: string(),
-        action_type: string(),
+        sampler_code: string(),
+        files: array(
+          object({
+            sample_id: id(),
+            filename: string(),
+            action_type: string(),
+          }),
+        ),
       }),
     ),
   }),
@@ -117,10 +126,19 @@ defAPI('GET', '/sEMG/uploaded', {
       // e.g. "s029 27_9_2024 1_25_51 pm.txt"
       let filename = `s${sampler_code} ${session_date} ${session_time}.txt`
 
-      return { filename, action_type: row.action_type }
+      return {
+        sampler_code,
+        filename,
+        action_type: row.action_type,
+        sample_id: row.sample_id,
+      }
     })
+    let subjects = binArrayBy(files, file => file.sampler_code)
     return {
-      files,
+      subjects: Array.from(subjects.entries(), ([sampler_code, files]) => ({
+        sampler_code: sampler_code,
+        files: files,
+      })),
     }
   },
 })
@@ -213,6 +231,73 @@ defAPI('POST', '/sEMG/upload', {
     })()
 
     return { sample_id }
+  },
+})
+
+defAPI('PATCH', '/sEMG/sample/:sample_id/action_type/:action_type', {
+  name: 'updateEMGSampleActionType',
+  inputParser: object({
+    params: object({
+      sample_id: id(),
+      action_type: string(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let { sample_id, action_type } = input.params
+    let sample = sEMGProxy.sample[sample_id]
+    if (!sample) {
+      throw new Error(`sample not found, id: ${sample_id}`)
+    }
+    let action = find(sEMGProxy.action, { type: action_type })
+    if (!action) {
+      throw new Error(`action not found, type: ${action_type}`)
+    }
+    sample.action_id = action.id!
+    return {}
+  },
+})
+
+let delete_sample_row_by_sampler = sEMG_DB.prepare<{
+  sampler_id: number
+}>(/* sql */ `
+delete from sample_row where id in (
+  select id from sample
+  where sampler_id = :sampler_id
+)
+`)
+
+let delete_sample_by_sampler = sEMG_DB.prepare<{
+  sampler_id: number
+}>(/* sql */ `
+delete from sample where sampler_id = :sampler_id
+`)
+
+defAPI('DELETE', '/sEMG/:sampler_code', {
+  name: 'deleteEMGSample',
+  inputParser: object({
+    params: object({
+      sampler_code: string(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler_code = input.params.sampler_code
+    let sampler = find(proxy.sampler, {
+      code: sampler_code,
+    })
+    if (!sampler) {
+      throw new Error(`subject not found, sampler_code: ${sampler_code}`)
+    }
+
+    sEMG_DB.transaction(() => {
+      delete_sample_row_by_sampler.run({ sampler_id: sampler.id! })
+      delete_sample_by_sampler.run({ sampler_id: sampler.id! })
+    })()
+
+    return {}
   },
 })
 
