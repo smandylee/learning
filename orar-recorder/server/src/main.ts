@@ -10,6 +10,7 @@ import { samplerModule } from './modules/sampler'
 import { authModule } from './modules/auth'
 import { diskModule } from './modules/disk'
 import { wordModule } from './modules/word'
+import { sEMGModule } from './modules/sEMG'
 
 let app = express()
 
@@ -20,7 +21,7 @@ app.use(
   '/npm/@mediapipe/tasks-vision',
   express.static('node_modules/@mediapipe/tasks-vision'),
 )
-app.use(express.json())
+app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: false }))
 
 app.use((req, res, next) => {
@@ -35,6 +36,7 @@ app.use(samplerModule.apiPrefix, samplerModule.router)
 app.use(authModule.apiPrefix, authModule.router)
 app.use(diskModule.apiPrefix, diskModule.router)
 app.use(wordModule.apiPrefix, wordModule.router)
+app.use(sEMGModule.apiPrefix, sEMGModule.router)
 
 app.use((req, res, next) =>
   next(

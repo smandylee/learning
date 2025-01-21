@@ -13,3 +13,7 @@ summary.csv
 scan-linux
 scan-macos
 scan-win.exe
+res_test
+incomplete-subjects.csv
+range.csv
+zero-duration-subjects.tsv

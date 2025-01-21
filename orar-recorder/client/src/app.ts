@@ -66,13 +66,21 @@ import { querySelector } from './ui'
 import { getDiskSpace } from './api/disk'
 import { format_byte } from '@beenotung/tslib/format'
 import {
+  button,
+  details,
   div,
   fragment,
   h2,
+  hr,
+  option,
   p,
+  select,
+  span,
+  summary,
   table,
   tbody,
   td,
+  text,
   th,
   thead,
   tr,
@@ -83,6 +91,15 @@ import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 // import './video-analyser'
 import './audio-analyser'
+import { d2 } from 'cast.ts'
+import {
+  deleteEMGSample,
+  getsEMGTypes,
+  getUploadedEMGSamples,
+  updateEMGSampleActionType,
+  uploadEMGSample,
+} from './api/sEMG'
+import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -134,6 +151,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
+let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
@@ -156,6 +174,7 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
+let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
@@ -167,6 +186,9 @@ let audio = querySelector('#audio-player') as HTMLAudioElement
 let prevBtn = querySelector('#prevBtn') as HTMLButtonElement
 let nextBtn = querySelector('#nextBtn') as HTMLButtonElement
 let systemDiv = querySelector('#systemDiv')
+let sEMGExistingDiv = querySelector('#sEMGExistingDiv')
+let sEMGUploadDiv = querySelector('#sEMGUploadDiv')
+let sEMGUploadInput = querySelector('#sEMGUploadInput') as HTMLInputElement
 let samplerList = querySelector('#samplerList')
 let samplerListSearch = querySelector('#samplerListSearch') as HTMLInputElement
 let animalDataList = querySelector('#animalDataList') as HTMLDataListElement
@@ -677,6 +699,363 @@ cameraControlBtn.addEventListener('click', () => {
     canvas.classList.remove('anti-mirror')
   }
 })
+
+let normal_number_of_files = 26
+
+let sEMGTypesPromise = getsEMGTypes({})
+
+sEMGBtn.onclick = async () => {
+  sEMGDialog.open = !sEMGDialog.open
+  if (!sEMGDialog.open) return
+
+  sEMGExistingDiv.textContent = 'Loading...'
+
+  let { types } = await sEMGTypesPromise
+  let { subjects } = await getUploadedEMGSamples({})
+
+  sEMGExistingDiv.textContent = ''
+  let numberOfSubjectText = text(subjects.length)
+  sEMGExistingDiv.appendChild(
+    fragment([
+      p([`# of subjects: `, numberOfSubjectText]),
+      div(
+        { className: 'subject--list' },
+        subjects.map(subject => {
+          let normal = subject.files.length == normal_number_of_files
+          let subjectItemNode = div(
+            {
+              className: 'subject--item ' + (normal ? 'normal' : 'abnormal'),
+              dataset: { samplerCode: subject.sampler_code },
+            },
+            [
+              `${subject.sampler_code}: ${subject.files.length} files`,
+              button(
+                {
+                  className: 'delete-button',
+                  onclick: async () => {
+                    let ans = confirm(
+                      `Are you sure to delete samples from ${subject.sampler_code}?`,
+                    )
+                    if (!ans) {
+                      return
+                    }
+                    await deleteEMGSample({
+                      params: { sampler_code: subject.sampler_code },
+                    })
+                    subjectItemNode.remove()
+                    numberOfSubjectText.textContent = String(
+                      Number(numberOfSubjectText.textContent) - 1,
+                    )
+                  },
+                },
+                [`delete`],
+              ),
+              details([
+                summary([`see files`]),
+                div(
+                  { className: 'file--list' },
+                  subject.files.map(file => {
+                    let updateButton = button(
+                      {
+                        hidden: true,
+                        async onclick() {
+                          await updateEMGSampleActionType({
+                            params: {
+                              sample_id: file.sample_id,
+                              action_type: actionTypeSelect.value,
+                            },
+                          })
+                          updateButton.hidden = true
+                        },
+                      },
+                      ['update'],
+                    )
+                    let actionTypeSelect = select(
+                      {
+                        value: file.action_type,
+                        onchange() {
+                          updateButton.hidden = false
+                        },
+                      },
+                      types.map(type => option([type])),
+                    )
+                    return div({ className: 'file--item' }, [
+                      span([`${file.filename}`]),
+                      actionTypeSelect,
+                      updateButton,
+                    ])
+                  }),
+                ),
+              ]),
+            ],
+          )
+          return subjectItemNode
+        }),
+      ),
+    ]),
+  )
+}
+// sEMGBtn.onclick(null as any)
+
+sEMGUploadInput.onchange = async () => {
+  let files = sEMGUploadInput.files
+  if (!files) return
+
+  sEMGUploadDiv.textContent = 'Loading...'
+
+  let { types } = await sEMGTypesPromise
+
+  type SubjectItem = {
+    sampler_code: string
+    subjectStatusSpan: HTMLSpanElement
+    files: {
+      file: File
+      timestamp: string
+      actionTypeSelect: HTMLSelectElement
+      uploadStatusSpan: HTMLSpanElement
+    }[]
+  }
+
+  try {
+    // sampler_code -> SubjectItem
+    let subject_dict: Record<string, SubjectItem> = {}
+    for (let file of files) {
+      // e.g. "s016 13_9_2024 11_34_04 am.txt"
+      let { sampler_code, timestamp } = parse_sEMG_filename(file.name)
+      subject_dict[sampler_code] ??= {
+        sampler_code,
+        subjectStatusSpan: span(),
+        files: [],
+      }
+      subject_dict[sampler_code].files.push({
+        file,
+        timestamp,
+        actionTypeSelect: select(types.map(type => option([type]))),
+        uploadStatusSpan: span(),
+      })
+    }
+
+    let subjects = Object.values(subject_dict)
+
+    function is_normal(subject: SubjectItem): true | string {
+      if (
+        sEMGExistingDiv.querySelector(
+          `[data-sampler-code="${subject.sampler_code}"]`,
+        )
+      ) {
+        return `already uploaded`
+      }
+      if (subject.files.length < normal_number_of_files) {
+        return `less than ${normal_number_of_files} files`
+      }
+      if (subject.files.length > normal_number_of_files) {
+        return `more than ${normal_number_of_files} files`
+      }
+      let dates = subject.files.map(file => file.timestamp.split(' ')[0])
+      let unique_dates = new Set(dates)
+      if (unique_dates.size != 1) {
+        return 'not within the same date'
+      }
+      return true
+    }
+
+    let normal_subjects = subjects.filter(
+      subject => is_normal(subject) === true,
+    )
+    let abnormal_subjects = subjects.filter(
+      subject => is_normal(subject) !== true,
+    )
+
+    function subjectItem(subject: SubjectItem) {
+      let normal = is_normal(subject)
+      let reason = normal === true ? '' : `(${normal})`
+      subject.files.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+      let subjectItemNode = div(
+        {
+          className:
+            'subject--item ' + (normal === true ? 'normal' : 'abnormal'),
+        },
+        [
+          `${subject.sampler_code}: ${subject.files.length} files ${reason} `,
+          button(
+            {
+              className: 'upload-button',
+              hidden: normal === true,
+              async onclick() {
+                let selects =
+                  subjectItemNode.querySelectorAll<HTMLSelectElement>(
+                    'select[data-timestamp]',
+                  )
+                let uploaded = 0
+                let errors = 0
+                let total = selects.length
+                for (let select of selects) {
+                  let action_type = select.value
+                  let timestamp = select.dataset.timestamp
+                  let file = subject.files.find(
+                    file => file.timestamp == timestamp,
+                  )
+                  if (!file) {
+                    throw new Error('failed to find file')
+                  }
+                  let file_content = await parse_sEMG_file(file.file)
+                  await uploadEMGSample({
+                    body: {
+                      action_type,
+                      sampler_code: subject.sampler_code,
+                      sampler_name: file_content.sampler_name,
+                      channel_set: file_content.channel_set,
+                      session_date: file_content.session_date,
+                      session_time: file_content.session_time,
+                      start_time: file_content.start_time,
+                      end_time: file_content.end_time,
+                      rows: file_content.rows,
+                    },
+                  })
+                    .then(() => {
+                      uploaded++
+                      file.uploadStatusSpan.textContent = '[uploaded]'
+                    })
+                    .catch(error => {
+                      errors++
+                      file.uploadStatusSpan.textContent = String(error)
+                    })
+                    .then(() => {
+                      let status =
+                        uploaded + errors == total ? 'uploaded' : 'uploading'
+                      let message = `[${status}: ${uploaded}/${total}]`
+                      if (errors > 0) {
+                        message += ` [${errors} errors]`
+                      }
+                      subject.subjectStatusSpan.textContent = message
+                    })
+                }
+              },
+            },
+            ['upload'],
+          ),
+          subject.subjectStatusSpan,
+          details({ open: false }, [
+            summary([`see files`]),
+            div(
+              { className: 'file--list' },
+              subject.files.map((file, index) => {
+                file.actionTypeSelect.value = types[index]
+                file.actionTypeSelect.dataset.timestamp = file.timestamp
+                let fileItemNode = div({ className: 'file--item' }, [
+                  span([`${file.timestamp}`]),
+                  file.uploadStatusSpan,
+                  button(
+                    {
+                      hidden: normal === true,
+                      onclick() {
+                        // auto set the actions
+                        let next = fileItemNode.nextElementSibling
+                        let value = fileItemNode.querySelector('select')!.value
+                        let i = types.indexOf(value)
+                        for (; next; i++, next = next.nextElementSibling) {
+                          next.querySelector('select')!.value = types[i]
+                        }
+
+                        fileItemNode.remove()
+                      },
+                    },
+                    ['skip'],
+                  ),
+                  file.actionTypeSelect,
+                ])
+                return fileItemNode
+              }),
+            ),
+          ]),
+        ],
+      )
+      return subjectItemNode
+    }
+
+    sEMGUploadDiv.textContent = ''
+    sEMGUploadDiv.appendChild(
+      fragment([
+        p(['# of files: ' + files.length]),
+        p(['# of subjects: ' + subjects.length]),
+        hr(),
+        p(['# of normal subjects: ' + normal_subjects.length]),
+        p([
+          button(
+            {
+              async onclick(event) {
+                let button = event.target as HTMLButtonElement
+                button.textContent = 'Uploading...'
+                button.disabled = true
+
+                // TODO show progress
+                for (let subject of normal_subjects) {
+                  let uploaded = 0
+                  let errors = 0
+                  for (let file of subject.files) {
+                    console.log('parse sEMG file:', file.file.name)
+                    let file_content = await parse_sEMG_file(file.file)
+                    file.uploadStatusSpan.textContent = '[uploading]'
+                    await uploadEMGSample({
+                      body: {
+                        action_type: file.actionTypeSelect.value,
+                        sampler_code: file_content.sampler_code,
+                        sampler_name: file_content.sampler_name,
+                        channel_set: file_content.channel_set,
+                        session_date: file_content.session_date,
+                        session_time: file_content.session_time,
+                        start_time: file_content.start_time,
+                        end_time: file_content.end_time,
+                        rows: file_content.rows,
+                      },
+                    })
+                      .then(() => {
+                        uploaded++
+                        file.uploadStatusSpan.textContent = '[uploaded]'
+                      })
+                      .catch(error => {
+                        errors++
+                        file.uploadStatusSpan.textContent = String(error)
+                      })
+                      .then(() => {
+                        let status =
+                          uploaded + errors == subject.files.length
+                            ? 'uploaded'
+                            : 'uploading'
+                        let message = `[${status}: ${uploaded}/${subject.files.length}]`
+                        if (errors > 0) {
+                          message += ` [${errors} errors]`
+                        }
+                        subject.subjectStatusSpan.textContent = message
+                      })
+                  }
+                }
+
+                button.textContent = 'Uploaded'
+                button.disabled = false
+              },
+            },
+            [`upload all normal subjects`],
+          ),
+        ]),
+        div(
+          { className: 'subject--list' },
+          normal_subjects.map(subject => subjectItem(subject)),
+        ),
+        hr(),
+        p(['# of abnormal subjects: ' + abnormal_subjects.length]),
+        div(
+          { className: 'subject--list' },
+          abnormal_subjects.map(subject => subjectItem(subject)),
+        ),
+        hr(),
+      ]),
+    )
+  } catch (error) {
+    sEMGUploadDiv.textContent = String(error)
+  }
+}
+// sEMGUploadInput.onchange(null as any)
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)

@@ -10,3 +10,4 @@ dist/
 .DS_Store
 *.mp3
 python_modules
+res/**/*.mp4
