@@ -3,7 +3,6 @@ set -e
 set -o pipefail
 
 npx tsc-macro
-npm run build
 npx tsc
 
 rsync -SavLP \
