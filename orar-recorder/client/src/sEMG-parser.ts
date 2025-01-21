@@ -6,16 +6,17 @@ function f(s: string) {
 }
 
 export function parse_sEMG_filename(filename: string) {
-  // e.g. "s029 27_9_2024 1_25_51 pm.txt"
+  // e.g. "s029 27_9_2024 1_25_51 pm.txt" or "s147 24_12_2024 14_48_51.txt"
   if (!filename.endsWith('.txt')) {
     throw new Error(
       `invalid sEMG filename: ${f(filename)}, expected ".txt" extension`,
     )
   }
+  // remove ".txt" extension
   let parts = filename.slice(0, -4).split(' ')
-  if (parts.length != 4) {
+  if (!(parts.length == 4 || parts.length == 3)) {
     throw new Error(
-      `invalid sEMG filename: ${f(filename)}, expected format: "sxxx d_m_yyyy H_MM_SS am.txt"`,
+      `invalid sEMG filename: ${f(filename)}, expected format: "sxxx d_m_yyyy H_MM_SS am.txt" or "sxxx d_m_yyyy H_MM_SS.txt"`,
     )
   }
   let [subject, date_str, time_str, am_pm_str] = parts
@@ -55,6 +56,8 @@ export function parse_sEMG_filename(filename: string) {
     if (H != 12) {
       H += 12
     }
+  } else if (am_pm_str == undefined && parts.length == 3) {
+    // no need to change in 24 hour format
   } else {
     throw new Error(`invalid am/pm: ${f(am_pm_str)}, expected "am" or "pm"`)
   }
