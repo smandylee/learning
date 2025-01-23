@@ -163,6 +163,8 @@ defAPI('GET', '/samplers/:code/form-status', {
   fn(input) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
+    let is_healthy_normal =
+      proxy.sampler_demographic[sampler.id!]?.is_healthy_normal
 
     let forms = [
       'sampler_demographic',
@@ -194,7 +196,7 @@ defAPI('GET', '/samplers/:code/form-status', {
         hasStarted = Object.values(row).some(value => value !== null)
       }
 
-      // Special handling for eat10 and ohip14 forms
+      // Special handling for tom_form, eat10_form and ohip14_form
       if (form === 'eat10_form') {
         let count = filter(proxy.eat10_response, {
           sampler_id: sampler.id!,
@@ -207,8 +209,11 @@ defAPI('GET', '/samplers/:code/form-status', {
         }).length
         completed = count === 14
         hasStarted = count > 0
+      } else if (form === 'tom_form') {
+        if (is_healthy_normal == 'non_stroke') {
+          completed = true
+        }
       }
-
       result.push({
         form,
         completed,
