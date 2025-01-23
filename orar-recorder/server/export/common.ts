@@ -21,6 +21,7 @@ let select_videos = db.prepare<
   { action_id: number },
   {
     sampler_code: string
+    sampler_id: number
     is_healthy_normal: SamplerDemographic['is_healthy_normal']
     action_name: string
     filename: string
@@ -29,6 +30,7 @@ let select_videos = db.prepare<
 >(/* sql */ `
 select
   sampler.code as sampler_code
+, sampler.id as sampler_id
 , is_healthy_normal
 , action.name as action_name
 , file.filename
@@ -57,8 +59,14 @@ function row_to_person_name(row: VideoRow) {
 }
 
 function healthy_to_label(row: VideoRow) {
-  if (row.is_healthy_normal === 'non_stroke') return 'normal'
-  if (row.is_healthy_normal === 'stroke') return 'abnormal'
+  // if (row.is_healthy_normal === 'non_stroke') return 'normal'
+  // if (row.is_healthy_normal === 'stroke') return 'abnormal'
+  if (row.is_healthy_normal === 'non_stroke') return 5
+  if (row.is_healthy_normal === 'stroke') {
+    let tom = proxy.tom_form[row.sampler_id]
+    let score = tom?.dysarthria_impairment_score
+    if (score! >= 0) return score
+  }
   return 'unknown'
 }
 
