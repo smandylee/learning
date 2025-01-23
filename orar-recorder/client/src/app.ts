@@ -51,6 +51,7 @@ import {
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
+  getSamplerFormStatus,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -1154,6 +1155,7 @@ samplerBtn.onclick = async () => {
   samplerListSearch.value = samplerInput.value
 
   await searchSamplers()
+  await updateSamplerFormStatus(samplerInput.value)
 }
 // samplerBtn.onclick(null as any)
 
@@ -3117,4 +3119,35 @@ function setButtonText(
 ) {
   button.textContent = text
   patchButton(button, flag)
+}
+
+async function updateSamplerFormStatus(sampler_code: string) {
+  try {
+    const status = await getSamplerFormStatus({
+      params: { code: sampler_code },
+    })
+    console.log('Form status:', status.forms) // Debug log
+
+    status.forms.forEach(({ form, completed, hasStarted }) => {
+      const formDetails = document.querySelector(`details[data-form="${form}"]`)
+      console.log({ form, completed, hasStarted, formDetails })
+      if (formDetails?.querySelector('summary')) {
+        const summary = formDetails.querySelector('summary')!
+        console.log(`Form ${form}:`, { completed, hasStarted }) // Debug log
+
+        if (completed) {
+          summary.style.color = 'green'
+          console.log(`Setting ${form} to green`) // Debug log
+        } else if (!hasStarted) {
+          summary.style.color = 'red'
+          console.log(`Setting ${form} to red`) // Debug log
+        } else {
+          summary.style.color = 'orange'
+          console.log(`Setting ${form} to orange`) // Debug log
+        }
+      }
+    })
+  } catch (error) {
+    console.error('Failed to fetch form status:', error)
+  }
 }

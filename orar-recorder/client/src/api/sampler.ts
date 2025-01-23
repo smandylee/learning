@@ -5,6 +5,24 @@ import { call, toParams } from './utils'
 
 export let api_origin = '/api'
 
+// GET /api/samplers/:code/form-status
+export function getSamplerFormStatus(input: GetSamplerFormStatusInput): Promise<GetSamplerFormStatusOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/form-status`)
+}
+export type GetSamplerFormStatusInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerFormStatusOutput = {
+  forms: Array<{
+    form: string
+    completed: boolean
+    hasStarted: boolean
+  }>
+}
+
 // GET /api/samplers/:code
 export function checkSamplerCode(input: CheckSamplerCodeInput): Promise<CheckSamplerCodeOutput & { error?: string }> {
   let { params } = input

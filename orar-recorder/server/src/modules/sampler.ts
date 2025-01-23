@@ -38,6 +38,83 @@ import { get_word } from '../word'
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
 
+defAPI('GET', '/samplers/:code/form-status', {
+  name: 'getSamplerFormStatus',
+  inputParser: object({
+    params: object({
+      code: string(),
+    }),
+  }),
+  outputParser: object({
+    forms: array(
+      object({
+        form: string(),
+        completed: boolean(),
+        hasStarted: boolean(),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let forms = [
+      'sampler_demographic',
+      'c4_form',
+      's1_form',
+      's2_form',
+      's3_form',
+      's8_form',
+      'd2_form',
+      'd1_form',
+      'c3_form',
+      'c1_form',
+      'b3_form',
+      'b1_form',
+      'tom_form',
+    ]
+
+    let result = []
+
+    for (let form of forms) {
+      let row = db
+        .prepare(`select * from ${form} where id = ?`)
+        .get(sampler.id!)
+      let completed = false
+      let hasStarted = false
+
+      if (row) {
+        completed = !Object.values(row).some(value => value === null)
+        hasStarted = Object.values(row).some(value => value !== null)
+      }
+
+      // Special handling for eat10 and ohip14 forms
+      if (form === 'eat10_form') {
+        let count = filter(proxy.eat10_response, {
+          sampler_id: sampler.id!,
+        }).length
+        completed = count === 10
+        hasStarted = count > 0
+      } else if (form === 'ohip14_form') {
+        let count = filter(proxy.ohip14_response, {
+          sampler_id: sampler.id!,
+        }).length
+        completed = count === 14
+        hasStarted = count > 0
+      }
+
+      result.push({
+        form,
+        completed,
+        hasStarted,
+      })
+    }
+
+    return { forms: result }
+  },
+})
+
 defAPI('GET', '/samplers/:code', {
   name: 'checkSamplerCode',
   inputParser: object({
