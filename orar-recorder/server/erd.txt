@@ -243,12 +243,6 @@ low_to_high enum('wfl','reduced_range','monopitch') NULL
 high_to_low enum('wfl','reduced_range','monopitch') NULL
 
 
-c1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_resting_c1 boolean NULL
-
-
 c3_form
 -------
 id integer PK FK >0- sampler.id
@@ -367,7 +361,6 @@ pharyngeal_dysphagia_score real NULL
 # s8_form (-961, 811)
 # word (-1752, 318)
 # d2_form (-636, -664)
-# c1_form (448, -404)
 # c3_form (449, -299)
 # b3_form (-608, -149)
 # b1_form (-608, -256)

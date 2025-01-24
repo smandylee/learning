@@ -259,12 +259,6 @@ export type D2Form = {
   high_to_low: null | ('wfl' | 'reduced_range' | 'monopitch')
 }
 
-export type C1Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_resting_c1: null | boolean
-}
-
 export type C3Form = {
   id?: null | number
   sampler?: Sampler
@@ -379,7 +373,6 @@ export type DBProxy = {
   s8_form: S8Form[]
   word: Word[]
   d2_form: D2Form[]
-  c1_form: C1Form[]
   c3_form: C3Form[]
   b3_form: B3Form[]
   b1_form: B1Form[]
@@ -456,10 +449,6 @@ export let proxy = proxySchema<DBProxy>({
     ],
     word: [],
     d2_form: [
-      /* foreign references */
-      ['sampler', { field: 'id', table: 'sampler' }],
-    ],
-    c1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

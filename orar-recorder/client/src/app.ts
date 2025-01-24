@@ -40,8 +40,6 @@ import {
   saveSamplerB1Form,
   getSamplerB3Form,
   saveSamplerB3Form,
-  getSamplerC1Form,
-  saveSamplerC1Form,
   getSamplerC3Form,
   saveSamplerC3Form,
   getSamplerC4Form,
@@ -2154,24 +2152,6 @@ let loadB3Form = genLoadSamplerForm({
   }),
 })
 
-let loadC1Form = genLoadSamplerForm({
-  formName: 'C1 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerC1Form({ params: { code: sampler_code } })
-      form.read_semg_resting_c1.value = json.formData.read_semg_resting_c1
-    },
-    async saveFormData() {
-      await saveSamplerC1Form({
-        params: { code: sampler_code },
-        body: {
-          read_semg_resting_c1: form.read_semg_resting_c1.value,
-        },
-      })
-    },
-  }),
-})
-
 let loadC3Form = genLoadSamplerForm({
   formName: 'C3 Form',
   attach: ({ form, sampler_code }) => ({
@@ -2375,7 +2355,6 @@ Object.assign(window, {
   loadS8Form,
   loadB1Form,
   loadB3Form,
-  loadC1Form,
   loadC3Form,
   loadC4Form,
   loadD2Form,

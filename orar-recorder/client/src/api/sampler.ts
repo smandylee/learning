@@ -204,22 +204,6 @@ export type GetSamplerC3FormOutput = {
   }
 }
 
-// GET /api/samplers/:code/c1
-export function getSamplerC1Form(input: GetSamplerC1FormInput): Promise<GetSamplerC1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/c1`)
-}
-export type GetSamplerC1FormInput = {
-  params: {
-    code: string
-  }
-}
-export type GetSamplerC1FormOutput = {
-  formData: {
-    read_semg_resting_c1: null | boolean
-  }
-}
-
 // GET /api/samplers/:code/b3
 export function getSamplerB3Form(input: GetSamplerB3FormInput): Promise<GetSamplerB3FormOutput & { error?: string }> {
   let { params } = input
@@ -526,22 +510,6 @@ export type SaveSamplerB3FormInput = {
   }
 }
 export type SaveSamplerB3FormOutput = {
-}
-
-// POST /api/samplers/:code/c1
-export function saveSamplerC1Form(input: SaveSamplerC1FormInput): Promise<SaveSamplerC1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/c1`, input.body)
-}
-export type SaveSamplerC1FormInput = {
-  params: {
-    code: string
-  }
-  body: {
-    read_semg_resting_c1: null | boolean
-  }
-}
-export type SaveSamplerC1FormOutput = {
 }
 
 // POST /api/samplers/:code/c3
