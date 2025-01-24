@@ -255,12 +255,6 @@ id integer PK FK >0- sampler.id
 reading_mg_dL real NULL
 
 
-b1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_resting_b1 boolean NULL
-
-
 s1_fruit
 --------
 id integer PK
@@ -363,7 +357,6 @@ pharyngeal_dysphagia_score real NULL
 # d2_form (-636, -664)
 # c3_form (449, -299)
 # b3_form (-608, -149)
-# b1_form (-608, -256)
 # s1_fruit (-1320, -27)
 # s1_transport (-1318, 187)
 # s8_animal (-1323, 633)

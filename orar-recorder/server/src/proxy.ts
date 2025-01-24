@@ -271,12 +271,6 @@ export type B3Form = {
   reading_mg_dL: null | number
 }
 
-export type B1Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_resting_b1: null | boolean
-}
-
 export type S1Fruit = {
   id?: null | number
   s1_form_id: number
@@ -375,7 +369,6 @@ export type DBProxy = {
   d2_form: D2Form[]
   c3_form: C3Form[]
   b3_form: B3Form[]
-  b1_form: B1Form[]
   s1_fruit: S1Fruit[]
   s1_transport: S1Transport[]
   s8_animal: S8Animal[]
@@ -457,10 +450,6 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     b3_form: [
-      /* foreign references */
-      ['sampler', { field: 'id', table: 'sampler' }],
-    ],
-    b1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
