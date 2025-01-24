@@ -17,7 +17,7 @@ where id > 9
 `)
 
 let forms: (keyof DBProxy)[] = [
-  'sampler_demographic',
+  // 'sampler_demographic',
   'c4_form',
   's1_form',
   's2_form',
@@ -32,6 +32,16 @@ let forms: (keyof DBProxy)[] = [
   'tom_form',
 ]
 
+export function checkForm(table: keyof DBProxy, sampler_id: number) {
+  let row = db.prepare(`select * from ${table} where id = ?`).get(sampler_id)
+  if (!row) return 'all'
+  let fields = Object.entries(row)
+    .filter(([key, value]) => value == null)
+    .map(([key]) => key)
+  if (fields.length == 0) return 'completed'
+  return fields.join(',')
+}
+
 function checkFormProgress() {
   let samplers = select_sampler.all()
   type Row = {
@@ -42,23 +52,34 @@ function checkFormProgress() {
   let result: Row[] = []
   for (let sampler of samplers) {
     for (let form of forms) {
-      let row = db.prepare(`select * from ${form} where id = ?`).get(sampler.id)
-      if (!row) {
+      let fields = checkForm(form, sampler.id!)
+      if (fields != 'completed') {
         result.push({
           sampler_code: sampler.code,
           form,
-          fields: 'all',
+          fields,
         })
-        continue
       }
-      let fields = Object.entries(row)
-        .filter(([key, value]) => value == null)
-        .map(([key]) => key)
-      if (fields.length == 0) continue
+    }
+    let demographic = checkForm('sampler_demographic', sampler.id!)
+    if (demographic === 'all') {
       result.push({
         sampler_code: sampler.code,
-        form,
-        fields: fields.join(','),
+        form: 'sampler_demographic',
+        fields: demographic,
+      })
+    } else if (demographic == 'completed') {
+      // this form is already completed
+    } else {
+      let fields = new Set(demographic.split(','))
+      let form = proxy.sampler_demographic[sampler.id!]
+      if (form.literacy == 'illiterate') {
+        fields.delete('literacy_year')
+      }
+      result.push({
+        sampler_code: sampler.code,
+        form: 'sampler_demographic',
+        fields: Array.from(fields).join(','),
       })
     }
     let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
