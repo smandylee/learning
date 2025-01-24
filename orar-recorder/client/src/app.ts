@@ -46,8 +46,6 @@ import {
   saveSamplerC3Form,
   getSamplerC4Form,
   saveSamplerC4Form,
-  saveSamplerD1Form,
-  getSamplerD1Form,
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
@@ -2201,34 +2199,6 @@ let loadC4Form = genLoadSamplerForm({
   }),
 })
 
-let loadD1Form = genLoadSamplerForm({
-  formName: 'D1 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerD1Form({ params: { code: sampler_code } })
-      form.read_semg_vowel_1_done.value = json.formData.read_semg_vowel_1_done
-      form.read_semg_vowel_1_input.value = json.formData.read_semg_vowel_1_input
-      form.read_semg_vowel_2_done.value = json.formData.read_semg_vowel_2_done
-      form.read_semg_vowel_2_input.value = json.formData.read_semg_vowel_2_input
-      form.read_semg_vowel_3_done.value = json.formData.read_semg_vowel_3_done
-      form.read_semg_vowel_3_input.value = json.formData.read_semg_vowel_3_input
-    },
-    async saveFormData() {
-      await saveSamplerD1Form({
-        params: { code: sampler_code },
-        body: {
-          read_semg_vowel_1_done: form.read_semg_vowel_1_done.value,
-          read_semg_vowel_1_input: form.read_semg_vowel_1_input.value,
-          read_semg_vowel_2_done: form.read_semg_vowel_2_done.value,
-          read_semg_vowel_2_input: form.read_semg_vowel_2_input.value,
-          read_semg_vowel_3_done: form.read_semg_vowel_3_done.value,
-          read_semg_vowel_3_input: form.read_semg_vowel_3_input.value,
-        },
-      })
-    },
-  }),
-})
-
 let loadD2Form = genLoadSamplerForm({
   formName: 'D2 Form',
   attach: ({ form, sampler_code }) => ({
@@ -2399,7 +2369,6 @@ Object.assign(window, {
   loadC1Form,
   loadC3Form,
   loadC4Form,
-  loadD1Form,
   loadD2Form,
   loadTomForm,
 })

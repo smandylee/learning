@@ -236,17 +236,6 @@ is_fruit boolean NULL
 is_transport boolean NULL
 
 
-d1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_vowel_1_done boolean NULL
-read_semg_vowel_1_input text NULL
-read_semg_vowel_2_done boolean NULL
-read_semg_vowel_2_input text NULL
-read_semg_vowel_3_done boolean NULL
-read_semg_vowel_3_input text NULL
-
-
 d2_form
 -------
 id integer PK FK >0- sampler.id
@@ -377,7 +366,6 @@ pharyngeal_dysphagia_score real NULL
 # s3_form (-1161, -330)
 # s8_form (-961, 811)
 # word (-1752, 318)
-# d1_form (-637, -904)
 # d2_form (-636, -664)
 # c3_form (449, -299)
 # c1_form (448, -404)

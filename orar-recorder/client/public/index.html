@@ -544,12 +544,6 @@
         flex-wrap: wrap;
       }
 
-      .d1Form .inline-select-input-container {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-      }
-
       .d2Form .inline-label {
         display: inline-block !important;
       }
@@ -1948,71 +1942,6 @@
                     <option value="liquid_3">Level 3</option>
                     <option value="liquid_4">Level 4</option>
                   </select>
-                </label>
-              </div>
-            </form>
-          </details>
-          <details ontoggle="loadD1Form(event)">
-            <summary>D1: Vowel elongation task (MPT)</summary>
-            <form class="d1Form">
-              <div class="save-button-container">
-                <button class="sampler-item--save-btn">Save D1 Form</button>
-              </div>
-              <div class="field">
-                <label>Instructions</label>
-                <p>
-                  你可以先吸一口氣，然後盡量維持講 /a/，可以維持多久就多久。
-                </p>
-                <div class="field-space"></div>
-              </div>
-              <div class="field">
-                <label>Trials: </label>
-                <label class="inline-label">
-                  <b>1st trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_1_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_1_input" />
-                    </div>
-                  </div>
-                  <b>2nd trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_2_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_2_input" />
-                    </div>
-                  </div>
-                  <b>3rd trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_3_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_3_input" />
-                    </div>
-                  </div>
                 </label>
               </div>
             </form>
