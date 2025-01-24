@@ -48,6 +48,34 @@
       #devContainer button#devBtn {
         display: initial;
       }
+      #wordReadingDialog {
+        top: 10dvh;
+        bottom: 10dvh;
+        max-height: 80dvh;
+        overflow: auto;
+        width: calc(min(50rem, 100vw - 3rem));
+      }
+      #wordReadingDialog .container {
+        display: flex;
+        justify-content: space-between;
+      }
+      #wordReadingDialog .word--item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      #wordReadingDialog .word--timestamp {
+        background-color: lightgoldenrodyellow;
+        padding: 0.25rem;
+      }
+      #wordReadingDialog .word--item input {
+        max-width: 5ch;
+      }
+      #audioChart {
+        outline: 1px solid red;
+        height: 100px;
+        width: 100%;
+      }
       #sEMGDialog {
         top: 10dvh;
         bottom: 10dvh;
@@ -622,6 +650,7 @@
         <div style="flex-grow: 1"></div>
         <div id="devContainer">
           <div style="flex-grow: 1"></div>
+          <button id="wordReadingBtn">Word Reading Data</button>
           <button id="sEMGBtn">sEMG Data</button>
           <button id="checkVersionBtn">Check Version</button>
           <button id="checkSpaceBtn">Check Disk Space</button>
@@ -741,6 +770,94 @@
           <button onclick="devDialog.open = false">Close</button>
         </div>
         <div id="systemDiv"></div>
+      </dialog>
+      <dialog id="wordReadingDialog">
+        <div class="controlBtnSet">
+          <button onclick="wordReadingDialog.open = false">Close</button>
+        </div>
+        <h2>Word Reading Data</h2>
+        <div class="container">
+          <div style="flex-grow: 1">
+            <div id="wordReadingAction"><div>巴士</div></div>
+            <div class="sampler--list">
+              <div class="sampler--item"><h3>Sampler</h3></div>
+              <div>001 - <button>play</button></div>
+              <div>001 - <button>play</button></div>
+              <div>001 - <button>play</button></div>
+              <div>001 - <button>play</button></div>
+            </div>
+          </div>
+          <div style="flex-grow: 2">
+            <div>
+              <canvas id="audioChart"></canvas>
+            </div>
+            <div>
+              <audio src="/audios/record-started.mp3" controls></audio>
+            </div>
+
+            <div class="word--list">
+              <div class="word--item">
+                <div>1st 巴</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
+                  <input placeholder="score 1" />
+                  <input placeholder="score 2" />
+                  <input placeholder="score 3" />
+                  <input placeholder="score 4" />
+                </div>
+              </div>
+            </div>
+
+            <!--
+
+          
+            <br><br>
+            <p>----------A-------B-------C-------D-</p>
+            <input id = "time" type="text" maxlength="4" size="1"/>
+            <input id = "time" type="text" maxlength="4" size="1"/>
+            <label for = "word">1st 巴</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <br></br>
+            <label for = "word">1st 士</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <br></br>
+            <label for = "word">2nd 巴</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <br></br>
+            <label for = "word">2nd 士</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <br></br>
+            <label for = "word">3rd 巴</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <br></br>
+            <label for = "word">3rd 士</label>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+            <input id = "rank" type="text" maxlength="1" size="1"/>
+
+            -->
+          </div>
+        </div>
       </dialog>
       <dialog id="sEMGDialog">
         <div class="controlBtnSet">

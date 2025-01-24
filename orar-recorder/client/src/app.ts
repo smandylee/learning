@@ -151,6 +151,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
+let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
@@ -174,6 +175,7 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
+let wordReadingDialog = querySelector('#wordReadingDialog') as HTMLDialogElement
 let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
@@ -703,6 +705,14 @@ cameraControlBtn.addEventListener('click', () => {
 let normal_number_of_files = 26
 
 let sEMGTypesPromise = getsEMGTypes({})
+
+
+wordReadingBtn.onclick = async () => {
+  wordReadingDialog.open = !wordReadingDialog.open
+  if (!wordReadingDialog.open) return
+}
+wordReadingBtn.onclick(null as any)
+
 
 sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open
