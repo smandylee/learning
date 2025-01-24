@@ -589,7 +589,7 @@ defAPI('GET', '/samplers/:code/c3', {
 })
 
 let b3Form = object({
-  read_semg_chewing_b3: nullable(number()),
+  reading_mg_dL: nullable(number()),
 })
 
 defAPI('GET', '/samplers/:code/b3', {
@@ -599,7 +599,7 @@ defAPI('GET', '/samplers/:code/b3', {
   }),
   outputParser: object({
     formData: object({
-      read_semg_chewing_b3: nullable(number()),
+      reading_mg_dL: nullable(number()),
     }),
   }),
   jwt: true,
@@ -609,7 +609,7 @@ defAPI('GET', '/samplers/:code/b3', {
     let form = proxy.b3_form[sampler.id!]
     return {
       formData: {
-        read_semg_chewing_b3: form?.read_semg_chewing_b3 ?? null,
+        reading_mg_dL: form?.reading_mg_dL ?? null,
       },
     }
   },
@@ -1366,7 +1366,7 @@ defAPI('POST', '/samplers/:code/b3', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<B3Form, 'id'> = {
-      read_semg_chewing_b3: input.body.read_semg_chewing_b3,
+      reading_mg_dL: input.body.reading_mg_dL,
     }
     saveForm(proxy.b3_form, sampler.id!, row)
     return {}

@@ -252,7 +252,7 @@ times real NULL
 b3_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_chewing_b3 real NULL
+reading_mg_dL real NULL
 
 
 b1_form

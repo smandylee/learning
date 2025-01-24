@@ -2139,13 +2139,13 @@ let loadB3Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerB3Form({ params: { code: sampler_code } })
-      form.read_semg_chewing_b3.value = json.formData.read_semg_chewing_b3
+      form.reading_mg_dL.value = json.formData.reading_mg_dL
     },
     async saveFormData() {
       await saveSamplerB3Form({
         params: { code: sampler_code },
         body: {
-          read_semg_chewing_b3: form.read_semg_chewing_b3.value,
+          reading_mg_dL: form.reading_mg_dL.value,
         },
       })
     },

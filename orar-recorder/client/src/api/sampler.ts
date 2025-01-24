@@ -216,7 +216,7 @@ export type GetSamplerB3FormInput = {
 }
 export type GetSamplerB3FormOutput = {
   formData: {
-    read_semg_chewing_b3: null | number
+    reading_mg_dL: null | number
   }
 }
 
@@ -506,7 +506,7 @@ export type SaveSamplerB3FormInput = {
     code: string
   }
   body: {
-    read_semg_chewing_b3: null | number
+    reading_mg_dL: null | number
   }
 }
 export type SaveSamplerB3FormOutput = {

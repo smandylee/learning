@@ -268,7 +268,7 @@ export type C3Form = {
 export type B3Form = {
   id?: null | number
   sampler?: Sampler
-  read_semg_chewing_b3: null | number
+  reading_mg_dL: null | number
 }
 
 export type B1Form = {
