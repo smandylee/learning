@@ -156,6 +156,7 @@ defAPI('GET', '/samplers/:code/form-status', {
         form: string(),
         completed: boolean(),
         hasStarted: boolean(),
+        not_needed: boolean(),
       }),
     ),
   }),
@@ -190,6 +191,7 @@ defAPI('GET', '/samplers/:code/form-status', {
         .get(sampler.id!)
       let completed = false
       let hasStarted = false
+      let not_needed = false
 
       if (row) {
         completed = !Object.values(row).some(value => value === null)
@@ -211,13 +213,14 @@ defAPI('GET', '/samplers/:code/form-status', {
         hasStarted = count > 0
       } else if (form === 'tom_form') {
         if (is_healthy_normal == 'non_stroke') {
-          completed = true
+          not_needed = true
         }
       }
       result.push({
         form,
         completed,
         hasStarted,
+        not_needed,
       })
     }
 

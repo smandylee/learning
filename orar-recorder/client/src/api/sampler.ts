@@ -51,6 +51,7 @@ export type GetSamplerFormStatusOutput = {
     form: string
     completed: boolean
     hasStarted: boolean
+    not_needed: boolean
   }>
 }
 

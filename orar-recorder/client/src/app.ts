@@ -3127,14 +3127,15 @@ async function updateSamplerFormStatus(sampler_code: string) {
       params: { code: sampler_code },
     })
 
-    status.forms.forEach(({ form, completed, hasStarted }) => {
+    status.forms.forEach(({ form, completed, hasStarted, not_needed }) => {
       const formDetails = document.querySelector(`details[data-form="${form}"]`)
       if (formDetails?.querySelector('summary')) {
         const summary = formDetails.querySelector('summary')!
 
         if (completed) {
           summary.style.color = 'green'
-          console.log(`Setting ${form} to green`) // Debug log
+        } else if (not_needed) {
+          summary.style.color = 'gray'
         } else if (!hasStarted) {
           summary.style.color = 'red'
         } else {
