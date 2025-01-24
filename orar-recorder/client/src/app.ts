@@ -706,13 +706,11 @@ let normal_number_of_files = 26
 
 let sEMGTypesPromise = getsEMGTypes({})
 
-
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
 }
-wordReadingBtn.onclick(null as any)
-
+// wordReadingBtn.onclick(null as any)
 
 sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open
@@ -2236,44 +2234,25 @@ let loadD2Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerD2Form({ params: { code: sampler_code } })
-      form.read_semg_pitch_1_done.value = json.formData.read_semg_pitch_1_done
-      form.read_semg_pitch_1_input.value = json.formData.read_semg_pitch_1_input
-      form.read_semg_pitch_2_done.value = json.formData.read_semg_pitch_2_done
-      form.read_semg_pitch_2_input.value = json.formData.read_semg_pitch_2_input
-      form.read_semg_pitch_3_done.value = json.formData.read_semg_pitch_3_done
-      form.read_semg_pitch_3_input.value = json.formData.read_semg_pitch_3_input
-      form.read_semg_pitch_4_done.value = json.formData.read_semg_pitch_4_done
-      form.read_semg_pitch_4_input.value = json.formData.read_semg_pitch_4_input
-      form.read_semg_pitch_5_done.value = json.formData.read_semg_pitch_5_done
-      form.read_semg_pitch_5_input.value = json.formData.read_semg_pitch_5_input
-      form.read_semg_pitch_6_done.value = json.formData.read_semg_pitch_6_done
-      form.read_semg_pitch_6_input.value = json.formData.read_semg_pitch_6_input
+      form.low_to_high.value = json.formData.low_to_high
+      form.high_to_low.value = json.formData.high_to_low
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerD2FormInput['body']) {
         let value = form[key].value
         if (value === '') return null
-        if (value === 'null') return null
-        if (value === 'true') return true
-        if (value === 'false') return false
-        return value
+        if (value === 'wfl') return 'wfl'
+        if (value === 'reduced_range') return 'reduced_range'
+        if (value === 'monopitch') return 'monopitch'
+        throw new Error(
+          `invalid partial checkbox value, key: ${key}, value: ${value}`,
+        )
       }
-
       await saveSamplerD2Form({
         params: { code: sampler_code },
         body: {
-          read_semg_pitch_1_done: getValue('read_semg_pitch_1_done'),
-          read_semg_pitch_1_input: getValue('read_semg_pitch_1_input'),
-          read_semg_pitch_2_done: getValue('read_semg_pitch_2_done'),
-          read_semg_pitch_2_input: getValue('read_semg_pitch_2_input'),
-          read_semg_pitch_3_done: getValue('read_semg_pitch_3_done'),
-          read_semg_pitch_3_input: getValue('read_semg_pitch_3_input'),
-          read_semg_pitch_4_done: getValue('read_semg_pitch_4_done'),
-          read_semg_pitch_4_input: getValue('read_semg_pitch_4_input'),
-          read_semg_pitch_5_done: getValue('read_semg_pitch_5_done'),
-          read_semg_pitch_5_input: getValue('read_semg_pitch_5_input'),
-          read_semg_pitch_6_done: getValue('read_semg_pitch_6_done'),
-          read_semg_pitch_6_input: getValue('read_semg_pitch_6_input'),
+          low_to_high: getValue('low_to_high'),
+          high_to_low: getValue('high_to_low'),
         },
       })
     },

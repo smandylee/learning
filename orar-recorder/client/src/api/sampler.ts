@@ -167,18 +167,8 @@ export type GetSamplerD2FormInput = {
 }
 export type GetSamplerD2FormOutput = {
   formData: {
-    read_semg_pitch_1_done: null | boolean
-    read_semg_pitch_1_input: null | string
-    read_semg_pitch_2_done: null | boolean
-    read_semg_pitch_2_input: null | string
-    read_semg_pitch_3_done: null | boolean
-    read_semg_pitch_3_input: null | string
-    read_semg_pitch_4_done: null | boolean
-    read_semg_pitch_4_input: null | string
-    read_semg_pitch_5_done: null | boolean
-    read_semg_pitch_5_input: null | string
-    read_semg_pitch_6_done: null | boolean
-    read_semg_pitch_6_input: null | string
+    low_to_high: "wfl" | "reduced_range" | "monopitch" | null
+    high_to_low: "wfl" | "reduced_range" | "monopitch" | null
   }
 }
 
@@ -638,18 +628,8 @@ export type SaveSamplerD2FormInput = {
     code: string
   }
   body: {
-    read_semg_pitch_1_done: null | boolean
-    read_semg_pitch_1_input: null | string
-    read_semg_pitch_2_done: null | boolean
-    read_semg_pitch_2_input: null | string
-    read_semg_pitch_3_done: null | boolean
-    read_semg_pitch_3_input: null | string
-    read_semg_pitch_4_done: null | boolean
-    read_semg_pitch_4_input: null | string
-    read_semg_pitch_5_done: null | boolean
-    read_semg_pitch_5_input: null | string
-    read_semg_pitch_6_done: null | boolean
-    read_semg_pitch_6_input: null | string
+    low_to_high: "wfl" | "reduced_range" | "monopitch" | null
+    high_to_low: "wfl" | "reduced_range" | "monopitch" | null
   }
 }
 export type SaveSamplerD2FormOutput = {

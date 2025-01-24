@@ -497,19 +497,16 @@ defAPI('GET', '/samplers/:code/demographic', {
   },
 })
 
+let pitchValueParser = values([
+  'wfl' as const,
+  'reduced_range' as const,
+  'monopitch' as const,
+  null,
+])
+
 let d2Form = object({
-  read_semg_pitch_1_done: nullable(boolean()),
-  read_semg_pitch_1_input: nullable(string()),
-  read_semg_pitch_2_done: nullable(boolean()),
-  read_semg_pitch_2_input: nullable(string()),
-  read_semg_pitch_3_done: nullable(boolean()),
-  read_semg_pitch_3_input: nullable(string()),
-  read_semg_pitch_4_done: nullable(boolean()),
-  read_semg_pitch_4_input: nullable(string()),
-  read_semg_pitch_5_done: nullable(boolean()),
-  read_semg_pitch_5_input: nullable(string()),
-  read_semg_pitch_6_done: nullable(boolean()),
-  read_semg_pitch_6_input: nullable(string()),
+  low_to_high: pitchValueParser,
+  high_to_low: pitchValueParser,
 })
 
 defAPI('GET', '/samplers/:code/d2', {
@@ -527,18 +524,8 @@ defAPI('GET', '/samplers/:code/d2', {
     let form = proxy.d2_form[sampler.id!]
     return {
       formData: {
-        read_semg_pitch_1_done: form?.read_semg_pitch_1_done ?? null,
-        read_semg_pitch_1_input: form?.read_semg_pitch_1_input ?? null,
-        read_semg_pitch_2_done: form?.read_semg_pitch_2_done ?? null,
-        read_semg_pitch_2_input: form?.read_semg_pitch_2_input ?? null,
-        read_semg_pitch_3_done: form?.read_semg_pitch_3_done ?? null,
-        read_semg_pitch_3_input: form?.read_semg_pitch_3_input ?? null,
-        read_semg_pitch_4_done: form?.read_semg_pitch_4_done ?? null,
-        read_semg_pitch_4_input: form?.read_semg_pitch_4_input ?? null,
-        read_semg_pitch_5_done: form?.read_semg_pitch_5_done ?? null,
-        read_semg_pitch_5_input: form?.read_semg_pitch_5_input ?? null,
-        read_semg_pitch_6_done: form?.read_semg_pitch_6_done ?? null,
-        read_semg_pitch_6_input: form?.read_semg_pitch_6_input ?? null,
+        low_to_high: form?.low_to_high ?? null,
+        high_to_low: form?.high_to_low ?? null,
       },
     }
   },
@@ -1550,18 +1537,8 @@ defAPI('POST', '/samplers/:code/d2', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<D2Form, 'id'> = {
-      read_semg_pitch_1_done: input.body.read_semg_pitch_1_done,
-      read_semg_pitch_1_input: input.body.read_semg_pitch_1_input,
-      read_semg_pitch_2_done: input.body.read_semg_pitch_2_done,
-      read_semg_pitch_2_input: input.body.read_semg_pitch_2_input,
-      read_semg_pitch_3_done: input.body.read_semg_pitch_3_done,
-      read_semg_pitch_3_input: input.body.read_semg_pitch_3_input,
-      read_semg_pitch_4_done: input.body.read_semg_pitch_4_done,
-      read_semg_pitch_4_input: input.body.read_semg_pitch_4_input,
-      read_semg_pitch_5_done: input.body.read_semg_pitch_5_done,
-      read_semg_pitch_5_input: input.body.read_semg_pitch_5_input,
-      read_semg_pitch_6_done: input.body.read_semg_pitch_6_done,
-      read_semg_pitch_6_input: input.body.read_semg_pitch_6_input,
+      low_to_high: input.body.low_to_high,
+      high_to_low: input.body.high_to_low,
     }
     saveForm(proxy.d2_form, sampler.id!, row)
     return {}

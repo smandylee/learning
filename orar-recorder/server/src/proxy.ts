@@ -252,23 +252,6 @@ export type Word = {
   is_transport: null | boolean
 }
 
-export type D2Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_pitch_1_done: null | boolean
-  read_semg_pitch_1_input: null | string
-  read_semg_pitch_2_done: null | boolean
-  read_semg_pitch_2_input: null | string
-  read_semg_pitch_3_done: null | boolean
-  read_semg_pitch_3_input: null | string
-  read_semg_pitch_4_done: null | boolean
-  read_semg_pitch_4_input: null | string
-  read_semg_pitch_5_done: null | boolean
-  read_semg_pitch_5_input: null | string
-  read_semg_pitch_6_done: null | boolean
-  read_semg_pitch_6_input: null | string
-}
-
 export type D1Form = {
   id?: null | number
   sampler?: Sampler
@@ -278,6 +261,13 @@ export type D1Form = {
   read_semg_vowel_2_input: null | string
   read_semg_vowel_3_done: null | boolean
   read_semg_vowel_3_input: null | string
+}
+
+export type D2Form = {
+  id?: null | number
+  sampler?: Sampler
+  low_to_high: null | ('wfl' | 'reduced_range' | 'monopitch')
+  high_to_low: null | ('wfl' | 'reduced_range' | 'monopitch')
 }
 
 export type C3Form = {
@@ -399,8 +389,8 @@ export type DBProxy = {
   s3_form: S3Form[]
   s8_form: S8Form[]
   word: Word[]
-  d2_form: D2Form[]
   d1_form: D1Form[]
+  d2_form: D2Form[]
   c3_form: C3Form[]
   c1_form: C1Form[]
   b3_form: B3Form[]
@@ -477,11 +467,11 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
     word: [],
-    d2_form: [
+    d1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
-    d1_form: [
+    d2_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
