@@ -42,6 +42,60 @@ export function checkForm(table: keyof DBProxy, sampler_id: number) {
   return fields.join(',')
 }
 
+export type SamplerFormProgressItem = {
+  form: string
+  fields: string
+}
+
+export function checkSamplerFormProgress(sampler: {
+  id: number
+}): SamplerFormProgressItem[] {
+  let result: SamplerFormProgressItem[] = []
+  for (let form of forms) {
+    let fields = checkForm(form, sampler.id!)
+    if (fields != 'completed') {
+      result.push({
+        form,
+        fields,
+      })
+    }
+  }
+  let demographic = checkForm('sampler_demographic', sampler.id!)
+  if (demographic === 'all') {
+    result.push({
+      form: 'sampler_demographic',
+      fields: demographic,
+    })
+  } else if (demographic == 'completed') {
+    // this form is already completed
+  } else {
+    let fields = new Set(demographic.split(','))
+    let form = proxy.sampler_demographic[sampler.id!]
+    if (form.literacy == 'illiterate') {
+      fields.delete('literacy_year')
+    }
+    result.push({
+      form: 'sampler_demographic',
+      fields: Array.from(fields).join(','),
+    })
+  }
+  let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
+  if (eat != 10) {
+    result.push({
+      form: 'eat10_form',
+      fields: `${eat}/10`,
+    })
+  }
+  let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
+  if (ohip != 14) {
+    result.push({
+      form: 'ohip14_form',
+      fields: `${ohip}/14`,
+    })
+  }
+  return result
+}
+
 function checkFormProgress() {
   let samplers = select_sampler.all()
   type Row = {
@@ -51,51 +105,12 @@ function checkFormProgress() {
   }
   let result: Row[] = []
   for (let sampler of samplers) {
-    for (let form of forms) {
-      let fields = checkForm(form, sampler.id!)
-      if (fields != 'completed') {
-        result.push({
-          sampler_code: sampler.code,
-          form,
-          fields,
-        })
-      }
-    }
-    let demographic = checkForm('sampler_demographic', sampler.id!)
-    if (demographic === 'all') {
+    let progress = checkSamplerFormProgress(sampler)
+    for (let item of progress) {
       result.push({
         sampler_code: sampler.code,
-        form: 'sampler_demographic',
-        fields: demographic,
-      })
-    } else if (demographic == 'completed') {
-      // this form is already completed
-    } else {
-      let fields = new Set(demographic.split(','))
-      let form = proxy.sampler_demographic[sampler.id!]
-      if (form.literacy == 'illiterate') {
-        fields.delete('literacy_year')
-      }
-      result.push({
-        sampler_code: sampler.code,
-        form: 'sampler_demographic',
-        fields: Array.from(fields).join(','),
-      })
-    }
-    let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
-    if (eat != 10) {
-      result.push({
-        sampler_code: sampler.code,
-        form: 'eat10_form',
-        fields: `${eat}/10`,
-      })
-    }
-    let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
-    if (ohip != 14) {
-      result.push({
-        sampler_code: sampler.code,
-        form: 'ohip14_form',
-        fields: `${ohip}/14`,
+        form: item.form,
+        fields: item.fields,
       })
     }
   }
