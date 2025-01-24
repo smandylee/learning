@@ -2044,6 +2044,61 @@ let loadS8Form = genLoadSamplerForm({
       form.fluency_total_word.oninput = updateFluencyCorrectWord
       form.fluency_wrong_word.oninput = updateFluencyCorrectWord
       form.fluency_repeat_word.oninput = updateFluencyCorrectWord
+
+      let recallScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_score"]',
+        form,
+      )
+      let categoryHintScore = querySelector<HTMLSpanElement>(
+        '[data-field="category_hint_score"]',
+        form,
+      )
+      let multipleChoiceScore = querySelector<HTMLSpanElement>(
+        '[data-field="multiple_choice_score"]',
+        form,
+      )
+      let recallTotalScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_total_score"]',
+        form,
+      )
+      let recallDelayScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_delay_score"]',
+        form,
+      )
+      let selects = form.querySelectorAll<HTMLSelectElement>(
+        '[data-field="recall"] .inline-select-container-group .word-list .word-item select',
+      )
+      for (let select of selects) {
+        select.onchange = updateRecallScore
+      }
+      function countScore(from: number, to: number) {
+        let acc = 0
+        for (let i = from; i < to; i++) {
+          if (selects[i].value == 'true') {
+            acc++
+          }
+        }
+        return acc
+      }
+      function updateRecallScore() {
+        let a = countScore(0, 5)
+        recallScore.textContent = a.toString()
+        categoryHintScore.textContent = countScore(5, 10).toString()
+        multipleChoiceScore.textContent = countScore(10, 15).toString()
+        let b = 0
+        for (let i = 0; i < 5; i++) {
+          for (let t = 0; t < 3; t++) {
+            let index = i + t * 5
+            if (selects[index].value == 'true') {
+              b++
+              break
+            }
+          }
+        }
+        recallTotalScore.textContent = b.toString()
+        recallDelayScore.textContent = (a + b).toString()
+      }
+      updateRecallScore()
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {

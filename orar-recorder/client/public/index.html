@@ -1674,7 +1674,7 @@
                   </div>
                 </div>
               </div>
-              <div class="field">
+              <div class="field" data-field="recall">
                 <label>4. 延遲記憶</label>
                 <div class="inline-select-container-group">
                   <b>回憶詞語</b>
@@ -1811,6 +1811,26 @@
                     </div>
                   </div>
                 </div>
+                <label class="inline-label">
+                  <span>a) 回憶詞語: </span>
+                  <span data-field="recall_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>類目提示: </span>
+                  <span data-field="category_hint_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>多項選擇: </span>
+                  <span data-field="multiple_choice_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>b) 總回憶: </span>
+                  <span data-field="recall_total_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>延遲記憶分數 (a+b): </span>
+                  <span data-field="recall_delay_score"></span> / 10
+                </label>
               </div>
             </form>
           </details>
