@@ -2168,13 +2168,13 @@ let loadC3Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerC3Form({ params: { code: sampler_code } })
-      form.read_semg_rsst_c3.value = json.formData.read_semg_rsst_c3
+      form.times.value = json.formData.times
     },
     async saveFormData() {
       await saveSamplerC3Form({
         params: { code: sampler_code },
         body: {
-          read_semg_rsst_c3: form.read_semg_rsst_c3.value,
+          times: form.times.value,
         },
       })
     },

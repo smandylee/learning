@@ -200,7 +200,7 @@ export type GetSamplerC3FormInput = {
 }
 export type GetSamplerC3FormOutput = {
   formData: {
-    read_semg_rsst_c3: null | number
+    times: null | number
   }
 }
 
@@ -554,7 +554,7 @@ export type SaveSamplerC3FormInput = {
     code: string
   }
   body: {
-    read_semg_rsst_c3: null | number
+    times: null | number
   }
 }
 export type SaveSamplerC3FormOutput = {

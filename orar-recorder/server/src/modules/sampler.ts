@@ -565,7 +565,7 @@ defAPI('GET', '/samplers/:code/c4', {
 })
 
 let c3Form = object({
-  read_semg_rsst_c3: nullable(number()),
+  times: nullable(number()),
 })
 
 defAPI('GET', '/samplers/:code/c3', {
@@ -574,9 +574,7 @@ defAPI('GET', '/samplers/:code/c3', {
     params: object({ code: string() }),
   }),
   outputParser: object({
-    formData: object({
-      read_semg_rsst_c3: nullable(number()),
-    }),
+    formData: c3Form,
   }),
   jwt: true,
   fn(input) {
@@ -585,7 +583,7 @@ defAPI('GET', '/samplers/:code/c3', {
     let form = proxy.c3_form[sampler.id!]
     return {
       formData: {
-        read_semg_rsst_c3: form?.read_semg_rsst_c3 ?? null,
+        times: form?.times ?? null,
       },
     }
   },
@@ -1435,7 +1433,7 @@ defAPI('POST', '/samplers/:code/c3', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<C3Form, 'id'> = {
-      read_semg_rsst_c3: input.body.read_semg_rsst_c3,
+      times: input.body.times,
     }
     saveForm(proxy.c3_form, sampler.id!, row)
     return {}
