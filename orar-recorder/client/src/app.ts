@@ -1133,6 +1133,15 @@ async function searchSamplers() {
   for (let sampler of samplers) {
     let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
 
+    for (let summary of samplerItem.querySelectorAll('summary')) {
+      if (summary.childNodes.length != 1) continue
+      let text = summary.childNodes[0]
+      if (!(text instanceof Text)) continue
+      let str = text.textContent
+      if (!str) continue
+      text.textContent = str.trim()
+    }
+
     samplerItem.dataset.id = sampler.id.toString()
     samplerItem.dataset.code = sampler.code
 
