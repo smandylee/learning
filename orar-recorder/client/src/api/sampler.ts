@@ -348,6 +348,44 @@ export type GetSamplerS1FormOutput = {
   }>
 }
 
+// GET /api/samplers/:code/a2
+export function getSamplerA2Form(input: GetSamplerA2FormInput): Promise<GetSamplerA2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/a2`)
+}
+export type GetSamplerA2FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerA2FormOutput = {
+  formData: {
+    a2_repetitions_pa: null | number
+    a2_repetitions_ta: null | number
+    a2_repetitions_ka: null | number
+    a2_repetitions_pataka: null | number
+  }
+}
+
+// POST /api/samplers/:code/a2
+export function saveSamplerA2Form(input: SaveSamplerA2FormInput): Promise<SaveSamplerA2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/a2`, input.body)
+}
+export type SaveSamplerA2FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    a2_repetitions_pa: null | number
+    a2_repetitions_ta: null | number
+    a2_repetitions_ka: null | number
+    a2_repetitions_pataka: null | number
+  }
+}
+export type SaveSamplerA2FormOutput = {
+}
+
 // POST /api/samplers/:code/s1
 export function saveSamplerS1Form(input: SaveSamplerS1FormInput): Promise<SaveSamplerS1FormOutput & { error?: string }> {
   let { params } = input

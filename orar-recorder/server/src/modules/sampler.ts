@@ -18,6 +18,7 @@ import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
 import {
   C4Form,
   proxy,
+  A2Form,
   S1Form,
   S2Form,
   S3Form,
@@ -991,6 +992,60 @@ defAPI('GET', '/samplers/:code/s1', {
       fruit_hints,
       transport_hints,
     }
+  },
+})
+
+let a2Form = object({
+  a2_repetitions_pa: nullable(number({ min: 0 })),
+  a2_repetitions_ta: nullable(number({ min: 0 })),
+  a2_repetitions_ka: nullable(number({ min: 0 })),
+  a2_repetitions_pataka: nullable(number({ min: 0 })),
+})
+
+defAPI('GET', '/samplers/:code/a2', {
+  name: 'getSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: a2Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.a2_form[sampler_id]
+    return {
+      formData: {
+        a2_repetitions_pa: form?.pa_repetitions || null,
+        a2_repetitions_ta: form?.ta_repetitions || null,
+        a2_repetitions_ka: form?.ka_repetitions || null,
+        a2_repetitions_pataka: form?.pataka_repetitions || null,
+      },
+    }
+  },
+})
+
+defAPI('POST', '/samplers/:code/a2', {
+  name: 'saveSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: a2Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let row: Omit<A2Form, 'id'> = {
+      pa_repetitions: input.body.a2_repetitions_pa,
+      ta_repetitions: input.body.a2_repetitions_ta,
+      ka_repetitions: input.body.a2_repetitions_ka,
+      pataka_repetitions: input.body.a2_repetitions_pataka,
+    }
+    saveForm(proxy.a2_form, sampler.id!, row)
+    return {}
   },
 })
 

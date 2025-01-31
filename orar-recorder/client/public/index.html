@@ -1187,6 +1187,41 @@
               </div>
             </template>
           </details>
+          <details ontoggle="loadA2Form(event)">
+            <summary>A2: ORAR – DDK</summary>
+            <form class="a2Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save A2 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  請在十秒內以最快速度講 /pa/ /ta/ /ka/
+                  /pataka/，需要講得清楚並且愈快愈好，可以先吸一口氣才開 始。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label># of repetitions: </label>
+                <label class="inline-label">
+                  <span>/pa/:</span>
+                  <input type="number" name="a2_repetitions_pa" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/ta/:</span>
+                  <input type="number" name="a2_repetitions_ta" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/ka/:</span>
+                  <input type="number" name="a2_repetitions_ka" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/pataka/:</span>
+                  <input type="number" name="a2_repetitions_pataka" min="0" />
+                </label>
+              </div>
+            </form>
+          </details>
           <details ontoggle="loadS1Form(event)">
             <summary>S1: Category Fluency</summary>
             <form class="s1Form">

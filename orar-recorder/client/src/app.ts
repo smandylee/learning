@@ -19,12 +19,14 @@ import {
   getEat10Form,
   getSamplerDemographicForm,
   getSamplerList,
+  getSamplerA2Form,
   getSamplerS1Form,
   getSamplerS2Form,
   getSamplerS3Form,
   saveOhip14Form,
   saveEat10Form,
   saveSamplerDemographic,
+  saveSamplerA2Form,
   saveSamplerS1Form,
   saveSamplerS2Form,
   SaveSamplerS2FormInput,
@@ -1815,6 +1817,30 @@ function getWordState(field: HTMLElement, word: string) {
   }
 }
 
+let loadA2Form = genLoadSamplerForm({
+  formName: 'A2 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerA2Form({ params: { code: sampler_code } })
+      form.a2_repetitions_pa.value = json.formData.a2_repetitions_pa
+      form.a2_repetitions_ta.value = json.formData.a2_repetitions_ta
+      form.a2_repetitions_ka.value = json.formData.a2_repetitions_ka
+      form.a2_repetitions_pataka.value = json.formData.a2_repetitions_pataka
+    },
+    async saveFormData() {
+      await saveSamplerA2Form({
+        params: { code: sampler_code },
+        body: {
+          a2_repetitions_pa: form.a2_repetitions_pa.value,
+          a2_repetitions_ta: form.a2_repetitions_ta.value,
+          a2_repetitions_ka: form.a2_repetitions_ka.value,
+          a2_repetitions_pataka: form.a2_repetitions_pataka.value,
+        },
+      })
+    },
+  }),
+})
+
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
@@ -2384,6 +2410,7 @@ Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
   loadOhip14Form,
+  loadA2Form,
   loadS1Form,
   loadS2Form,
   loadS3Form,

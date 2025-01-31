@@ -168,6 +168,15 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
+export type A2Form = {
+  id?: null | number
+  sampler?: Sampler
+  pa_repetitions: null | number
+  ta_repetitions: null | number
+  ka_repetitions: null | number
+  pataka_repetitions: null | number
+}
+
 export type C4Form = {
   id?: null | number
   sampler?: Sampler
@@ -360,6 +369,7 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
+  a2_form: A2Form[]
   c4_form: C4Form[]
   s1_form: S1Form[]
   s2_form: S2Form[]
@@ -417,6 +427,10 @@ export let proxy = proxySchema<DBProxy>({
       ['action', { field: 'action_id', table: 'action' }],
     ],
     sampler_demographic: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    a2_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

@@ -153,6 +153,14 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+a2_form
+-------
+id integer PK FK >0- sampler.id
+pa_repetitions integer NULL
+ta_repetitions integer NULL
+ka_repetitions integer NULL
+pataka_repetitions integer NULL
+
 c4_form
 -------
 id integer PK FK >0- sampler.id
