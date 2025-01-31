@@ -18,6 +18,7 @@ where id > 9
 
 let forms: (keyof DBProxy)[] = [
   'sampler_demographic',
+  'a2_form',
   'c4_form',
   's1_form',
   's2_form',
