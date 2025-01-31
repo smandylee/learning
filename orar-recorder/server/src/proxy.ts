@@ -358,6 +358,30 @@ export type TomForm = {
   pharyngeal_dysphagia_score: null | number
 }
 
+export type SamplerData = {
+  id?: null | number
+  sampler?: Sampler
+  patientName: string
+  gender: null | ('Male' | 'Female' | 'Others')
+  dateOfBirth: null | string
+  scanDateTime: null | string
+  examDateTime: null | string
+  note: null | string
+  pressureFilter: null | string
+  areaRight: null | number
+  areaLeft: null | number
+  areaTotal: null | number
+  aveRight: null | number
+  aveLeft: null | number
+  aveTotal: null | number
+  maxRight: null | number
+  maxLeft: null | number
+  maxTotal: null | number
+  forceRight: null | number
+  forceLeft: null | number
+  forceTotal: null | number
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -387,6 +411,7 @@ export type DBProxy = {
   eat10_question: Eat10Question[]
   eat10_response: Eat10Response[]
   tom_form: TomForm[]
+  sampler_data: SamplerData[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -495,6 +520,10 @@ export let proxy = proxySchema<DBProxy>({
       ['question', { field: 'question_id', table: 'eat10_question' }],
     ],
     tom_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    sampler_data: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

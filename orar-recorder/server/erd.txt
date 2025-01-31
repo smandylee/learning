@@ -338,6 +338,30 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
+sampler_data
+------------
+id integer PK FK >0- sampler.id
+patientName text
+gender enum('Male','Female','Others') NULL
+dateOfBirth text NULL
+scanDateTime text NULL
+examDateTime text NULL
+note text NULL
+pressureFilter text NULL
+areaRight real NULL
+areaLeft real NULL
+areaTotal real NULL
+aveRight real NULL
+aveLeft real NULL
+aveTotal real NULL
+maxRight real NULL
+maxLeft real NULL
+maxTotal real NULL
+forceRight real NULL
+forceLeft real NULL
+forceTotal real NULL
+
+
 # zoom: 1.000
 # view: (0, 0)
 # text-bg: #6495ed
