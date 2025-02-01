@@ -173,11 +173,8 @@ defAPI('GET', '/samplers/:code/form-status', {
       's3_form',
       's8_form',
       'd2_form',
-      'd1_form',
       'c3_form',
-      'c1_form',
       'b3_form',
-      'b1_form',
       'tom_form',
     ]
 
