@@ -14,7 +14,14 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
+import {
+  del,
+  filter,
+  find,
+  seedRow,
+  unProxy,
+  count,
+} from 'better-sqlite3-proxy'
 import {
   C4Form,
   proxy,
@@ -32,6 +39,11 @@ import {
 import { HttpError } from '../http.error'
 import { db } from '../db'
 import { get_word } from '../word'
+import {
+  checkForm,
+  forms,
+  SamplerFormProgressItem,
+} from '../check/incomplete-form'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
@@ -141,6 +153,13 @@ left join tom_form on sampler.id = tom_form.id
 where sampler.code = :code
 `)
 
+type FormStatus = {
+  form: string
+  completed: boolean
+  hasStarted: boolean
+  not_needed: boolean
+}
+
 defAPI('GET', '/samplers/:code/form-status', {
   name: 'getSamplerFormStatus',
   inputParser: object({
@@ -165,52 +184,30 @@ defAPI('GET', '/samplers/:code/form-status', {
     let is_healthy_normal =
       proxy.sampler_demographic[sampler.id!]?.is_healthy_normal
 
-    let forms = [
-      'sampler_demographic',
-      'c4_form',
-      's1_form',
-      's2_form',
-      's3_form',
-      's8_form',
-      'd2_form',
-      'c3_form',
-      'b3_form',
-      'tom_form',
-    ]
+    // let forms = [
+    //   'sampler_demographic',
+    //   'c4_form',
+    //   's1_form',
+    //   's2_form',
+    //   's3_form',
+    //   's8_form',
+    //   'd2_form',
+    //   'c3_form',
+    //   'b3_form',
+    //   'tom_form',
+    // ]
 
-    let result = []
+    let result: FormStatus[] = []
 
     for (let form of forms) {
-      let row = db
-        .prepare(`select * from ${form} where id = ?`)
-        .get(sampler.id!)
+      let fields = checkForm(form, sampler.id!)
+      // console.log('form', form, 'fields', fields, 'sampler.id', sampler.id)
       let completed = false
       let hasStarted = false
       let not_needed = false
 
-      if (row) {
-        completed = !Object.values(row).some(value => value === null)
-        hasStarted = Object.values(row).some(value => value !== null)
-      }
-
-      // Special handling for tom_form, eat10_form and ohip14_form
-      if (form === 'eat10_form') {
-        let count = filter(proxy.eat10_response, {
-          sampler_id: sampler.id!,
-        }).length
-        completed = count === 10
-        hasStarted = count > 0
-      } else if (form === 'ohip14_form') {
-        let count = filter(proxy.ohip14_response, {
-          sampler_id: sampler.id!,
-        }).length
-        completed = count === 14
-        hasStarted = count > 0
-      } else if (form === 'tom_form') {
-        if (is_healthy_normal == 'non_stroke') {
-          not_needed = true
-        }
-      }
+      completed = fields === 'completed'
+      hasStarted = fields != 'all'
       result.push({
         form,
         completed,
@@ -219,6 +216,102 @@ defAPI('GET', '/samplers/:code/form-status', {
       })
     }
 
+    // Special handling for tom_form, eat10_form and ohip14_form
+    // if (form === 'eat10_form') {
+    //   let count = filter(proxy.eat10_response, {
+    //     sampler_id: sampler.id!,
+    //   }).length
+    //   completed = count === 10
+    //   hasStarted = count > 0
+    // } else if (form === 'ohip14_form') {
+    //   let count = filter(proxy.ohip14_response, {
+    //     sampler_id: sampler.id!,
+    //   }).length
+    //   completed = count === 14
+    //   hasStarted = count > 0
+    // } else if (form === 'tom_form') {
+    //   if (is_healthy_normal == 'non_stroke') {
+    //     not_needed = true
+    //   }
+    // }
+    // result.push({
+    //   form,
+    //   completed,
+    //   hasStarted,
+    //   not_needed,
+    // })
+    let demographic = checkForm('sampler_demographic', sampler.id!)
+    if (demographic === 'all') {
+      result.push({
+        form: 'sampler_demographic',
+        completed: false,
+        hasStarted: false,
+        not_needed: false,
+      })
+    } else if (demographic == 'completed') {
+      result.push({
+        form: 'sampler_demographic',
+        completed: true,
+        hasStarted: true,
+        not_needed: false,
+      })
+    } else {
+      result.push({
+        form: 'sampler_demographic',
+        completed: false,
+        hasStarted: true,
+        not_needed: false,
+      })
+    }
+
+    let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
+    if (eat == 0) {
+      result.push({
+        form: 'eat10_form',
+        completed: false,
+        hasStarted: false,
+        not_needed: false,
+      })
+    } else if (eat == 10) {
+      result.push({
+        form: 'eat10_form',
+        completed: true,
+        hasStarted: true,
+        not_needed: false,
+      })
+    } else {
+      result.push({
+        form: 'eat10_form',
+        completed: false,
+        hasStarted: true,
+        not_needed: false,
+      })
+    }
+
+    let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
+    if (ohip == 0) {
+      result.push({
+        form: 'ohip14_form',
+        completed: false,
+        hasStarted: false,
+        not_needed: false,
+      })
+    } else if (ohip == 14) {
+      result.push({
+        form: 'ohip14_form',
+        completed: true,
+        hasStarted: true,
+        not_needed: false,
+      })
+    } else {
+      result.push({
+        form: 'ohip14_form',
+        completed: false,
+        hasStarted: true,
+        not_needed: false,
+      })
+    }
+    // console.log('result', result)
     return { forms: result }
   },
 })
