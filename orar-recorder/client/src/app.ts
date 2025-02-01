@@ -1831,13 +1831,19 @@ let loadA2Form = genLoadSamplerForm({
       form.a2_repetitions_pataka.value = json.formData.a2_repetitions_pataka
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
+
       await saveSamplerA2Form({
         params: { code: sampler_code },
         body: {
-          a2_repetitions_pa: form.a2_repetitions_pa.value,
-          a2_repetitions_ta: form.a2_repetitions_ta.value,
-          a2_repetitions_ka: form.a2_repetitions_ka.value,
-          a2_repetitions_pataka: form.a2_repetitions_pataka.value,
+          a2_repetitions_pa: getNumberOrNull('a2_repetitions_pa'),
+          a2_repetitions_ta: getNumberOrNull('a2_repetitions_ta'),
+          a2_repetitions_ka: getNumberOrNull('a2_repetitions_ka'),
+          a2_repetitions_pataka: getNumberOrNull('a2_repetitions_pataka'),
         },
       })
     },
