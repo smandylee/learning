@@ -1245,6 +1245,16 @@ let saveFruitList = (options: {
 }) => {
   let { sampler_id, new_fruits } = options
 
+  // Ensure s1_form exists
+  if (!proxy.s1_form[sampler_id]) {
+    // console.log('Creating s1_form for sampler_id:', sampler_id)
+    proxy.s1_form[sampler_id] = {
+      id: sampler_id,
+      fruits_correct: null,
+      transportation_correct: null,
+    }
+  }
+
   // delete fruits that are no longer in the input, or update the word if changed
   let existing_fruits = filter(proxy.s1_fruit, { s1_form_id: sampler_id })
   for (let existing_fruit of existing_fruits) {
