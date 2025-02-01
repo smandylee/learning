@@ -16,8 +16,7 @@ where id > 9
   and id in (select sampler_id from action_sample)
 `)
 
-let forms: (keyof DBProxy)[] = [
-  'sampler_demographic',
+export let forms: (keyof DBProxy)[] = [
   'a2_form',
   'c4_form',
   's1_form',
@@ -31,12 +30,26 @@ let forms: (keyof DBProxy)[] = [
 ]
 
 export function checkForm(table: keyof DBProxy, sampler_id: number) {
+  // console.log('Checking table:', table, 'sampler_id:', sampler_id)
   let row = db.prepare(`select * from ${table} where id = ?`).get(sampler_id)
-  if (!row) return 'all'
+  // console.log('Row found:', row)
+
+  if (!row) {
+    // console.log('No row found, returning "all"')
+    return 'all'
+  }
+
   let fields = Object.entries(row)
     .filter(([key, value]) => value == null)
     .map(([key]) => key)
-  if (fields.length == 0) return 'completed'
+  // console.log('Null fields:', fields)
+
+  if (fields.length == 0) {
+    // console.log('No null fields, returning "completed"')
+    return 'completed'
+  }
+
+  // console.log('Returning fields:', fields.join(','))
   return fields.join(',')
 }
 
