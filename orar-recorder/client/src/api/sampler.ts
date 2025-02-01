@@ -186,39 +186,8 @@ export type GetSamplerD2FormInput = {
 }
 export type GetSamplerD2FormOutput = {
   formData: {
-    read_semg_pitch_1_done: null | boolean
-    read_semg_pitch_1_input: null | string
-    read_semg_pitch_2_done: null | boolean
-    read_semg_pitch_2_input: null | string
-    read_semg_pitch_3_done: null | boolean
-    read_semg_pitch_3_input: null | string
-    read_semg_pitch_4_done: null | boolean
-    read_semg_pitch_4_input: null | string
-    read_semg_pitch_5_done: null | boolean
-    read_semg_pitch_5_input: null | string
-    read_semg_pitch_6_done: null | boolean
-    read_semg_pitch_6_input: null | string
-  }
-}
-
-// GET /api/samplers/:code/d1
-export function getSamplerD1Form(input: GetSamplerD1FormInput): Promise<GetSamplerD1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/d1`)
-}
-export type GetSamplerD1FormInput = {
-  params: {
-    code: string
-  }
-}
-export type GetSamplerD1FormOutput = {
-  formData: {
-    read_semg_vowel_1_done: null | boolean
-    read_semg_vowel_1_input: null | string
-    read_semg_vowel_2_done: null | boolean
-    read_semg_vowel_2_input: null | string
-    read_semg_vowel_3_done: null | boolean
-    read_semg_vowel_3_input: null | string
+    low_to_high: "wfl" | "reduced_range" | "monopitch" | null
+    high_to_low: "wfl" | "reduced_range" | "monopitch" | null
   }
 }
 
@@ -250,23 +219,7 @@ export type GetSamplerC3FormInput = {
 }
 export type GetSamplerC3FormOutput = {
   formData: {
-    read_semg_rsst_c3: null | number
-  }
-}
-
-// GET /api/samplers/:code/c1
-export function getSamplerC1Form(input: GetSamplerC1FormInput): Promise<GetSamplerC1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/c1`)
-}
-export type GetSamplerC1FormInput = {
-  params: {
-    code: string
-  }
-}
-export type GetSamplerC1FormOutput = {
-  formData: {
-    read_semg_resting_c1: null | boolean
+    times: null | number
   }
 }
 
@@ -282,23 +235,7 @@ export type GetSamplerB3FormInput = {
 }
 export type GetSamplerB3FormOutput = {
   formData: {
-    read_semg_chewing_b3: null | number
-  }
-}
-
-// GET /api/samplers/:code/b1
-export function getSamplerB1Form(input: GetSamplerB1FormInput): Promise<GetSamplerB1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('GET', api_origin + `/samplers/${params.code}/b1`)
-}
-export type GetSamplerB1FormInput = {
-  params: {
-    code: string
-  }
-}
-export type GetSamplerB1FormOutput = {
-  formData: {
-    read_semg_resting_b1: null | boolean
+    reading_mg_dL: null | number
   }
 }
 
@@ -430,6 +367,44 @@ export type GetSamplerS1FormOutput = {
   }>
 }
 
+// GET /api/samplers/:code/a2
+export function getSamplerA2Form(input: GetSamplerA2FormInput): Promise<GetSamplerA2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/a2`)
+}
+export type GetSamplerA2FormInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerA2FormOutput = {
+  formData: {
+    a2_repetitions_pa: null | number
+    a2_repetitions_ta: null | number
+    a2_repetitions_ka: null | number
+    a2_repetitions_pataka: null | number
+  }
+}
+
+// POST /api/samplers/:code/a2
+export function saveSamplerA2Form(input: SaveSamplerA2FormInput): Promise<SaveSamplerA2FormOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/samplers/${params.code}/a2`, input.body)
+}
+export type SaveSamplerA2FormInput = {
+  params: {
+    code: string
+  }
+  body: {
+    a2_repetitions_pa: null | number
+    a2_repetitions_ta: null | number
+    a2_repetitions_ka: null | number
+    a2_repetitions_pataka: null | number
+  }
+}
+export type SaveSamplerA2FormOutput = {
+}
+
 // POST /api/samplers/:code/s1
 export function saveSamplerS1Form(input: SaveSamplerS1FormInput): Promise<SaveSamplerS1FormOutput & { error?: string }> {
   let { params } = input
@@ -546,22 +521,6 @@ export type SaveSamplerS8FormInput = {
 export type SaveSamplerS8FormOutput = {
 }
 
-// POST /api/samplers/:code/b1
-export function saveSamplerB1Form(input: SaveSamplerB1FormInput): Promise<SaveSamplerB1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/b1`, input.body)
-}
-export type SaveSamplerB1FormInput = {
-  params: {
-    code: string
-  }
-  body: {
-    read_semg_resting_b1: null | boolean
-  }
-}
-export type SaveSamplerB1FormOutput = {
-}
-
 // POST /api/samplers/:code/b3
 export function saveSamplerB3Form(input: SaveSamplerB3FormInput): Promise<SaveSamplerB3FormOutput & { error?: string }> {
   let { params } = input
@@ -572,26 +531,10 @@ export type SaveSamplerB3FormInput = {
     code: string
   }
   body: {
-    read_semg_chewing_b3: null | number
+    reading_mg_dL: null | number
   }
 }
 export type SaveSamplerB3FormOutput = {
-}
-
-// POST /api/samplers/:code/c1
-export function saveSamplerC1Form(input: SaveSamplerC1FormInput): Promise<SaveSamplerC1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/c1`, input.body)
-}
-export type SaveSamplerC1FormInput = {
-  params: {
-    code: string
-  }
-  body: {
-    read_semg_resting_c1: null | boolean
-  }
-}
-export type SaveSamplerC1FormOutput = {
 }
 
 // POST /api/samplers/:code/c3
@@ -604,7 +547,7 @@ export type SaveSamplerC3FormInput = {
     code: string
   }
   body: {
-    read_semg_rsst_c3: null | number
+    times: null | number
   }
 }
 export type SaveSamplerC3FormOutput = {
@@ -626,27 +569,6 @@ export type SaveSamplerC4FormInput = {
 export type SaveSamplerC4FormOutput = {
 }
 
-// POST /api/samplers/:code/d1
-export function saveSamplerD1Form(input: SaveSamplerD1FormInput): Promise<SaveSamplerD1FormOutput & { error?: string }> {
-  let { params } = input
-  return call('POST', api_origin + `/samplers/${params.code}/d1`, input.body)
-}
-export type SaveSamplerD1FormInput = {
-  params: {
-    code: string
-  }
-  body: {
-    read_semg_vowel_1_done: null | boolean
-    read_semg_vowel_1_input: null | string
-    read_semg_vowel_2_done: null | boolean
-    read_semg_vowel_2_input: null | string
-    read_semg_vowel_3_done: null | boolean
-    read_semg_vowel_3_input: null | string
-  }
-}
-export type SaveSamplerD1FormOutput = {
-}
-
 // POST /api/samplers/:code/d2
 export function saveSamplerD2Form(input: SaveSamplerD2FormInput): Promise<SaveSamplerD2FormOutput & { error?: string }> {
   let { params } = input
@@ -657,18 +579,8 @@ export type SaveSamplerD2FormInput = {
     code: string
   }
   body: {
-    read_semg_pitch_1_done: null | boolean
-    read_semg_pitch_1_input: null | string
-    read_semg_pitch_2_done: null | boolean
-    read_semg_pitch_2_input: null | string
-    read_semg_pitch_3_done: null | boolean
-    read_semg_pitch_3_input: null | string
-    read_semg_pitch_4_done: null | boolean
-    read_semg_pitch_4_input: null | string
-    read_semg_pitch_5_done: null | boolean
-    read_semg_pitch_5_input: null | string
-    read_semg_pitch_6_done: null | boolean
-    read_semg_pitch_6_input: null | string
+    low_to_high: "wfl" | "reduced_range" | "monopitch" | null
+    high_to_low: "wfl" | "reduced_range" | "monopitch" | null
   }
 }
 export type SaveSamplerD2FormOutput = {

@@ -153,6 +153,14 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+a2_form
+-------
+id integer PK FK >0- sampler.id
+pa_repetitions integer NULL
+ta_repetitions integer NULL
+ka_repetitions integer NULL
+pataka_repetitions integer NULL
+
 c4_form
 -------
 id integer PK FK >0- sampler.id
@@ -239,53 +247,20 @@ is_transport boolean NULL
 d2_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_pitch_1_done boolean NULL
-read_semg_pitch_1_input text NULL
-read_semg_pitch_2_done boolean NULL
-read_semg_pitch_2_input text NULL
-read_semg_pitch_3_done boolean NULL
-read_semg_pitch_3_input text NULL
-read_semg_pitch_4_done boolean NULL
-read_semg_pitch_4_input text NULL
-read_semg_pitch_5_done boolean NULL
-read_semg_pitch_5_input text NULL
-read_semg_pitch_6_done boolean NULL
-read_semg_pitch_6_input text NULL
-
-
-d1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_vowel_1_done boolean NULL
-read_semg_vowel_1_input text NULL
-read_semg_vowel_2_done boolean NULL
-read_semg_vowel_2_input text NULL
-read_semg_vowel_3_done boolean NULL
-read_semg_vowel_3_input text NULL
+low_to_high enum('wfl','reduced_range','monopitch') NULL
+high_to_low enum('wfl','reduced_range','monopitch') NULL
 
 
 c3_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_rsst_c3 real NULL
-
-
-c1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_resting_c1 boolean NULL
+times real NULL
 
 
 b3_form
 -------
 id integer PK FK >0- sampler.id
-read_semg_chewing_b3 real NULL
-
-
-b1_form
--------
-id integer PK FK >0- sampler.id
-read_semg_resting_b1 boolean NULL
+reading_mg_dL real NULL
 
 
 s1_fruit
@@ -363,6 +338,30 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
+sampler_data
+------------
+id integer PK FK >0- sampler.id
+patientName text
+gender enum('Male','Female','Others') NULL
+dateOfBirth text NULL
+scanDateTime text NULL
+examDateTime text NULL
+note text NULL
+pressureFilter text NULL
+areaRight real NULL
+areaLeft real NULL
+areaTotal real NULL
+aveRight real NULL
+aveLeft real NULL
+aveTotal real NULL
+maxRight real NULL
+maxLeft real NULL
+maxTotal real NULL
+forceRight real NULL
+forceLeft real NULL
+forceTotal real NULL
+
+
 # zoom: 1.000
 # view: (0, 0)
 # text-bg: #6495ed
@@ -388,11 +387,8 @@ pharyngeal_dysphagia_score real NULL
 # s8_form (-961, 811)
 # word (-1752, 318)
 # d2_form (-636, -664)
-# d1_form (-637, -904)
 # c3_form (449, -299)
-# c1_form (448, -404)
 # b3_form (-608, -149)
-# b1_form (-608, -256)
 # s1_fruit (-1320, -27)
 # s1_transport (-1318, 187)
 # s8_animal (-1323, 633)
