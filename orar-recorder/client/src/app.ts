@@ -1224,6 +1224,7 @@ function genLoadSamplerForm(options: {
 
       try {
         await methods.saveFormData()
+        await updateSamplerFormStatus(sampler_code)
         setButtonText(saveBtn, 'Saved')
       } catch (error) {
         submitError(error as Error)
