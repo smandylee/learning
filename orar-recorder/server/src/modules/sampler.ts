@@ -201,7 +201,7 @@ defAPI('GET', '/samplers/:code/form-status', {
 
     for (let form of forms) {
       let fields = checkForm(form, sampler.id!)
-      // console.log('form', form, 'fields', fields, 'sampler.id', sampler.id)
+      // console.log('form', form, 'fields', fields)
       let completed = false
       let hasStarted = false
       let not_needed = false
@@ -241,6 +241,7 @@ defAPI('GET', '/samplers/:code/form-status', {
     //   not_needed,
     // })
     let demographic = checkForm('sampler_demographic', sampler.id!)
+    // console.log('demographic', demographic)
     if (demographic === 'all') {
       result.push({
         form: 'sampler_demographic',
@@ -265,6 +266,7 @@ defAPI('GET', '/samplers/:code/form-status', {
     }
 
     let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
+    // console.log('eat', eat)
     if (eat == 0) {
       result.push({
         form: 'eat10_form',
@@ -289,6 +291,7 @@ defAPI('GET', '/samplers/:code/form-status', {
     }
 
     let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
+    // console.log('ohip', ohip)
     if (ohip == 0) {
       result.push({
         form: 'ohip14_form',
