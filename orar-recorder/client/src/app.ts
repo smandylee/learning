@@ -1996,10 +1996,16 @@ let loadS3Form = genLoadSamplerForm({
       form.s3_dry_swallow.value = json.formData.s3_dry_swallow
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
+
       await saveSamplerS3Form({
         params: { code: sampler_code },
         body: {
-          s3_dry_swallow: form.s3_dry_swallow.value,
+          s3_dry_swallow: getNumberOrNull('s3_dry_swallow'),
         },
       })
     },
