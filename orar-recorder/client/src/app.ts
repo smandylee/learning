@@ -48,6 +48,7 @@ import {
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
+  getSamplerS1Status,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -3151,6 +3152,18 @@ function setButtonText(
   patchButton(button, flag)
 }
 
+// function hasResponsesS1(form: HTMLFormElement): [number, number] {
+//   const fruitsList = form.querySelector('[data-list="fruits"]')
+//   const transportsList = form.querySelector('[data-list="transports"]')
+
+//   const fruitLabels = fruitsList?.querySelectorAll('.inline-label')?.length || 0
+//   const transportLabels =
+//     transportsList?.querySelectorAll('.inline-label')?.length || 0
+
+//   // More than 1 because there's always 1 default label for input
+//   return [fruitLabels, transportLabels]
+// }
+
 async function updateSamplerFormStatus(sampler_code: string) {
   try {
     const status = await getSamplerFormStatus({
@@ -3173,6 +3186,30 @@ async function updateSamplerFormStatus(sampler_code: string) {
         }
       }
     })
+
+    let s1 = document.querySelector('details[data-form="s1_form"]')
+
+    if (s1 && s1.querySelector('form')) {
+      let s1_status = await getSamplerS1Status({
+        params: { code: sampler_code },
+      })
+      // console.log('s1_status', s1_status)
+
+      if (s1_status.has_fruits && s1_status.has_transport) {
+        s1.querySelector('summary')!.style.color = 'orange'
+      } else if (s1_status.has_transport) {
+        s1.querySelector('summary')!.style.color = 'gray'
+      } else if (s1_status.has_fruits) {
+        s1.querySelector('summary')!.style.color = 'blue'
+      }
+      // TODO: check if all fields are filled
+      // else if () {
+      //   s1.querySelector('summary')!.style.color = 'green'
+      // }
+      else {
+        s1.querySelector('summary')!.style.color = 'red'
+      }
+    }
   } catch (error) {
     console.error('Failed to fetch form status:', error)
   }

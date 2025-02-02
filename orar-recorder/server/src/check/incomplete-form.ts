@@ -19,7 +19,6 @@ where id > 9
 export let forms: (keyof DBProxy)[] = [
   'a2_form',
   'c4_form',
-  's1_form',
   's2_form',
   's3_form',
   's8_form',

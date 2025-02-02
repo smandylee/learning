@@ -55,6 +55,21 @@ export type GetSamplerFormStatusOutput = {
   }>
 }
 
+// GET /api/samplers/:code/s1-status
+export function getSamplerS1Status(input: GetSamplerS1StatusInput): Promise<GetSamplerS1StatusOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/samplers/${params.code}/s1-status`)
+}
+export type GetSamplerS1StatusInput = {
+  params: {
+    code: string
+  }
+}
+export type GetSamplerS1StatusOutput = {
+  has_fruits: boolean
+  has_transport: boolean
+}
+
 // GET /api/samplers/:code/tom
 export function getSamplerTomForm(input: GetSamplerTomFormInput): Promise<GetSamplerTomFormOutput & { error?: string }> {
   let { params } = input

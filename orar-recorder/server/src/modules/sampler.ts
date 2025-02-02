@@ -343,6 +343,30 @@ defAPI('GET', '/samplers/:code/form-status', {
   },
 })
 
+defAPI('GET', '/samplers/:code/s1-status', {
+  name: 'getSamplerS1Status',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    has_fruits: boolean(),
+    has_transport: boolean(),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let has_fruits =
+      filter(proxy.s1_fruit, { s1_form_id: sampler.id! }).length > 0
+    let has_transport =
+      filter(proxy.s1_transport, { s1_form_id: sampler.id! }).length > 0
+
+    // console.log('has_fruits', has_fruits)
+    // console.log('has_transport', has_transport)
+    return { has_fruits, has_transport }
+  },
+})
+
 defAPI('GET', '/samplers/:code/tom', {
   name: 'getSamplerTomForm',
   inputParser: object({
