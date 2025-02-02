@@ -30,26 +30,37 @@ export let forms: (keyof DBProxy)[] = [
 ]
 
 export function checkForm(table: keyof DBProxy, sampler_id: number) {
-  // console.log('Checking table:', table, 'sampler_id:', sampler_id)
+  console.log('Checking table:', table, 'sampler_id:', sampler_id)
   let row = db.prepare(`select * from ${table} where id = ?`).get(sampler_id)
-  // console.log('Row found:', row)
+  console.log('Row found:', row)
 
   if (!row) {
-    // console.log('No row found, returning "all"')
+    console.log('No row found, returning "all"')
     return 'all'
   }
 
   let fields = Object.entries(row)
+    .filter(([key]) => !['id', 'created_at', 'updated_at'].includes(key))
     .filter(([key, value]) => value == null)
     .map(([key]) => key)
-  // console.log('Null fields:', fields)
+  console.log('Null fields:', fields)
+
+  if (
+    fields.length ==
+    Object.entries(row)
+      .filter(([key]) => !['id', 'created_at', 'updated_at'].includes(key))
+      .map(([key]) => key).length
+  ) {
+    console.log('All fields are null, returning "all"')
+    return 'all'
+  }
 
   if (fields.length == 0) {
-    // console.log('No null fields, returning "completed"')
+    console.log('No null fields, returning "completed"')
     return 'completed'
   }
 
-  // console.log('Returning fields:', fields.join(','))
+  console.log('Returning fields:', fields.join(','))
   return fields.join(',')
 }
 
