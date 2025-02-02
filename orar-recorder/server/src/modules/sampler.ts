@@ -216,30 +216,6 @@ defAPI('GET', '/samplers/:code/form-status', {
       })
     }
 
-    // Special handling for tom_form, eat10_form and ohip14_form
-    // if (form === 'eat10_form') {
-    //   let count = filter(proxy.eat10_response, {
-    //     sampler_id: sampler.id!,
-    //   }).length
-    //   completed = count === 10
-    //   hasStarted = count > 0
-    // } else if (form === 'ohip14_form') {
-    //   let count = filter(proxy.ohip14_response, {
-    //     sampler_id: sampler.id!,
-    //   }).length
-    //   completed = count === 14
-    //   hasStarted = count > 0
-    // } else if (form === 'tom_form') {
-    //   if (is_healthy_normal == 'non_stroke') {
-    //     not_needed = true
-    //   }
-    // }
-    // result.push({
-    //   form,
-    //   completed,
-    //   hasStarted,
-    //   not_needed,
-    // })
     let demographic = checkForm('sampler_demographic', sampler.id!)
     // console.log('demographic', demographic)
     if (demographic === 'all') {
