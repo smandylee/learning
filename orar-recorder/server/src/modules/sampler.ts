@@ -257,12 +257,36 @@ defAPI('GET', '/samplers/:code/form-status', {
         not_needed: false,
       })
     } else {
-      result.push({
-        form: 'sampler_demographic',
-        completed: false,
-        hasStarted: true,
-        not_needed: false,
-      })
+      let fields = new Set(demographic.split(','))
+      let form = proxy.sampler_demographic[sampler.id!]
+      if (form.literacy == 'illiterate') {
+        fields.delete('literacy_year')
+      }
+      if (form.gender != 'others') {
+        fields.delete('gender_others')
+      }
+      if (form.state_of_employment != 'others') {
+        fields.delete('state_of_employment_others')
+      }
+      if (form.marital_status != 'others') {
+        fields.delete('marital_status_others')
+      }
+
+      if (fields.size == 0) {
+        result.push({
+          form: 'sampler_demographic',
+          completed: true,
+          hasStarted: true,
+          not_needed: false,
+        })
+      } else {
+        result.push({
+          form: 'sampler_demographic',
+          completed: false,
+          hasStarted: true,
+          not_needed: false,
+        })
+      }
     }
 
     let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
