@@ -2218,10 +2218,15 @@ let loadB3Form = genLoadSamplerForm({
       form.reading_mg_dL.value = json.formData.reading_mg_dL
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
       await saveSamplerB3Form({
         params: { code: sampler_code },
         body: {
-          reading_mg_dL: form.reading_mg_dL.value,
+          reading_mg_dL: getNumberOrNull('reading_mg_dL'),
         },
       })
     },
@@ -2236,10 +2241,15 @@ let loadC3Form = genLoadSamplerForm({
       form.times.value = json.formData.times
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
       await saveSamplerC3Form({
         params: { code: sampler_code },
         body: {
-          times: form.times.value,
+          times: getNumberOrNull('times'),
         },
       })
     },
