@@ -66,8 +66,8 @@ export type GetSamplerS1StatusInput = {
   }
 }
 export type GetSamplerS1StatusOutput = {
-  has_fruits: boolean
-  has_transport: boolean
+  fruits_count: number
+  transport_count: number
 }
 
 // GET /api/samplers/:code/tom

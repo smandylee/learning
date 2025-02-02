@@ -3195,19 +3195,19 @@ async function updateSamplerFormStatus(sampler_code: string) {
       })
       // console.log('s1_status', s1_status)
 
-      if (s1_status.has_fruits && s1_status.has_transport) {
-        s1.querySelector('summary')!.style.color = 'orange'
-      } else if (s1_status.has_transport) {
-        s1.querySelector('summary')!.style.color = 'gray'
-      } else if (s1_status.has_fruits) {
-        s1.querySelector('summary')!.style.color = 'blue'
-      }
-      // TODO: check if all fields are filled
-      // else if () {
-      //   s1.querySelector('summary')!.style.color = 'green'
-      // }
-      else {
+      if (s1_status.fruits_count == 0 && s1_status.transport_count == 0) {
         s1.querySelector('summary')!.style.color = 'red'
+      } else if (
+        s1_status.fruits_count >= 25 &&
+        s1_status.transport_count >= 25
+      ) {
+        s1.querySelector('summary')!.style.color = 'green'
+      } else if (s1_status.fruits_count > 0 && s1_status.transport_count > 0) {
+        s1.querySelector('summary')!.style.color = 'orange'
+      } else if (s1_status.transport_count > 0) {
+        s1.querySelector('summary')!.style.color = 'gray'
+      } else if (s1_status.fruits_count > 0) {
+        s1.querySelector('summary')!.style.color = 'blue'
       }
     }
   } catch (error) {
