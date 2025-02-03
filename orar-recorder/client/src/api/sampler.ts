@@ -36,6 +36,20 @@ export type GetSamplerListOutput = {
   }>
 }
 
+// GET /api/samplers/form-progress
+export function getAllFormProgress(input: GetAllFormProgressInput): Promise<GetAllFormProgressOutput & { error?: string }> {
+  return call('GET', api_origin + `/samplers/form-progress`)
+}
+export type GetAllFormProgressInput = {
+}
+export type GetAllFormProgressOutput = {
+  items: Array<{
+    sampler_code: string
+    form: string
+    fields: string
+  }>
+}
+
 // GET /api/samplers/:code/form-status
 export function getSamplerFormStatus(input: GetSamplerFormStatusInput): Promise<GetSamplerFormStatusOutput & { error?: string }> {
   let { params } = input

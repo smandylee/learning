@@ -162,7 +162,7 @@ export function checkSamplerFormProgress(sampler: {
   return result
 }
 
-function checkFormProgress() {
+export function checkFormProgress() {
   let samplers = select_sampler.all()
   type Row = {
     sampler_code: string
@@ -177,6 +177,12 @@ function checkFormProgress() {
     }
     let progress = checkSamplerFormProgress(sampler)
     for (let item of progress) {
+      if (
+        item.form == 'tom_form' &&
+        demographic?.is_healthy_normal == 'non_stroke'
+      ) {
+        continue
+      }
       result.push({
         sampler_code: sampler.code,
         form: item.form,
@@ -184,14 +190,15 @@ function checkFormProgress() {
       })
     }
   }
+  return result
+}
+
+let main_file = process.argv[1]
+if (main_file == __filename) {
+  let result = checkFormProgress()
   let text = to_csv(json_to_csv(result))
   let file = 'res/incomplete-form.csv'
   writeFileSync(file, text)
   console.log('saved to', file)
   console.log('total', result.length, 'rows')
-}
-
-let main_file = process.argv[1]
-if (main_file == __filename) {
-  checkFormProgress()
 }

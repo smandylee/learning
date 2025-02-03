@@ -41,6 +41,7 @@ import { db } from '../db'
 import { get_word } from '../word'
 import {
   checkForm,
+  checkFormProgress,
   checkSamplerFormProgress,
   forms,
   SamplerFormProgressItem,
@@ -153,6 +154,26 @@ from sampler
 left join tom_form on sampler.id = tom_form.id
 where sampler.code = :code
 `)
+
+defAPI('GET', '/samplers/form-progress', {
+  name: 'getAllFormProgress',
+  inputParser: object({}),
+  outputParser: object({
+    items: array(
+      object({
+        sampler_code: string(),
+        form: string(),
+        fields: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let items = checkFormProgress()
+    return { items }
+  },
+})
 
 defAPI('GET', '/samplers/:code/form-status', {
   name: 'getSamplerFormStatus',

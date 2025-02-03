@@ -49,6 +49,7 @@ import {
   getSamplerD2Form,
   SaveSamplerD2FormInput,
   getSamplerS1Status,
+  getAllFormProgress,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -70,6 +71,9 @@ import {
   fragment,
   h2,
   hr,
+  input,
+  label,
+  li,
   option,
   p,
   select,
@@ -82,6 +86,7 @@ import {
   th,
   thead,
   tr,
+  ul,
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
@@ -152,6 +157,7 @@ let devContainer = querySelector('#devContainer') as HTMLElement
 let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
+let formProgressBtn = querySelector('#formProgressBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
 let samplerBtn = querySelector('#samplerBtn') as HTMLButtonElement
@@ -1062,6 +1068,68 @@ sEMGUploadInput.onchange = async () => {
   }
 }
 // sEMGUploadInput.onchange(null as any)
+
+formProgressBtn.onclick = async () => {
+  devDialog.open = !devDialog.open
+  if (!devDialog.open) return
+
+  systemDiv.textContent = 'Loading...'
+
+  let json = await getAllFormProgress({})
+
+  const forms = Array.from(new Set(json.items.map(item => item.form)))
+
+  function formatFormName(form: string) {
+    if (form == 'sampler_demographic') {
+      return 'Demographic'
+    }
+    if (form.endsWith('_form')) {
+      return form.replace('_form', '').toUpperCase()
+    }
+    return form
+  }
+
+  const items = json.items.map(item => {
+    let node = div({ className: 'form-progress--item' }, [
+      `[${item.sampler_code}] ${formatFormName(item.form)}`,
+      ul(item.fields.split(',').map(field => li([field]))),
+    ])
+    return { node, item }
+  })
+
+  systemDiv.textContent = ''
+  systemDiv.appendChild(
+    fragment([
+      h2(['Form Progress']),
+      p(['Pending Items: ', json.items.length]),
+      div(
+        { className: 'form-progress--form-checkbox-list' },
+        forms.map(form =>
+          label({ className: 'form-progress--form-checkbox-label' }, [
+            input({
+              type: 'checkbox',
+              name: form,
+              checked: true,
+              onchange(event) {
+                let input = event.target as HTMLInputElement
+                items.forEach(item => {
+                  if (item.item.form == form) {
+                    item.node.hidden = !input.checked
+                  }
+                })
+              },
+            }),
+            span([formatFormName(form)]),
+          ]),
+        ),
+      ),
+      div(
+        { className: 'form-progress--list' },
+        items.map(item => item.node),
+      ),
+    ]),
+  )
+}
 
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
