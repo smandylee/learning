@@ -1131,7 +1131,7 @@ async function searchSamplers() {
 
   samplerList.textContent = ''
   for (let sampler of samplers) {
-    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
+    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLElement
 
     for (let summary of samplerItem.querySelectorAll('summary')) {
       if (summary.childNodes.length != 1) continue
@@ -1144,6 +1144,8 @@ async function searchSamplers() {
 
     samplerItem.dataset.id = sampler.id.toString()
     samplerItem.dataset.code = sampler.code
+
+    updateSamplerFormStatus(samplerItem)
 
     querySelector('.sampler-item--title', samplerItem).textContent =
       `Sampler ${sampler.code} ${sampler.name_zh ? `(${sampler.name_zh})` : ''}`
@@ -1169,7 +1171,6 @@ samplerBtn.onclick = async () => {
   samplerListSearch.value = samplerInput.value
 
   await searchSamplers()
-  await updateSamplerFormStatus(samplerInput.value)
 }
 // samplerBtn.onclick(null as any)
 
@@ -1225,7 +1226,7 @@ function genLoadSamplerForm(options: {
 
       try {
         await methods.saveFormData()
-        await updateSamplerFormStatus(sampler_code)
+        await updateSamplerFormStatus(samplerItem)
         setButtonText(saveBtn, 'Saved')
       } catch (error) {
         submitError(error as Error)
@@ -3164,14 +3165,21 @@ function setButtonText(
 //   return [fruitLabels, transportLabels]
 // }
 
-async function updateSamplerFormStatus(sampler_code: string) {
+async function updateSamplerFormStatus(samplerItem: HTMLElement) {
+  let sampler_code = samplerItem.dataset.code
+  if (!sampler_code) {
+    showError({ title: 'Form Status Error', message: ['Missing sampler_code'] })
+    return
+  }
   try {
     const status = await getSamplerFormStatus({
       params: { code: sampler_code },
     })
 
     status.forms.forEach(({ form, completed, hasStarted, not_needed }) => {
-      const formDetails = document.querySelector(`details[data-form="${form}"]`)
+      const formDetails = samplerItem.querySelector(
+        `details[data-form="${form}"]`,
+      )
       if (formDetails?.querySelector('summary')) {
         const summary = formDetails.querySelector('summary')!
 
