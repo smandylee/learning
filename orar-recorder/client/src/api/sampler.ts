@@ -49,9 +49,7 @@ export type GetSamplerFormStatusInput = {
 export type GetSamplerFormStatusOutput = {
   forms: Array<{
     form: string
-    completed: boolean
-    hasStarted: boolean
-    not_needed: boolean
+    fields: string
   }>
 }
 

@@ -3171,54 +3171,24 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
     showError({ title: 'Form Status Error', message: ['Missing sampler_code'] })
     return
   }
-  try {
-    const status = await getSamplerFormStatus({
-      params: { code: sampler_code },
-    })
+  const json = await getSamplerFormStatus({
+    params: { code: sampler_code },
+  })
 
-    status.forms.forEach(({ form, completed, hasStarted, not_needed }) => {
-      const formDetails = samplerItem.querySelector(
-        `details[data-form="${form}"]`,
-      )
-      if (formDetails?.querySelector('summary')) {
-        const summary = formDetails.querySelector('summary')!
+  type Status = 'completed' | 'not-started' | 'not-completed'
 
-        if (completed) {
-          summary.style.color = 'green'
-        } else if (not_needed) {
-          summary.style.color = 'gray'
-        } else if (!hasStarted) {
-          summary.style.color = 'red'
-        } else {
-          summary.style.color = 'orange'
-        }
-      }
-    })
-
-    let s1 = document.querySelector('details[data-form="s1_form"]')
-
-    if (s1 && s1.querySelector('form')) {
-      let s1_status = await getSamplerS1Status({
-        params: { code: sampler_code },
-      })
-      // console.log('s1_status', s1_status)
-
-      if (s1_status.fruits_count == 0 && s1_status.transport_count == 0) {
-        s1.querySelector('summary')!.style.color = 'red'
-      } else if (
-        s1_status.fruits_count >= 25 &&
-        s1_status.transport_count >= 25
-      ) {
-        s1.querySelector('summary')!.style.color = 'green'
-      } else if (s1_status.fruits_count > 0 && s1_status.transport_count > 0) {
-        s1.querySelector('summary')!.style.color = 'orange'
-      } else if (s1_status.transport_count > 0) {
-        s1.querySelector('summary')!.style.color = 'gray'
-      } else if (s1_status.fruits_count > 0) {
-        s1.querySelector('summary')!.style.color = 'blue'
-      }
+  let forms = samplerItem.querySelectorAll<HTMLElement>(`[data-form]`)
+  for (let form of forms) {
+    let name = form.dataset.form
+    let fields = json.forms.find(item => item.form == name)?.fields
+    let status: Status
+    if (!fields) {
+      status = 'completed'
+    } else if (fields == 'all' || fields.startsWith('0/')) {
+      status = 'not-started'
+    } else {
+      status = 'not-completed'
     }
-  } catch (error) {
-    console.error('Failed to fetch form status:', error)
+    form.dataset.status = status
   }
 }

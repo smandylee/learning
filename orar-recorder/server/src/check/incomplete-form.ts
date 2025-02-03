@@ -68,6 +68,7 @@ export type SamplerFormProgressItem = {
   fields: string
 }
 
+// TODO check for s1 cateogry fluency
 export function checkSamplerFormProgress(sampler: {
   id: number
 }): SamplerFormProgressItem[] {
@@ -92,6 +93,8 @@ export function checkSamplerFormProgress(sampler: {
   } else {
     let fields = new Set(demographic.split(','))
     let form = proxy.sampler_demographic[sampler.id!]
+
+    // check conditional fields
     if (form.literacy == 'illiterate') {
       fields.delete('literacy_year')
     }
@@ -104,10 +107,18 @@ export function checkSamplerFormProgress(sampler: {
     if (form.marital_status != 'others') {
       fields.delete('marital_status_others')
     }
-    result.push({
-      form: 'sampler_demographic',
-      fields: Array.from(fields).join(','),
-    })
+
+    // skip optional fields
+    fields.delete('medical_history_others')
+    fields.delete('stroke_subtype_others')
+    fields.delete('diet_consumed_remarks')
+
+    if (fields.size > 0) {
+      result.push({
+        form: 'sampler_demographic',
+        fields: Array.from(fields).join(','),
+      })
+    }
   }
   let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
   if (eat != 10) {
@@ -151,4 +162,7 @@ function checkFormProgress() {
   console.log('total', result.length, 'rows')
 }
 
-checkFormProgress()
+let main_file = process.argv[1]
+if (main_file == __filename) {
+  checkFormProgress()
+}

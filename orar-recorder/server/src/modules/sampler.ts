@@ -41,6 +41,7 @@ import { db } from '../db'
 import { get_word } from '../word'
 import {
   checkForm,
+  checkSamplerFormProgress,
   forms,
   SamplerFormProgressItem,
 } from '../check/incomplete-form'
@@ -171,9 +172,7 @@ defAPI('GET', '/samplers/:code/form-status', {
     forms: array(
       object({
         form: string(),
-        completed: boolean(),
-        hasStarted: boolean(),
-        not_needed: boolean(),
+        fields: string(),
       }),
     ),
   }),
@@ -181,141 +180,10 @@ defAPI('GET', '/samplers/:code/form-status', {
   fn(input) {
     let sampler = find(proxy.sampler, { code: input.params.code })
     if (!sampler) throw new HttpError(404, 'sampler not found')
-    let is_healthy_normal =
-      proxy.sampler_demographic[sampler.id!]?.is_healthy_normal
 
-    // let forms = [
-    //   'sampler_demographic',
-    //   'c4_form',
-    //   's1_form',
-    //   's2_form',
-    //   's3_form',
-    //   's8_form',
-    //   'd2_form',
-    //   'c3_form',
-    //   'b3_form',
-    //   'tom_form',
-    // ]
+    let forms = checkSamplerFormProgress({ id: sampler.id! })
 
-    let result: FormStatus[] = []
-
-    for (let form of forms) {
-      let fields = checkForm(form, sampler.id!)
-      // console.log('form', form, 'fields', fields)
-      let completed = false
-      let hasStarted = false
-      let not_needed = false
-
-      completed = fields === 'completed'
-      hasStarted = fields != 'all'
-      result.push({
-        form,
-        completed,
-        hasStarted,
-        not_needed,
-      })
-    }
-
-    let demographic = checkForm('sampler_demographic', sampler.id!)
-    // console.log('demographic', demographic)
-    if (demographic === 'all') {
-      result.push({
-        form: 'sampler_demographic',
-        completed: false,
-        hasStarted: false,
-        not_needed: false,
-      })
-    } else if (demographic == 'completed') {
-      result.push({
-        form: 'sampler_demographic',
-        completed: true,
-        hasStarted: true,
-        not_needed: false,
-      })
-    } else {
-      let fields = new Set(demographic.split(','))
-      let form = proxy.sampler_demographic[sampler.id!]
-      if (form.literacy == 'illiterate') {
-        fields.delete('literacy_year')
-      }
-      if (form.gender != 'others') {
-        fields.delete('gender_others')
-      }
-      if (form.state_of_employment != 'others') {
-        fields.delete('state_of_employment_others')
-      }
-      if (form.marital_status != 'others') {
-        fields.delete('marital_status_others')
-      }
-
-      if (fields.size == 0) {
-        result.push({
-          form: 'sampler_demographic',
-          completed: true,
-          hasStarted: true,
-          not_needed: false,
-        })
-      } else {
-        result.push({
-          form: 'sampler_demographic',
-          completed: false,
-          hasStarted: true,
-          not_needed: false,
-        })
-      }
-    }
-
-    let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
-    // console.log('eat', eat)
-    if (eat == 0) {
-      result.push({
-        form: 'eat10_form',
-        completed: false,
-        hasStarted: false,
-        not_needed: false,
-      })
-    } else if (eat == 10) {
-      result.push({
-        form: 'eat10_form',
-        completed: true,
-        hasStarted: true,
-        not_needed: false,
-      })
-    } else {
-      result.push({
-        form: 'eat10_form',
-        completed: false,
-        hasStarted: true,
-        not_needed: false,
-      })
-    }
-
-    let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
-    // console.log('ohip', ohip)
-    if (ohip == 0) {
-      result.push({
-        form: 'ohip14_form',
-        completed: false,
-        hasStarted: false,
-        not_needed: false,
-      })
-    } else if (ohip == 14) {
-      result.push({
-        form: 'ohip14_form',
-        completed: true,
-        hasStarted: true,
-        not_needed: false,
-      })
-    } else {
-      result.push({
-        form: 'ohip14_form',
-        completed: false,
-        hasStarted: true,
-        not_needed: false,
-      })
-    }
-    // console.log('result', result)
-    return { forms: result }
+    return { forms }
   },
 })
 
