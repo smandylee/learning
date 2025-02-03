@@ -316,7 +316,7 @@ export type Ohip14Question = {
 
 export type Ohip14Response = {
   id?: null | number
-  sampler_id: null | number
+  sampler_id: number
   sampler?: Sampler
   question_id: number
   question?: Ohip14Question
@@ -330,7 +330,7 @@ export type Eat10Question = {
 
 export type Eat10Response = {
   id?: null | number
-  sampler_id: null | number
+  sampler_id: number
   sampler?: Sampler
   question_id: number
   question?: Eat10Question
