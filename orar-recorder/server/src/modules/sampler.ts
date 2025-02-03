@@ -49,7 +49,7 @@ import {
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
 
-defAPI('GET', '/samplers/:code', {
+defAPI('GET', '/samplers/:code/check', {
   name: 'checkSamplerCode',
   inputParser: object({
     params: object({
