@@ -68,7 +68,6 @@ export type SamplerFormProgressItem = {
   fields: string
 }
 
-// TODO check for s1 cateogry fluency
 export function checkSamplerFormProgress(sampler: {
   id: number
 }): SamplerFormProgressItem[] {
