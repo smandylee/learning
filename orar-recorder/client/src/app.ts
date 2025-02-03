@@ -1869,6 +1869,10 @@ let loadS1Form = genLoadSamplerForm({
 
       let json = await getSamplerS1Form({ params: { code: sampler_code } })
 
+      form.fruits_confirmed.checked = json.formData.fruits_confirmed
+      form.transportation_confirmed.checked =
+        json.formData.transportation_confirmed
+
       await initWordList({
         type: 'is_fruit',
         dataList: fruitDataList,
@@ -1923,6 +1927,8 @@ let loadS1Form = genLoadSamplerForm({
           transports,
           // fruits_correct: form.s1_fruits_correct.valueAsNumber,
           // transportation_correct: form.s1_transportation_correct.valueAsNumber,
+          fruits_confirmed: form.fruits_confirmed.checked,
+          transportation_confirmed: form.transportation_confirmed.checked,
         },
       })
     },

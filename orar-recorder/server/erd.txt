@@ -172,6 +172,8 @@ s1_form
 id integer PK FK >0- sampler.id
 fruits_correct integer NULL
 transportation_correct integer NULL
+fruits_confirmed boolean NULL
+transportation_confirmed boolean NULL
 
 
 s2_form

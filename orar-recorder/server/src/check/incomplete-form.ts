@@ -82,6 +82,7 @@ export function checkSamplerFormProgress(sampler: {
       })
     }
   }
+
   let demographic = checkForm('sampler_demographic', sampler.id!)
   if (demographic === 'all') {
     result.push({
@@ -120,6 +121,29 @@ export function checkSamplerFormProgress(sampler: {
       })
     }
   }
+
+  let s1 = proxy.s1_form[sampler.id!]
+  let s1_fields = []
+  if (!s1?.fruits_confirmed) {
+    s1_fields.push('fruits')
+  }
+  if (!s1?.transportation_confirmed) {
+    s1_fields.push('transportation')
+  }
+  if (s1_fields.length == 0) {
+    // s1 form is already completed
+  } else if (s1_fields.length == 2) {
+    result.push({
+      form: 's1_form',
+      fields: 'all',
+    })
+  } else {
+    result.push({
+      form: 's1_form',
+      fields: s1_fields.join(','),
+    })
+  }
+
   let eat = count(proxy.eat10_response, { sampler_id: sampler.id })
   if (eat != 10) {
     result.push({
@@ -127,6 +151,7 @@ export function checkSamplerFormProgress(sampler: {
       fields: `${eat}/10`,
     })
   }
+
   let ohip = count(proxy.ohip14_response, { sampler_id: sampler.id })
   if (ohip != 14) {
     result.push({
@@ -134,6 +159,7 @@ export function checkSamplerFormProgress(sampler: {
       fields: `${ohip}/14`,
     })
   }
+
   return result
 }
 

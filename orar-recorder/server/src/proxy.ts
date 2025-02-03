@@ -190,6 +190,8 @@ export type S1Form = {
   sampler?: Sampler
   fruits_correct: null | number
   transportation_correct: null | number
+  fruits_confirmed: null | boolean
+  transportation_confirmed: null | boolean
 }
 
 export type S2Form = {

@@ -365,6 +365,8 @@ export type GetSamplerS1FormOutput = {
       order: number
       is_transport: null | boolean
     }>
+    fruits_confirmed: boolean
+    transportation_confirmed: boolean
   }
   fruit_hints: Array<{
     content: string
@@ -438,6 +440,8 @@ export type SaveSamplerS1FormInput = {
       order: number
       is_transport: null | boolean
     }>
+    fruits_confirmed: boolean
+    transportation_confirmed: boolean
   }
 }
 export type SaveSamplerS1FormOutput = {

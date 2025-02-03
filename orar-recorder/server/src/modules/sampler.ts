@@ -938,6 +938,8 @@ let s1Form = object({
       is_transport: nullable(boolean()),
     }),
   ),
+  fruits_confirmed: boolean(),
+  transportation_confirmed: boolean(),
 })
 
 let select_s1_fruits = db.prepare<
@@ -1060,6 +1062,8 @@ defAPI('GET', '/samplers/:code/s1', {
         // transportation_correct: form?.transportation_correct || null,
         fruits,
         transports,
+        fruits_confirmed: !!form?.fruits_confirmed,
+        transportation_confirmed: !!form?.transportation_confirmed,
       },
       fruit_hints,
       transport_hints,
@@ -1149,6 +1153,8 @@ let saveFruitList = (options: {
       id: sampler_id,
       fruits_correct: null,
       transportation_correct: null,
+      fruits_confirmed: null,
+      transportation_confirmed: null,
     }
   }
 
@@ -1307,6 +1313,19 @@ defAPI('POST', '/samplers/:code/s1', {
     // }
 
     // saveForm(proxy.s1_form, sampler.id!, row)
+
+    let form = proxy.s1_form[sampler.id!]
+    if (form) {
+      form.fruits_confirmed = input.body.fruits_confirmed
+      form.transportation_confirmed = input.body.transportation_confirmed
+    } else {
+      proxy.s1_form[sampler.id!] = {
+        fruits_correct: null,
+        transportation_correct: null,
+        fruits_confirmed: input.body.fruits_confirmed,
+        transportation_confirmed: input.body.transportation_confirmed,
+      }
+    }
 
     saveFruitList({
       sampler_id: sampler.id!,
