@@ -154,13 +154,6 @@ left join tom_form on sampler.id = tom_form.id
 where sampler.code = :code
 `)
 
-type FormStatus = {
-  form: string
-  completed: boolean
-  hasStarted: boolean
-  not_needed: boolean
-}
-
 defAPI('GET', '/samplers/:code/form-status', {
   name: 'getSamplerFormStatus',
   inputParser: object({
