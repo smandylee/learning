@@ -172,6 +172,10 @@ function checkFormProgress() {
   }
   let result: Row[] = []
   for (let sampler of samplers) {
+    let demographic = proxy.sampler_demographic[sampler.id]
+    if (demographic?.inclusion_in_main_study == 'no') {
+      continue
+    }
     let progress = checkSamplerFormProgress(sampler)
     for (let item of progress) {
       result.push({
