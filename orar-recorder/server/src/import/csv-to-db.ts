@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'fs'
-import { parse } from 'csv-parse/sync'
+import { from_csv, csv_to_json } from '@beenotung/tslib/csv'
 import { db } from '../db'
 import { proxy } from '../proxy'
 
@@ -13,13 +13,10 @@ export function importCsvToDatabase() {
     const csvFilePath = `${csvFolderPath}/${file}`
 
     // Read the CSV file
-    const fileContent = readFileSync(csvFilePath)
+    const fileContent = readFileSync(csvFilePath).toString()
 
     // Parse the CSV content
-    const records = parse(fileContent, {
-      columns: true,
-      skip_empty_lines: true,
-    })
+    const records = csv_to_json(from_csv(fileContent)) as any[]
 
     // Insert records into the database
     db.transaction(() => {
