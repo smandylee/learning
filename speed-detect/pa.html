@@ -18,6 +18,34 @@
         padding: 0.25rem 0.5rem;
         font-size: 1rem;
       }
+
+      .pop-paper {
+        --columns: 5;
+        --size: calc(50px * var(--columns) + 10px * (var(--columns) - 1));
+        width: var(--size);
+        height: var(--size);
+        background-color: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .pop-cell {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
+      }
+      .pop-cell.idle {
+        background-color: rgba(255, 255, 255, 0.9);
+        border-radius: 50%;
+      }
+      .pop-cell.active {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 25%;
+      }
     </style>
   </head>
   <body>

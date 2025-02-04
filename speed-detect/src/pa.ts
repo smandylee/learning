@@ -123,8 +123,15 @@ startButton.onclick = async function startRecord() {
 }
 
 function increment(range: number) {
-  ;(timesText.textContent as any)++
   console.log('increment:', range)
+  ;(timesText.textContent as any)++
+
+  let cell = document.querySelector('.pop-cell.idle')
+  if (cell) {
+    cell.classList.remove('idle')
+    cell.classList.add('active')
+  }
+
   for (let [threshold, fire] of levels) {
     if (range >= threshold) {
       fire()
@@ -140,10 +147,18 @@ canvas.onmousemove = event => {
   mouseValue.textContent = value.toFixed(2)
 }
 
+let columns = 5
+let rows = 5
+let cells: HTMLElement[] = []
+for (let i = 0; i < columns * rows; i++) {
+  cells.push(div({ className: 'pop-cell idle' }))
+}
+
 document.body.appendChild(
   fragment([
     div({ className: 'buttons' }, [startButton, stopButton, restartButton]),
     div({ className: 'canvas-container' }, [canvas]),
+    div({ className: 'pop-paper' }, cells),
     p(['Max: ', maxText]),
     p(['State: ', stateText]),
     p(['Mouse Value: ', mouseValue]),
