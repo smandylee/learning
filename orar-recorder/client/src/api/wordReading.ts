@@ -15,5 +15,25 @@ export type GetWordReadingActionsOutput = {
   actions: Array<{
     id: number
     name: string
+    done: number
+    total: number
+  }>
+}
+
+// GET /api/word-reading/actions/:action_id
+export function getWordReadingSamples(input: GetWordReadingSamplesInput): Promise<GetWordReadingSamplesOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/word-reading/actions/${params.action_id}`)
+}
+export type GetWordReadingSamplesInput = {
+  params: {
+    action_id: number
+  }
+}
+export type GetWordReadingSamplesOutput = {
+  samples: Array<{
+    id: number
+    sampler_code: string
+    filename: string
   }>
 }

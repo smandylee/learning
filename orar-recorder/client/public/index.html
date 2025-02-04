@@ -627,6 +627,15 @@
         flex-direction: column;
       }
 
+      .word-reading--word-list {
+      }
+      .word-reading--word-item[data-status='complete'] {
+        color: green;
+      }
+      .word-reading--word-item[data-status='incomplete'] {
+        color: red;
+      }
+
       .word--rsbtn button {
         margin-right: 83px;
       }
@@ -818,13 +827,15 @@
                 巴士
               </button>
             </div>
-            <details>
+            <details id="wordReadingDetails">
               <summary>Choose word</summary>
               <div class="word-reading--word-list">
-                <div class="word-reading--word-item">1</div>
-                <div class="word-reading--word-item">1</div>
-                <div class="word-reading--word-item">1</div>
-                <div class="word-reading--word-item">1</div>
+                <div class="word-reading--word-item" data-status="complete">
+                  1
+                </div>
+                <div class="word-reading--word-item" data-status="incomplete">
+                  1
+                </div>
               </div>
             </details>
             <div class="sampler--list">

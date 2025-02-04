@@ -103,7 +103,7 @@ import {
   uploadEMGSample,
 } from './api/sEMG'
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
-import { getWordReadingActions } from './api/wordReading'
+import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -203,6 +203,9 @@ let fruitDataList = querySelector('#fruitDataList') as HTMLDataListElement
 let transportDataList = querySelector(
   '#transportDataList',
 ) as HTMLDataListElement
+let wordReadingDetails = querySelector(
+  '#wordReadingDetails',
+) as HTMLDetailsElement
 let wordReadingWordList = querySelector('.word-reading--word-list')
 let wordReadingWordItemTemplate = querySelector('.word-reading--word-item')
 let demographicFormTemplate = querySelector<HTMLTemplateElement>(
@@ -716,17 +719,30 @@ let sEMGTypesPromise = getsEMGTypes({})
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
+}
+wordReadingBtn.onclick(null as any)
+
+wordReadingDetails.ontoggle = async () => {
+  if (!wordReadingDetails.open) return
 
   let { actions } = await getWordReadingActions({})
 
   wordReadingWordList.textContent = ''
   for (let action of actions) {
-    let actionItem = wordReadingWordItemTemplate.cloneNode(true)
-    actionItem.textContent = action.name
+    let actionItem = wordReadingWordItemTemplate.cloneNode(true) as HTMLElement
+    actionItem.dataset.status =
+      action.done >= action.total ? 'complete' : 'incomplete'
+    actionItem.textContent = `${action.name} (${action.done}/${action.total})`
+    actionItem.onclick = async () => {
+      wordReadingDetails.open = false
+      let { samples } = await getWordReadingSamples({
+        params: { action_id: action.id },
+      })
+      console.log({ samples })
+    }
     wordReadingWordList.appendChild(actionItem)
   }
 }
-wordReadingBtn.onclick(null as any)
 
 sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open

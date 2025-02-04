@@ -1,6 +1,8 @@
 import { array, id, int, number, object, string } from 'cast.ts'
 import { defModule } from '../api'
 import { db } from '../db'
+import { filter } from 'better-sqlite3-proxy'
+import { proxy } from '../proxy'
 
 export let wordReadingModule = defModule({ name: 'wordReading' })
 let { defAPI } = wordReadingModule
@@ -10,11 +12,20 @@ let select_actions = db.prepare<
   {
     id: number
     name: string
+    done: number
+    total: number
   }
 >(/* sql */ `
-select id, name from action
-where name like '(Word reading)%'
-order by \`order\` asc
+    select
+    action.id
+  , action.name
+  , 0 as done
+  , count(action_sample.id) as total
+  from action
+  left join action_sample on action_sample.action_id = action.id
+  where name like '(Word reading)%'
+  group by action.id
+  order by \`order\` asc
 `)
 
 defAPI('GET', '/word-reading/actions', {
@@ -38,6 +49,35 @@ defAPI('GET', '/word-reading/actions', {
     }
     return {
       actions,
+    }
+  },
+})
+
+defAPI('GET', '/word-reading/actions/:action_id', {
+  name: 'getWordReadingSamples',
+  inputParser: object({
+    params: object({ action_id: id() }),
+  }),
+  outputParser: object({
+    samples: array(
+      object({
+        id: id(),
+        sampler_code: string(),
+        filename: string(),
+      }),
+    ),
+  }),
+  jwt: false,
+  fn(input) {
+    let samples = filter(proxy.action_sample, {
+      action_id: input.params.action_id,
+    })
+    return {
+      samples: samples.map(sample => ({
+        id: sample.id!,
+        sampler_code: sample.sampler!.code,
+        filename: sample.file!.filename,
+      })),
     }
   },
 })
