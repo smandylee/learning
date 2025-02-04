@@ -226,7 +226,7 @@ function ActionListPage(
                 <p class="ion-margin" id="modalMessage">
                   <Locale
                     en="Edits will be saved automatically."
-                    zh_hk="保存备注 ..."
+                    zh_hk="儲存備註 ..."
                     zh_cn="保存备注 ..."
                   />
                 </p>
