@@ -715,11 +715,12 @@ emit(
                   </div>
                 ) : null}
                 {type === 'diagnose' ? renderDiagnoseRecord() : null}
-                {type == 'training' && role === 'clinician' && last_perform ? (
-                  <div>
+                {type === 'training' && role === 'clinician' && last_perform ? (
+                  <div class="action-chart">
                     <ActionChart
                       patient_id={patient_id}
                       action_id={action_id}
+                      height={250}
                     />
                   </div>
                 ) : null}

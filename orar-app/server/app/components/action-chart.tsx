@@ -9,7 +9,12 @@ import { Locale } from './locale.js'
 import { filter, notNull } from 'better-sqlite3-proxy'
 
 // TODO calc standard-score
-export function ActionChart(attrs: { patient_id: number; action_id: number }) {
+export function ActionChart(attrs: {
+  patient_id: number
+  action_id: number
+  width?: number
+  height?: number
+}) {
   let { patient_id, action_id } = attrs
 
   let labels: string[] = []
@@ -70,6 +75,8 @@ export function ActionChart(attrs: { patient_id: number; action_id: number }) {
       </p>
       <Chart
         canvas_id={`action_${action_id}_chart`}
+        width={attrs.width}
+        height={attrs.height}
         type="bar"
         data_labels={labels}
         datasets={[
