@@ -528,6 +528,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     ),
   }
 
+  let i18n = {
+    Front: Locale({ en: 'Front', zh_hk: '前鏡頭', zh_cn: '前摄像头' }, context),
+    Back: Locale({ en: 'Back', zh_hk: '後鏡頭', zh_cn: '后摄像头' }, context),
+  }
+
   let diagnosis_report_id =
     find(proxy.diagnosis_report, { patient_id })?.id ||
     proxy.diagnosis_report.push({
@@ -663,11 +668,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <span>
                 <Locale en="Camera: " zh_hk="相機: " zh_cn="相机: " />
               </span>
-              <span id="cameraStatus">
-                <span>
-                  <Locale en="Front" zh_hk="相機" zh_cn="相机" />
-                </span>
-              </span>
+              <span id="cameraStatus">{i18n.Front}</span>
             </p>
             <ion-button
               onclick="toggleCameraDirection(this)"
@@ -797,7 +798,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
           function updateCameraStatus() {
               let mode = document.getElementById('cameraDirectionButton').dataset.facingMode;
-              document.getElementById('cameraStatus').textContent = mode === 'user' ? 'Front' : 'Back';
+              document.getElementById('cameraStatus').textContent = mode === 'user' ? '${i18n.Front}' : '${i18n.Back}';
           }
 
           function setStatus(status) {
