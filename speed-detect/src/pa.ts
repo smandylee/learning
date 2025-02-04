@@ -10,9 +10,9 @@ import {
 import { fireConfetti, fireEmoji, fireStar } from './confetti'
 
 const levels = [
-  [1, fireStar] as const,
-  [0.4, fireEmoji] as const,
-  [0.1, fireConfetti] as const,
+  [1.8, fireStar] as const,
+  [1.0, fireEmoji] as const,
+  [0.4, fireConfetti] as const,
 ]
 
 let threshold = levels[levels.length - 1][0]
