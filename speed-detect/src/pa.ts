@@ -7,8 +7,15 @@ import {
   span,
   text,
 } from 'dom-proxy'
+import { fireConfetti, fireEmoji, fireStar } from './confetti'
 
-let threshold = 0.32
+const levels = [
+  [1, fireStar] as const,
+  [0.4, fireEmoji] as const,
+  [0.1, fireConfetti] as const,
+]
+
+let threshold = levels[levels.length - 1][0]
 
 let canvas = canvasProxy({
   height: 100,
@@ -34,6 +41,26 @@ export function getAudioCapabilities() {
   return { autoGainControl, echoCancellation, noiseSuppression }
 }
 
+let history: number[] = []
+
+function drawHistory() {
+  let max = Math.max(...history)
+  maxText.textContent = max.toFixed(2)
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  for (let i = 0; i < history.length; i++) {
+    let value = history[i]
+    let left = (i / history.length) * canvas.width
+    let height = (value / max) * canvas.height
+    let width = canvas.width / history.length
+    let bottom = canvas.height
+    let top = bottom - height
+    context.fillStyle = 'red'
+    context.fillRect(left, top, width, height)
+  }
+}
+
+let currentMax = 0
+
 startButton.onclick = async function startRecord() {
   let audioCapabilities = getAudioCapabilities()
   let stream = await navigator.mediaDevices.getUserMedia({
@@ -54,30 +81,13 @@ startButton.onclick = async function startRecord() {
   let bufferLength = analyser.frequencyBinCount
   let dataArray = new Float32Array(bufferLength)
 
-  let history: number[] = []
-
-  function drawHistory() {
-    let max = Math.max(...history)
-    maxText.textContent = max.toFixed(2)
-    context.clearRect(0, 0, canvas.width, canvas.height)
-    for (let i = 0; i < history.length; i++) {
-      let value = history[i]
-      let left = (i / history.length) * canvas.width
-      let height = (value / max) * canvas.height
-      let width = canvas.width / history.length
-      let bottom = canvas.height
-      let top = bottom - height
-      context.fillStyle = 'red'
-      context.fillRect(left, top, width, height)
-    }
-  }
-
   function tick() {
     analyser.getFloatTimeDomainData(dataArray)
 
     let min = Math.min(...dataArray)
     let max = Math.max(...dataArray)
     let range = max - min
+    currentMax = Math.max(currentMax, range)
 
     history.push(range)
     drawHistory()
@@ -88,7 +98,8 @@ startButton.onclick = async function startRecord() {
       stateText.textContent = newState
     }
     if (oldState === 'Active' && newState === 'Idle') {
-      increment()
+      increment(currentMax)
+      currentMax = 0
     }
 
     timer = requestAnimationFrame(tick)
@@ -111,8 +122,15 @@ startButton.onclick = async function startRecord() {
   }
 }
 
-function increment() {
+function increment(range: number) {
   ;(timesText.textContent as any)++
+  console.log('increment:', range)
+  for (let [threshold, fire] of levels) {
+    if (range >= threshold) {
+      fire()
+      return
+    }
+  }
 }
 
 canvas.onmousemove = event => {
@@ -130,12 +148,21 @@ document.body.appendChild(
     p(['State: ', stateText]),
     p(['Mouse Value: ', mouseValue]),
     p(['Times: ', timesText]),
+    div(
+      { className: 'level--list' },
+      levels.map(([threshold], index) =>
+        div({ className: 'level-item' }, [
+          `Level ${levels.length - index}: ${threshold}`,
+        ]),
+      ),
+    ),
   ]),
 )
 
 function calcCanvasSize() {
   let rect = canvas.getBoundingClientRect()
   canvas.width = rect.width
+  drawHistory()
 }
 window.addEventListener('resize', calcCanvasSize)
 calcCanvasSize()
