@@ -117,6 +117,11 @@ startButton.onclick = async function startRecord() {
 
   restartButton.onclick = () => {
     history.length = 0
+    document.querySelectorAll('.pop-cell.active').forEach(cell => {
+      cell.classList.remove('active')
+      cell.classList.add('idle')
+    })
+    timesText.textContent = '0'
     cancelAnimationFrame(timer)
     timer = requestAnimationFrame(tick)
   }
