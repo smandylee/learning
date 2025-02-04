@@ -35,6 +35,8 @@ import { diagnoseListUrl } from './diagnose-list.js'
 import { formatTelWithRegion } from '../components/tel.js'
 import { dailyTestUrl } from './daily-test.js'
 import DateTimeText from '../components/datetime.js'
+import { IonItem } from '../components/ion-item.js'
+import { trainProgressUrl } from './app-train.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -299,6 +301,11 @@ function PatientProfile(
           )}
         </ion-item>
         {/* TODO show patient's training record */}
+        {role === 'clinician' ? (
+          <IonItem url={trainProgressUrl({ patient: patient_id })}>
+            <Locale en="Perform Training" zh_hk="進行訓練" zh_cn="进行训练" />
+          </IonItem>
+        ) : null}
       </ion-list>
       {env.MODE === 'SZ-demo' ? null : (
         <ion-list inset mode="ios">

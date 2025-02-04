@@ -759,7 +759,7 @@ function Main(
                     />
                   </div>
                 ) : null}
-                {type === 'training' && role == 'clinician' ? null : (
+                {type === 'training' && role == 'clinician' && false ? null : (
                   <IonButton
                     expand="block"
                     class="ion-margin-top"
