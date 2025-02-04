@@ -3,7 +3,7 @@ import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, WsContext } from '../context.js'
+import { DynamicContext, getContextTimezone, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -43,6 +43,11 @@ let style = Style(/* css */ `
   padding: 0.25rem;
   border: 1px solid #ccc;
   text-align: center;
+}
+
+.action--desc,
+.training-chart--desc {
+  margin-top: 0.5rem !important;
 }
 
 #ActionList ion-card-title {
@@ -109,6 +114,7 @@ let style = Style(/* css */ `
 .daily-chart {
   height: 200px;
   margin: 1rem 0 5rem 0;
+  margin-bottom: 0;
 }
 
 .daily-chart canvas {
@@ -220,7 +226,7 @@ function ActionListPage(
                 <p class="ion-margin" id="modalMessage">
                   <Locale
                     en="Edits will be saved automatically."
-                    zh_hk="保存备注 ..."
+                    zh_hk="儲存備註 ..."
                     zh_cn="保存备注 ..."
                   />
                 </p>
@@ -427,116 +433,7 @@ function Main(
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
-          // TODO calc standard-score
 
-          function renderChart() {
-            let labels: string[] = []
-            let scores: number[][] = []
-            let rows = filter(proxy.action_perform, {
-              score: notNull,
-              patient_id,
-              action_id,
-            })
-              .map(row => ({
-                score: row.score!,
-                submit_time: row.submit_time,
-              }))
-              .sort((a, b) => a.submit_time - b.submit_time)
-            for (let row of rows) {
-              let date = new TimezoneDate(row.submit_time)
-              date.timezone = +8
-              // let y = date.getFullYear()
-              let m = d2(date.getMonth() + 1)
-              let d = d2(date.getDate())
-              let label = `${m}-${d}`
-              if (label === labels[labels.length - 1]) {
-                // same day
-                scores[scores.length - 1].push(row.score)
-              } else {
-                // new day
-                labels.push(label)
-                scores.push([row.score])
-              }
-            }
-            if (labels.length === 1) {
-              labels = []
-              scores = []
-              for (let row of rows) {
-                let date = new TimezoneDate(row.submit_time)
-                date.timezone = +8
-                // let y = date.getFullYear()
-                let m = d2(date.getMonth() + 1)
-                let d = d2(date.getDate())
-                let label = `${m}-${d}`
-                labels.push(label)
-                scores.push([row.score])
-              }
-            }
-            let day_count = labels.length
-            let perform_count = scores.map(scores => scores.length)
-            let max_scores = scores.map(scores => max(scores)!)
-            let min_scores = scores.map(scores => min(scores)!)
-            let avg_scores = scores.map(scores => average(scores)!)
-            return (
-              <>
-                <p>
-                  <Locale
-                    en={`Total ${day_count} days of training`}
-                    zh_hk={`總共 ${day_count} 天訓練`}
-                    zh_cn={`总共 ${day_count} 天训练`}
-                  />
-                </p>
-                <Chart
-                  canvas_id={`action_${action_id}_chart`}
-                  type="bar"
-                  data_labels={labels}
-                  datasets={[
-                    { label: 'max', data: max_scores },
-                    { label: 'min', data: min_scores, hidden: true },
-                    { label: 'avg', data: avg_scores, hidden: true },
-                    { label: 'count', data: perform_count, hidden: true },
-                  ]}
-                />
-                <details>
-                  <summary>
-                    <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
-                  </summary>
-                  <table class="score--table">
-                    <thead>
-                      <tr>
-                        <th>
-                          <Locale en="Date" zh_hk="日期" zh_cn="日期" />
-                        </th>
-                        <th>#</th>
-                        <th>
-                          <Locale en="Max" zh_hk="最高" zh_cn="最高" />
-                        </th>
-                        <th>
-                          <Locale en="Min" zh_hk="最低" zh_cn="最低" />
-                        </th>
-                        <th>
-                          <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mapArray(labels, (label, index) => {
-                        return (
-                          <tr>
-                            <td>{label}</td>
-                            <td>{perform_count[index]}</td>
-                            <td>{max_scores[index].toFixed(2)}</td>
-                            <td>{min_scores[index].toFixed(2)}</td>
-                            <td>{avg_scores[index].toFixed(2)}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </details>
-              </>
-            )
-          }
           function renderDiagnoseRecord() {
             let records = select_diagnose_record.all({
               action_id,
@@ -603,7 +500,18 @@ function Main(
                         >
                           {record.score} -{' '}
                           {formatDateTimeText(
-                            { time: record.submit_time },
+                            {
+                              time: record.submit_time,
+                              options: {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: true,
+                              },
+                            },
                             context,
                           )}
                         </option>
@@ -670,87 +578,73 @@ function Main(
                   ) : null}
                 </div>
                 {type === 'training' ? (
-                  <>
-                    <div>
-                      <ion-badge
-                        color={
-                          perform_count >= train_times ? 'success' : 'light'
-                        }
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                      >
-                        {progressText({ perform_count, train_times }, context)}
-                      </ion-badge>
-                    </div>
-                    {perform_count >= train_times && (
-                      <div class="daily-chart">
-                        {(() => {
-                          let chartData = get_action_score_chart_data({
-                            action_id,
-                            patient_id,
-                            date_start_time: get_date_start_time(),
-                          })
-                          if (!chartData) return null
-                          return (
-                            <>
-                              <Chart
-                                canvas_id={`action_${action_id}_daily_chart`}
-                                type="line"
-                                data_labels={chartData.labels}
-                                datasets={chartData.datasets}
-                              />
-                              <table class="score--table">
-                                <thead>
-                                  <tr>
-                                    <th>
-                                      <Locale
-                                        en="Count"
-                                        zh_hk="次數"
-                                        zh_cn="次数"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Max"
-                                        zh_hk="最高"
-                                        zh_cn="最高"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Min"
-                                        zh_hk="最低"
-                                        zh_cn="最低"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Avg"
-                                        zh_hk="平均"
-                                        zh_cn="平均"
-                                      />
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  <tr>
-                                    <td>{chartData.stats.count}</td>
-                                    <td>{chartData.stats.max.toFixed(2)}</td>
-                                    <td>{chartData.stats.min.toFixed(2)}</td>
-                                    <td>{chartData.stats.avg.toFixed(2)}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </>
-                          )
-                        })()}
-                      </div>
-                    )}
-                  </>
+                  <div>
+                    <ion-badge
+                      color={perform_count >= train_times ? 'success' : 'light'}
+                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                    >
+                      {progressText({ perform_count, train_times }, context)}
+                    </ion-badge>
+                  </div>
+                ) : null}
+                {role === 'clinician' ? (
+                  <p class="action--desc">
+                    {formatActionDesc(type, action, context)}
+                  </p>
+                ) : null}
+                {type === 'training' && perform_count >= train_times ? (
+                  <div class="daily-chart">
+                    {(() => {
+                      let chartData = get_action_score_chart_data({
+                        action_id,
+                        patient_id,
+                        date_start_time: get_date_start_time(),
+                      })
+                      if (!chartData) return null
+                      return (
+                        <>
+                          <Chart
+                            canvas_id={`action_${action_id}_daily_chart`}
+                            type="line"
+                            data_labels={chartData.labels}
+                            datasets={chartData.datasets}
+                          />
+                          <table class="score--table">
+                            <thead>
+                              <tr>
+                                <th>
+                                  <Locale
+                                    en="Count"
+                                    zh_hk="次數"
+                                    zh_cn="次数"
+                                  />
+                                </th>
+                                <th>
+                                  <Locale en="Max" zh_hk="最高" zh_cn="最高" />
+                                </th>
+                                <th>
+                                  <Locale en="Min" zh_hk="最低" zh_cn="最低" />
+                                </th>
+                                <th>
+                                  <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
+                                <td>{chartData.stats.count}</td>
+                                <td>{chartData.stats.max.toFixed(2)}</td>
+                                <td>{chartData.stats.min.toFixed(2)}</td>
+                                <td>{chartData.stats.avg.toFixed(2)}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </>
+                      )
+                    })()}
+                  </div>
                 ) : null}
                 {type === 'diagnose' ? renderDiagnoseRecord() : null}
-                {role === 'clinician' ? (
-                  <p>{formatActionDesc(type, action, context)}</p>
-                ) : null}
                 {type == 'training' && role === 'clinician' && last_perform ? (
                   <div>
                     <ActionChart

@@ -61,7 +61,7 @@ export function ActionChart(attrs: { patient_id: number; action_id: number }) {
   let avg_scores = scores.map(scores => average(scores)!)
   return (
     <>
-      <p>
+      <p class="training-chart--desc">
         <Locale
           en={`Total ${day_count} days of training`}
           zh_hk={`總共 ${day_count} 天訓練`}
