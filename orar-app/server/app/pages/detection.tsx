@@ -249,14 +249,13 @@ function getNextActionId(args: {
       continue
     }
     let perform_count =
-      count_action_perform
-        .all({
-          patient_id,
-          is_training: type === 'training' ? 1 : 0,
-          is_diagnosis: type === 'diagnose' ? 1 : 0,
-          date_start_time,
-        })
-        .find(row => row.action_id === action.id)?.perform_count || 0
+      count_action_perform.get({
+        patient_id,
+        is_training: type === 'training' ? 1 : 0,
+        is_diagnosis: type === 'diagnose' ? 1 : 0,
+        date_start_time,
+        action_id: action.id!,
+      }) || 0
     let train_times = getTrainingTimes({
       patient_id,
       action_id: action.id!,
@@ -340,14 +339,13 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   }
 
   let perform_count =
-    count_action_perform
-      .all({
-        patient_id,
-        is_training: type === 'training' ? 1 : 0,
-        is_diagnosis: type === 'diagnose' ? 1 : 0,
-        date_start_time: get_date_start_time(),
-      })
-      .find(row => row.action_id === action_id)?.perform_count || 0
+    count_action_perform.get({
+      patient_id,
+      is_training: type === 'training' ? 1 : 0,
+      is_diagnosis: type === 'diagnose' ? 1 : 0,
+      date_start_time: get_date_start_time(),
+      action_id,
+    }) || 0
 
   let train_times = getTrainingTimes({
     patient_id,
@@ -1199,14 +1197,13 @@ function attachRoutes(app: Router) {
 
       if (type === 'training') {
         let perform_count =
-          count_action_perform
-            .all({
-              patient_id,
-              is_training: 1,
-              is_diagnosis: 0,
-              date_start_time: get_date_start_time(),
-            })
-            .find(row => row.action_id === action_id)?.perform_count || 1
+          count_action_perform.get({
+            patient_id,
+            is_training: 1,
+            is_diagnosis: 0,
+            date_start_time: get_date_start_time(),
+            action_id,
+          }) || 1
         messages.push([
           'update-text',
           '#performProgressSpan',

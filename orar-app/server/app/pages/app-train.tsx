@@ -10,7 +10,7 @@ import { Locale } from '../components/locale.js'
 import { BackToLink } from '../components/back-to-link.js'
 import {
   actionListUrl,
-  count_action_perform,
+  count_all_action_perform,
   get_date_start_time,
 } from './action-list.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -80,7 +80,7 @@ function TrainingPage(
     let done_times_count = 0
     let incomplete_times_count = 0
 
-    let rows = count_action_perform.all({
+    let rows = count_all_action_perform.all({
       patient_id: user.id!,
       date_start_time: get_date_start_time(),
       is_training: 1,

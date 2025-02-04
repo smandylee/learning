@@ -15,16 +15,17 @@ import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
 import { progressText } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
-import { getTrainingTimes } from '../store/training.js'
+import { getTrainingTimes, saveTrainingTimes } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
-import { d2 } from 'cast.ts'
+import { d2, number, object } from 'cast.ts'
 import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { formatActionDesc } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
+import { loadClientPlugin } from '../../client-plugin.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -144,6 +145,10 @@ function updateModalMessage() {
 }
 `)
 
+let sweetAlertPlugin = loadClientPlugin({
+  entryFile: 'dist/client/sweetalert.js',
+})
+
 function ActionListPage(
   attrs: { title: string; params: URLSearchParams },
   context: DynamicContext,
@@ -236,6 +241,7 @@ function ActionListPage(
         ) : null}
       </ion-content>
       {script}
+      {sweetAlertPlugin.node}
     </>
   )
 }
@@ -287,7 +293,7 @@ where action_id = :action_id
 order by submit_time desc
 `)
 
-export let count_action_perform = db.prepare<
+export let count_all_action_perform = db.prepare<
   {
     patient_id: number
     date_start_time: number
@@ -311,6 +317,32 @@ and patient_id = :patient_id
 and submit_time >= :date_start_time
 group by action.id
 `)
+
+export let count_action_perform = db
+  .prepare<
+    {
+      patient_id: number
+      date_start_time: number
+      is_training: number
+      is_diagnosis: number
+      action_id: number
+    },
+    number
+  >(
+    /* sql */ `
+select
+  count(action_perform.id) as perform_count
+from action
+left join action_perform
+ on action_perform.action_id = action.id
+and action_perform.is_training = :is_training
+and action_perform.is_diagnosis = :is_diagnosis
+and patient_id = :patient_id
+and submit_time >= :date_start_time
+where action.id = :action_id
+`,
+  )
+  .pluck()
 
 export function get_date_start_time() {
   let date_start = new TimezoneDate()
@@ -369,8 +401,8 @@ function get_action_score_chart_data(query: {
         },
       ],
       stats: {
-        max: max(scores)!,
-        min: min(scores)!,
+        max: max(scores),
+        min: min(scores),
         avg: average(scores),
         count: scores.length,
       },
@@ -401,7 +433,7 @@ function Main(
       </div>
     )
   }
-  let actions = count_action_perform.all({
+  let actions = count_all_action_perform.all({
     patient_id,
     date_start_time: get_date_start_time(),
     is_training: type === 'training' ? 1 : 0,
@@ -423,6 +455,10 @@ function Main(
             patient_id,
             action_id,
           })
+          if (type === 'training' && !train_times) {
+            /* skip actions that is not assigned with training times */
+            return null
+          }
           let action = proxy.action[action_id]
           let last_perform_id = select_last_perform.get({
             action_id,
@@ -457,7 +493,7 @@ function Main(
                     - performed: abnormal
                     - performed: outlier
                   */
-              <div data-state={state} data-action-id={action_id}>
+              <div data-state={state}>
                 <div class="diagnose--record-score-container">
                   <div>
                     <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
@@ -523,7 +559,7 @@ function Main(
             )
           }
           return (
-            <ion-card>
+            <ion-card data-action-id={action_id}>
               <ion-card-header>
                 <ion-card-title class="d-flex">
                   <span class="flex-grow" style="flex-shrink: 0">
@@ -580,6 +616,7 @@ function Main(
                 {type === 'training' ? (
                   <div>
                     <ion-badge
+                      class="progress-text"
                       color={perform_count >= train_times ? 'success' : 'light'}
                       style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                     >
@@ -592,7 +629,40 @@ function Main(
                     {formatActionDesc(type, action, context)}
                   </p>
                 ) : null}
-                {type === 'training' && perform_count >= train_times ? (
+                {role === 'clinician' ? (
+                  <ion-item class="ion-margin-bottom">
+                    <ion-input
+                      type="number"
+                      value={train_times}
+                      label={Locale(
+                        {
+                          en: 'Number of training',
+                          zh_hk: '訓練次數',
+                          zh_cn: '训练次数',
+                        },
+                        context,
+                      )}
+                      min="0"
+                    />
+                    <ion-button
+                      slot="end"
+                      onclick={`
+emit(
+  ${toRouteUrl(routes, '/training-plan/save', { json: true })},
+  {
+    patient_id: ${patient_id},
+    action_id: ${action_id},
+    train_times: this.closest('ion-item').querySelector('ion-input').value,
+  }
+)`}
+                    >
+                      <Locale en="Save" zh_hk="保存" zh_cn="保存" />
+                    </ion-button>
+                  </ion-item>
+                ) : null}
+                {type === 'training' &&
+                perform_count >= train_times &&
+                perform_count > 0 ? (
                   <div class="daily-chart">
                     {(() => {
                       let chartData = get_action_score_chart_data({
@@ -633,9 +703,9 @@ function Main(
                             <tbody>
                               <tr>
                                 <td>{chartData.stats.count}</td>
-                                <td>{chartData.stats.max.toFixed(2)}</td>
-                                <td>{chartData.stats.min.toFixed(2)}</td>
-                                <td>{chartData.stats.avg.toFixed(2)}</td>
+                                <td>{chartData.stats.max?.toFixed(2)}</td>
+                                <td>{chartData.stats.min?.toFixed(2)}</td>
+                                <td>{chartData.stats.avg?.toFixed(2)}</td>
                               </tr>
                             </tbody>
                           </table>
@@ -781,7 +851,7 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
     record.is_final = true
     throw new MessageException([
       'update-attrs',
-      `[data-action-id="${record.action_id}"][data-state]`,
+      `[data-action-id="${record.action_id}"] [data-state]`,
       { 'data-state': getActionPerformState(record) },
     ])
   } catch (error) {
@@ -793,6 +863,47 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
       `alert(${JSON.stringify(String(error))})`,
     ])
   }
+}
+
+let saveTrainingPlanParser = object({
+  patient_id: number(),
+  action_id: number(),
+  train_times: number(),
+})
+
+function SaveTrainingPlan(attrs: {}, context: WsContext) {
+  let role = getAuthUserRole(context)
+  if (role !== 'clinician') {
+    throw 'Only clinicians can save training plan.'
+  }
+  let { patient_id, action_id, train_times } = saveTrainingPlanParser.parse(
+    context.args![0],
+  )
+  saveTrainingTimes({ patient_id, action_id, train_times })
+  let perform_count =
+    count_action_perform.get({
+      action_id,
+      patient_id,
+      is_training: 1,
+      is_diagnosis: 0,
+      date_start_time: get_date_start_time(),
+    }) || 0
+  throw new MessageException([
+    'batch',
+    [
+      ['eval', `showToast('Saved','success', 'center-end')`],
+      [
+        'update-text',
+        `[data-action-id="${action_id}"] .progress-text`,
+        progressText({ perform_count, train_times }, context),
+      ],
+      [
+        'update-props',
+        `[data-action-id="${action_id}"] .progress-text`,
+        { color: perform_count >= train_times ? 'success' : 'light' },
+      ],
+    ],
+  ])
 }
 
 let routes = {
@@ -820,6 +931,11 @@ let routes = {
     title: apiEndpointTitle,
     description: 'mark an action performed as final for diagnosis report',
     node: <MarkActionPerformAsFinal />,
+  },
+  '/training-plan/save': {
+    title: apiEndpointTitle,
+    description: 'save training plan',
+    node: <SaveTrainingPlan />,
   },
 } satisfies Routes
 
