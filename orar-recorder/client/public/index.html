@@ -69,7 +69,7 @@
         padding: 0.25rem;
       }
       #wordReadingDialog .word--item input {
-        max-width: 5ch;
+        max-width: 6ch;
       }
       #audioChart {
         outline: 1px solid red;
@@ -602,6 +602,17 @@
         flex-grow: 1;
       }
 
+      #wordReadingDialog .word--item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+
+      .word--rsbtn button {
+        margin-right: 83px;
+      }
+
       dialog:not([open]) {
         display: none !important;
       }
@@ -675,6 +686,7 @@
         ></canvas>
         <div id="boundingBoxMessage" hidden></div>
       </div>
+
       <dialog id="actionDialog">
         <div class="controlBtnSet">
           <button onclick="actionDialog.open = false">Close</button>
@@ -771,6 +783,7 @@
         </div>
         <div id="systemDiv"></div>
       </dialog>
+
       <dialog id="wordReadingDialog">
         <div class="controlBtnSet">
           <button onclick="wordReadingDialog.open = false">Close</button>
@@ -778,7 +791,23 @@
         <h2>Word Reading Data</h2>
         <div class="container">
           <div style="flex-grow: 1">
-            <div id="wordReadingAction"><div>巴士</div></div>
+            <div id="wordReadingAction">
+              <button
+                class="wordSelectBtn"
+                style="background-color: rgb(237, 79, 79)"
+              >
+                巴士
+              </button>
+            </div>
+            <details>
+              <summary>Choose word</summary>
+              <div class="word-reading--word-list">
+                <div class="word-reading--word-item">1</div>
+                <div class="word-reading--word-item">1</div>
+                <div class="word-reading--word-item">1</div>
+                <div class="word-reading--word-item">1</div>
+              </div>
+            </details>
             <div class="sampler--list">
               <div class="sampler--item"><h3>Sampler</h3></div>
               <div>001 - <button>play</button></div>
@@ -804,58 +833,92 @@
                   <span class="word--timestamp">123</span>
                 </div>
                 <div>
+                  <input placeholder="score 1" size="4" />
+                  <input placeholder="score 2" size="4" />
+                  <input placeholder="score 3" size="4" />
+                  <input placeholder="score 4" size="4" />
+                </div>
+                <div>1st 士</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
+                  <input placeholder="score 1" size="4" />
+                  <input placeholder="score 2" size="4" />
+                  <input placeholder="score 3" size="4" />
+                  <input placeholder="score 4" size="4" />
+                </div>
+
+                <div>2nd 巴</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
                   <input placeholder="score 1" />
                   <input placeholder="score 2" />
                   <input placeholder="score 3" />
                   <input placeholder="score 4" />
                 </div>
+                <div>2nd 士</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
+                  <input placeholder="score 1" />
+                  <input placeholder="score 2" />
+                  <input placeholder="score 3" />
+                  <input placeholder="score 4" />
+                </div>
+
+                <div>3rd 巴</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
+                  <input placeholder="score 1" />
+                  <input placeholder="score 2" />
+                  <input placeholder="score 3" />
+                  <input placeholder="score 4" />
+                </div>
+                <div>3rd 士</div>
+                <div class="word--timestamps">
+                  <span class="word--timestamp">123</span>
+                  <span>-</span>
+                  <span class="word--timestamp">123</span>
+                </div>
+                <div>
+                  <input placeholder="score 1" />
+                  <input placeholder="score 2" />
+                  <input placeholder="score 3" />
+                  <input placeholder="score 4" />
+                </div>
+
+                <div class="word--rsbtn">
+                  <button
+                    id="resetBtn"
+                    class="resetBtn"
+                    style="background-color: rgb(237, 79, 79)"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    id="saveBtn"
+                    class="saveBtn"
+                    style="background-color: rgb(88, 249, 88)"
+                  >
+                    Save
+                  </button>
+                </div>
               </div>
             </div>
-
-            <!--
-
-          
-            <br><br>
-            <p>----------A-------B-------C-------D-</p>
-            <input id = "time" type="text" maxlength="4" size="1"/>
-            <input id = "time" type="text" maxlength="4" size="1"/>
-            <label for = "word">1st 巴</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <br></br>
-            <label for = "word">1st 士</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <br></br>
-            <label for = "word">2nd 巴</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <br></br>
-            <label for = "word">2nd 士</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <br></br>
-            <label for = "word">3rd 巴</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <br></br>
-            <label for = "word">3rd 士</label>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-            <input id = "rank" type="text" maxlength="1" size="1"/>
-
-            -->
           </div>
         </div>
       </dialog>

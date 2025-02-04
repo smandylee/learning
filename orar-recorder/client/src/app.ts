@@ -100,6 +100,7 @@ import {
   uploadEMGSample,
 } from './api/sEMG'
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
+import { getWordReadingActions } from './api/wordReading'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -198,6 +199,8 @@ let fruitDataList = querySelector('#fruitDataList') as HTMLDataListElement
 let transportDataList = querySelector(
   '#transportDataList',
 ) as HTMLDataListElement
+let wordReadingWordList = querySelector('.word-reading--word-list')
+let wordReadingWordItemTemplate = querySelector('.word-reading--word-item')
 let demographicFormTemplate = querySelector<HTMLTemplateElement>(
   'template[data-form="demographicForm"]',
 )
@@ -706,13 +709,20 @@ let normal_number_of_files = 26
 
 let sEMGTypesPromise = getsEMGTypes({})
 
-
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
+
+  let { actions } = await getWordReadingActions({})
+
+  wordReadingWordList.textContent = ''
+  for (let action of actions) {
+    let actionItem = wordReadingWordItemTemplate.cloneNode(true)
+    actionItem.textContent = action.name
+    wordReadingWordList.appendChild(actionItem)
+  }
 }
 wordReadingBtn.onclick(null as any)
-
 
 sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open
