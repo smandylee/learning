@@ -161,6 +161,7 @@ ta_repetitions integer NULL
 ka_repetitions integer NULL
 pataka_repetitions integer NULL
 
+
 c4_form
 -------
 id integer PK FK >0- sampler.id
@@ -382,6 +383,7 @@ forceTotal real NULL
 # sampler (60, 399)
 # action_sample (396, 404)
 # sampler_demographic (327, 1168)
+# a2_form (-653, -386)
 # c4_form (449, -196)
 # s1_form (-955, 111)
 # s2_form (-1286, -704)
@@ -399,3 +401,4 @@ forceTotal real NULL
 # eat10_question (-1047, 396)
 # eat10_response (-777, 396)
 # tom_form (-202, 1171)
+# sampler_data (750, -697)
