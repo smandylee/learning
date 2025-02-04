@@ -24,6 +24,7 @@ win.camera_round = (win.camera_round || 0) + 1
 
 let oklab = new_oklab()
 let rgb = new_rgb()
+let targetScore = 0.4
 
 // type Point = {
 //   x: number
@@ -390,7 +391,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
       action_id: args.action_id,
       faceLandmarkResult,
     })
-    let { score, upperLip, lowerLip } = result
+    let { score, upperLip, lowerLip, mouthPiece } = result
 
     // store into buffer
     let currentTimeMs = performance.now()
@@ -510,7 +511,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
         // [bio-feedback] adjust height based on mouth openness
         let height = lowerLip.y - upperLip.y
-        let size = (height / 2) * videoRect.height
+        let size = mouthPiece * targetScore * videoRect.height
+        console.log(mouthPiece)
         apple.style.setProperty('--size', `${size}px`)
 
         // [bio-feedback] adjust color based on mouth openness

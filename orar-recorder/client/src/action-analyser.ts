@@ -274,7 +274,7 @@ export function calcActionScore(args: {
     }
   }
 
-  return { faceLandmarkResult, score, upperLip, lowerLip }
+  return { faceLandmarkResult, score, upperLip, lowerLip, mouthPiece }
 }
 
 function calcMidpoint(
