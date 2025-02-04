@@ -37,6 +37,7 @@ import { dailyTestUrl } from './daily-test.js'
 import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
+import { toRouteUrl } from '../../url.js'
 let dev = env.MODE === 'dev'
 
 let style = Style(/* css */ `
@@ -572,5 +573,9 @@ let routes = {
     streaming: false,
   },
 } satisfies Routes
+
+export function profileUrl(query: { id: number }) {
+  return toRouteUrl(routes, '/app/profile', { query })
+}
 
 export default { routes }

@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
@@ -17,6 +17,8 @@ import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { proxy, User } from '../../../db/proxy.js'
 import { getTrainingTimes } from '../store/training.js'
 import { toRouteUrl } from '../../url.js'
+import { IonBackButton } from '../components/ion-back-button.js'
+import { profileUrl } from './app-profile.js'
 
 let style = Style(/* css */ `
 #train {
@@ -69,9 +71,11 @@ ion-card-subtitle {
 
 function TrainingPage(
   attrs: { title: string; patient: User | null },
-  context: Context,
+  context: DynamicContext,
 ) {
   let { title, patient } = attrs
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let patient_id = +params.get('patient')! || null
 
   function render_status(user: User) {
     let done_action_count = 0
@@ -197,6 +201,16 @@ function TrainingPage(
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
+          {patient_id ? (
+            <IonBackButton
+              href={profileUrl({ id: patient_id })}
+              color="light"
+              backText={Locale(
+                { en: 'Patient Profile', zh_hk: '病人資料', zh_cn: '病人资料' },
+                context,
+              )}
+            />
+          ) : null}
         </ion-toolbar>
       </ion-header>
 

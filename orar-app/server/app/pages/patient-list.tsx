@@ -20,6 +20,7 @@ import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { proxy } from '../../../db/proxy.js'
 import { getUserNickname } from '../format/nickname.js'
+import { profileUrl } from './app-profile.js'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -81,7 +82,7 @@ function Main(attrs: {}, context: Context) {
           let gender = user.gender
           return (
             <ion-item
-              href={`/app/profile?id=${patient.id}`}
+              href={profileUrl({ id: patient.id! })}
               onclick="emitHref(event)"
             >
               <div>
