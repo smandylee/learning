@@ -168,6 +168,15 @@ export type SamplerDemographic = {
   inclusion_in_main_study: null | ('yes' | 'no')
 }
 
+export type A2Form = {
+  id?: null | number
+  sampler?: Sampler
+  pa_repetitions: null | number
+  ta_repetitions: null | number
+  ka_repetitions: null | number
+  pataka_repetitions: null | number
+}
+
 export type C4Form = {
   id?: null | number
   sampler?: Sampler
@@ -181,6 +190,8 @@ export type S1Form = {
   sampler?: Sampler
   fruits_correct: null | number
   transportation_correct: null | number
+  fruits_confirmed: null | boolean
+  transportation_confirmed: null | boolean
 }
 
 export type S2Form = {
@@ -255,53 +266,20 @@ export type Word = {
 export type D2Form = {
   id?: null | number
   sampler?: Sampler
-  read_semg_pitch_1_done: null | boolean
-  read_semg_pitch_1_input: null | string
-  read_semg_pitch_2_done: null | boolean
-  read_semg_pitch_2_input: null | string
-  read_semg_pitch_3_done: null | boolean
-  read_semg_pitch_3_input: null | string
-  read_semg_pitch_4_done: null | boolean
-  read_semg_pitch_4_input: null | string
-  read_semg_pitch_5_done: null | boolean
-  read_semg_pitch_5_input: null | string
-  read_semg_pitch_6_done: null | boolean
-  read_semg_pitch_6_input: null | string
-}
-
-export type D1Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_vowel_1_done: null | boolean
-  read_semg_vowel_1_input: null | string
-  read_semg_vowel_2_done: null | boolean
-  read_semg_vowel_2_input: null | string
-  read_semg_vowel_3_done: null | boolean
-  read_semg_vowel_3_input: null | string
+  low_to_high: null | ('wfl' | 'reduced_range' | 'monopitch')
+  high_to_low: null | ('wfl' | 'reduced_range' | 'monopitch')
 }
 
 export type C3Form = {
   id?: null | number
   sampler?: Sampler
-  read_semg_rsst_c3: null | number
-}
-
-export type C1Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_resting_c1: null | boolean
+  times: null | number
 }
 
 export type B3Form = {
   id?: null | number
   sampler?: Sampler
-  read_semg_chewing_b3: null | number
-}
-
-export type B1Form = {
-  id?: null | number
-  sampler?: Sampler
-  read_semg_resting_b1: null | boolean
+  reading_mg_dL: null | number
 }
 
 export type S1Fruit = {
@@ -382,6 +360,30 @@ export type TomForm = {
   pharyngeal_dysphagia_score: null | number
 }
 
+export type SamplerData = {
+  id?: null | number
+  sampler?: Sampler
+  patientName: string
+  gender: null | ('Male' | 'Female' | 'Others')
+  dateOfBirth: null | string
+  scanDateTime: null | string
+  examDateTime: null | string
+  note: null | string
+  pressureFilter: null | string
+  areaRight: null | number
+  areaLeft: null | number
+  areaTotal: null | number
+  aveRight: null | number
+  aveLeft: null | number
+  aveTotal: null | number
+  maxRight: null | number
+  maxLeft: null | number
+  maxTotal: null | number
+  forceRight: null | number
+  forceLeft: null | number
+  forceTotal: null | number
+}
+
 export type DBProxy = {
   device: Device[]
   file: File[]
@@ -393,6 +395,7 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   sampler_demographic: SamplerDemographic[]
+  a2_form: A2Form[]
   c4_form: C4Form[]
   s1_form: S1Form[]
   s2_form: S2Form[]
@@ -400,11 +403,8 @@ export type DBProxy = {
   s8_form: S8Form[]
   word: Word[]
   d2_form: D2Form[]
-  d1_form: D1Form[]
   c3_form: C3Form[]
-  c1_form: C1Form[]
   b3_form: B3Form[]
-  b1_form: B1Form[]
   s1_fruit: S1Fruit[]
   s1_transport: S1Transport[]
   s8_animal: S8Animal[]
@@ -413,6 +413,7 @@ export type DBProxy = {
   eat10_question: Eat10Question[]
   eat10_response: Eat10Response[]
   tom_form: TomForm[]
+  sampler_data: SamplerData[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -456,6 +457,10 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
+    a2_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
     c4_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
@@ -481,23 +486,11 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
-    d1_form: [
-      /* foreign references */
-      ['sampler', { field: 'id', table: 'sampler' }],
-    ],
     c3_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
-    c1_form: [
-      /* foreign references */
-      ['sampler', { field: 'id', table: 'sampler' }],
-    ],
     b3_form: [
-      /* foreign references */
-      ['sampler', { field: 'id', table: 'sampler' }],
-    ],
-    b1_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
@@ -529,6 +522,10 @@ export let proxy = proxySchema<DBProxy>({
       ['question', { field: 'question_id', table: 'eat10_question' }],
     ],
     tom_form: [
+      /* foreign references */
+      ['sampler', { field: 'id', table: 'sampler' }],
+    ],
+    sampler_data: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

@@ -1,4 +1,16 @@
-import { IDBPObjectStore, IDBPTransaction, openDB } from 'idb'
+import { morphDatabase } from 'idb-migration'
+import {
+  DBSchema,
+  IDBPObjectStore,
+  IDBPTransaction,
+  IndexNames,
+  openDB,
+  StoreNames,
+} from 'idb'
+
+type DBTypes = {
+  'video-store': VideoRow
+}
 
 export type VideoRow = {
   id: number | string
@@ -10,56 +22,49 @@ export type VideoRow = {
 
 export type VideoStorage = Awaited<ReturnType<typeof getVideoStorage>>
 
-async function getVideoStorage() {
-  let dbName = 'video-db'
-  let dbVersion = 10
-  let db = await openDatabase()
-  async function openDatabase() {
-    return await openDB<VideoRow>(dbName, dbVersion, {
-      async upgrade(database, oldVersion, newVersion, transaction, event) {
-        console.log('indexedDB', { oldVersion, newVersion })
+let dbName = 'video-db'
 
-        // create video-store if not exist
-        try {
-          let videoStore = transaction.db.createObjectStore('video-store', {
-            keyPath: 'id',
-          })
-        } catch (error) {
-          // the video-store is already created
-        }
-
-        // setup index
-        try {
-          let videoStore = transaction.objectStore('video-store')
-          videoStore.createIndex('sampler_code', 'sampler_code')
-          videoStore.createIndex('action_id', 'action_id')
-        } catch (error) {
-          // the index is already created
-        }
-
-        // remove index of video_blob
-        try {
-          let videoStore = transaction.objectStore('video-store')
-          videoStore.deleteIndex('video_blob')
-        } catch (error) {
-          // the index is already deleted
-        }
-
-        transaction.commit()
+async function initDatabase() {
+  let db = await morphDatabase<DBTypes>({
+    db_name: dbName,
+    object_stores: [
+      {
+        store_name: 'video-store',
+        key_path: 'id',
+        auto_increment: false,
+        indexes: [
+          {
+            key_path: 'sampler_code',
+            unique: false,
+            multi_entry: false,
+          },
+          {
+            key_path: 'action_id',
+            unique: false,
+            multi_entry: false,
+          },
+        ],
       },
-    })
-  }
+    ],
+  })
+  return db
+}
+
+async function getVideoStorage() {
+  console.log('[storage] init database', { dbName })
+  let db = await initDatabase()
+  console.log('[storage] opened database', { db })
   async function runTransaction<T>(
     fn: (
       videoStore: IDBPObjectStore<
-        VideoRow,
+        DBTypes,
         string[],
         'video-store',
         'readwrite'
       >,
     ) => Promise<T>,
   ) {
-    let tx: IDBPTransaction<VideoRow, string[], 'readwrite'>
+    let tx: IDBPTransaction<DBTypes, string[], 'readwrite'>
     try {
       tx = db.transaction(['video-store'], 'readwrite')
     } catch (error) {
@@ -67,7 +72,7 @@ async function getVideoStorage() {
       if (!message.includes('The database connection is clos')) {
         throw error
       }
-      db = await openDatabase()
+      db = await initDatabase()
       tx = db.transaction(['video-store'], 'readwrite')
     }
     try {

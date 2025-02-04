@@ -14,17 +14,20 @@ import {
 } from './api/action'
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
+  getSamplerFormStatus,
   checkSamplerCode,
   getOhip14Form,
   getEat10Form,
   getSamplerDemographicForm,
   getSamplerList,
+  getSamplerA2Form,
   getSamplerS1Form,
   getSamplerS2Form,
   getSamplerS3Form,
   saveOhip14Form,
   saveEat10Form,
   saveSamplerDemographic,
+  saveSamplerA2Form,
   saveSamplerS1Form,
   saveSamplerS2Form,
   SaveSamplerS2FormInput,
@@ -36,21 +39,17 @@ import {
   saveSamplerS8Form,
   getSamplerS8Form,
   SaveSamplerS8FormInput,
-  getSamplerB1Form,
-  saveSamplerB1Form,
   getSamplerB3Form,
   saveSamplerB3Form,
-  getSamplerC1Form,
-  saveSamplerC1Form,
   getSamplerC3Form,
   saveSamplerC3Form,
   getSamplerC4Form,
   saveSamplerC4Form,
-  saveSamplerD1Form,
-  getSamplerD1Form,
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
+  getSamplerS1Status,
+  getAllFormProgress,
 } from './api/sampler'
 import {
   fileToBase64String,
@@ -72,6 +71,9 @@ import {
   fragment,
   h2,
   hr,
+  input,
+  label,
+  li,
   option,
   p,
   select,
@@ -84,6 +86,7 @@ import {
   th,
   thead,
   tr,
+  ul,
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
@@ -155,6 +158,7 @@ let devContainer = querySelector('#devContainer') as HTMLElement
 let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
+let formProgressBtn = querySelector('#formProgressBtn') as HTMLButtonElement
 let checkSpaceBtn = querySelector('#checkSpaceBtn') as HTMLButtonElement
 let devBtn = querySelector('#devBtn') as HTMLButtonElement
 let samplerBtn = querySelector('#samplerBtn') as HTMLButtonElement
@@ -1077,6 +1081,68 @@ sEMGUploadInput.onchange = async () => {
 }
 // sEMGUploadInput.onchange(null as any)
 
+formProgressBtn.onclick = async () => {
+  devDialog.open = !devDialog.open
+  if (!devDialog.open) return
+
+  systemDiv.textContent = 'Loading...'
+
+  let json = await getAllFormProgress({})
+
+  const forms = Array.from(new Set(json.items.map(item => item.form)))
+
+  function formatFormName(form: string) {
+    if (form == 'sampler_demographic') {
+      return 'Demographic'
+    }
+    if (form.endsWith('_form')) {
+      return form.replace('_form', '').toUpperCase()
+    }
+    return form
+  }
+
+  const items = json.items.map(item => {
+    let node = div({ className: 'form-progress--item' }, [
+      `[${item.sampler_code}] ${formatFormName(item.form)}`,
+      ul(item.fields.split(',').map(field => li([field]))),
+    ])
+    return { node, item }
+  })
+
+  systemDiv.textContent = ''
+  systemDiv.appendChild(
+    fragment([
+      h2(['Form Progress']),
+      p(['Pending Items: ', json.items.length]),
+      div(
+        { className: 'form-progress--form-checkbox-list' },
+        forms.map(form =>
+          label({ className: 'form-progress--form-checkbox-label' }, [
+            input({
+              type: 'checkbox',
+              name: form,
+              checked: true,
+              onchange(event) {
+                let input = event.target as HTMLInputElement
+                items.forEach(item => {
+                  if (item.item.form == form) {
+                    item.node.hidden = !input.checked
+                  }
+                })
+              },
+            }),
+            span([formatFormName(form)]),
+          ]),
+        ),
+      ),
+      div(
+        { className: 'form-progress--list' },
+        items.map(item => item.node),
+      ),
+    ]),
+  )
+}
+
 checkVersionBtn.onclick = async () => {
   alert('client version: ' + client_version)
   let json = await checkVersion({ body: { client_version } })
@@ -1145,10 +1211,21 @@ async function searchSamplers() {
 
   samplerList.textContent = ''
   for (let sampler of samplers) {
-    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLFormElement
+    let samplerItem = samplerItemTemplate.cloneNode(true) as HTMLElement
+
+    for (let summary of samplerItem.querySelectorAll('summary')) {
+      if (summary.childNodes.length != 1) continue
+      let text = summary.childNodes[0]
+      if (!(text instanceof Text)) continue
+      let str = text.textContent
+      if (!str) continue
+      text.textContent = str.trim()
+    }
 
     samplerItem.dataset.id = sampler.id.toString()
     samplerItem.dataset.code = sampler.code
+
+    updateSamplerFormStatus(samplerItem)
 
     querySelector('.sampler-item--title', samplerItem).textContent =
       `Sampler ${sampler.code} ${sampler.name_zh ? `(${sampler.name_zh})` : ''}`
@@ -1229,6 +1306,7 @@ function genLoadSamplerForm(options: {
 
       try {
         await methods.saveFormData()
+        await updateSamplerFormStatus(samplerItem)
         setButtonText(saveBtn, 'Saved')
       } catch (error) {
         submitError(error as Error)
@@ -1824,6 +1902,36 @@ function getWordState(field: HTMLElement, word: string) {
   }
 }
 
+let loadA2Form = genLoadSamplerForm({
+  formName: 'A2 Form',
+  attach: ({ form, sampler_code }) => ({
+    async loadFormData() {
+      let json = await getSamplerA2Form({ params: { code: sampler_code } })
+      form.a2_repetitions_pa.value = json.formData.a2_repetitions_pa
+      form.a2_repetitions_ta.value = json.formData.a2_repetitions_ta
+      form.a2_repetitions_ka.value = json.formData.a2_repetitions_ka
+      form.a2_repetitions_pataka.value = json.formData.a2_repetitions_pataka
+    },
+    async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
+
+      await saveSamplerA2Form({
+        params: { code: sampler_code },
+        body: {
+          a2_repetitions_pa: getNumberOrNull('a2_repetitions_pa'),
+          a2_repetitions_ta: getNumberOrNull('a2_repetitions_ta'),
+          a2_repetitions_ka: getNumberOrNull('a2_repetitions_ka'),
+          a2_repetitions_pataka: getNumberOrNull('a2_repetitions_pataka'),
+        },
+      })
+    },
+  }),
+})
+
 let loadS1Form = genLoadSamplerForm({
   formName: 'S1 Form',
   attach: ({ form, sampler_code }) => ({
@@ -1840,6 +1948,10 @@ let loadS1Form = genLoadSamplerForm({
       )
 
       let json = await getSamplerS1Form({ params: { code: sampler_code } })
+
+      form.fruits_confirmed.checked = json.formData.fruits_confirmed
+      form.transportation_confirmed.checked =
+        json.formData.transportation_confirmed
 
       await initWordList({
         type: 'is_fruit',
@@ -1895,6 +2007,8 @@ let loadS1Form = genLoadSamplerForm({
           transports,
           // fruits_correct: form.s1_fruits_correct.valueAsNumber,
           // transportation_correct: form.s1_transportation_correct.valueAsNumber,
+          fruits_confirmed: form.fruits_confirmed.checked,
+          transportation_confirmed: form.transportation_confirmed.checked,
         },
       })
     },
@@ -1970,10 +2084,16 @@ let loadS3Form = genLoadSamplerForm({
       form.s3_dry_swallow.value = json.formData.s3_dry_swallow
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
+
       await saveSamplerS3Form({
         params: { code: sampler_code },
         body: {
-          s3_dry_swallow: form.s3_dry_swallow.value,
+          s3_dry_swallow: getNumberOrNull('s3_dry_swallow'),
         },
       })
     },
@@ -2053,6 +2173,61 @@ let loadS8Form = genLoadSamplerForm({
       form.fluency_total_word.oninput = updateFluencyCorrectWord
       form.fluency_wrong_word.oninput = updateFluencyCorrectWord
       form.fluency_repeat_word.oninput = updateFluencyCorrectWord
+
+      let recallScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_score"]',
+        form,
+      )
+      let categoryHintScore = querySelector<HTMLSpanElement>(
+        '[data-field="category_hint_score"]',
+        form,
+      )
+      let multipleChoiceScore = querySelector<HTMLSpanElement>(
+        '[data-field="multiple_choice_score"]',
+        form,
+      )
+      let recallTotalScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_total_score"]',
+        form,
+      )
+      let recallDelayScore = querySelector<HTMLSpanElement>(
+        '[data-field="recall_delay_score"]',
+        form,
+      )
+      let selects = form.querySelectorAll<HTMLSelectElement>(
+        '[data-field="recall"] .inline-select-container-group .word-list .word-item select',
+      )
+      for (let select of selects) {
+        select.onchange = updateRecallScore
+      }
+      function countScore(from: number, to: number) {
+        let acc = 0
+        for (let i = from; i < to; i++) {
+          if (selects[i].value == 'true') {
+            acc++
+          }
+        }
+        return acc
+      }
+      function updateRecallScore() {
+        let a = countScore(0, 5)
+        recallScore.textContent = a.toString()
+        categoryHintScore.textContent = countScore(5, 10).toString()
+        multipleChoiceScore.textContent = countScore(10, 15).toString()
+        let b = 0
+        for (let i = 0; i < 5; i++) {
+          for (let t = 0; t < 3; t++) {
+            let index = i + t * 5
+            if (selects[index].value == 'true') {
+              b++
+              break
+            }
+          }
+        }
+        recallTotalScore.textContent = b.toString()
+        recallDelayScore.textContent = (a + b).toString()
+      }
+      updateRecallScore()
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerS8FormInput['body']) {
@@ -2123,54 +2298,23 @@ let loadS8Form = genLoadSamplerForm({
   }),
 })
 
-let loadB1Form = genLoadSamplerForm({
-  formName: 'B1 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerB1Form({ params: { code: sampler_code } })
-      form.read_semg_resting_b1.value = json.formData.read_semg_resting_b1
-    },
-    async saveFormData() {
-      await saveSamplerB1Form({
-        params: { code: sampler_code },
-        body: {
-          read_semg_resting_b1: form.read_semg_resting_b1.value,
-        },
-      })
-    },
-  }),
-})
-
 let loadB3Form = genLoadSamplerForm({
   formName: 'B3 Form',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerB3Form({ params: { code: sampler_code } })
-      form.read_semg_chewing_b3.value = json.formData.read_semg_chewing_b3
+      form.reading_mg_dL.value = json.formData.reading_mg_dL
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
       await saveSamplerB3Form({
         params: { code: sampler_code },
         body: {
-          read_semg_chewing_b3: form.read_semg_chewing_b3.value,
-        },
-      })
-    },
-  }),
-})
-
-let loadC1Form = genLoadSamplerForm({
-  formName: 'C1 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerC1Form({ params: { code: sampler_code } })
-      form.read_semg_resting_c1.value = json.formData.read_semg_resting_c1
-    },
-    async saveFormData() {
-      await saveSamplerC1Form({
-        params: { code: sampler_code },
-        body: {
-          read_semg_resting_c1: form.read_semg_resting_c1.value,
+          reading_mg_dL: getNumberOrNull('reading_mg_dL'),
         },
       })
     },
@@ -2182,13 +2326,18 @@ let loadC3Form = genLoadSamplerForm({
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerC3Form({ params: { code: sampler_code } })
-      form.read_semg_rsst_c3.value = json.formData.read_semg_rsst_c3
+      form.times.value = json.formData.times
     },
     async saveFormData() {
+      function getNumberOrNull(key: string): number | null {
+        let value = form[key].value
+        if (value === '') return null
+        return Number(value)
+      }
       await saveSamplerC3Form({
         params: { code: sampler_code },
         body: {
-          read_semg_rsst_c3: form.read_semg_rsst_c3.value,
+          times: getNumberOrNull('times'),
         },
       })
     },
@@ -2213,77 +2362,30 @@ let loadC4Form = genLoadSamplerForm({
   }),
 })
 
-let loadD1Form = genLoadSamplerForm({
-  formName: 'D1 Form',
-  attach: ({ form, sampler_code }) => ({
-    async loadFormData() {
-      let json = await getSamplerD1Form({ params: { code: sampler_code } })
-      form.read_semg_vowel_1_done.value = json.formData.read_semg_vowel_1_done
-      form.read_semg_vowel_1_input.value = json.formData.read_semg_vowel_1_input
-      form.read_semg_vowel_2_done.value = json.formData.read_semg_vowel_2_done
-      form.read_semg_vowel_2_input.value = json.formData.read_semg_vowel_2_input
-      form.read_semg_vowel_3_done.value = json.formData.read_semg_vowel_3_done
-      form.read_semg_vowel_3_input.value = json.formData.read_semg_vowel_3_input
-    },
-    async saveFormData() {
-      await saveSamplerD1Form({
-        params: { code: sampler_code },
-        body: {
-          read_semg_vowel_1_done: form.read_semg_vowel_1_done.value,
-          read_semg_vowel_1_input: form.read_semg_vowel_1_input.value,
-          read_semg_vowel_2_done: form.read_semg_vowel_2_done.value,
-          read_semg_vowel_2_input: form.read_semg_vowel_2_input.value,
-          read_semg_vowel_3_done: form.read_semg_vowel_3_done.value,
-          read_semg_vowel_3_input: form.read_semg_vowel_3_input.value,
-        },
-      })
-    },
-  }),
-})
-
 let loadD2Form = genLoadSamplerForm({
   formName: 'D2 Form',
   attach: ({ form, sampler_code }) => ({
     async loadFormData() {
       let json = await getSamplerD2Form({ params: { code: sampler_code } })
-      form.read_semg_pitch_1_done.value = json.formData.read_semg_pitch_1_done
-      form.read_semg_pitch_1_input.value = json.formData.read_semg_pitch_1_input
-      form.read_semg_pitch_2_done.value = json.formData.read_semg_pitch_2_done
-      form.read_semg_pitch_2_input.value = json.formData.read_semg_pitch_2_input
-      form.read_semg_pitch_3_done.value = json.formData.read_semg_pitch_3_done
-      form.read_semg_pitch_3_input.value = json.formData.read_semg_pitch_3_input
-      form.read_semg_pitch_4_done.value = json.formData.read_semg_pitch_4_done
-      form.read_semg_pitch_4_input.value = json.formData.read_semg_pitch_4_input
-      form.read_semg_pitch_5_done.value = json.formData.read_semg_pitch_5_done
-      form.read_semg_pitch_5_input.value = json.formData.read_semg_pitch_5_input
-      form.read_semg_pitch_6_done.value = json.formData.read_semg_pitch_6_done
-      form.read_semg_pitch_6_input.value = json.formData.read_semg_pitch_6_input
+      form.low_to_high.value = json.formData.low_to_high
+      form.high_to_low.value = json.formData.high_to_low
     },
     async saveFormData() {
       function getValue(key: keyof SaveSamplerD2FormInput['body']) {
         let value = form[key].value
         if (value === '') return null
-        if (value === 'null') return null
-        if (value === 'true') return true
-        if (value === 'false') return false
-        return value
+        if (value === 'wfl') return 'wfl'
+        if (value === 'reduced_range') return 'reduced_range'
+        if (value === 'monopitch') return 'monopitch'
+        throw new Error(
+          `invalid partial checkbox value, key: ${key}, value: ${value}`,
+        )
       }
-
       await saveSamplerD2Form({
         params: { code: sampler_code },
         body: {
-          read_semg_pitch_1_done: getValue('read_semg_pitch_1_done'),
-          read_semg_pitch_1_input: getValue('read_semg_pitch_1_input'),
-          read_semg_pitch_2_done: getValue('read_semg_pitch_2_done'),
-          read_semg_pitch_2_input: getValue('read_semg_pitch_2_input'),
-          read_semg_pitch_3_done: getValue('read_semg_pitch_3_done'),
-          read_semg_pitch_3_input: getValue('read_semg_pitch_3_input'),
-          read_semg_pitch_4_done: getValue('read_semg_pitch_4_done'),
-          read_semg_pitch_4_input: getValue('read_semg_pitch_4_input'),
-          read_semg_pitch_5_done: getValue('read_semg_pitch_5_done'),
-          read_semg_pitch_5_input: getValue('read_semg_pitch_5_input'),
-          read_semg_pitch_6_done: getValue('read_semg_pitch_6_done'),
-          read_semg_pitch_6_input: getValue('read_semg_pitch_6_input'),
+          low_to_high: getValue('low_to_high'),
+          high_to_low: getValue('high_to_low'),
         },
       })
     },
@@ -2421,16 +2523,14 @@ Object.assign(window, {
   loadDemographicForm,
   loadEat10Form,
   loadOhip14Form,
+  loadA2Form,
   loadS1Form,
   loadS2Form,
   loadS3Form,
   loadS8Form,
-  loadB1Form,
   loadB3Form,
-  loadC1Form,
   loadC3Form,
   loadC4Form,
-  loadD1Form,
   loadD2Form,
   loadTomForm,
 })
@@ -3137,4 +3237,44 @@ function setButtonText(
 ) {
   button.textContent = text
   patchButton(button, flag)
+}
+
+// function hasResponsesS1(form: HTMLFormElement): [number, number] {
+//   const fruitsList = form.querySelector('[data-list="fruits"]')
+//   const transportsList = form.querySelector('[data-list="transports"]')
+
+//   const fruitLabels = fruitsList?.querySelectorAll('.inline-label')?.length || 0
+//   const transportLabels =
+//     transportsList?.querySelectorAll('.inline-label')?.length || 0
+
+//   // More than 1 because there's always 1 default label for input
+//   return [fruitLabels, transportLabels]
+// }
+
+async function updateSamplerFormStatus(samplerItem: HTMLElement) {
+  let sampler_code = samplerItem.dataset.code
+  if (!sampler_code) {
+    showError({ title: 'Form Status Error', message: ['Missing sampler_code'] })
+    return
+  }
+  const json = await getSamplerFormStatus({
+    params: { code: sampler_code },
+  })
+
+  type Status = 'completed' | 'not-started' | 'not-completed'
+
+  let forms = samplerItem.querySelectorAll<HTMLElement>(`[data-form]`)
+  for (let form of forms) {
+    let name = form.dataset.form
+    let fields = json.forms.find(item => item.form == name)?.fields
+    let status: Status
+    if (!fields) {
+      status = 'completed'
+    } else if (fields == 'all' || fields.startsWith('0/')) {
+      status = 'not-started'
+    } else {
+      status = 'not-completed'
+    }
+    form.dataset.status = status
+  }
 }

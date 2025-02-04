@@ -32,10 +32,12 @@
       }
       #devContainer {
         position: fixed;
+        z-index: 1;
         top: 0;
         right: 0;
         padding: 0.25rem;
         display: flex;
+        flex-direction: column-reverse;
         gap: 0.25rem;
         backdrop-filter: blur(3px);
       }
@@ -116,6 +118,35 @@
         max-height: 100%;
         /* position: absolute; */
         /* transform: rotateY(180deg); */
+      }
+
+      .form-progress--form-checkbox-list {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .form-progress--form-checkbox-label {
+        display: inline-flex;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        gap: 0.5rem;
+      }
+
+      .form-progress--list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .form-progress--item {
+        padding: 0.5rem;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+      }
+
+      .form-progress--item ul {
+        margin: 0;
+        padding-inline-start: 1rem;
       }
 
       .anti-mirror {
@@ -383,6 +414,16 @@
         padding: 0.25rem;
       }
 
+      .sampler-item [data-status='completed'] summary {
+        color: green;
+      }
+      .sampler-item [data-status='not-started'] summary {
+        color: red;
+      }
+      .sampler-item [data-status='not-completed'] summary {
+        color: orange;
+      }
+
       .sampler-item button {
         opacity: 0;
         pointer-events: none;
@@ -534,31 +575,8 @@
         gap: 0.5rem;
       }
 
-      .b1Form .inline-select-container-group {
-        margin: 0.5rem;
-        margin-left: 0.75rem;
-      }
-      .b1Form .inline-select-container {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-      }
-
-      .d1Form .inline-select-input-container {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-      }
-
-      .d2Form .inline-select-input-container {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-      }
-
-      .d2Form .field-title {
-        font-weight: bold;
-        font-size: 1.2rem;
+      .d2Form .inline-label {
+        display: inline-block !important;
       }
 
       .subject--list {
@@ -663,8 +681,9 @@
           <div style="flex-grow: 1"></div>
           <button id="wordReadingBtn">Word Reading Data</button>
           <button id="sEMGBtn">sEMG Data</button>
-          <button id="checkVersionBtn">Check Version</button>
+          <button id="formProgressBtn">Form Progress</button>
           <button id="checkSpaceBtn">Check Disk Space</button>
+          <button id="checkVersionBtn">Check Version</button>
           <button id="devBtn">💾</button>
         </div>
         <div id="uploadProgressMessage"></div>
@@ -947,7 +966,10 @@
           <div class="sampler-item--header">
             <b class="sampler-item--title">Sampler 001</b>
           </div>
-          <details ontoggle="loadDemographicForm(event)">
+          <details
+            data-form="sampler_demographic"
+            ontoggle="loadDemographicForm(event)"
+          >
             <summary>Demographic</summary>
             <form class="demographicForm">
               <div class="save-button-container">
@@ -1273,7 +1295,42 @@
               </div>
             </template>
           </details>
-          <details ontoggle="loadS1Form(event)">
+          <details data-form="a2_form" ontoggle="loadA2Form(event)">
+            <summary>A2: ORAR – DDK</summary>
+            <form class="a2Form">
+              <div class="save-button-container">
+                <button class="sampler-item--save-btn">Save A2 Form</button>
+              </div>
+              <div class="field">
+                <label>Instructions</label>
+                <p>
+                  請在十秒內以最快速度講 /pa/ /ta/ /ka/
+                  /pataka/，需要講得清楚並且愈快愈好，可以先吸一口氣才開 始。
+                </p>
+                <div class="field-space"></div>
+              </div>
+              <div class="field">
+                <label># of repetitions: </label>
+                <label class="inline-label">
+                  <span>/pa/:</span>
+                  <input type="number" name="a2_repetitions_pa" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/ta/:</span>
+                  <input type="number" name="a2_repetitions_ta" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/ka/:</span>
+                  <input type="number" name="a2_repetitions_ka" min="0" />
+                </label>
+                <label class="inline-label">
+                  <span>/pataka/:</span>
+                  <input type="number" name="a2_repetitions_pataka" min="0" />
+                </label>
+              </div>
+            </form>
+          </details>
+          <details data-form="s1_form" ontoggle="loadS1Form(event)">
             <summary>S1: Category Fluency</summary>
             <form class="s1Form">
               <div class="save-button-container">
@@ -1297,7 +1354,7 @@
                   <div>重複詞語: <span data-field="repeated">-</span></div>
                   <div>非水果詞語: <span data-field="incorrect">-</span></div>
                   <div>總正確答案: <span data-field="correct">-</span></div>
-                  <div>總分: <span data-field="score">-</span>/9</div>
+                  <div hidden>總分: <span data-field="score">-</span>/9</div>
                 </div>
                 <div data-list="words">
                   <button data-state="correct">Correct</button>
@@ -1319,6 +1376,10 @@
                   </label>
                   Loading...
                 </div>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="fruits_confirmed" />
+                  <span>已完成水果名稱輸入</span>
+                </label>
               </div>
               <div class="field" data-field="transport">
                 <label>Result (交通工具)</label>
@@ -1329,7 +1390,7 @@
                     非交通工具詞語: <span data-field="incorrect">-</span>
                   </div>
                   <div>總正確答案: <span data-field="correct">-</span></div>
-                  <div>總分: <span data-field="score">-</span>/9</div>
+                  <div hidden>總分: <span data-field="score">-</span>/9</div>
                 </div>
                 <div data-list="words">
                   <button data-state="correct">Correct</button>
@@ -1337,10 +1398,14 @@
                   <button data-state="default">Default</button>
                 </div>
                 <div class="input-items" data-list="transports">Loading...</div>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="transportation_confirmed" />
+                  <span>已完成交通工具名稱輸入</span>
+                </label>
               </div>
             </form>
           </details>
-          <details ontoggle="loadS2Form(event)">
+          <details data-form="s2_form" ontoggle="loadS2Form(event)">
             <summary>S2: Personal narrative</summary>
             <form class="s2Form">
               <div class="save-button-container">
@@ -1457,7 +1522,7 @@
               </div>
             </form>
           </details>
-          <details ontoggle="loadS3Form(event)">
+          <details data-form="s3_form" ontoggle="loadS3Form(event)">
             <summary>S3: Dry swallow</summary>
             <form class="s3Form">
               <div class="save-button-container">
@@ -1477,7 +1542,7 @@
               </div>
             </form>
           </details>
-          <details ontoggle="loadEat10Form(event)">
+          <details data-form="eat10_form" ontoggle="loadEat10Form(event)">
             <summary>S6: EAT-10 Form</summary>
             <form class="eat10Form">
               <div class="save-button-container">
@@ -1515,7 +1580,7 @@
               </div>
             </form>
           </details>
-          <details ontoggle="loadOhip14Form(event)">
+          <details data-form="ohip14_form" ontoggle="loadOhip14Form(event)">
             <summary>S7: OHIP-14 Form</summary>
             <form class="ohip14Form">
               <div class="save-button-container">
@@ -1552,7 +1617,7 @@
               </div>
             </form>
           </details>
-          <details ontoggle="loadS8Form(event)">
+          <details data-form="s8_form" ontoggle="loadS8Form(event)" hidden>
             <summary>S8: MOCA-5</summary>
             <form class="s8Form">
               <div class="save-button-container">
@@ -1760,7 +1825,7 @@
                   </div>
                 </div>
               </div>
-              <div class="field">
+              <div class="field" data-field="recall">
                 <label>4. 延遲記憶</label>
                 <div class="inline-select-container-group">
                   <b>回憶詞語</b>
@@ -1897,34 +1962,30 @@
                     </div>
                   </div>
                 </div>
-              </div>
-            </form>
-          </details>
-          <details ontoggle="loadB1Form(event)">
-            <summary>B1: Masseter resting state sEMG</summary>
-            <form class="b1Form">
-              <div class="save-button-container">
-                <button class="sampler-item--save-btn">Save B1 Form</button>
-              </div>
-              <div class="field">
-                <label>Instructions</label>
-                <p>請安靜地坐喺度，唔好郁十秒鐘。</p>
-                <div class="field-space"></div>
-              </div>
-              <div class="field">
-                <label>sEMG (resting) </label>
                 <label class="inline-label">
-                  <span>DONE?</span>
-                  <select name="read_semg_resting_b1">
-                    <option value="null"></option>
-                    <option value="true">✓</option>
-                    <option value="false">✗</option>
-                  </select>
+                  <span>a) 回憶詞語: </span>
+                  <span data-field="recall_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>類目提示: </span>
+                  <span data-field="category_hint_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>多項選擇: </span>
+                  <span data-field="multiple_choice_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>b) 總回憶: </span>
+                  <span data-field="recall_total_score"></span> / 5
+                </label>
+                <label class="inline-label">
+                  <span>延遲記憶分數 (a+b): </span>
+                  <span data-field="recall_delay_score"></span> / 10
                 </label>
               </div>
             </form>
           </details>
-          <details ontoggle="loadB3Form(event)">
+          <details data-form="b3_form" ontoggle="loadB3Form(event)">
             <summary>B3: Chewing ability</summary>
             <form class="b3Form">
               <div class="save-button-container">
@@ -1943,33 +2004,12 @@
                 <label>Reading </label>
                 <label class="inline-label">
                   <span>mg/dL: </span>
-                  <input type="text" name="read_semg_chewing_b3" />
+                  <input type="text" name="reading_mg_dL" />
                 </label>
               </div>
             </form>
           </details>
-          <details ontoggle="loadC1Form(event)">
-            <summary>
-              C1: Suprahyoids and infrahyoids resting state sEMG
-            </summary>
-            <form class="c1Form">
-              <div class="save-button-container">
-                <button class="sampler-item--save-btn">Save C1 Form</button>
-              </div>
-              <div class="field">
-                <label>sEMG (resting) </label>
-                <label class="inline-label">
-                  <span>DONE?</span>
-                  <select name="read_semg_resting_c1">
-                    <option value="null"></option>
-                    <option value="true">✓</option>
-                    <option value="false">✗</option>
-                  </select>
-                </label>
-              </div>
-            </form>
-          </details>
-          <details ontoggle="loadC3Form(event)">
+          <details data-form="c3_form" ontoggle="loadC3Form(event)">
             <summary>C3: RSST</summary>
             <form class="c3Form">
               <div class="save-button-container">
@@ -1985,13 +2025,13 @@
               <div class="field">
                 <label>Result </label>
                 <label class="inline-label">
-                  <span>times/30 seconds</span>
-                  <input type="text" name="read_semg_rsst_c3" />
+                  <span>times/30 seconds: </span>
+                  <input type="number" name="times" min="0" />
                 </label>
               </div>
             </form>
           </details>
-          <details ontoggle="loadC4Form(event)">
+          <details data-form="c4_form" ontoggle="loadC4Form(event)">
             <summary>C4: Swallowing Trials</summary>
             <form class="c4Form">
               <div class="save-button-container">
@@ -2022,72 +2062,7 @@
               </div>
             </form>
           </details>
-          <details ontoggle="loadD1Form(event)">
-            <summary>D1: Vowel elongation task (MPT)</summary>
-            <form class="d1Form">
-              <div class="save-button-container">
-                <button class="sampler-item--save-btn">Save D1 Form</button>
-              </div>
-              <div class="field">
-                <label>Instructions</label>
-                <p>
-                  你可以先吸一口氣，然後盡量維持講 /a/，可以維持多久就多久。
-                </p>
-                <div class="field-space"></div>
-              </div>
-              <div class="field">
-                <label>Trials: </label>
-                <label class="inline-label">
-                  <b>1st trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_1_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_1_input" />
-                    </div>
-                  </div>
-                  <b>2nd trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_2_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_2_input" />
-                    </div>
-                  </div>
-                  <b>3rd trial: </b>
-                  <div class="word-list inline-select-input-container">
-                    <div class="word-item">
-                      <label>DONE? </label>
-                      <select name="read_semg_vowel_3_done">
-                        <option value="null"></option>
-                        <option value="true">✓</option>
-                        <option value="false">✗</option>
-                      </select>
-                    </div>
-                    <div class="word-item">
-                      <label>sEMG: </label>
-                      <input type="text" name="read_semg_vowel_3_input" />
-                    </div>
-                  </div>
-                </label>
-              </div>
-            </form>
-          </details>
-          <details ontoggle="loadD2Form(event)">
+          <details data-form="d2_form" ontoggle="loadD2Form(event)">
             <summary>D2: Pitch glide</summary>
             <form class="d2Form">
               <div class="save-button-container">
@@ -2097,122 +2072,35 @@
                 <label>Instructions</label>
                 <p>
                   我地跟住會測試控制聲調嘅能力，我地首先從低至高音開始，好似我咁
-                  （DEMONSTRATION）。 [After finishing first trial]
+                  （DEMONSTRATION）。
+                </p>
+                <p>
+                  [After finishing first trial]
                   我地跟住會試下由高去低音，好似咁樣 （DEMONSTRATION）。
                 </p>
                 <div class="field-space"></div>
               </div>
-              <label class="field-title"
-                >Low to high: WFL/ reduced range/ monopitch
-              </label>
               <div class="field">
-                <div class="inline-select-container-group">
-                  <label class="inline-label">
-                    <b>1st trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_1_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_1_input" />
-                      </div>
-                    </div>
-                    <b>2nd trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_2_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_2_input" />
-                      </div>
-                    </div>
-                    <b>3rd trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_3_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_3_input" />
-                      </div>
-                    </div>
-                  </label>
-                </div>
+                <label for="low_to_high">Low to high</label>
+                <select id="low_to_high">
+                  <option value=""></option>
+                  <option value="wfl">WFL</option>
+                  <option value="reduced_range">reduced range</option>
+                  <option value="monopitch">monopitch</option>
+                </select>
               </div>
-              <label class="field-title"
-                >High to low: WFL/ reduced range/ monopitch
-              </label>
               <div class="field">
-                <div class="inline-select-container-group">
-                  <label class="inline-label">
-                    <b>4th trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_4_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_4_input" />
-                      </div>
-                    </div>
-                    <b>5th trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_5_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_5_input" />
-                      </div>
-                    </div>
-                    <b>6th trial: </b>
-                    <div class="word-list inline-select-input-container">
-                      <div class="word-item">
-                        <label>DONE? </label>
-                        <select name="read_semg_pitch_6_done">
-                          <option value="null"></option>
-                          <option value="true">✓</option>
-                          <option value="false">✗</option>
-                        </select>
-                      </div>
-                      <div class="word-item">
-                        <label>sEMG: </label>
-                        <input type="text" name="read_semg_pitch_6_input" />
-                      </div>
-                    </div>
-                  </label>
-                </div>
+                <label for="high_to_low">High to low</label>
+                <select id="high_to_low">
+                  <option value=""></option>
+                  <option value="wfl">WFL</option>
+                  <option value="reduced_range">reduced range</option>
+                  <option value="monopitch">monopitch</option>
+                </select>
               </div>
             </form>
           </details>
-          <details ontoggle="loadTomForm(event)">
+          <details data-form="tom_form" ontoggle="loadTomForm(event)">
             <summary>TOM Form</summary>
             <form class="tomForm">
               <div class="save-button-container">

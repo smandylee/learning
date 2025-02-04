@@ -14,19 +14,24 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
+import {
+  del,
+  filter,
+  find,
+  seedRow,
+  unProxy,
+  count,
+} from 'better-sqlite3-proxy'
 import {
   C4Form,
   proxy,
+  A2Form,
   S1Form,
   S2Form,
   S3Form,
   S8Form,
-  B1Form,
   B3Form,
-  C1Form,
   C3Form,
-  D1Form,
   D2Form,
   SamplerDemographic,
   TomForm,
@@ -34,11 +39,18 @@ import {
 import { HttpError } from '../http.error'
 import { db } from '../db'
 import { get_word } from '../word'
+import {
+  checkForm,
+  checkFormProgress,
+  checkSamplerFormProgress,
+  forms,
+  SamplerFormProgressItem,
+} from '../check/incomplete-form'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
 
-defAPI('GET', '/samplers/:code', {
+defAPI('GET', '/samplers/:code/check', {
   name: 'checkSamplerCode',
   inputParser: object({
     params: object({
@@ -142,6 +154,78 @@ from sampler
 left join tom_form on sampler.id = tom_form.id
 where sampler.code = :code
 `)
+
+defAPI('GET', '/samplers/form-progress', {
+  name: 'getAllFormProgress',
+  inputParser: object({}),
+  outputParser: object({
+    items: array(
+      object({
+        sampler_code: string(),
+        form: string(),
+        fields: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let items = checkFormProgress()
+    return { items }
+  },
+})
+
+defAPI('GET', '/samplers/:code/form-status', {
+  name: 'getSamplerFormStatus',
+  inputParser: object({
+    params: object({
+      code: string(),
+    }),
+  }),
+  outputParser: object({
+    forms: array(
+      object({
+        form: string(),
+        fields: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let forms = checkSamplerFormProgress({ id: sampler.id! })
+
+    return { forms }
+  },
+})
+
+defAPI('GET', '/samplers/:code/s1-status', {
+  name: 'getSamplerS1Status',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    fruits_count: number(),
+    transport_count: number(),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let fruits_count = filter(proxy.s1_fruit, {
+      s1_form_id: sampler.id!,
+    }).length
+    let transport_count = filter(proxy.s1_transport, {
+      s1_form_id: sampler.id!,
+    }).length
+
+    // console.log('has_fruits', has_fruits)
+    // console.log('has_transport', has_transport)
+    return { fruits_count, transport_count }
+  },
+})
 
 defAPI('GET', '/samplers/:code/tom', {
   name: 'getSamplerTomForm',
@@ -497,19 +581,16 @@ defAPI('GET', '/samplers/:code/demographic', {
   },
 })
 
+let pitchValueParser = values([
+  'wfl' as const,
+  'reduced_range' as const,
+  'monopitch' as const,
+  null,
+])
+
 let d2Form = object({
-  read_semg_pitch_1_done: nullable(boolean()),
-  read_semg_pitch_1_input: nullable(string()),
-  read_semg_pitch_2_done: nullable(boolean()),
-  read_semg_pitch_2_input: nullable(string()),
-  read_semg_pitch_3_done: nullable(boolean()),
-  read_semg_pitch_3_input: nullable(string()),
-  read_semg_pitch_4_done: nullable(boolean()),
-  read_semg_pitch_4_input: nullable(string()),
-  read_semg_pitch_5_done: nullable(boolean()),
-  read_semg_pitch_5_input: nullable(string()),
-  read_semg_pitch_6_done: nullable(boolean()),
-  read_semg_pitch_6_input: nullable(string()),
+  low_to_high: pitchValueParser,
+  high_to_low: pitchValueParser,
 })
 
 defAPI('GET', '/samplers/:code/d2', {
@@ -527,53 +608,8 @@ defAPI('GET', '/samplers/:code/d2', {
     let form = proxy.d2_form[sampler.id!]
     return {
       formData: {
-        read_semg_pitch_1_done: form?.read_semg_pitch_1_done ?? null,
-        read_semg_pitch_1_input: form?.read_semg_pitch_1_input ?? null,
-        read_semg_pitch_2_done: form?.read_semg_pitch_2_done ?? null,
-        read_semg_pitch_2_input: form?.read_semg_pitch_2_input ?? null,
-        read_semg_pitch_3_done: form?.read_semg_pitch_3_done ?? null,
-        read_semg_pitch_3_input: form?.read_semg_pitch_3_input ?? null,
-        read_semg_pitch_4_done: form?.read_semg_pitch_4_done ?? null,
-        read_semg_pitch_4_input: form?.read_semg_pitch_4_input ?? null,
-        read_semg_pitch_5_done: form?.read_semg_pitch_5_done ?? null,
-        read_semg_pitch_5_input: form?.read_semg_pitch_5_input ?? null,
-        read_semg_pitch_6_done: form?.read_semg_pitch_6_done ?? null,
-        read_semg_pitch_6_input: form?.read_semg_pitch_6_input ?? null,
-      },
-    }
-  },
-})
-
-let d1Form = object({
-  read_semg_vowel_1_done: nullable(boolean()),
-  read_semg_vowel_1_input: nullable(string()),
-  read_semg_vowel_2_done: nullable(boolean()),
-  read_semg_vowel_2_input: nullable(string()),
-  read_semg_vowel_3_done: nullable(boolean()),
-  read_semg_vowel_3_input: nullable(string()),
-})
-
-defAPI('GET', '/samplers/:code/d1', {
-  name: 'getSamplerD1Form',
-  inputParser: object({
-    params: object({ code: string() }),
-  }),
-  outputParser: object({
-    formData: d1Form,
-  }),
-  jwt: true,
-  fn(input) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-    let form = proxy.d1_form[sampler.id!]
-    return {
-      formData: {
-        read_semg_vowel_1_done: form?.read_semg_vowel_1_done ?? null,
-        read_semg_vowel_1_input: form?.read_semg_vowel_1_input ?? null,
-        read_semg_vowel_2_done: form?.read_semg_vowel_2_done ?? null,
-        read_semg_vowel_2_input: form?.read_semg_vowel_2_input ?? null,
-        read_semg_vowel_3_done: form?.read_semg_vowel_3_done ?? null,
-        read_semg_vowel_3_input: form?.read_semg_vowel_3_input ?? null,
+        low_to_high: form?.low_to_high ?? null,
+        high_to_low: form?.high_to_low ?? null,
       },
     }
   },
@@ -614,7 +650,7 @@ defAPI('GET', '/samplers/:code/c4', {
 })
 
 let c3Form = object({
-  read_semg_rsst_c3: nullable(number()),
+  times: nullable(number()),
 })
 
 defAPI('GET', '/samplers/:code/c3', {
@@ -623,9 +659,7 @@ defAPI('GET', '/samplers/:code/c3', {
     params: object({ code: string() }),
   }),
   outputParser: object({
-    formData: object({
-      read_semg_rsst_c3: nullable(number()),
-    }),
+    formData: c3Form,
   }),
   jwt: true,
   fn(input) {
@@ -634,39 +668,14 @@ defAPI('GET', '/samplers/:code/c3', {
     let form = proxy.c3_form[sampler.id!]
     return {
       formData: {
-        read_semg_rsst_c3: form?.read_semg_rsst_c3 ?? null,
-      },
-    }
-  },
-})
-
-let c1Form = object({
-  read_semg_resting_c1: nullable(boolean()),
-})
-
-defAPI('GET', '/samplers/:code/c1', {
-  name: 'getSamplerC1Form',
-  inputParser: object({
-    params: object({ code: string() }),
-  }),
-  outputParser: object({
-    formData: c1Form,
-  }),
-  jwt: true,
-  fn(input) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-    let form = proxy.c1_form[sampler.id!]
-    return {
-      formData: {
-        read_semg_resting_c1: form?.read_semg_resting_c1 ?? null,
+        times: form?.times ?? null,
       },
     }
   },
 })
 
 let b3Form = object({
-  read_semg_chewing_b3: nullable(number()),
+  reading_mg_dL: nullable(number()),
 })
 
 defAPI('GET', '/samplers/:code/b3', {
@@ -676,7 +685,7 @@ defAPI('GET', '/samplers/:code/b3', {
   }),
   outputParser: object({
     formData: object({
-      read_semg_chewing_b3: nullable(number()),
+      reading_mg_dL: nullable(number()),
     }),
   }),
   jwt: true,
@@ -686,32 +695,7 @@ defAPI('GET', '/samplers/:code/b3', {
     let form = proxy.b3_form[sampler.id!]
     return {
       formData: {
-        read_semg_chewing_b3: form?.read_semg_chewing_b3 ?? null,
-      },
-    }
-  },
-})
-
-let b1Form = object({
-  read_semg_resting_b1: nullable(boolean()),
-})
-
-defAPI('GET', '/samplers/:code/b1', {
-  name: 'getSamplerB1Form',
-  inputParser: object({
-    params: object({ code: string() }),
-  }),
-  outputParser: object({
-    formData: b1Form,
-  }),
-  jwt: true,
-  fn(input) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-    let form = proxy.b1_form[sampler.id!]
-    return {
-      formData: {
-        read_semg_resting_b1: form?.read_semg_resting_b1 ?? null,
+        reading_mg_dL: form?.reading_mg_dL ?? null,
       },
     }
   },
@@ -968,6 +952,8 @@ let s1Form = object({
       is_transport: nullable(boolean()),
     }),
   ),
+  fruits_confirmed: boolean(),
+  transportation_confirmed: boolean(),
 })
 
 let select_s1_fruits = db.prepare<
@@ -1090,10 +1076,66 @@ defAPI('GET', '/samplers/:code/s1', {
         // transportation_correct: form?.transportation_correct || null,
         fruits,
         transports,
+        fruits_confirmed: !!form?.fruits_confirmed,
+        transportation_confirmed: !!form?.transportation_confirmed,
       },
       fruit_hints,
       transport_hints,
     }
+  },
+})
+
+let a2Form = object({
+  a2_repetitions_pa: nullable(number({ min: 0 })),
+  a2_repetitions_ta: nullable(number({ min: 0 })),
+  a2_repetitions_ka: nullable(number({ min: 0 })),
+  a2_repetitions_pataka: nullable(number({ min: 0 })),
+})
+
+defAPI('GET', '/samplers/:code/a2', {
+  name: 'getSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: a2Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.a2_form[sampler_id]
+    return {
+      formData: {
+        a2_repetitions_pa: form?.pa_repetitions || null,
+        a2_repetitions_ta: form?.ta_repetitions || null,
+        a2_repetitions_ka: form?.ka_repetitions || null,
+        a2_repetitions_pataka: form?.pataka_repetitions || null,
+      },
+    }
+  },
+})
+
+defAPI('POST', '/samplers/:code/a2', {
+  name: 'saveSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: a2Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let row: Omit<A2Form, 'id'> = {
+      pa_repetitions: input.body.a2_repetitions_pa,
+      ta_repetitions: input.body.a2_repetitions_ta,
+      ka_repetitions: input.body.a2_repetitions_ka,
+      pataka_repetitions: input.body.a2_repetitions_pataka,
+    }
+    saveForm(proxy.a2_form, sampler.id!, row)
+    return {}
   },
 })
 
@@ -1117,6 +1159,18 @@ let saveFruitList = (options: {
   new_fruits: { order: number; content: string; is_fruit: boolean | null }[]
 }) => {
   let { sampler_id, new_fruits } = options
+
+  // Ensure s1_form exists
+  if (!proxy.s1_form[sampler_id]) {
+    // console.log('Creating s1_form for sampler_id:', sampler_id)
+    proxy.s1_form[sampler_id] = {
+      id: sampler_id,
+      fruits_correct: null,
+      transportation_correct: null,
+      fruits_confirmed: null,
+      transportation_confirmed: null,
+    }
+  }
 
   // delete fruits that are no longer in the input, or update the word if changed
   let existing_fruits = filter(proxy.s1_fruit, { s1_form_id: sampler_id })
@@ -1274,6 +1328,19 @@ defAPI('POST', '/samplers/:code/s1', {
 
     // saveForm(proxy.s1_form, sampler.id!, row)
 
+    let form = proxy.s1_form[sampler.id!]
+    if (form) {
+      form.fruits_confirmed = input.body.fruits_confirmed
+      form.transportation_confirmed = input.body.transportation_confirmed
+    } else {
+      proxy.s1_form[sampler.id!] = {
+        fruits_correct: null,
+        transportation_correct: null,
+        fruits_confirmed: input.body.fruits_confirmed,
+        transportation_confirmed: input.body.transportation_confirmed,
+      }
+    }
+
     saveFruitList({
       sampler_id: sampler.id!,
       new_fruits,
@@ -1406,30 +1473,6 @@ defAPI('POST', '/samplers/:code/s8', {
   },
 })
 
-defAPI('POST', '/samplers/:code/b1', {
-  name: 'saveSamplerB1Form',
-  inputParser: object({
-    params: object({
-      code: string(),
-    }),
-    body: b1Form,
-  }),
-  outputParser: object({}),
-  jwt: true,
-  fn(input) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-
-    let row: Omit<B1Form, 'id'> = {
-      read_semg_resting_b1: input.body.read_semg_resting_b1,
-    }
-
-    saveForm(proxy.b1_form, sampler.id!, row)
-
-    return {}
-  },
-})
-
 defAPI('POST', '/samplers/:code/b3', {
   name: 'saveSamplerB3Form',
   inputParser: object({
@@ -1443,30 +1486,9 @@ defAPI('POST', '/samplers/:code/b3', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<B3Form, 'id'> = {
-      read_semg_chewing_b3: input.body.read_semg_chewing_b3,
+      reading_mg_dL: input.body.reading_mg_dL,
     }
     saveForm(proxy.b3_form, sampler.id!, row)
-    return {}
-  },
-})
-
-defAPI('POST', '/samplers/:code/c1', {
-  name: 'saveSamplerC1Form',
-  inputParser: object({
-    params: object({ code: string() }),
-    body: c1Form,
-  }),
-  outputParser: object({}),
-  jwt: true,
-  fn(input, jwt) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) {
-      throw new HttpError(404, 'sampler not found')
-    }
-    let row: Omit<C1Form, 'id'> = {
-      read_semg_resting_c1: input.body.read_semg_resting_c1,
-    }
-    saveForm(proxy.c1_form, sampler.id!, row)
     return {}
   },
 })
@@ -1484,7 +1506,7 @@ defAPI('POST', '/samplers/:code/c3', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<C3Form, 'id'> = {
-      read_semg_rsst_c3: input.body.read_semg_rsst_c3,
+      times: input.body.times,
     }
     saveForm(proxy.c3_form, sampler.id!, row)
     return {}
@@ -1512,31 +1534,6 @@ defAPI('POST', '/samplers/:code/c4', {
   },
 })
 
-defAPI('POST', '/samplers/:code/d1', {
-  name: 'saveSamplerD1Form',
-  inputParser: object({
-    params: object({ code: string() }),
-    body: d1Form,
-  }),
-  outputParser: object({}),
-  jwt: true,
-  fn(input, jwt) {
-    let sampler = find(proxy.sampler, { code: input.params.code })
-    if (!sampler) throw new HttpError(404, 'sampler not found')
-
-    let row: Omit<D1Form, 'id'> = {
-      read_semg_vowel_1_done: input.body.read_semg_vowel_1_done,
-      read_semg_vowel_1_input: input.body.read_semg_vowel_1_input,
-      read_semg_vowel_2_done: input.body.read_semg_vowel_2_done,
-      read_semg_vowel_2_input: input.body.read_semg_vowel_2_input,
-      read_semg_vowel_3_done: input.body.read_semg_vowel_3_done,
-      read_semg_vowel_3_input: input.body.read_semg_vowel_3_input,
-    }
-    saveForm(proxy.d1_form, sampler.id!, row)
-    return {}
-  },
-})
-
 defAPI('POST', '/samplers/:code/d2', {
   name: 'saveSamplerD2Form',
   inputParser: object({
@@ -1550,18 +1547,8 @@ defAPI('POST', '/samplers/:code/d2', {
     if (!sampler) throw new HttpError(404, 'sampler not found')
 
     let row: Omit<D2Form, 'id'> = {
-      read_semg_pitch_1_done: input.body.read_semg_pitch_1_done,
-      read_semg_pitch_1_input: input.body.read_semg_pitch_1_input,
-      read_semg_pitch_2_done: input.body.read_semg_pitch_2_done,
-      read_semg_pitch_2_input: input.body.read_semg_pitch_2_input,
-      read_semg_pitch_3_done: input.body.read_semg_pitch_3_done,
-      read_semg_pitch_3_input: input.body.read_semg_pitch_3_input,
-      read_semg_pitch_4_done: input.body.read_semg_pitch_4_done,
-      read_semg_pitch_4_input: input.body.read_semg_pitch_4_input,
-      read_semg_pitch_5_done: input.body.read_semg_pitch_5_done,
-      read_semg_pitch_5_input: input.body.read_semg_pitch_5_input,
-      read_semg_pitch_6_done: input.body.read_semg_pitch_6_done,
-      read_semg_pitch_6_input: input.body.read_semg_pitch_6_input,
+      low_to_high: input.body.low_to_high,
+      high_to_low: input.body.high_to_low,
     }
     saveForm(proxy.d2_form, sampler.id!, row)
     return {}
