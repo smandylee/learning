@@ -3,7 +3,7 @@ import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, WsContext } from '../context.js'
+import { DynamicContext, getContextTimezone, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -603,7 +603,18 @@ function Main(
                         >
                           {record.score} -{' '}
                           {formatDateTimeText(
-                            { time: record.submit_time },
+                            {
+                              time: record.submit_time,
+                              options: {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: true,
+                              },
+                            },
                             context,
                           )}
                         </option>
