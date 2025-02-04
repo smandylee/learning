@@ -275,6 +275,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let action_id = +params.get('action')!
 
   let duration_seconds = type === 'diagnose' ? 10 : 5
+  if (type === 'training') {
+    duration_seconds = 60 * 5
+  }
 
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
