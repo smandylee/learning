@@ -87,6 +87,7 @@ is_admin boolean NULL
 nickname text NULL
 fullname text NULL
 gender enum('male','female','non-binary') NULL
+is_muted boolean NULL
 
 
 verification_code
