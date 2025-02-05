@@ -12,7 +12,7 @@ if [ "$local_sqlite3_rsync" == "yes" ] && [ "$remote_sqlite3_rsync" == "yes" ]; 
   echo "Both local and remote sqlite3_rsync are available."
   echo "Using sqlite3_rsync..."
 
-  sqlite3_rsync "$user@$host:$root_dir/data/db.sqlite3" "data/backup.sqlite3"
+  sqlite3_rsync "$user@$host:$root_dir/data/db.sqlite3" "data/remote.sqlite3"
 else
   if [ "$local_sqlite3_rsync" == "no" ] && [ "$remote_sqlite3_rsync" == "no" ]; then
     echo "Both local and remote sqlite3_rsync are not available."
@@ -26,19 +26,22 @@ else
   ssh "$user@$host" "
     set -e
     cd $root_dir/data
-    sqlite3 db.sqlite3 '.backup backup.sqlite3'
+    sqlite3 db.sqlite3 '.dump' | zstd > dump.sql.zst
   "
 
-  rsync -SavlPz "$user@$host:$root_dir/data/backup.sqlite3" "data/"
+  rsync -SavlPz "$user@$host:$root_dir/data/dump.sql.zst" "data/"
+
+  zstd -d -f data/dump.sql.zst
+  rm -f data/remote.sqlite3
+  sqlite3 data/remote.sqlite3 < data/dump.sql
 fi
 
-cd data
-ls -lh backup.sqlite3
+ls -lh data/remote.sqlite3
 
 read -p "Replace local db? (y/N): " ans
 if [ "$ans" = "y" ]; then
   echo "Replacing local db..."
-  sqlite3 backup.sqlite3 '.backup db.sqlite3'
+  sqlite3 data/remote.sqlite3 '.backup data/db.sqlite3'
 else
   echo "Skipping local db replacement."
 fi
