@@ -638,3 +638,13 @@ seedAction({
   max_score: 0,
   pass_score: 0,
 })
+
+for (let action_id = 1; action_id <= 5; action_id++) {
+  for (let patient of proxy.patient) {
+    seedRow(
+      proxy.training_plan,
+      { action_id, patient_id: patient.id! },
+      { train_times: 3 },
+    )
+  }
+}
