@@ -50,6 +50,8 @@ export const TongueLeft = 10
 /* 舌头右移 */
 export const TongueRight = 11
 
+export const DDK_Pa = 12
+
 export type ActionId =
   | typeof OpenMouth
   | typeof JawLeft
@@ -62,7 +64,7 @@ export type ActionId =
   | typeof TongueDown
   | typeof TongueLeft
   | typeof TongueRight
-
+  | typeof DDK_Pa
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
@@ -269,12 +271,17 @@ export function calcActionScore(args: {
       score = 0.5
       break
     }
+    case DDK_Pa: {
+      // TODO detect tongue right
+      score = 0.5
+      break
+    }
     default: {
       throw new Error(`Unknown action id: ${action_id}`)
     }
   }
 
-  return { faceLandmarkResult, score, upperLip, lowerLip }
+  return { faceLandmarkResult, score, upperLip, lowerLip, mouthPiece }
 }
 
 function calcMidpoint(

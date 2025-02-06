@@ -11,6 +11,7 @@ import { authModule } from './modules/auth'
 import { diskModule } from './modules/disk'
 import { wordModule } from './modules/word'
 import { sEMGModule } from './modules/sEMG'
+import { wordReadingModule } from './modules/word-reading'
 
 let app = express()
 
@@ -37,6 +38,7 @@ app.use(authModule.apiPrefix, authModule.router)
 app.use(diskModule.apiPrefix, diskModule.router)
 app.use(wordModule.apiPrefix, wordModule.router)
 app.use(sEMGModule.apiPrefix, sEMGModule.router)
+app.use(wordReadingModule.apiPrefix, wordReadingModule.router)
 
 app.use((req, res, next) =>
   next(

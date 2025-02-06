@@ -56,6 +56,7 @@ export type User = {
   nickname: null | string
   fullname: null | string
   gender: null | ('male' | 'female' | 'non-binary')
+  is_muted: null | boolean
 }
 
 export type RequestLog = {

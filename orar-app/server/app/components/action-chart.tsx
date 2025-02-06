@@ -9,7 +9,12 @@ import { Locale } from './locale.js'
 import { filter, notNull } from 'better-sqlite3-proxy'
 
 // TODO calc standard-score
-export function ActionChart(attrs: { patient_id: number; action_id: number }) {
+export function ActionChart(attrs: {
+  patient_id: number
+  action_id: number
+  width?: number
+  height?: number
+}) {
   let { patient_id, action_id } = attrs
 
   let labels: string[] = []
@@ -61,7 +66,7 @@ export function ActionChart(attrs: { patient_id: number; action_id: number }) {
   let avg_scores = scores.map(scores => average(scores)!)
   return (
     <>
-      <p>
+      <p class="training-chart--desc">
         <Locale
           en={`Total ${day_count} days of training`}
           zh_hk={`總共 ${day_count} 天訓練`}
@@ -70,6 +75,8 @@ export function ActionChart(attrs: { patient_id: number; action_id: number }) {
       </p>
       <Chart
         canvas_id={`action_${action_id}_chart`}
+        width={attrs.width}
+        height={attrs.height}
         type="bar"
         data_labels={labels}
         datasets={[

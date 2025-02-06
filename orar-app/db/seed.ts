@@ -60,6 +60,7 @@ function seedClinician(args: {
     nickname: info.nickname,
     fullname: info.fullname,
     gender: args.gender,
+    is_muted: false,
   }
 
   proxy.clinician[user_id] = {
@@ -91,6 +92,7 @@ function seedPatient(args: {
     nickname: info.nickname,
     fullname: info.fullname,
     gender: args.gender,
+    is_muted: false,
   }
 
   {
@@ -534,3 +536,115 @@ seedAction({
   max_score: 0,
   pass_score: 0,
 })
+
+// action_id = 23
+seedAction({
+  name_en: 'Speech /pa/',
+  name_zh_hk: '講 /pa/',
+  name_zh_cn: '讲 /pa/',
+  desc_en:
+    'Please speak /pa/ as quickly as possible in 10 seconds, and speak it clearly and as quickly as possible, and you can start by taking a breath first.',
+  desc_zh_hk:
+    '請在十秒內以最快速度講 /pa/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
+  desc_zh_cn:
+    '请在十秒内以最快速度讲 /pa/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 24
+seedAction({
+  name_en: 'Speech /ta/',
+  name_zh_hk: '講 /ta/',
+  name_zh_cn: '讲 /ta/',
+  desc_en:
+    'Please speak /ta/ as quickly as possible in 10 seconds, and speak it clearly and as quickly as possible, and you can start by taking a breath first.',
+  desc_zh_hk:
+    '請在十秒內以最快速度講 /ta/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
+  desc_zh_cn:
+    '请在十秒内以最快速度讲 /ta/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 25
+seedAction({
+  name_en: 'Speech /ka/',
+  name_zh_hk: '講 /ka/',
+  name_zh_cn: '讲 /ka/',
+  desc_en:
+    'Please speak /ka/ as quickly as possible in 10 seconds, and speak it clearly and as quickly as possible, and you can start by taking a breath first.',
+  desc_zh_hk:
+    '請在十秒內以最快速度講 /ka/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
+  desc_zh_cn:
+    '请在十秒内以最快速度讲 /ka/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 27
+seedAction({
+  name_en: 'Maintain /a/',
+  name_zh_hk: '維持講 /a/',
+  name_zh_cn: '维持讲 /a/',
+  desc_en:
+    'Please maintain /a/ as much as possible, and speak it clearly and as quickly as possible, and you can start by taking a breath first.',
+  desc_zh_hk:
+    '你可以先吸一口氣，然後盡量維持講 /a/，可以維持多久就多久，需要保持清晰及正常談話的聲量。',
+  desc_zh_cn:
+    '你可以先吸一口气，然后尽量维持讲 /a/，可以维持多久就多久，需要保持清晰及正常谈话的声量。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+// action_id = 28
+seedAction({
+  name_en: 'Slide from low to high',
+  name_zh_hk: '從低音滑至高音',
+  name_zh_cn: '从低音滑至高音',
+  desc_en: 'Please slide your voice from low to high.',
+  desc_zh_hk: '請從低音滑至高音。',
+  desc_zh_cn: '请从低音滑至高音。',
+  is_tongue: false,
+  is_oral_motor: false,
+  is_speech: true,
+  is_diagnosis: true,
+  is_training: true,
+  min_score: 0,
+  max_score: 0,
+  pass_score: 0,
+})
+
+for (let action_id = 1; action_id <= 5; action_id++) {
+  for (let patient of proxy.patient) {
+    seedRow(
+      proxy.training_plan,
+      { action_id, patient_id: patient.id! },
+      { train_times: 3 },
+    )
+  }
+}

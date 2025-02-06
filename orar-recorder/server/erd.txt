@@ -153,6 +153,15 @@ diet_consumed_remarks text NULL
 inclusion_in_main_study enum('yes','no') NULL
 
 
+a2_form
+-------
+id integer PK FK >0- sampler.id
+pa_repetitions integer NULL
+ta_repetitions integer NULL
+ka_repetitions integer NULL
+pataka_repetitions integer NULL
+
+
 c4_form
 -------
 id integer PK FK >0- sampler.id
@@ -164,6 +173,8 @@ s1_form
 id integer PK FK >0- sampler.id
 fruits_correct integer NULL
 transportation_correct integer NULL
+fruits_confirmed boolean NULL
+transportation_confirmed boolean NULL
 
 
 s2_form
@@ -330,6 +341,30 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
+sampler_data
+------------
+id integer PK FK >0- sampler.id
+patientName text
+gender enum('Male','Female','Others') NULL
+dateOfBirth text NULL
+scanDateTime text NULL
+examDateTime text NULL
+note text NULL
+pressureFilter text NULL
+areaRight real NULL
+areaLeft real NULL
+areaTotal real NULL
+aveRight real NULL
+aveLeft real NULL
+aveTotal real NULL
+maxRight real NULL
+maxLeft real NULL
+maxTotal real NULL
+forceRight real NULL
+forceLeft real NULL
+forceTotal real NULL
+
+
 # zoom: 1.000
 # view: (0, 0)
 # text-bg: #6495ed
@@ -348,6 +383,7 @@ pharyngeal_dysphagia_score real NULL
 # sampler (60, 399)
 # action_sample (396, 404)
 # sampler_demographic (327, 1168)
+# a2_form (-653, -386)
 # c4_form (449, -196)
 # s1_form (-955, 111)
 # s2_form (-1286, -704)
@@ -365,3 +401,4 @@ pharyngeal_dysphagia_score real NULL
 # eat10_question (-1047, 396)
 # eat10_response (-777, 396)
 # tom_form (-202, 1171)
+# sampler_data (750, -697)

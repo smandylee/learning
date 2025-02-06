@@ -6,3 +6,4 @@ user-agent-version.txt
 *.sqlite3-wal
 dump.sql
 *.xz
+*.zst

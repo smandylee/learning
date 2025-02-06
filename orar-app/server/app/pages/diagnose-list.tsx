@@ -8,7 +8,7 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy, ActionPerform } from '../../../db/proxy.js'
-import { count_action_perform, get_date_start_time } from './action-list.js'
+import { count_all_action_perform, get_date_start_time } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { trainListUrl } from './train-list.js'
 import { IonButton } from '../components/ion-button.js'
@@ -102,7 +102,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
   }) as PerformWithTrainingFlag[]
 
   let date_start_time = get_date_start_time()
-  let perform_counts = count_action_perform.all({
+  let perform_counts = count_all_action_perform.all({
     patient_id,
     is_training: 1,
     is_diagnosis: 0,

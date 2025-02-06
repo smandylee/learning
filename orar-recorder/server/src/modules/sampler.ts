@@ -14,10 +14,18 @@ import {
   values,
 } from 'cast.ts'
 import { defModule } from '../api'
-import { del, filter, find, seedRow, unProxy } from 'better-sqlite3-proxy'
+import {
+  del,
+  filter,
+  find,
+  seedRow,
+  unProxy,
+  count,
+} from 'better-sqlite3-proxy'
 import {
   C4Form,
   proxy,
+  A2Form,
   S1Form,
   S2Form,
   S3Form,
@@ -31,11 +39,18 @@ import {
 import { HttpError } from '../http.error'
 import { db } from '../db'
 import { get_word } from '../word'
+import {
+  checkForm,
+  checkFormProgress,
+  checkSamplerFormProgress,
+  forms,
+  SamplerFormProgressItem,
+} from '../check/incomplete-form'
 
 export let samplerModule = defModule({ name: 'sampler' })
 let { defAPI } = samplerModule
 
-defAPI('GET', '/samplers/:code', {
+defAPI('GET', '/samplers/:code/check', {
   name: 'checkSamplerCode',
   inputParser: object({
     params: object({
@@ -139,6 +154,78 @@ from sampler
 left join tom_form on sampler.id = tom_form.id
 where sampler.code = :code
 `)
+
+defAPI('GET', '/samplers/form-progress', {
+  name: 'getAllFormProgress',
+  inputParser: object({}),
+  outputParser: object({
+    items: array(
+      object({
+        sampler_code: string(),
+        form: string(),
+        fields: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let items = checkFormProgress()
+    return { items }
+  },
+})
+
+defAPI('GET', '/samplers/:code/form-status', {
+  name: 'getSamplerFormStatus',
+  inputParser: object({
+    params: object({
+      code: string(),
+    }),
+  }),
+  outputParser: object({
+    forms: array(
+      object({
+        form: string(),
+        fields: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+
+    let forms = checkSamplerFormProgress({ id: sampler.id! })
+
+    return { forms }
+  },
+})
+
+defAPI('GET', '/samplers/:code/s1-status', {
+  name: 'getSamplerS1Status',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    fruits_count: number(),
+    transport_count: number(),
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let fruits_count = filter(proxy.s1_fruit, {
+      s1_form_id: sampler.id!,
+    }).length
+    let transport_count = filter(proxy.s1_transport, {
+      s1_form_id: sampler.id!,
+    }).length
+
+    // console.log('has_fruits', has_fruits)
+    // console.log('has_transport', has_transport)
+    return { fruits_count, transport_count }
+  },
+})
 
 defAPI('GET', '/samplers/:code/tom', {
   name: 'getSamplerTomForm',
@@ -865,6 +952,8 @@ let s1Form = object({
       is_transport: nullable(boolean()),
     }),
   ),
+  fruits_confirmed: boolean(),
+  transportation_confirmed: boolean(),
 })
 
 let select_s1_fruits = db.prepare<
@@ -987,10 +1076,66 @@ defAPI('GET', '/samplers/:code/s1', {
         // transportation_correct: form?.transportation_correct || null,
         fruits,
         transports,
+        fruits_confirmed: !!form?.fruits_confirmed,
+        transportation_confirmed: !!form?.transportation_confirmed,
       },
       fruit_hints,
       transport_hints,
     }
+  },
+})
+
+let a2Form = object({
+  a2_repetitions_pa: nullable(number({ min: 0 })),
+  a2_repetitions_ta: nullable(number({ min: 0 })),
+  a2_repetitions_ka: nullable(number({ min: 0 })),
+  a2_repetitions_pataka: nullable(number({ min: 0 })),
+})
+
+defAPI('GET', '/samplers/:code/a2', {
+  name: 'getSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+  }),
+  outputParser: object({
+    formData: a2Form,
+  }),
+  jwt: true,
+  fn(input) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let sampler_id = sampler.id!
+    let form = proxy.a2_form[sampler_id]
+    return {
+      formData: {
+        a2_repetitions_pa: form?.pa_repetitions || null,
+        a2_repetitions_ta: form?.ta_repetitions || null,
+        a2_repetitions_ka: form?.ka_repetitions || null,
+        a2_repetitions_pataka: form?.pataka_repetitions || null,
+      },
+    }
+  },
+})
+
+defAPI('POST', '/samplers/:code/a2', {
+  name: 'saveSamplerA2Form',
+  inputParser: object({
+    params: object({ code: string() }),
+    body: a2Form,
+  }),
+  outputParser: object({}),
+  jwt: true,
+  fn(input, jwt) {
+    let sampler = find(proxy.sampler, { code: input.params.code })
+    if (!sampler) throw new HttpError(404, 'sampler not found')
+    let row: Omit<A2Form, 'id'> = {
+      pa_repetitions: input.body.a2_repetitions_pa,
+      ta_repetitions: input.body.a2_repetitions_ta,
+      ka_repetitions: input.body.a2_repetitions_ka,
+      pataka_repetitions: input.body.a2_repetitions_pataka,
+    }
+    saveForm(proxy.a2_form, sampler.id!, row)
+    return {}
   },
 })
 
@@ -1014,6 +1159,18 @@ let saveFruitList = (options: {
   new_fruits: { order: number; content: string; is_fruit: boolean | null }[]
 }) => {
   let { sampler_id, new_fruits } = options
+
+  // Ensure s1_form exists
+  if (!proxy.s1_form[sampler_id]) {
+    // console.log('Creating s1_form for sampler_id:', sampler_id)
+    proxy.s1_form[sampler_id] = {
+      id: sampler_id,
+      fruits_correct: null,
+      transportation_correct: null,
+      fruits_confirmed: null,
+      transportation_confirmed: null,
+    }
+  }
 
   // delete fruits that are no longer in the input, or update the word if changed
   let existing_fruits = filter(proxy.s1_fruit, { s1_form_id: sampler_id })
@@ -1170,6 +1327,19 @@ defAPI('POST', '/samplers/:code/s1', {
     // }
 
     // saveForm(proxy.s1_form, sampler.id!, row)
+
+    let form = proxy.s1_form[sampler.id!]
+    if (form) {
+      form.fruits_confirmed = input.body.fruits_confirmed
+      form.transportation_confirmed = input.body.transportation_confirmed
+    } else {
+      proxy.s1_form[sampler.id!] = {
+        fruits_correct: null,
+        transportation_correct: null,
+        fruits_confirmed: input.body.fruits_confirmed,
+        transportation_confirmed: input.body.transportation_confirmed,
+      }
+    }
 
     saveFruitList({
       sampler_id: sampler.id!,
