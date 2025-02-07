@@ -25,7 +25,6 @@ export let forms: (keyof DBProxy)[] = [
   'd2_form',
   'c3_form',
   'b3_form',
-  'tom_form',
 ]
 
 export function checkForm(table: keyof DBProxy, sampler_id: number) {
@@ -117,6 +116,18 @@ export function checkSamplerFormProgress(sampler: {
       result.push({
         form: 'sampler_demographic',
         fields: Array.from(fields).join(','),
+      })
+    }
+  }
+
+  if (
+    proxy.sampler_demographic[sampler.id!]?.is_healthy_normal != 'non_stroke'
+  ) {
+    let tom = checkForm('sampler_demographic', sampler.id!)
+    if (tom != 'completed') {
+      result.push({
+        form: 'tom_form',
+        fields: tom,
       })
     }
   }
