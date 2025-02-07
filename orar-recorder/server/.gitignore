@@ -16,3 +16,7 @@ uploads/
 .~lock.*.xlsx#
 stats/*.png
 res/
+raw-score.csv
+raw-score-filtered.csv
+z-score.csv
+z-score-filtered.csv

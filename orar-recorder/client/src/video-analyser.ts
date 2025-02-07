@@ -51,7 +51,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   return { score_min, score_max }
 }
 
-let checking_recorder_action_id = 12
+let checking_recorder_action_id = 3
 
 async function local_analysis() {
   for (;;) {
