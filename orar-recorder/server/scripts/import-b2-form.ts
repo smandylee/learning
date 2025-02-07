@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from 'fs'
 import { from_csv, csv_to_json } from '@beenotung/tslib/csv'
-import { db } from '../db'
-import { proxy } from '../proxy'
+import { db } from '../src/db'
+import { proxy } from '../src/proxy'
 
-const csvFolderPath = './src/import/csv-files'
+const csvFolderPath = 'res/b2-csv'
 
 export function importCsvToDatabase() {
   proxy.b2_form = []
