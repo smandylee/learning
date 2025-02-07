@@ -63,14 +63,37 @@
       }
       #wordReadingDialog .word--item {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+      #wordReadingDialog .word--item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+      #wordReadingDialog .word--item .word-char-group {
+        display: flex;
+        flex-direction: column;
         gap: 0.5rem;
       }
-      #wordReadingDialog .word--timestamp {
+      #wordReadingDialog .word--item .word-char-label {
+        font-weight: bold;
+      }
+      #wordReadingDialog .word--item .word--timestamps {
+        display: flex;
+        gap: 0.25rem;
+      }
+      #wordReadingDialog .word--item .word--timestamp {
         background-color: lightgoldenrodyellow;
         padding: 0.25rem;
       }
-      #wordReadingDialog .word--item input {
+      #wordReadingDialog .word--item .word-scores {
+        display: flex;
+        gap: 0.25rem;
+      }
+      #wordReadingDialog .word--item .word-scores input {
         max-width: 6ch;
       }
       #audioChart {
@@ -921,98 +944,24 @@
 
             <div class="word--list">
               <div class="word--item">
-                <div>1st 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" size="4" />
-                  <input placeholder="score 2" size="4" />
-                  <input placeholder="score 3" size="4" />
-                  <input placeholder="score 4" size="4" />
-                </div>
-                <div>1st 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" size="4" />
-                  <input placeholder="score 2" size="4" />
-                  <input placeholder="score 3" size="4" />
-                  <input placeholder="score 4" size="4" />
-                </div>
-
-                <div>2nd 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-                <div>2nd 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-
-                <div>3rd 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-                <div>3rd 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-
-                <div class="word--rsbtn">
-                  <button
-                    id="resetBtn"
-                    class="resetBtn"
-                    style="background-color: rgb(237, 79, 79)"
-                  >
-                    Reset
-                  </button>
-                  <button
-                    id="saveBtn"
-                    class="saveBtn"
-                    style="background-color: rgb(88, 249, 88)"
-                  >
-                    Save
-                  </button>
-                </div>
+                <!-- Template will be populated by JavaScript -->
               </div>
+              <template id="wordCharTemplate">
+                <div class="word-char-group">
+                  <div class="word-char-label"></div>
+                  <div class="word--timestamps">
+                    <span class="word--timestamp">123</span>
+                    <span>-</span>
+                    <span class="word--timestamp">123</span>
+                  </div>
+                  <div class="word-scores">
+                    <input placeholder="score 1" />
+                    <input placeholder="score 2" />
+                    <input placeholder="score 3" />
+                    <input placeholder="score 4" />
+                  </div>
+                </div>
+              </template>
             </div>
           </div>
         </div>

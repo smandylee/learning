@@ -743,6 +743,9 @@ wordReadingDetails.ontoggle = async () => {
         wordSelectIcon.dataset.status =
           action.done >= action.total ? 'complete' : 'incomplete'
       }
+      // Generate word items for the selected word
+      const wordName = action.name.split(' ')[0]; // Get just the word without the count
+      generateWordItems(wordName);
       let { samples } = await getWordReadingSamples({
         params: { action_id: action.id },
       })
@@ -750,6 +753,36 @@ wordReadingDetails.ontoggle = async () => {
     }
     wordReadingWordList.appendChild(actionItem)
   }
+}
+
+function generateWordItems(word: string) {
+  const wordItem = document.querySelector('.word--item') as HTMLElement;
+  const template = document.querySelector('#wordCharTemplate') as HTMLTemplateElement;
+  const chars = Array.from(word);
+  
+  // Clear existing content
+  wordItem.innerHTML = '';
+  
+  // Generate items for each attempt (1st, 2nd, 3rd)
+  ['1st', '2nd', '3rd'].forEach(attempt => {
+    chars.forEach(char => {
+      const clone = template.content.cloneNode(true) as DocumentFragment;
+      const label = clone.querySelector('.word-char-label');
+      if (label) {
+        label.textContent = `${attempt} ${char}`;
+      }
+      wordItem.appendChild(clone);
+    });
+  });
+
+  // Add the buttons at the end
+  const buttonDiv = document.createElement('div');
+  buttonDiv.className = 'word--rsbtn';
+  buttonDiv.innerHTML = `
+    <button id="resetBtn" class="resetBtn" style="background-color: rgb(237, 79, 79)">Reset</button>
+    <button id="saveBtn" class="saveBtn" style="background-color: rgb(88, 249, 88)">Save</button>
+  `;
+  wordItem.appendChild(buttonDiv);
 }
 
 sEMGBtn.onclick = async () => {
