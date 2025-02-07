@@ -698,12 +698,21 @@
         display: inline-block;
         padding: 0.5rem 1rem;
         width: 125px;
-        border: 1px solid #ccc;
+        border: 1px solid #ffffff;
         border-radius: 4px;
         user-select: none;
         text-align: center;
-        font-family: inherit;
-        font-size: inherit;
+        background-color: #ffffff;
+      }
+      .wordSelectIcon[data-status='complete'] {
+        color: green;
+        border-color: green;
+        background-color: #e8f5e8;
+      }
+      .wordSelectIcon[data-status='incomplete'] {
+        color: red;
+        border-color: red;
+        background-color: #fee;
       }
     </style>
   </head>
@@ -881,9 +890,7 @@
         <div class="container">
           <div style="flex-grow: 1">
             <div id="wordReadingAction">
-              <div class="wordSelectIcon" style="background-color: lightcoral">
-                巴士
-              </div>
+              <div class="wordSelectIcon">Please select</div>
             </div>
             <details id="wordReadingDetails">
               <summary>Choose word</summary>

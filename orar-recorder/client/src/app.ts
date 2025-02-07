@@ -735,6 +735,14 @@ wordReadingDetails.ontoggle = async () => {
     actionItem.textContent = `${action.name} (${action.done}/${action.total})`
     actionItem.onclick = async () => {
       wordReadingDetails.open = false
+      const wordSelectIcon = document.querySelector(
+        '.wordSelectIcon',
+      ) as HTMLElement
+      if (wordSelectIcon) {
+        wordSelectIcon.textContent = `${action.name} (${action.done}/${action.total})`
+        wordSelectIcon.dataset.status =
+          action.done >= action.total ? 'complete' : 'incomplete'
+      }
       let { samples } = await getWordReadingSamples({
         params: { action_id: action.id },
       })
