@@ -341,14 +341,9 @@ oral_dysphagia_score real NULL
 pharyngeal_dysphagia_score real NULL
 
 
-sampler_data
-------------
+b2_form
+-------
 id integer PK FK >0- sampler.id
-patientName text
-gender enum('Male','Female','Others') NULL
-dateOfBirth text NULL
-scanDateTime text NULL
-examDateTime text NULL
 note text NULL
 pressureFilter text NULL
 areaRight real NULL

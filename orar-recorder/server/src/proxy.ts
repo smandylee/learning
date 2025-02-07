@@ -360,14 +360,9 @@ export type TomForm = {
   pharyngeal_dysphagia_score: null | number
 }
 
-export type SamplerData = {
+export type B2Form = {
   id?: null | number
   sampler?: Sampler
-  patientName: string
-  gender: null | ('Male' | 'Female' | 'Others')
-  dateOfBirth: null | string
-  scanDateTime: null | string
-  examDateTime: null | string
   note: null | string
   pressureFilter: null | string
   areaRight: null | number
@@ -413,7 +408,7 @@ export type DBProxy = {
   eat10_question: Eat10Question[]
   eat10_response: Eat10Response[]
   tom_form: TomForm[]
-  sampler_data: SamplerData[]
+  b2_form: B2Form[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -525,7 +520,7 @@ export let proxy = proxySchema<DBProxy>({
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],
-    sampler_data: [
+    b2_form: [
       /* foreign references */
       ['sampler', { field: 'id', table: 'sampler' }],
     ],

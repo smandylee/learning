@@ -6,6 +6,7 @@ import { proxy } from '../proxy'
 const csvFolderPath = './src/import/csv-files'
 
 export function importCsvToDatabase() {
+  proxy.b2_form = []
   // Read all CSV files in the specified folder
   const files = readdirSync(csvFolderPath).filter(file => file.endsWith('.csv'))
 
@@ -45,13 +46,8 @@ export function importCsvToDatabase() {
           'Force Total(N)': forceTotal,
         } = record
 
-        proxy.sampler_data.push({
+        proxy.b2_form.push({
           id: parseInt(id),
-          patientName,
-          gender,
-          dateOfBirth,
-          scanDateTime,
-          examDateTime,
           note,
           pressureFilter,
           areaRight: parseFloat(areaRight),
