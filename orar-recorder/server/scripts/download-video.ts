@@ -23,13 +23,15 @@ async function getSize(url: string) {
 
 async function getContent(url: string) {
   let res = await fetch(url)
-  if (!res.ok) throw new Error(`HTTP Error ${res.statusText || res.status}`)
+  if (!res.ok) throw new Error(`HTTP Error ${res.statusText || res.status}, url: ${url}`)
   let buffer = await res.arrayBuffer()
   return Buffer.from(buffer)
 }
 
 // filename -> files
 let existingFileList: Record<string, string[] | undefined> = {}
+
+mkdirSync('res/videos', { recursive: true })
 
 // e.g. "res/videos/action_name/person_name/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mp4"
 for (let action_name of readdirSync('res/videos')) {
@@ -64,9 +66,9 @@ async function findExistingFile(
 
 async function main() {
   let jsonFile = '../res/word-reading.json'
-  jsonFile = '../res/ah-length.json'
-  jsonFile = '../res/throat.json'
-  jsonFile = '../res/ddk.json'
+  //jsonFile = '../res/ah-length.json'
+  //jsonFile = '../res/throat.json'
+  //jsonFile = '../res/ddk.json'
   let seedData = require(jsonFile) as SeedData
   let timer = startTimer('download-video')
   timer.setEstimateProgress(seedData.videos.length)

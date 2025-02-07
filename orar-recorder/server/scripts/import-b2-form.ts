@@ -1,11 +1,12 @@
 import { readFileSync, readdirSync } from 'fs'
 import { from_csv, csv_to_json } from '@beenotung/tslib/csv'
-import { db } from '../db'
-import { proxy } from '../proxy'
+import { db } from '../src/db'
+import { proxy } from '../src/proxy'
 
-const csvFolderPath = './src/import/csv-files'
+const csvFolderPath = 'res/b2-csv'
 
 export function importCsvToDatabase() {
+  proxy.b2_form = []
   // Read all CSV files in the specified folder
   const files = readdirSync(csvFolderPath).filter(file => file.endsWith('.csv'))
 
@@ -45,13 +46,8 @@ export function importCsvToDatabase() {
           'Force Total(N)': forceTotal,
         } = record
 
-        proxy.sampler_data.push({
+        proxy.b2_form.push({
           id: parseInt(id),
-          patientName,
-          gender,
-          dateOfBirth,
-          scanDateTime,
-          examDateTime,
           note,
           pressureFilter,
           areaRight: parseFloat(areaRight),
