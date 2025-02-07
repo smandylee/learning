@@ -628,14 +628,45 @@
       }
 
       .word-reading--word-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0;
+        margin: 0;
+      }
+      .word-reading--word-item {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        width: 125px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.2s;
+      }
+      .word-reading--word-item:hover {
+        background-color: #e0e0e0;
+      }
+      .word-reading--word-item:active {
+        background-color: #d0d0d0;
       }
       .word-reading--word-item[data-status='complete'] {
         color: green;
+        border-color: green;
+        background-color: #e8f5e8;
       }
       .word-reading--word-item[data-status='incomplete'] {
         color: red;
+        border-color: red;
+        background-color: #fee;
       }
-
+      .word-reading--word-item[data-status='complete']:hover {
+        background-color: #d5ebd5;
+      }
+      .word-reading--word-item[data-status='incomplete']:hover {
+        background-color: #fdd;
+      }
       .word--rsbtn button {
         margin-right: 83px;
       }
@@ -645,6 +676,34 @@
       }
       [hidden] {
         display: none !important;
+      }
+
+      #wordReadingDetails > summary {
+        padding: 0.5rem 1rem;
+        width: 125px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+      }
+      #wordReadingDetails > summary:hover {
+        background-color: #e0e0e0;
+      }
+      #wordReadingDetails > summary:active {
+        background-color: #d0d0d0;
+      }
+
+      .wordSelectIcon {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        width: 125px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        user-select: none;
+        text-align: center;
+        font-family: inherit;
+        font-size: inherit;
       }
     </style>
   </head>
@@ -672,38 +731,40 @@
           <button id="selectFileBtn" disabled>Select File</button>
           <button id="uploadFileBtn" hidden>Upload File</button>
         </div>
-        <div id="actionContainer" hidden>
-          Action:
-          <b id="actionName"></b>
-          <p id="actionDesc"></p>
-        </div>
         <div>
-          <div id="countDownContainer" hidden>
-            Count down: <span class="countDown"></span>
+          <div id="actionContainer" hidden>
+            Action:
+            <b id="actionName"></b>
+            <p id="actionDesc"></p>
           </div>
-          <div id="statusMessageContainer" hidden>
-            Message: <span id="statusMessage"></span>
+          <div>
+            <div id="countDownContainer" hidden>
+              Count down: <span class="countDown"></span>
+            </div>
+            <div id="statusMessageContainer" hidden>
+              Message: <span id="statusMessage"></span>
+            </div>
           </div>
-        </div>
-        <div style="flex-grow: 1"></div>
-        <div id="devContainer">
           <div style="flex-grow: 1"></div>
-          <button id="wordReadingBtn">Word Reading Data</button>
-          <button id="sEMGBtn">sEMG Data</button>
-          <button id="formProgressBtn">Form Progress</button>
-          <button id="checkSpaceBtn">Check Disk Space</button>
-          <button id="checkVersionBtn">Check Version</button>
-          <button id="devBtn">💾</button>
+          <div id="devContainer">
+            <div style="flex-grow: 1"></div>
+            <button id="wordReadingBtn">Word Reading Data</button>
+            <button id="sEMGBtn">sEMG Data</button>
+            <button id="formProgressBtn">Form Progress</button>
+            <button id="checkSpaceBtn">Check Disk Space</button>
+            <button id="checkVersionBtn">Check Version</button>
+            <button id="devBtn">💾</button>
+          </div>
+          <div id="uploadProgressMessage"></div>
+          <div id="uploadDetailMessage"></div>
+          <div id="uploadResultMessage"></div>
+          <script>
+            {
+              let rect = devContainer.getBoundingClientRect()
+              uploadProgressMessage.style.marginRight = `${rect.width}px`
+            }
+          </script>
         </div>
-        <div id="uploadProgressMessage"></div>
-        <div id="uploadDetailMessage"></div>
-        <div id="uploadResultMessage"></div>
-        <script>
-          {
-            let rect = devContainer.getBoundingClientRect()
-            uploadProgressMessage.style.marginRight = `${rect.width}px`
-          }
-        </script>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
@@ -820,12 +881,9 @@
         <div class="container">
           <div style="flex-grow: 1">
             <div id="wordReadingAction">
-              <button
-                class="wordSelectBtn"
-                style="background-color: rgb(237, 79, 79)"
-              >
+              <div class="wordSelectIcon" style="background-color: lightcoral">
                 巴士
-              </button>
+              </div>
             </div>
             <details id="wordReadingDetails">
               <summary>Choose word</summary>
