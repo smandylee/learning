@@ -3,6 +3,7 @@ import { defModule } from '../api'
 import { db } from '../db'
 import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../proxy'
+import { binArrayBy } from '@beenotung/tslib/array'
 
 export let wordReadingModule = defModule({ name: 'wordReading' })
 let { defAPI } = wordReadingModule
@@ -59,11 +60,15 @@ defAPI('GET', '/word-reading/actions/:action_id', {
     params: object({ action_id: id() }),
   }),
   outputParser: object({
-    samples: array(
+    samplers: array(
       object({
-        id: id(),
         sampler_code: string(),
-        filename: string(),
+        samples: array(
+          object({
+            id: id(),
+            filename: string(),
+          }),
+        ),
       }),
     ),
   }),
@@ -73,11 +78,24 @@ defAPI('GET', '/word-reading/actions/:action_id', {
       action_id: input.params.action_id,
     })
     return {
-      samples: samples.map(sample => ({
-        id: sample.id!,
-        sampler_code: sample.sampler!.code,
-        filename: sample.file!.filename,
-      })),
+      samplers: Array.from(
+        binArrayBy(samples, sample => sample.sampler_id).values(),
+        samples => {
+          if (samples.length == 1) return samples
+          let final = samples.find(sample => sample.mark_final_time)
+          if (final) return [final]
+          return samples
+        },
+      )
+        .map(samples => samples.filter(sample => sample.file_id))
+        .filter(samples => samples.length > 0)
+        .map(samples => ({
+          sampler_code: samples[0].sampler!.code,
+          samples: samples.map(sample => ({
+            id: sample.id!,
+            filename: sample.file!.filename,
+          })),
+        })),
     }
   },
 })
