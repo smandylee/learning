@@ -90,6 +90,8 @@ duration integer NULL
 cover_image text NULL
 order real NULL
 voice_only boolean NULL
+score_average real NULL
+score_standard_deviation real NULL
 
 
 sampler
@@ -112,6 +114,7 @@ upload_time integer
 mark_final_time integer NULL
 score_min real NULL
 score_max real NULL
+z_score real NULL
 
 
 sampler_demographic

@@ -74,6 +74,8 @@ export type Action = {
   cover_image: null | string
   order: null | number
   voice_only: null | boolean
+  score_average: null | number
+  score_standard_deviation: null | number
 }
 
 export type Sampler = {
@@ -99,6 +101,7 @@ export type ActionSample = {
   mark_final_time: null | number
   score_min: null | number
   score_max: null | number
+  z_score: null | number
 }
 
 export type SamplerDemographic = {
