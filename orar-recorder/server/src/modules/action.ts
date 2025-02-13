@@ -15,13 +15,14 @@ import { db } from '../db'
 import { HttpError } from '../http.error'
 import { del, filter, find, notNull, update } from 'better-sqlite3-proxy'
 import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { extname, join } from 'path'
 import { writeFile } from 'fs/promises'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
 import { count } from 'console'
+import { convertFile } from 'ffmpeg-progress'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -538,6 +539,17 @@ defAPI('GET', '/actions/analysis', {
       await writeFile(file, Buffer.from(buffer))
       console.log('downloaded:', row.filename)
     }
+    let ext = extname(file)
+    if (ext !== '.mp4') {
+      // convert mov to mp4
+      console.log()
+      console.log('converting:', file)
+      let src = file
+      let dest = file.replace(ext, '.mp4')
+      await convertFile({ inFile: src, outFile: dest })
+      console.log('converted:', dest)
+      row.filename = row.filename.replace(ext, '.mp4')
+    }
     return {
       video: {
         action_id: app_action_id,
@@ -582,8 +594,8 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
     params: object({ action_sample_id: id() }),
   }),
   outputParser: object({
-    score_min: float(),
-    score_max: float(),
+    score_min: nullable(float()),
+    score_max: nullable(float()),
   }),
   jwt: true,
   role: 'admin',
@@ -591,8 +603,8 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
     let row = proxy.action_sample[input.params.action_sample_id]
     if (!row) throw new HttpError(404, 'record not found')
     return {
-      score_min: row.score_min!,
-      score_max: row.score_max!,
+      score_min: row.score_min,
+      score_max: row.score_max,
     }
   },
 })

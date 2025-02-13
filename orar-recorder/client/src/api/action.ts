@@ -236,6 +236,6 @@ export type GetAnalysisResultInput = {
   }
 }
 export type GetAnalysisResultOutput = {
-  score_min: number
-  score_max: number
+  score_min: null | number
+  score_max: null | number
 }
