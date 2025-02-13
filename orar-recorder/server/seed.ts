@@ -190,6 +190,8 @@ async function main() {
         order: input['new order'],
         voice_only: input['Voice only?'] == 'YES',
         duration: input['Duration (seconds)'],
+        score_average: null,
+        score_standard_deviation: null,
       }
     }
   })()
