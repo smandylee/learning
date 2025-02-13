@@ -218,8 +218,8 @@ export function saveAnalysisResult(input: SaveAnalysisResultInput): Promise<Save
 export type SaveAnalysisResultInput = {
   body: {
     action_sample_id: number
-    score_min: number
-    score_max: number
+    score_min: null | number
+    score_max: null | number
   }
 }
 export type SaveAnalysisResultOutput = {

@@ -265,6 +265,7 @@ defAPI('POST', '/actions/sample', {
       mark_final_time: null,
       score_min: null,
       score_max: null,
+      no_score: null,
       z_score: null,
     })
     return {}
@@ -315,6 +316,7 @@ defAPI('POST', '/actions/abort', {
         mark_final_time: abort_time,
         score_min: null,
         score_max: null,
+        no_score: null,
         z_score: null,
       })
     })()
@@ -464,7 +466,18 @@ where sampler_demographic.date_of_birth is not null
   and action_sample.action_id = :action_id
   and action_sample.score_min is null
   and action_sample.score_max is null
+  and action_sample.no_score is null
 `)
+
+db.prepare(
+  /* sql */ `
+update action_sample
+set no_score = 0
+where no_score is null
+  and score_min is not null
+  and score_max is not null
+`,
+).run()
 
 let videosDir = 'public/videos'
 if (!existsSync(videosDir)) {
@@ -540,8 +553,8 @@ defAPI('POST', '/actions/analysis', {
   inputParser: object({
     body: object({
       action_sample_id: id(),
-      score_min: float(),
-      score_max: float(),
+      score_min: nullable(float()),
+      score_max: nullable(float()),
     }),
   }),
   outputParser: object({}),
@@ -551,8 +564,13 @@ defAPI('POST', '/actions/analysis', {
     let row = proxy.action_sample[input.body.action_sample_id]
     if (!row) throw new HttpError(404, 'record not found')
     db.transaction(() => {
-      row.score_min = input.body.score_min
-      row.score_max = input.body.score_max
+      if (input.body.score_max === null && input.body.score_min === null) {
+        row.no_score = true
+      } else {
+        row.score_min = input.body.score_min
+        row.score_max = input.body.score_max
+        row.no_score = false
+      }
     })()
     return {}
   },

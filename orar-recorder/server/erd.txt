@@ -114,6 +114,7 @@ upload_time integer
 mark_final_time integer NULL
 score_min real NULL
 score_max real NULL
+no_score boolean NULL
 z_score real NULL
 
 
