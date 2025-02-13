@@ -51,12 +51,12 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   return { score_min, score_max }
 }
 
-let checking_recorder_action_id = 3
+// let checking_recorder_action_id = 3
 
-async function local_analysis() {
+async function local_analysis(input: { recorder_action_id: number }) {
   for (;;) {
     let json = await getVideoForAnalysis({
-      query: { recorder_action_id: checking_recorder_action_id },
+      query: { recorder_action_id: input.recorder_action_id },
     })
     if (!json.video) {
       break
@@ -64,6 +64,12 @@ async function local_analysis() {
     let { score_min, score_max } = await analyzeVideo({
       action_id: json.video.action_id as ActionId,
       filename: json.video.filename,
+    })
+    console.log({
+      recorder_action_id: input.recorder_action_id,
+      action_sample_id: json.video.action_sample_id,
+      score_min,
+      score_max,
     })
     await saveAnalysisResult({
       body: {
@@ -75,13 +81,13 @@ async function local_analysis() {
   }
 }
 
-async function upload_to_remote() {
+async function upload_to_remote(input: { recorder_action_id: number }) {
   await check_admin_password_for_sync()
 
   for (;;) {
     switchToRemoteServer()
     let json = await getVideoForAnalysis({
-      query: { recorder_action_id: checking_recorder_action_id },
+      query: { recorder_action_id: input.recorder_action_id },
     })
     if (!json.video) {
       break
@@ -105,8 +111,12 @@ async function upload_to_remote() {
 }
 
 async function main() {
-  await local_analysis()
-  await upload_to_remote()
+  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  // let recorder_action_ids = [3]
+  for (let recorder_action_id of recorder_action_ids) {
+    await local_analysis({ recorder_action_id })
+    await upload_to_remote({ recorder_action_id })
+  }
 }
 
 if (location.origin.includes('localhost')) {

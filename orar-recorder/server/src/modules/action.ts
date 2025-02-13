@@ -115,6 +115,8 @@ defAPI('POST', '/actions/add', {
       voice_only: null,
       duration: null,
       order,
+      score_average: null,
+      score_standard_deviation: null,
     })
     return {
       action_id,
@@ -263,6 +265,7 @@ defAPI('POST', '/actions/sample', {
       mark_final_time: null,
       score_min: null,
       score_max: null,
+      z_score: null,
     })
     return {}
   },
@@ -312,6 +315,7 @@ defAPI('POST', '/actions/abort', {
         mark_final_time: abort_time,
         score_min: null,
         score_max: null,
+        z_score: null,
       })
     })()
 
