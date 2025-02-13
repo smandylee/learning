@@ -6,7 +6,7 @@ declare module 'canvas-confetti' {
   }
 }
 
-function fireConfetti(count = 200) {
+export function fireConfetti(count = 200) {
   let defaults: Options = {
     origin: { y: 0.9 },
   }
@@ -41,7 +41,7 @@ function fireConfetti(count = 200) {
   })
 }
 
-function fireStar() {
+export function fireStar() {
   var defaults = {
     spread: 360,
     ticks: 150,
@@ -80,7 +80,7 @@ function splitEmoji(emoji: string) {
   return chars
 }
 
-function fireEmoji(emoji: string = '👄😄👅') {
+export function fireEmoji(emoji: string = '👄😄👅') {
   var scalar = 2
   var emojiShapes = splitEmoji(emoji).map(text =>
     confetti.shapeFromText({ text, scalar }),

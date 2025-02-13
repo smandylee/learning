@@ -2,7 +2,7 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context } from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
@@ -10,12 +10,15 @@ import { Locale } from '../components/locale.js'
 import { BackToLink } from '../components/back-to-link.js'
 import {
   actionListUrl,
-  count_action_perform,
+  count_all_action_perform,
   get_date_start_time,
 } from './action-list.js'
-import { getAuthUser } from '../auth/user.js'
-import { User } from '../../../db/proxy.js'
+import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { proxy, User } from '../../../db/proxy.js'
 import { getTrainingTimes } from '../store/training.js'
+import { toRouteUrl } from '../../url.js'
+import { IonBackButton } from '../components/ion-back-button.js'
+import { profileUrl } from './app-profile.js'
 
 let style = Style(/* css */ `
 #train {
@@ -66,9 +69,13 @@ ion-card-subtitle {
 
 `)
 
-function TrainingPage(attrs: { title: string }, context: Context) {
-  let user = getAuthUser(context)
-  let { title } = attrs
+function TrainingPage(
+  attrs: { title: string; patient: User | null },
+  context: DynamicContext,
+) {
+  let { title, patient } = attrs
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let patient_id = +params.get('patient')! || null
 
   function render_status(user: User) {
     let done_action_count = 0
@@ -77,7 +84,7 @@ function TrainingPage(attrs: { title: string }, context: Context) {
     let done_times_count = 0
     let incomplete_times_count = 0
 
-    let rows = count_action_perform.all({
+    let rows = count_all_action_perform.all({
       patient_id: user.id!,
       date_start_time: get_date_start_time(),
       is_training: 1,
@@ -160,7 +167,7 @@ function TrainingPage(attrs: { title: string }, context: Context) {
   }
 
   function main() {
-    if (!user) {
+    if (!patient) {
       return (
         <>
           <p class="error">
@@ -181,7 +188,7 @@ function TrainingPage(attrs: { title: string }, context: Context) {
         <h1>
           <Locale en="Today's Training" zh_hk="今日訓練" zh_cn="今日训练" />
         </h1>
-        <div style="font-size: 1.5rem">{render_status(user)}</div>
+        <div style="font-size: 1.5rem">{render_status(patient)}</div>
       </>
     )
   }
@@ -194,6 +201,16 @@ function TrainingPage(attrs: { title: string }, context: Context) {
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
+          {patient_id ? (
+            <IonBackButton
+              href={profileUrl({ id: patient_id })}
+              color="light"
+              backText={Locale(
+                { en: 'Patient Profile', zh_hk: '病人資料', zh_cn: '病人资料' },
+                context,
+              )}
+            />
+          ) : null}
         </ion-toolbar>
       </ion-header>
 
@@ -232,17 +249,26 @@ function TrainingPage(attrs: { title: string }, context: Context) {
 let routes = {
   '/app/train': {
     resolve(context) {
+      let role = getAuthUserRole(context)
       let t = Locale(
         { en: 'Training Progress', zh_hk: '訓練進度', zh_cn: '训练进度' },
         context,
       )
+      let params = new URLSearchParams(context.routerMatch?.search)
+      let patient_id = +params.get('patient')!
+      let patient =
+        role === 'clinician' ? proxy.user[patient_id] : getAuthUser(context)
       return {
         title: title(t),
         description: 'training action list',
-        node: <TrainingPage title={t} />,
+        node: <TrainingPage title={t} patient={patient} />,
       }
     },
   },
 } satisfies Routes
+
+export function trainProgressUrl(query: { patient: number }) {
+  return toRouteUrl(routes, '/app/train', { query })
+}
 
 export default { routes }

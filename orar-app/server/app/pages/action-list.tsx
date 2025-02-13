@@ -3,7 +3,7 @@ import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, WsContext } from '../context.js'
+import { DynamicContext, getContextTimezone, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -15,16 +15,17 @@ import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
 import { progressText } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
-import { getTrainingTimes } from '../store/training.js'
+import { getTrainingTimes, saveTrainingTimes } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
-import { d2 } from 'cast.ts'
+import { d2, number, object } from 'cast.ts'
 import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { formatActionDesc } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
+import { loadClientPlugin } from '../../client-plugin.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -43,6 +44,11 @@ let style = Style(/* css */ `
   padding: 0.25rem;
   border: 1px solid #ccc;
   text-align: center;
+}
+
+.action--desc,
+.training-chart--desc {
+  margin-top: 0.5rem !important;
 }
 
 #ActionList ion-card-title {
@@ -109,6 +115,7 @@ let style = Style(/* css */ `
 .daily-chart {
   height: 200px;
   margin: 1rem 0 5rem 0;
+  margin-bottom: 0;
 }
 
 .daily-chart canvas {
@@ -137,6 +144,10 @@ function updateModalMessage() {
   }, 500)
 }
 `)
+
+let sweetAlertPlugin = loadClientPlugin({
+  entryFile: 'dist/client/sweetalert.js',
+})
 
 function ActionListPage(
   attrs: { title: string; params: URLSearchParams },
@@ -220,7 +231,7 @@ function ActionListPage(
                 <p class="ion-margin" id="modalMessage">
                   <Locale
                     en="Edits will be saved automatically."
-                    zh_hk="保存备注 ..."
+                    zh_hk="儲存備註 ..."
                     zh_cn="保存备注 ..."
                   />
                 </p>
@@ -230,6 +241,7 @@ function ActionListPage(
         ) : null}
       </ion-content>
       {script}
+      {sweetAlertPlugin.node}
     </>
   )
 }
@@ -281,7 +293,7 @@ where action_id = :action_id
 order by submit_time desc
 `)
 
-export let count_action_perform = db.prepare<
+export let count_all_action_perform = db.prepare<
   {
     patient_id: number
     date_start_time: number
@@ -305,6 +317,32 @@ and patient_id = :patient_id
 and submit_time >= :date_start_time
 group by action.id
 `)
+
+export let count_action_perform = db
+  .prepare<
+    {
+      patient_id: number
+      date_start_time: number
+      is_training: number
+      is_diagnosis: number
+      action_id: number
+    },
+    number
+  >(
+    /* sql */ `
+select
+  count(action_perform.id) as perform_count
+from action
+left join action_perform
+ on action_perform.action_id = action.id
+and action_perform.is_training = :is_training
+and action_perform.is_diagnosis = :is_diagnosis
+and patient_id = :patient_id
+and submit_time >= :date_start_time
+where action.id = :action_id
+`,
+  )
+  .pluck()
 
 export function get_date_start_time() {
   let date_start = new TimezoneDate()
@@ -363,8 +401,8 @@ function get_action_score_chart_data(query: {
         },
       ],
       stats: {
-        max: max(scores)!,
-        min: min(scores)!,
+        max: max(scores),
+        min: min(scores),
         avg: average(scores),
         count: scores.length,
       },
@@ -395,7 +433,7 @@ function Main(
       </div>
     )
   }
-  let actions = count_action_perform.all({
+  let actions = count_all_action_perform.all({
     patient_id,
     date_start_time: get_date_start_time(),
     is_training: type === 'training' ? 1 : 0,
@@ -417,6 +455,10 @@ function Main(
             patient_id,
             action_id,
           })
+          if (type === 'training' && !train_times) {
+            /* skip actions that is not assigned with training times */
+            return null
+          }
           let action = proxy.action[action_id]
           let last_perform_id = select_last_perform.get({
             action_id,
@@ -427,116 +469,7 @@ function Main(
           let last_perform = last_perform_id
             ? proxy.action_perform[last_perform_id]
             : null
-          // TODO calc standard-score
 
-          function renderChart() {
-            let labels: string[] = []
-            let scores: number[][] = []
-            let rows = filter(proxy.action_perform, {
-              score: notNull,
-              patient_id,
-              action_id,
-            })
-              .map(row => ({
-                score: row.score!,
-                submit_time: row.submit_time,
-              }))
-              .sort((a, b) => a.submit_time - b.submit_time)
-            for (let row of rows) {
-              let date = new TimezoneDate(row.submit_time)
-              date.timezone = +8
-              // let y = date.getFullYear()
-              let m = d2(date.getMonth() + 1)
-              let d = d2(date.getDate())
-              let label = `${m}-${d}`
-              if (label === labels[labels.length - 1]) {
-                // same day
-                scores[scores.length - 1].push(row.score)
-              } else {
-                // new day
-                labels.push(label)
-                scores.push([row.score])
-              }
-            }
-            if (labels.length === 1) {
-              labels = []
-              scores = []
-              for (let row of rows) {
-                let date = new TimezoneDate(row.submit_time)
-                date.timezone = +8
-                // let y = date.getFullYear()
-                let m = d2(date.getMonth() + 1)
-                let d = d2(date.getDate())
-                let label = `${m}-${d}`
-                labels.push(label)
-                scores.push([row.score])
-              }
-            }
-            let day_count = labels.length
-            let perform_count = scores.map(scores => scores.length)
-            let max_scores = scores.map(scores => max(scores)!)
-            let min_scores = scores.map(scores => min(scores)!)
-            let avg_scores = scores.map(scores => average(scores)!)
-            return (
-              <>
-                <p>
-                  <Locale
-                    en={`Total ${day_count} days of training`}
-                    zh_hk={`總共 ${day_count} 天訓練`}
-                    zh_cn={`总共 ${day_count} 天训练`}
-                  />
-                </p>
-                <Chart
-                  canvas_id={`action_${action_id}_chart`}
-                  type="bar"
-                  data_labels={labels}
-                  datasets={[
-                    { label: 'max', data: max_scores },
-                    { label: 'min', data: min_scores, hidden: true },
-                    { label: 'avg', data: avg_scores, hidden: true },
-                    { label: 'count', data: perform_count, hidden: true },
-                  ]}
-                />
-                <details>
-                  <summary>
-                    <Locale en="Details" zh_hk="詳情" zh_cn="详情" />
-                  </summary>
-                  <table class="score--table">
-                    <thead>
-                      <tr>
-                        <th>
-                          <Locale en="Date" zh_hk="日期" zh_cn="日期" />
-                        </th>
-                        <th>#</th>
-                        <th>
-                          <Locale en="Max" zh_hk="最高" zh_cn="最高" />
-                        </th>
-                        <th>
-                          <Locale en="Min" zh_hk="最低" zh_cn="最低" />
-                        </th>
-                        <th>
-                          <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mapArray(labels, (label, index) => {
-                        return (
-                          <tr>
-                            <td>{label}</td>
-                            <td>{perform_count[index]}</td>
-                            <td>{max_scores[index].toFixed(2)}</td>
-                            <td>{min_scores[index].toFixed(2)}</td>
-                            <td>{avg_scores[index].toFixed(2)}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </details>
-              </>
-            )
-          }
           function renderDiagnoseRecord() {
             let records = select_diagnose_record.all({
               action_id,
@@ -560,7 +493,7 @@ function Main(
                     - performed: abnormal
                     - performed: outlier
                   */
-              <div data-state={state} data-action-id={action_id}>
+              <div data-state={state}>
                 <div class="diagnose--record-score-container">
                   <div>
                     <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
@@ -603,7 +536,18 @@ function Main(
                         >
                           {record.score} -{' '}
                           {formatDateTimeText(
-                            { time: record.submit_time },
+                            {
+                              time: record.submit_time,
+                              options: {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: true,
+                              },
+                            },
                             context,
                           )}
                         </option>
@@ -615,7 +559,7 @@ function Main(
             )
           }
           return (
-            <ion-card>
+            <ion-card data-action-id={action_id}>
               <ion-card-header>
                 <ion-card-title class="d-flex">
                   <span class="flex-grow" style="flex-shrink: 0">
@@ -670,96 +614,117 @@ function Main(
                   ) : null}
                 </div>
                 {type === 'training' ? (
-                  <>
-                    <div>
-                      <ion-badge
-                        color={
-                          perform_count >= train_times ? 'success' : 'light'
-                        }
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                      >
-                        {progressText({ perform_count, train_times }, context)}
-                      </ion-badge>
-                    </div>
-                    {perform_count >= train_times && (
-                      <div class="daily-chart">
-                        {(() => {
-                          let chartData = get_action_score_chart_data({
-                            action_id,
-                            patient_id,
-                            date_start_time: get_date_start_time(),
-                          })
-                          if (!chartData) return null
-                          return (
-                            <>
-                              <Chart
-                                canvas_id={`action_${action_id}_daily_chart`}
-                                type="line"
-                                data_labels={chartData.labels}
-                                datasets={chartData.datasets}
-                              />
-                              <table class="score--table">
-                                <thead>
-                                  <tr>
-                                    <th>
-                                      <Locale
-                                        en="Count"
-                                        zh_hk="次數"
-                                        zh_cn="次数"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Max"
-                                        zh_hk="最高"
-                                        zh_cn="最高"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Min"
-                                        zh_hk="最低"
-                                        zh_cn="最低"
-                                      />
-                                    </th>
-                                    <th>
-                                      <Locale
-                                        en="Avg"
-                                        zh_hk="平均"
-                                        zh_cn="平均"
-                                      />
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  <tr>
-                                    <td>{chartData.stats.count}</td>
-                                    <td>{chartData.stats.max.toFixed(2)}</td>
-                                    <td>{chartData.stats.min.toFixed(2)}</td>
-                                    <td>{chartData.stats.avg.toFixed(2)}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </>
-                          )
-                        })()}
-                      </div>
-                    )}
-                  </>
+                  <div>
+                    <ion-badge
+                      class="progress-text"
+                      color={perform_count >= train_times ? 'success' : 'light'}
+                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                    >
+                      {progressText({ perform_count, train_times }, context)}
+                    </ion-badge>
+                  </div>
+                ) : null}
+                {role === 'clinician' ? (
+                  <p class="action--desc">
+                    {formatActionDesc(type, action, context)}
+                  </p>
+                ) : null}
+                {role === 'clinician' ? (
+                  <ion-item class="ion-margin-bottom">
+                    <ion-input
+                      type="number"
+                      value={train_times}
+                      label={Locale(
+                        {
+                          en: 'Number of training',
+                          zh_hk: '訓練次數',
+                          zh_cn: '训练次数',
+                        },
+                        context,
+                      )}
+                      min="0"
+                    />
+                    <ion-button
+                      slot="end"
+                      onclick={`
+emit(
+  ${toRouteUrl(routes, '/training-plan/save', { json: true })},
+  {
+    patient_id: ${patient_id},
+    action_id: ${action_id},
+    train_times: this.closest('ion-item').querySelector('ion-input').value,
+  }
+)`}
+                    >
+                      <Locale en="Save" zh_hk="保存" zh_cn="保存" />
+                    </ion-button>
+                  </ion-item>
+                ) : null}
+                {type === 'training' &&
+                perform_count >= train_times &&
+                perform_count > 0 ? (
+                  <div class="daily-chart">
+                    {(() => {
+                      let chartData = get_action_score_chart_data({
+                        action_id,
+                        patient_id,
+                        date_start_time: get_date_start_time(),
+                      })
+                      if (!chartData) return null
+                      return (
+                        <>
+                          <Chart
+                            canvas_id={`action_${action_id}_daily_chart`}
+                            type="line"
+                            data_labels={chartData.labels}
+                            datasets={chartData.datasets}
+                          />
+                          <table class="score--table">
+                            <thead>
+                              <tr>
+                                <th>
+                                  <Locale
+                                    en="Count"
+                                    zh_hk="次數"
+                                    zh_cn="次数"
+                                  />
+                                </th>
+                                <th>
+                                  <Locale en="Max" zh_hk="最高" zh_cn="最高" />
+                                </th>
+                                <th>
+                                  <Locale en="Min" zh_hk="最低" zh_cn="最低" />
+                                </th>
+                                <th>
+                                  <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
+                                <td>{chartData.stats.count}</td>
+                                <td>{chartData.stats.max?.toFixed(2)}</td>
+                                <td>{chartData.stats.min?.toFixed(2)}</td>
+                                <td>{chartData.stats.avg?.toFixed(2)}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </>
+                      )
+                    })()}
+                  </div>
                 ) : null}
                 {type === 'diagnose' ? renderDiagnoseRecord() : null}
-                {role === 'clinician' ? (
-                  <p>{formatActionDesc(type, action, context)}</p>
-                ) : null}
-                {type == 'training' && role === 'clinician' && last_perform ? (
-                  <div>
+                {type === 'training' && role === 'clinician' && last_perform ? (
+                  <div class="action-chart">
                     <ActionChart
                       patient_id={patient_id}
                       action_id={action_id}
+                      height={250}
                     />
                   </div>
                 ) : null}
-                {type === 'training' && role == 'clinician' ? null : (
+                {type === 'training' && role == 'clinician' && false ? null : (
                   <IonButton
                     expand="block"
                     class="ion-margin-top"
@@ -887,7 +852,7 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
     record.is_final = true
     throw new MessageException([
       'update-attrs',
-      `[data-action-id="${record.action_id}"][data-state]`,
+      `[data-action-id="${record.action_id}"] [data-state]`,
       { 'data-state': getActionPerformState(record) },
     ])
   } catch (error) {
@@ -899,6 +864,47 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
       `alert(${JSON.stringify(String(error))})`,
     ])
   }
+}
+
+let saveTrainingPlanParser = object({
+  patient_id: number(),
+  action_id: number(),
+  train_times: number(),
+})
+
+function SaveTrainingPlan(attrs: {}, context: WsContext) {
+  let role = getAuthUserRole(context)
+  if (role !== 'clinician') {
+    throw 'Only clinicians can save training plan.'
+  }
+  let { patient_id, action_id, train_times } = saveTrainingPlanParser.parse(
+    context.args![0],
+  )
+  saveTrainingTimes({ patient_id, action_id, train_times })
+  let perform_count =
+    count_action_perform.get({
+      action_id,
+      patient_id,
+      is_training: 1,
+      is_diagnosis: 0,
+      date_start_time: get_date_start_time(),
+    }) || 0
+  throw new MessageException([
+    'batch',
+    [
+      ['eval', `showToast('Saved','success', 'center-end')`],
+      [
+        'update-text',
+        `[data-action-id="${action_id}"] .progress-text`,
+        progressText({ perform_count, train_times }, context),
+      ],
+      [
+        'update-props',
+        `[data-action-id="${action_id}"] .progress-text`,
+        { color: perform_count >= train_times ? 'success' : 'light' },
+      ],
+    ],
+  ])
 }
 
 let routes = {
@@ -926,6 +932,11 @@ let routes = {
     title: apiEndpointTitle,
     description: 'mark an action performed as final for diagnosis report',
     node: <MarkActionPerformAsFinal />,
+  },
+  '/training-plan/save': {
+    title: apiEndpointTitle,
+    description: 'save training plan',
+    node: <SaveTrainingPlan />,
   },
 } satisfies Routes
 

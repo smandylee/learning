@@ -4,6 +4,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/app.js",
+    "dev:pa": "esbuild --watch src/pa.ts --bundle --outfile=dist/pa.js",
     "dev:offline": "esbuild --watch src/spectrogram-offline.ts --bundle --outfile=dist/spectrogram-offline.js",
     "dev:tfjs": "esbuild --watch src/spectrogram-tfjs.ts --bundle --outfile=dist/spectrogram-tfjs.js",
     "dev:tfjs-float": "esbuild --watch src/spectrogram-tfjs-float.ts --bundle --outfile=dist/spectrogram-tfjs-float.js",
@@ -20,6 +21,7 @@
   "type": "commonjs",
   "description": "",
   "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.10.3",
     "@types/spectrogram": "^0.0.4",
     "esbuild": "^0.24.2",
@@ -34,6 +36,8 @@
   ],
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
+    "canvas-confetti": "^1.9.3",
+    "dom-proxy": "^2.3.0",
     "spectrogram": "^0.0.7"
   }
 }

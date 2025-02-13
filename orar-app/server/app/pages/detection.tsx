@@ -28,7 +28,7 @@ import { env } from '../../env.js'
 import { getTrainingTimes } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
-import { MessageException } from '../../exception.js'
+import { EarlyTerminate, MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
@@ -57,6 +57,11 @@ let style = Style(/* css */ `
 }
 ion-content ion-button {
   font-size: 1.25rem;
+}
+
+[data-audio="muted"] #unmutedButton,
+[data-audio="unmuted"] #mutedButton {
+  display: none;
 }
 
 /* the [data-status] is stored in #detection */
@@ -244,14 +249,13 @@ function getNextActionId(args: {
       continue
     }
     let perform_count =
-      count_action_perform
-        .all({
-          patient_id,
-          is_training: type === 'training' ? 1 : 0,
-          is_diagnosis: type === 'diagnose' ? 1 : 0,
-          date_start_time,
-        })
-        .find(row => row.action_id === action.id)?.perform_count || 0
+      count_action_perform.get({
+        patient_id,
+        is_training: type === 'training' ? 1 : 0,
+        is_diagnosis: type === 'diagnose' ? 1 : 0,
+        date_start_time,
+        action_id: action.id!,
+      }) || 0
     let train_times = getTrainingTimes({
       patient_id,
       action_id: action.id!,
@@ -271,6 +275,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let action_id = +params.get('action')!
 
   let duration_seconds = type === 'diagnose' ? 10 : 5
+  if (type === 'training') {
+    duration_seconds = 60 * 5
+  }
 
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
@@ -335,14 +342,13 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   }
 
   let perform_count =
-    count_action_perform
-      .all({
-        patient_id,
-        is_training: type === 'training' ? 1 : 0,
-        is_diagnosis: type === 'diagnose' ? 1 : 0,
-        date_start_time: get_date_start_time(),
-      })
-      .find(row => row.action_id === action_id)?.perform_count || 0
+    count_action_perform.get({
+      patient_id,
+      is_training: type === 'training' ? 1 : 0,
+      is_diagnosis: type === 'diagnose' ? 1 : 0,
+      date_start_time: get_date_start_time(),
+      action_id,
+    }) || 0
 
   let train_times = getTrainingTimes({
     patient_id,
@@ -528,6 +534,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     ),
   }
 
+  let i18n = {
+    Front: Locale({ en: 'Front', zh_hk: '前鏡頭', zh_cn: '前摄像头' }, context),
+    Back: Locale({ en: 'Back', zh_hk: '後鏡頭', zh_cn: '后摄像头' }, context),
+  }
+
   let diagnosis_report_id =
     find(proxy.diagnosis_report, { patient_id })?.id ||
     proxy.diagnosis_report.push({
@@ -551,6 +562,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let show_score = dev || type === 'diagnose'
 
+  let is_muted = patient.user!.is_muted
+
   return (
     <>
       {style}
@@ -568,6 +581,18 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               zh_cn={action.name_zh_cn}
             />
           </ion-title>
+          <ion-buttons
+            slot="end"
+            data-audio={is_muted ? 'muted' : 'unmuted'}
+            data-patient={patient_id}
+          >
+            <ion-button id="mutedButton" onclick="toggleMute(event, 'unmute')">
+              <ion-icon slot="icon-only" name="volume-mute"></ion-icon>
+            </ion-button>
+            <ion-button id="unmutedButton" onclick="toggleMute(event, 'mute')">
+              <ion-icon slot="icon-only" name="volume-high"></ion-icon>
+            </ion-button>
+          </ion-buttons>
         </ion-toolbar>
       </ion-header>
       <ion-content
@@ -663,11 +688,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <span>
                 <Locale en="Camera: " zh_hk="相機: " zh_cn="相机: " />
               </span>
-              <span id="cameraStatus">
-                <span>
-                  <Locale en="Front" zh_hk="相機" zh_cn="相机" />
-                </span>
-              </span>
+              <span id="cameraStatus">{i18n.Front}</span>
             </p>
             <ion-button
               onclick="toggleCameraDirection(this)"
@@ -762,6 +783,13 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           {confettiPlugin.node}
           {Script(/* javascript */ `
           setStatus('init')
+
+          function toggleMute(event, action) {
+            let button = event.currentTarget
+            let patient = button.closest('[data-patient]').dataset.patient
+            emit('/user/'+ action, { patient })
+          }
+
           function playDemo() {
             setStatus('demo')
             if (${use_poster}) {
@@ -797,7 +825,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
           function updateCameraStatus() {
               let mode = document.getElementById('cameraDirectionButton').dataset.facingMode;
-              document.getElementById('cameraStatus').textContent = mode === 'user' ? 'Front' : 'Back';
+              document.getElementById('cameraStatus').textContent = mode === 'user' ? '${i18n.Front}' : '${i18n.Back}';
           }
 
           function setStatus(status) {
@@ -919,10 +947,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   setStatus('init')
                 }
                 loadingPopup.dismiss();
-                
-                successAudio.play();
-                console.log("working");
-                
               })
             }
           }
@@ -1176,14 +1200,13 @@ function attachRoutes(app: Router) {
 
       if (type === 'training') {
         let perform_count =
-          count_action_perform
-            .all({
-              patient_id,
-              is_training: 1,
-              is_diagnosis: 0,
-              date_start_time: get_date_start_time(),
-            })
-            .find(row => row.action_id === action_id)?.perform_count || 1
+          count_action_perform.get({
+            patient_id,
+            is_training: 1,
+            is_diagnosis: 0,
+            date_start_time: get_date_start_time(),
+            action_id,
+          }) || 1
         messages.push([
           'update-text',
           '#performProgressSpan',
@@ -1223,6 +1246,13 @@ function attachRoutes(app: Router) {
             { hidden: false },
           ])
         }
+
+        let is_muted = patient.user!.is_muted
+        console.log({ patient: patient_id, is_muted })
+        if (!is_muted) {
+          console.log('to play audio')
+          messages.push(['eval', 'successAudio.play()'])
+        }
       }
     } catch (error) {
       messages.push([
@@ -1232,6 +1262,34 @@ function attachRoutes(app: Router) {
     }
     res.json({ message: ['batch', messages] })
   })
+}
+
+function Mute(attrs: {}, context: WsContext) {
+  let { patient } = context.args?.[0] as any
+  let user = proxy.user[patient]
+  if (!user) {
+    throw 'Please specify a patient'
+  }
+  user.is_muted = true
+  throw new MessageException([
+    'update-attrs',
+    '[data-audio]',
+    { 'data-audio': 'muted' },
+  ])
+}
+
+function Unmute(attrs: {}, context: WsContext) {
+  let { patient } = context.args?.[0] as any
+  let user = proxy.user[patient]
+  if (!user) {
+    throw 'Please specify a patient'
+  }
+  user.is_muted = false
+  throw new MessageException([
+    'update-attrs',
+    '[data-audio]',
+    { 'data-audio': 'unmuted' },
+  ])
 }
 
 let routes = {
@@ -1256,6 +1314,16 @@ let routes = {
     node: <UpdateRemark />,
   },
   '/detection/landmarks': placeholderForAttachRoutes,
+  '/user/mute': {
+    title: apiEndpointTitle,
+    description: 'mute training audio',
+    node: <Mute />,
+  },
+  '/user/unmute': {
+    title: apiEndpointTitle,
+    description: 'unmute training audio',
+    node: <Unmute />,
+  },
 } satisfies Routes
 
 export function detectionUrl(query: {

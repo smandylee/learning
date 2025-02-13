@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DDK /pa/</title>
+    <style>
+      canvas {
+        outline: 1px solid red;
+        image-rendering: pixelated;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .buttons button {
+        padding: 0.25rem 0.5rem;
+        font-size: 1rem;
+      }
+
+      .pop-paper {
+        --columns: 5;
+        --size: calc(50px * var(--columns) + 10px * (var(--columns) - 1));
+        width: var(--size);
+        height: var(--size);
+        background-color: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .pop-cell {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
+      }
+      .pop-cell.idle {
+        background-color: rgba(255, 255, 255, 0.9);
+        border-radius: 50%;
+      }
+      .pop-cell.active {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 25%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>DDK /pa/</h1>
+    <script src="dist/pa.js"></script>
+  </body>
+</html>

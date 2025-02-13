@@ -8,7 +8,7 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy } from '../../../db/proxy.js'
-import { count_action_perform, get_date_start_time } from './action-list.js'
+import { count_all_action_perform, get_date_start_time } from './action-list.js'
 import { progressText } from '../format/progress.js'
 import { toRouteUrl } from '../../url.js'
 import { getTrainingTimes } from '../store/training.js'
@@ -47,7 +47,7 @@ function TrainList(attrs: {}, context: DynamicContext) {
 
   let date_start_time = get_date_start_time()
   let actions = proxy.action
-  let perform_counts = count_action_perform.all({
+  let perform_counts = count_all_action_perform.all({
     patient_id,
     is_training: 1,
     is_diagnosis: 0,
