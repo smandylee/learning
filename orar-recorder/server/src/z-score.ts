@@ -1,4 +1,4 @@
-import { filter, notNull } from 'better-sqlite3-proxy'
+import { filter, find, notNull } from 'better-sqlite3-proxy'
 import {
   average,
   binArrayBy,
@@ -7,6 +7,7 @@ import {
 } from '@beenotung/tslib/array'
 import { proxy } from './proxy'
 import { writeFileSync } from 'fs'
+import { db } from './db'
 
 export function select_final_samples(input: { action_id: number }) {
   let { action_id } = input
@@ -75,8 +76,17 @@ export function analyze_action_z_score(input: { action_id: number }) {
   let sd = standard_deviation(raw_scores_filtered, 'sample', mean)
   let z_scores_filtered = standard_score(raw_scores_filtered, 'sample')
 
-  action.score_average = mean
-  action.score_standard_deviation = sd
+  db.transaction(() => {
+    action.score_average = mean
+    action.score_standard_deviation = sd
+    filter(proxy.action_sample, { action_id }).forEach(row => {
+      let raw_score = row.score_max
+      if (raw_score == null) {
+        return
+      }
+      row.z_score = (raw_score - mean) / sd
+    })
+  })()
 
   writeFileSync(
     'raw-score-filtered.csv',
@@ -90,4 +100,21 @@ export function analyze_action_z_score(input: { action_id: number }) {
   return { mean, sd }
 }
 
-analyze_action_z_score({ action_id: 3 })
+// analyze_action_z_score({ action_id: 3 })
+// analyze_action_z_score({ action_id: 4 })
+analyze_action_z_score({ action_id: 5 })
+
+function run(action_name: string) {
+  let action = find(proxy.action, { name: action_name })
+  if (!action) throw new Error(`action ${action_name} not found`)
+
+  analyze_action_z_score({ action_id: action.id! })
+}
+
+// run('Frowning')
+// run('Open jaw wide')
+// run('Jaw left')
+// run('Jaw right')
+// run('Lip retraction')
+// run('Lip protrusion')
+// run('Puff Cheek')

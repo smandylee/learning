@@ -1,6 +1,6 @@
 import { YEAR } from '@beenotung/tslib/time'
-import { proxy } from '../src/proxy'
-import { filter, unProxy } from 'better-sqlite3-proxy'
+import { proxy, Sampler } from '../src/proxy'
+import { filter, find, unProxy } from 'better-sqlite3-proxy'
 import { writeFileSync } from 'fs'
 import { json_to_csv, to_csv } from '@beenotung/tslib/csv'
 
@@ -8,7 +8,13 @@ type Row = {
   sampler_code: string
 
   // score
-  mouth_openness: null | number
+  frowning: null | number
+  open_jaw_wide: null | number
+  jaw_left: null | number
+  jaw_right: null | number
+  lip_retraction: null | number
+  lip_protrusion: null | number
+  puff_cheek: null | number
 
   // TOM score
   dysarthria_impairment_score: null | number
@@ -64,6 +70,44 @@ function calc_age(date_of_birth: string | null) {
   return Math.floor(age / YEAR)
 }
 
+function get_score(input: {
+  sampler_id: number
+  action_name: string
+}): null | number {
+  let sampler_id = input.sampler_id
+
+  let action = find(proxy.action, { name: input.action_name })
+  if (!action) throw new Error(`action not found: ${input.action_name}`)
+  let action_id = action.id!
+
+  let rows = filter(proxy.action_sample, {
+    sampler_id,
+    action_id,
+  })
+  if (rows.length === 0) return null
+
+  let row = rows.length === 1 ? rows[0] : rows.find(row => row.mark_final_time)
+  if (!row) {
+    console.debug({
+      rows: rows.length,
+      all: rows.map(unProxy),
+    })
+    throw new Error('which row is final?')
+  }
+
+  let z_score =
+    (row.score_max! - action.score_average!) / action.score_standard_deviation!
+
+  let demographic = proxy.sampler_demographic[sampler_id]
+  if (z_score < -3 && demographic?.is_healthy_normal == 'non_stroke') {
+    // skip outlier
+    console.debug('skip outlier', { action_id, sampler_id, z_score })
+    return null
+  }
+
+  return z_score
+}
+
 let population: Row[] = []
 
 let samplers = proxy.sampler
@@ -77,29 +121,38 @@ for (let sampler of samplers) {
   if (demographic.inclusion_in_main_study == 'no') continue
   let tom = proxy.tom_form[sampler.id!] || null
 
-  let open_mouth = proxy.action[3]
-
-  let rows = filter(proxy.action_sample, {
-    sampler_id: sampler.id!,
-    action_id: open_mouth.id!,
-  })
-  if (rows.length === 0) continue
-  let row = rows.length === 1 ? rows[0] : rows.find(row => row.mark_final_time)
-  if (!row) {
-    console.debug({
-      rows: rows.length,
-      all: rows.map(unProxy),
-    })
-    throw new Error('which row is final?')
-  }
-
   population.push({
     sampler_code: sampler.code,
 
     // score
-    mouth_openness:
-      (row.score_max! - open_mouth.score_average!) /
-      open_mouth.score_standard_deviation!,
+    frowning: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Frowning',
+    }),
+    open_jaw_wide: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Open jaw wide',
+    }),
+    jaw_left: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Jaw left',
+    }),
+    jaw_right: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Jaw right',
+    }),
+    lip_retraction: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Lip retraction',
+    }),
+    lip_protrusion: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Lip protrusion',
+    }),
+    puff_cheek: get_score({
+      sampler_id: sampler.id!,
+      action_name: 'Puff Cheek',
+    }),
 
     // TOM score
     dysarthria_impairment_score: tom?.dysarthria_impairment_score,
