@@ -24,7 +24,7 @@ where (mimetype like 'video/%' or mimetype like 'audio/%')
 let is_running = false
 
 export async function auto_compress() {
-  if (env.NODE_ENV === 'development') return
+  // if (env.NODE_ENV === 'development') return
   if (is_running) return
   let cli = new ProgressCli({ out: process.stderr })
   try {

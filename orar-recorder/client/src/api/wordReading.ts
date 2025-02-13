@@ -31,9 +31,11 @@ export type GetWordReadingSamplesInput = {
   }
 }
 export type GetWordReadingSamplesOutput = {
-  samples: Array<{
-    id: number
+  samplers: Array<{
     sampler_code: string
-    filename: string
+    samples: Array<{
+      id: number
+      filename: string
+    }>
   }>
 }

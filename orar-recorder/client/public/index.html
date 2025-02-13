@@ -63,14 +63,37 @@
       }
       #wordReadingDialog .word--item {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+      #wordReadingDialog .word--item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+      #wordReadingDialog .word--item .word-char-group {
+        display: flex;
+        flex-direction: column;
         gap: 0.5rem;
       }
-      #wordReadingDialog .word--timestamp {
+      #wordReadingDialog .word--item .word-char-label {
+        font-weight: bold;
+      }
+      #wordReadingDialog .word--item .word--timestamps {
+        display: flex;
+        gap: 0.25rem;
+      }
+      #wordReadingDialog .word--item .word--timestamp {
         background-color: lightgoldenrodyellow;
         padding: 0.25rem;
       }
-      #wordReadingDialog .word--item input {
+      #wordReadingDialog .word--item .word-scores {
+        display: flex;
+        gap: 0.25rem;
+      }
+      #wordReadingDialog .word--item .word-scores input {
         max-width: 6ch;
       }
       #audioChart {
@@ -628,14 +651,45 @@
       }
 
       .word-reading--word-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0;
+        margin: 0;
+      }
+      .word-reading--word-item {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        width: 125px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.2s;
+      }
+      .word-reading--word-item:hover {
+        background-color: #e0e0e0;
+      }
+      .word-reading--word-item:active {
+        background-color: #d0d0d0;
       }
       .word-reading--word-item[data-status='complete'] {
         color: green;
+        border-color: green;
+        background-color: #e8f5e8;
       }
       .word-reading--word-item[data-status='incomplete'] {
         color: red;
+        border-color: red;
+        background-color: #fee;
       }
-
+      .word-reading--word-item[data-status='complete']:hover {
+        background-color: #d5ebd5;
+      }
+      .word-reading--word-item[data-status='incomplete']:hover {
+        background-color: #fdd;
+      }
       .word--rsbtn button {
         margin-right: 83px;
       }
@@ -645,6 +699,43 @@
       }
       [hidden] {
         display: none !important;
+      }
+
+      #wordReadingDetails > summary {
+        padding: 0.5rem 1rem;
+        width: 125px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+      }
+      #wordReadingDetails > summary:hover {
+        background-color: #e0e0e0;
+      }
+      #wordReadingDetails > summary:active {
+        background-color: #d0d0d0;
+      }
+
+      .wordSelectIcon {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        width: 125px;
+        border: 1px solid #ffffff;
+        border-radius: 4px;
+        user-select: none;
+        text-align: center;
+        background-color: #ffffff;
+      }
+      .wordSelectIcon[data-status='complete'] {
+        color: green;
+        border-color: green;
+        background-color: #e8f5e8;
+      }
+      .wordSelectIcon[data-status='incomplete'] {
+        color: red;
+        border-color: red;
+        background-color: #fee;
       }
     </style>
   </head>
@@ -672,38 +763,40 @@
           <button id="selectFileBtn" disabled>Select File</button>
           <button id="uploadFileBtn" hidden>Upload File</button>
         </div>
-        <div id="actionContainer" hidden>
-          Action:
-          <b id="actionName"></b>
-          <p id="actionDesc"></p>
-        </div>
         <div>
-          <div id="countDownContainer" hidden>
-            Count down: <span class="countDown"></span>
+          <div id="actionContainer" hidden>
+            Action:
+            <b id="actionName"></b>
+            <p id="actionDesc"></p>
           </div>
-          <div id="statusMessageContainer" hidden>
-            Message: <span id="statusMessage"></span>
+          <div>
+            <div id="countDownContainer" hidden>
+              Count down: <span class="countDown"></span>
+            </div>
+            <div id="statusMessageContainer" hidden>
+              Message: <span id="statusMessage"></span>
+            </div>
           </div>
-        </div>
-        <div style="flex-grow: 1"></div>
-        <div id="devContainer">
           <div style="flex-grow: 1"></div>
-          <button id="wordReadingBtn">Word Reading Data</button>
-          <button id="sEMGBtn">sEMG Data</button>
-          <button id="formProgressBtn">Form Progress</button>
-          <button id="checkSpaceBtn">Check Disk Space</button>
-          <button id="checkVersionBtn">Check Version</button>
-          <button id="devBtn">💾</button>
+          <div id="devContainer">
+            <div style="flex-grow: 1"></div>
+            <button id="wordReadingBtn">Word Reading Data</button>
+            <button id="sEMGBtn">sEMG Data</button>
+            <button id="formProgressBtn">Form Progress</button>
+            <button id="checkSpaceBtn">Check Disk Space</button>
+            <button id="checkVersionBtn">Check Version</button>
+            <button id="devBtn">💾</button>
+          </div>
+          <div id="uploadProgressMessage"></div>
+          <div id="uploadDetailMessage"></div>
+          <div id="uploadResultMessage"></div>
+          <script>
+            {
+              let rect = devContainer.getBoundingClientRect()
+              uploadProgressMessage.style.marginRight = `${rect.width}px`
+            }
+          </script>
         </div>
-        <div id="uploadProgressMessage"></div>
-        <div id="uploadDetailMessage"></div>
-        <div id="uploadResultMessage"></div>
-        <script>
-          {
-            let rect = devContainer.getBoundingClientRect()
-            uploadProgressMessage.style.marginRight = `${rect.width}px`
-          }
-        </script>
       </div>
       <div class="boxContainer">
         <video autoplay muted playsinline id="camVideo"></video>
@@ -820,12 +913,7 @@
         <div class="container">
           <div style="flex-grow: 1">
             <div id="wordReadingAction">
-              <button
-                class="wordSelectBtn"
-                style="background-color: rgb(237, 79, 79)"
-              >
-                巴士
-              </button>
+              <div class="wordSelectIcon">Please select</div>
             </div>
             <details id="wordReadingDetails">
               <summary>Choose word</summary>
@@ -838,12 +926,9 @@
                 </div>
               </div>
             </details>
+            <h3>Sampler(s)</h3>
             <div class="sampler--list">
-              <div class="sampler--item"><h3>Sampler</h3></div>
-              <div>001 - <button>play</button></div>
-              <div>001 - <button>play</button></div>
-              <div>001 - <button>play</button></div>
-              <div>001 - <button>play</button></div>
+              <div class="sampler--item">001 - <button>play</button></div>
             </div>
           </div>
           <div style="flex-grow: 2">
@@ -856,98 +941,24 @@
 
             <div class="word--list">
               <div class="word--item">
-                <div>1st 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" size="4" />
-                  <input placeholder="score 2" size="4" />
-                  <input placeholder="score 3" size="4" />
-                  <input placeholder="score 4" size="4" />
-                </div>
-                <div>1st 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" size="4" />
-                  <input placeholder="score 2" size="4" />
-                  <input placeholder="score 3" size="4" />
-                  <input placeholder="score 4" size="4" />
-                </div>
-
-                <div>2nd 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-                <div>2nd 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-
-                <div>3rd 巴</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-                <div>3rd 士</div>
-                <div class="word--timestamps">
-                  <span class="word--timestamp">123</span>
-                  <span>-</span>
-                  <span class="word--timestamp">123</span>
-                </div>
-                <div>
-                  <input placeholder="score 1" />
-                  <input placeholder="score 2" />
-                  <input placeholder="score 3" />
-                  <input placeholder="score 4" />
-                </div>
-
-                <div class="word--rsbtn">
-                  <button
-                    id="resetBtn"
-                    class="resetBtn"
-                    style="background-color: rgb(237, 79, 79)"
-                  >
-                    Reset
-                  </button>
-                  <button
-                    id="saveBtn"
-                    class="saveBtn"
-                    style="background-color: rgb(88, 249, 88)"
-                  >
-                    Save
-                  </button>
-                </div>
+                <!-- Template will be populated by JavaScript -->
               </div>
+              <template id="wordCharTemplate">
+                <div class="word-char-group">
+                  <div class="word-char-label"></div>
+                  <div class="word--timestamps">
+                    <span class="word--timestamp">123</span>
+                    <span>-</span>
+                    <span class="word--timestamp">123</span>
+                  </div>
+                  <div class="word-scores">
+                    <input placeholder="score 1" />
+                    <input placeholder="score 2" />
+                    <input placeholder="score 3" />
+                    <input placeholder="score 4" />
+                  </div>
+                </div>
+              </template>
             </div>
           </div>
         </div>
