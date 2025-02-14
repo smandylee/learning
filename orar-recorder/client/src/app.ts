@@ -727,7 +727,7 @@ wordReadingBtn.onclick = async () => {
 
   wordReadingSamplerList.textContent = ''
 }
-wordReadingBtn.onclick(null as any)
+// wordReadingBtn.onclick(null as any)
 
 wordReadingDetails.ontoggle = async () => {
   if (!wordReadingDetails.open) return
