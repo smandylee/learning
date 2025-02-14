@@ -102,7 +102,11 @@ export function analyze_action_z_score(input: { action_id: number }) {
 
 // analyze_action_z_score({ action_id: 3 })
 // analyze_action_z_score({ action_id: 4 })
-analyze_action_z_score({ action_id: 5 })
+// analyze_action_z_score({ action_id: 5 })
+// analyze_action_z_score({ action_id: 6 })
+// analyze_action_z_score({ action_id: 7 })
+// analyze_action_z_score({ action_id: 2 })
+// analyze_action_z_score({ action_id: 12 })
 
 function run(action_name: string) {
   let action = find(proxy.action, { name: action_name })

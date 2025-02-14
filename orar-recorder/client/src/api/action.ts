@@ -238,4 +238,34 @@ export type GetAnalysisResultInput = {
 export type GetAnalysisResultOutput = {
   score_min: null | number
   score_max: null | number
+  score_min_reversed: null | number
+  score_max_reversed: null | number
+}
+
+// GET /api/actions/analysis/fix/jaw
+export function getJawVideoForAlternativeAnalysis(input: GetJawVideoForAlternativeAnalysisInput): Promise<GetJawVideoForAlternativeAnalysisOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/analysis/fix/jaw`)
+}
+export type GetJawVideoForAlternativeAnalysisInput = {
+}
+export type GetJawVideoForAlternativeAnalysisOutput = {
+  video: null | ({
+    alternative_action_id: number
+    action_sample_id: number
+    filename: string
+  })
+}
+
+// POST /api/actions/analysis/fix/jaw
+export function saveJawVideoAlternativeAnalysisResult(input: SaveJawVideoAlternativeAnalysisResultInput): Promise<SaveJawVideoAlternativeAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/analysis/fix/jaw`, input.body)
+}
+export type SaveJawVideoAlternativeAnalysisResultInput = {
+  body: {
+    action_sample_id: number
+    score_min_reversed: number
+    score_max_reversed: number
+  }
+}
+export type SaveJawVideoAlternativeAnalysisResultOutput = {
 }

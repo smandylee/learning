@@ -21,7 +21,6 @@ import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
-import { count } from 'console'
 import { convertFile } from 'ffmpeg-progress'
 
 export let actionModule = defModule({ name: 'action' })
@@ -266,6 +265,8 @@ defAPI('POST', '/actions/sample', {
       mark_final_time: null,
       score_min: null,
       score_max: null,
+      score_min_reversed: null,
+      score_max_reversed: null,
       no_score: null,
       z_score: null,
     })
@@ -317,6 +318,8 @@ defAPI('POST', '/actions/abort', {
         mark_final_time: abort_time,
         score_min: null,
         score_max: null,
+        score_min_reversed: null,
+        score_max_reversed: null,
         no_score: null,
         z_score: null,
       })
@@ -470,6 +473,23 @@ where sampler_demographic.date_of_birth is not null
   and action_sample.no_score is null
 `)
 
+let select_jaw_action_for_analysis = db.prepare<
+  { action_id: number },
+  { action_sample_id: number; filename: string }
+>(/* sql */ `
+select
+  action_sample.id as action_sample_id
+, file.filename
+from action_sample
+inner join sampler on sampler.id = action_sample.sampler_id
+inner join sampler_demographic on sampler_demographic.id = sampler.id
+inner join file on file.id = action_sample.file_id
+where sampler_demographic.date_of_birth is not null
+  and action_sample.action_id = :action_id
+  and action_sample.score_max is not null
+  and action_sample.score_max_reversed is null
+`)
+
 db.prepare(
   /* sql */ `
 update action_sample
@@ -596,6 +616,8 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
   outputParser: object({
     score_min: nullable(float()),
     score_max: nullable(float()),
+    score_min_reversed: nullable(float()),
+    score_max_reversed: nullable(float()),
   }),
   jwt: true,
   role: 'admin',
@@ -605,7 +627,80 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
     return {
       score_min: row.score_min,
       score_max: row.score_max,
+      score_min_reversed: row.score_min_reversed,
+      score_max_reversed: row.score_max_reversed,
     }
+  },
+})
+
+defAPI('GET', '/actions/analysis/fix/jaw', {
+  name: 'getJawVideoForAlternativeAnalysis',
+  inputParser: object({}),
+  outputParser: object({
+    video: nullable(
+      object({
+        alternative_action_id: id(),
+        action_sample_id: id(),
+        filename: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let left_action = find(proxy.action, { name: 'Jaw left' })!
+    let right_action = find(proxy.action, { name: 'Jaw right' })!
+
+    let left_row = select_jaw_action_for_analysis.get({
+      action_id: left_action.id!,
+    })
+    if (left_row) {
+      return {
+        video: {
+          alternative_action_id: action_mapping[right_action.id!],
+          action_sample_id: left_row.action_sample_id,
+          filename: left_row.filename,
+        },
+      }
+    }
+
+    let right_row = select_jaw_action_for_analysis.get({
+      action_id: right_action.id!,
+    })
+    if (right_row) {
+      return {
+        video: {
+          alternative_action_id: action_mapping[left_action.id!],
+          action_sample_id: right_row.action_sample_id,
+          filename: right_row.filename,
+        },
+      }
+    }
+
+    return {
+      video: null,
+    }
+  },
+})
+
+defAPI('POST', '/actions/analysis/fix/jaw', {
+  name: 'saveJawVideoAlternativeAnalysisResult',
+  inputParser: object({
+    body: object({
+      action_sample_id: id(),
+      score_min_reversed: float(),
+      score_max_reversed: float(),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let row = proxy.action_sample[input.body.action_sample_id]
+    if (!row) throw new HttpError(404, 'action_sample not found')
+    row.score_min_reversed = input.body.score_min_reversed
+    row.score_max_reversed = input.body.score_max_reversed
+    return {}
   },
 })
 
@@ -684,7 +779,7 @@ function getActionScoreRange(args: { recorder_action_id: number }) {
   }
 }
 
-resetActionRange({ recorder_action_id: 12 })
+// resetActionRange({ recorder_action_id: 12 })
 // console.log(getActionScoreRange({ recorder_action_id: 2 }))
 
 actionModule.saveSDK()

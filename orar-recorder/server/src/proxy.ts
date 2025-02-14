@@ -101,6 +101,8 @@ export type ActionSample = {
   mark_final_time: null | number
   score_min: null | number
   score_max: null | number
+  score_min_reversed: null | number
+  score_max_reversed: null | number
   no_score: null | boolean
   z_score: null | number
 }

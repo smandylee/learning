@@ -1,8 +1,10 @@
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 import {
   getAnalysisResult,
+  getJawVideoForAlternativeAnalysis,
   getVideoForAnalysis,
   saveAnalysisResult,
+  saveJawVideoAlternativeAnalysisResult,
 } from './api/action'
 import { checkAdminPassword } from './api/auth'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
@@ -110,13 +112,71 @@ async function upload_to_remote(input: { recorder_action_id: number }) {
   switchToLocalServer()
 }
 
+async function fix_jaw_local() {
+  switchToLocalServer()
+  for (;;) {
+    let json = await getJawVideoForAlternativeAnalysis({})
+    if (!json.video) {
+      break
+    }
+    let { score_min, score_max } = await analyzeVideo({
+      action_id: json.video.alternative_action_id as ActionId,
+      filename: json.video.filename,
+    })
+    console.log({
+      alternative_action_id: json.video.alternative_action_id,
+      action_sample_id: json.video.action_sample_id,
+      score_min,
+      score_max,
+    })
+    await saveJawVideoAlternativeAnalysisResult({
+      body: {
+        action_sample_id: json.video.action_sample_id,
+        score_min_reversed: score_min,
+        score_max_reversed: score_max,
+      },
+    })
+  }
+}
+
+async function fix_jaw_remote() {
+  for (;;) {
+    switchToRemoteServer()
+    let json = await getJawVideoForAlternativeAnalysis({})
+    if (!json.video) {
+      break
+    }
+
+    switchToLocalServer()
+    let { score_min, score_max, score_min_reversed, score_max_reversed } =
+      await getAnalysisResult({
+        params: { action_sample_id: json.video.action_sample_id },
+      })
+    if (score_min_reversed && score_max_reversed) {
+      continue
+    }
+
+    switchToRemoteServer()
+    await saveJawVideoAlternativeAnalysisResult({
+      body: {
+        action_sample_id: json.video.action_sample_id,
+        score_min_reversed: score_min!,
+        score_max_reversed: score_max!,
+      },
+    })
+  }
+}
+
 async function main() {
   let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
   // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
+    console.debug({ recorder_action_id })
     await local_analysis({ recorder_action_id })
     await upload_to_remote({ recorder_action_id })
   }
+  await fix_jaw_local()
+  await fix_jaw_remote()
 }
 
 if (location.origin.includes('localhost')) {
