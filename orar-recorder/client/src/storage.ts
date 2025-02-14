@@ -7,6 +7,7 @@ import {
   openDB,
   StoreNames,
 } from 'idb'
+import { showErrorToast } from './alert'
 
 type DBTypes = {
   'video-store': VideoRow
@@ -69,8 +70,19 @@ async function getVideoStorage() {
       tx = db.transaction(['video-store'], 'readwrite')
     } catch (error) {
       let message = String(error)
-      if (!message.includes('The database connection is clos')) {
+      if (
+        !message.includes('The database connection is clos') &&
+        !message.includes(
+          'Connection to Indexed Database server lost. Refresh the page to try again',
+        )
+      ) {
         throw error
+      }
+      showErrorToast('Refreshing Video Storage...')
+      try {
+        db.close()
+      } catch (error) {
+        // ignore the error
       }
       db = await initDatabase()
       tx = db.transaction(['video-store'], 'readwrite')
