@@ -305,8 +305,8 @@ async function upload_to_remote(input: { recorder_action_id: number }) {
 // }
 
 async function main() {
-  // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  let recorder_action_ids = [3]
+  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
     console.debug({ recorder_action_id })
     await local_analysis({ recorder_action_id })
