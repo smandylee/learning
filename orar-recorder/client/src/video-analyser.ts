@@ -19,17 +19,25 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let video = document.createElement('video')
   video.muted = true
   video.playsInline = true
-
   document.body.prepend(video)
-  video.src = `/videos/${args.filename}`
 
-  let loadVideoPromise = new Promise(resolve => {
-    video.onloadedmetadata = () => {
-      resolve(video)
-    }
-  })
+  let text = document.createElement('div')
+  text.textContent = 'Loading video: ' + args.filename
+  document.body.prepend(text)
+
+  let src = `/videos/${args.filename}`
+  console.log('preload video, src:', src)
+
+  let res = await fetch(src)
+  let blob = await res.blob()
+  let url = URL.createObjectURL(blob)
+  video.src = url
+
+  console.log('load video, url:', url)
+  let p = new Promise(resolve => (video.onloadedmetadata = resolve))
   video.play()
-  await loadVideoPromise
+  await p
+  console.log('video ready, duration:', video.duration)
 
   let score_min = Infinity
   let score_max = -Infinity
@@ -62,11 +70,16 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     await new Promise(resolve => requestAnimationFrame(resolve))
   }
 
+  console.log('video analysis done')
+
   let score = null
 
   if (version) {
+    console.log('capture video frame, score_min_time:', score_min_time)
     score_min_blob = await captureVideoFrame(video, score_min_time)
+    console.log('capture video frame, score_max_time:', score_max_time)
     score_max_blob = await captureVideoFrame(video, score_max_time)
+    console.log('capture video frame done')
     score = {
       version,
       min: score_min,
@@ -76,7 +89,9 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     }
   }
 
+  URL.revokeObjectURL(url)
   video.remove()
+  text.remove()
 
   return score
 }
@@ -234,8 +249,8 @@ async function local_analysis(input: { recorder_action_id: number }) {
 // }
 
 async function main() {
-  // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  let recorder_action_ids = [3]
+  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
     console.debug({ recorder_action_id })
     await local_analysis({ recorder_action_id })
