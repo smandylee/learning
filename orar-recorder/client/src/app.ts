@@ -4,7 +4,9 @@ import {
   addNewAction,
   deleteAction,
   getActions,
+  getActionSnapshots,
   GetActionsOutput,
+  getActionsWithScore,
   getCompletedActionIds,
   GetCompletedActionIdsOutput,
   markActionSampleFinal,
@@ -155,6 +157,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
+let scoreAnalysisBtn = querySelector('#scoreAnalysisBtn') as HTMLButtonElement
 let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
@@ -182,6 +185,9 @@ let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
 let wordReadingDialog = querySelector('#wordReadingDialog') as HTMLDialogElement
 let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
+let scoreAnalysisDialog = querySelector(
+  '#scoreAnalysisDialog',
+) as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
@@ -431,6 +437,7 @@ async function loadActionList() {
         }
       }
 
+      // TODO delete this part if no longer needed
       editBtn.addEventListener('click', () => {
         toEditMode()
         //TODO voice only checkbox
@@ -716,6 +723,76 @@ cameraControlBtn.addEventListener('click', () => {
     canvas.classList.remove('anti-mirror')
   }
 })
+
+{
+  let actionList = querySelector('.action-list', scoreAnalysisDialog)
+  let actionRowTemplate = querySelector('.action-row', actionList)
+  actionRowTemplate.remove()
+
+  let actionViewer = querySelector('.action-viewer', scoreAnalysisDialog)
+  actionViewer.hidden = true
+
+  let scoreSlider = querySelector(
+    '.score-slider',
+    actionViewer,
+  ) as HTMLInputElement
+  let scoreMin = querySelector('.score-min', actionViewer)
+  let scoreMax = querySelector('.score-max', actionViewer)
+  let scoreCurrent = querySelector('.score-current', actionViewer)
+  let scoreImage = querySelector(
+    '.score-image',
+    actionViewer,
+  ) as HTMLImageElement
+  let scoreVideoLink = querySelector(
+    '.score-video-link',
+    actionViewer,
+  ) as HTMLAnchorElement
+  scoreAnalysisBtn.onclick = async () => {
+    scoreAnalysisDialog.open = !scoreAnalysisDialog.open
+    if (!scoreAnalysisDialog.open) return
+
+    let { actions } = await getActionsWithScore({})
+    actionList.textContent = ''
+    for (let action of actions) {
+      let row = actionRowTemplate.cloneNode(true) as HTMLElement
+      querySelector('.action-name', row).textContent = action.name
+      querySelector('.action-version', row).textContent = action.version
+      querySelector('.action-count', row).textContent =
+        `${action.count} | ${action.no_score}`
+      querySelector('.action-max', row).textContent = action.max.toFixed(3)
+      querySelector('.action-min', row).textContent = action.min.toFixed(3)
+      let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
+      viewBtn.onclick = async () => {
+        actionViewer.hidden = true
+        let { snapshots } = await getActionSnapshots({
+          params: { action_id: action.id },
+          query: { version: action.version },
+        })
+        actionViewer.hidden = false
+        scoreMin.textContent = snapshots[0].score.toFixed(3)
+        scoreMax.textContent = snapshots[snapshots.length - 1].score.toFixed(3)
+        scoreSlider.min = '0'
+        scoreSlider.max = (snapshots.length - 1).toString()
+        scoreSlider.value = scoreSlider.max
+        showImage()
+        scoreSlider.oninput = showImage
+        function showImage() {
+          let index = scoreSlider.valueAsNumber
+          let snapshot = snapshots[index]
+          scoreCurrent.textContent = snapshot.score.toFixed(3)
+          scoreImage.src = '/uploads/sample/' + snapshot.filename
+          let prefix = location.origin.includes('localhost')
+            ? '/videos/'
+            : '/uploads/sample/'
+          scoreVideoLink.textContent = snapshot.filename.replace('-max.jpg', '')
+          scoreVideoLink.href = prefix + scoreVideoLink.textContent
+        }
+      }
+      actionList.appendChild(row)
+    }
+  }
+  scoreAnalysisBtn.onclick(null as any)
+}
 
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open

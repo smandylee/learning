@@ -287,11 +287,13 @@
         margin: 0.5rem;
         background-color: white;
       }
+      /*
       img {
         width: 85%;
         object-position: center;
         border-radius: 4px;
       }
+      /*
 
       .actionBtn {
         font-size: large;
@@ -780,6 +782,7 @@
           <div style="flex-grow: 1"></div>
           <div id="devContainer">
             <div style="flex-grow: 1"></div>
+            <button id="scoreAnalysisBtn">Score Analysis</button>
             <button id="wordReadingBtn">Word Reading Data</button>
             <button id="sEMGBtn">sEMG Data</button>
             <button id="formProgressBtn">Form Progress</button>
@@ -904,7 +907,60 @@
         </div>
         <div id="systemDiv"></div>
       </dialog>
-
+      <dialog id="scoreAnalysisDialog">
+        <div class="controlBtnSet">
+          <button onclick="scoreAnalysisDialog.open = false">Close</button>
+        </div>
+        <h2>Score Analysis</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Version</th>
+              <th>
+                # Samples
+                <div>(Has Score | No Score)</div>
+              </th>
+              <th>Min</th>
+              <th>Max</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody class="action-list">
+            <tr class="action-row">
+              <td class="action-name">Open Mouth Wide</td>
+              <td class="action-version">v1</td>
+              <td class="action-count">100</td>
+              <td class="action-min">0.5</td>
+              <td class="action-max">0.1</td>
+              <td>
+                <button class="viewBtn">View</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="action-viewer" style="text-align: center; margin-top: 1rem">
+          <div class="score-current">0.35</div>
+          <div style="display: flex; align-items: center; gap: 0.5rem">
+            <span class="score-min">0.1</span>
+            <input
+              class="score-slider"
+              type="range"
+              step="1"
+              style="flex-grow: 1"
+            />
+            <span class="score-max">0.5</span>
+          </div>
+          <div>
+            <img
+              class="score-image"
+              src="/images/temp.png"
+              style="max-width: 100%; max-height: 50dvh"
+            />
+            <div>Video: <a class="score-video-link" target="_blank"></a></div>
+          </div>
+        </div>
+      </dialog>
       <dialog id="wordReadingDialog">
         <div class="controlBtnSet">
           <button onclick="wordReadingDialog.open = false">Close</button>

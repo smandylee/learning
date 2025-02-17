@@ -194,6 +194,44 @@ export type GetAudioStatsOutput = {
   volume: number
 }
 
+// GET /api/actions/with-score
+export function getActionsWithScore(input: GetActionsWithScoreInput): Promise<GetActionsWithScoreOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/with-score`)
+}
+export type GetActionsWithScoreInput = {
+}
+export type GetActionsWithScoreOutput = {
+  actions: Array<{
+    id: number
+    name: string
+    version: string
+    count: number
+    max: number
+    min: number
+    no_score: number
+  }>
+}
+
+// GET /api/action/:action_id/snapshots
+export function getActionSnapshots(input: GetActionSnapshotsInput): Promise<GetActionSnapshotsOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/action/${params.action_id}/snapshots?` + toParams(input.query))
+}
+export type GetActionSnapshotsInput = {
+  params: {
+    action_id: number
+  }
+  query: {
+    version: string
+  }
+}
+export type GetActionSnapshotsOutput = {
+  snapshots: Array<{
+    filename: string
+    score: number
+  }>
+}
+
 // GET /api/actions/analysis
 export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
   return call('GET', api_origin + `/actions/analysis?` + toParams(input.query))

@@ -14,6 +14,7 @@ import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
 import {
+  count,
   del,
   filter,
   find,
@@ -494,6 +495,100 @@ let videosDir = 'public/videos'
 if (!existsSync(videosDir)) {
   mkdirSync(videosDir)
 }
+
+let select_action_with_score = db.prepare<
+  void[],
+  {
+    id: number
+    version: string
+    name: string
+    count: number
+    max: number
+    min: number
+  }
+>(/* sql */ `
+select
+  action_id as id
+, action.name
+, version
+, count(*) as count
+, max(score_max) as max
+, min(score_max) as min
+from action_sample_score
+inner join action_sample on action_sample.id = action_sample_id
+inner join action on action.id = action_id
+group by action_id, version
+`)
+
+defAPI('GET', '/actions/with-score', {
+  name: 'getActionsWithScore',
+  inputParser: object({}),
+  outputParser: object({
+    actions: array(
+      object({
+        id: id(),
+        name: string(),
+        version: string(),
+        count: number(),
+        max: number(),
+        min: number(),
+        no_score: number(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let actions = select_action_with_score.all().map(row => {
+      let no_score = count(proxy.action_sample, {
+        action_id: row.id,
+        no_score: true,
+      })
+      return { ...row, no_score }
+    })
+    return { actions }
+  },
+})
+
+let select_action_snapshots = db.prepare<
+  { action_id: number; version: string },
+  { filename: string; score: number }
+>(/* sql */ `
+select
+  score_max as score
+, file.filename
+from action_sample_score
+inner join action_sample on action_sample.id = action_sample_id
+inner join file on file.id = score_max_file_id
+where action_id = :action_id
+  and version = :version
+order by score_max asc
+`)
+
+defAPI('GET', '/action/:action_id/snapshots', {
+  name: 'getActionSnapshots',
+  inputParser: object({
+    params: object({ action_id: id() }),
+    query: object({ version: string() }),
+  }),
+  outputParser: object({
+    snapshots: array(
+      object({
+        filename: string(),
+        score: number(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let snapshots = select_action_snapshots.all({
+      action_id: input.params.action_id,
+      version: input.query.version,
+    })
+    return { snapshots }
+  },
+})
 
 // orar-recorder action_id -> orar-app action_id
 
