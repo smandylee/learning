@@ -22,8 +22,9 @@ export async function createFaceLandmarker() {
 export function detectFaceLandmarks(
   faceLandmarker: FaceLandmarker,
   video: HTMLVideoElement,
+  timestamp = performance.now(),
 ): FaceLandmarkerResult {
-  let results = faceLandmarker.detectForVideo(video, video.currentTime)
+  let results = faceLandmarker.detectForVideo(video, timestamp)
   return results
 }
 
