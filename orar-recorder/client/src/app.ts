@@ -717,10 +717,6 @@ cameraControlBtn.addEventListener('click', () => {
   }
 })
 
-let normal_number_of_files = 26
-
-let sEMGTypesPromise = getsEMGTypes({})
-
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
@@ -791,6 +787,10 @@ function generateWordItems(word: string) {
   `
   wordItem.appendChild(buttonDiv)
 }
+
+let normal_number_of_files = 26
+
+let sEMGTypesPromise = getsEMGTypes({})
 
 sEMGBtn.onclick = async () => {
   sEMGDialog.open = !sEMGDialog.open
