@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto'
 import express, { Request } from 'express'
 import formidable from 'formidable'
-import { mkdirSync } from 'fs'
-import { proxy } from './proxy'
+import { copyFileSync, mkdirSync, renameSync, unlinkSync } from 'fs'
+import { File, proxy } from './proxy'
 import { getJWT } from './jwt'
 import debug from 'debug'
 import { HttpError } from './http.error'
@@ -52,6 +52,7 @@ router.post('/:folder', (req, res) => {
         return (
           mimetype.startsWith('video/') ||
           mimetype.startsWith('audio/') ||
+          mimetype.startsWith('image/') ||
           false
         )
       },
@@ -105,6 +106,14 @@ router.post('/:folder', (req, res) => {
     end(500, { error: String(error) })
   }
 })
+
+export function renameFile(row: File, dir: string, newFilename: string) {
+  let src = join(dir, row.filename)
+  let dest = join(dir, newFilename)
+  copyFileSync(src, dest)
+  row.filename = newFilename
+  unlinkSync(src)
+}
 
 router.use(express.static(uploadDir))
 

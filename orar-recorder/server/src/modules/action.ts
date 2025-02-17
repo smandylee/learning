@@ -13,7 +13,14 @@ import { defModule } from '../api'
 import { proxy } from '../proxy'
 import { db } from '../db'
 import { HttpError } from '../http.error'
-import { del, filter, find, notNull, update } from 'better-sqlite3-proxy'
+import {
+  del,
+  filter,
+  find,
+  notNull,
+  seedRow,
+  update,
+} from 'better-sqlite3-proxy'
 import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { extname, join } from 'path'
 import { writeFile } from 'fs/promises'
@@ -22,6 +29,7 @@ import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
 import { convertFile } from 'ffmpeg-progress'
+import { renameFile } from '../uploads'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -263,10 +271,6 @@ defAPI('POST', '/actions/sample', {
       remark: null,
       upload_time: Date.now(),
       mark_final_time: null,
-      score_min: null,
-      score_max: null,
-      score_min_reversed: null,
-      score_max_reversed: null,
       no_score: null,
       z_score: null,
     })
@@ -316,10 +320,6 @@ defAPI('POST', '/actions/abort', {
         remark: null,
         upload_time: abort_time,
         mark_final_time: abort_time,
-        score_min: null,
-        score_max: null,
-        score_min_reversed: null,
-        score_max_reversed: null,
         no_score: null,
         z_score: null,
       })
@@ -468,8 +468,6 @@ inner join sampler_demographic on sampler_demographic.id = sampler.id
 inner join file on file.id = action_sample.file_id
 where sampler_demographic.date_of_birth is not null
   and action_sample.action_id = :action_id
-  and action_sample.score_min is null
-  and action_sample.score_max is null
   and action_sample.no_score is null
 `)
 
@@ -486,19 +484,11 @@ inner join sampler_demographic on sampler_demographic.id = sampler.id
 inner join file on file.id = action_sample.file_id
 where sampler_demographic.date_of_birth is not null
   and action_sample.action_id = :action_id
-  and action_sample.score_max is not null
-  and action_sample.score_max_reversed is null
+  and action_sample.id not in (
+    select action_sample_id from action_sample_score
+    where version = 'reverse'
+  )
 `)
-
-db.prepare(
-  /* sql */ `
-update action_sample
-set no_score = 0
-where no_score is null
-  and score_min is not null
-  and score_max is not null
-`,
-).run()
 
 let videosDir = 'public/videos'
 if (!existsSync(videosDir)) {
@@ -585,8 +575,15 @@ defAPI('POST', '/actions/analysis', {
   inputParser: object({
     body: object({
       action_sample_id: id(),
-      score_min: nullable(float()),
-      score_max: nullable(float()),
+      score: nullable(
+        object({
+          version: string(),
+          min: float(),
+          max: float(),
+          min_file_id: id(),
+          max_file_id: id(),
+        }),
+      ),
     }),
   }),
   outputParser: object({}),
@@ -595,14 +592,32 @@ defAPI('POST', '/actions/analysis', {
   fn(input, jwt) {
     let row = proxy.action_sample[input.body.action_sample_id]
     if (!row) throw new HttpError(404, 'record not found')
+    let score = input.body.score
+    if (!score) {
+      row.no_score = true
+      return {}
+    }
     db.transaction(() => {
-      if (input.body.score_max === null && input.body.score_min === null) {
-        row.no_score = true
-      } else {
-        row.score_min = input.body.score_min
-        row.score_max = input.body.score_max
-        row.no_score = false
-      }
+      row.no_score = false
+      let min_file = proxy.file[score.min_file_id]
+      let max_file = proxy.file[score.max_file_id]
+      let filename = row.file!.filename
+      renameFile(min_file, 'uploads/sample', `${filename}-min.jpg`)
+      renameFile(max_file, 'uploads/sample', `${filename}-max.jpg`)
+      seedRow(
+        proxy.action_sample_score,
+        {
+          version: score.version,
+          action_sample_id: row.id!,
+        },
+        {
+          is_final: null,
+          score_min: score.min,
+          score_max: score.max,
+          score_min_file_id: score.min_file_id,
+          score_max_file_id: score.max_file_id,
+        },
+      )
     })()
     return {}
   },
@@ -611,24 +626,42 @@ defAPI('POST', '/actions/analysis', {
 defAPI('GET', '/actions/analysis/:action_sample_id', {
   name: 'getAnalysisResult',
   inputParser: object({
-    params: object({ action_sample_id: id() }),
+    params: object({
+      action_sample_id: id(),
+    }),
+    query: object({
+      version: string(),
+    }),
   }),
   outputParser: object({
-    score_min: nullable(float()),
-    score_max: nullable(float()),
-    score_min_reversed: nullable(float()),
-    score_max_reversed: nullable(float()),
+    score: nullable(
+      object({
+        min: float(),
+        max: float(),
+        min_file_id: id(),
+        max_file_id: id(),
+      }),
+    ),
   }),
   jwt: true,
   role: 'admin',
   fn(input) {
     let row = proxy.action_sample[input.params.action_sample_id]
     if (!row) throw new HttpError(404, 'record not found')
+    let score = find(proxy.action_sample_score, {
+      action_sample_id: row.id!,
+      version: input.query.version,
+    })
+    if (!score) {
+      return { score: null }
+    }
     return {
-      score_min: row.score_min,
-      score_max: row.score_max,
-      score_min_reversed: row.score_min_reversed,
-      score_max_reversed: row.score_max_reversed,
+      score: {
+        min: score.score_min,
+        max: score.score_max,
+        min_file_id: score.score_min_file_id,
+        max_file_id: score.score_max_file_id,
+      },
     }
   },
 })
@@ -683,27 +716,6 @@ defAPI('GET', '/actions/analysis/fix/jaw', {
   },
 })
 
-defAPI('POST', '/actions/analysis/fix/jaw', {
-  name: 'saveJawVideoAlternativeAnalysisResult',
-  inputParser: object({
-    body: object({
-      action_sample_id: id(),
-      score_min_reversed: float(),
-      score_max_reversed: float(),
-    }),
-  }),
-  outputParser: object({}),
-  jwt: true,
-  role: 'admin',
-  fn(input) {
-    let row = proxy.action_sample[input.body.action_sample_id]
-    if (!row) throw new HttpError(404, 'action_sample not found')
-    row.score_min_reversed = input.body.score_min_reversed
-    row.score_max_reversed = input.body.score_max_reversed
-    return {}
-  },
-})
-
 let select_action_score_range = db.prepare<
   { action_id: number },
   { score_min: number; score_max: number }
@@ -712,9 +724,9 @@ select
   min(score_min) as min_score
 , max(score_max) as max_score
 from action_sample
+inner join action_sample_score on action_sample_score.action_sample_id = action_sample.id
 where action_id = :action_id
-  and score_min is not null
-  and score_max is not null
+  and action_sample_score.is_final = 1
 `)
 
 export function getActionScoreRangeByAgeGroup(args: {
@@ -729,11 +741,16 @@ export function getActionScoreRangeByAgeGroup(args: {
     for (let action_sample of filter(proxy.action_sample, {
       action_id: args.action_id,
       sampler_id: sampler.id!,
-      score_max: notNull,
+      no_score: false,
     })) {
       let age = (action_sample.upload_time - birth_time) / YEAR
       if (age < args.age_min || age > args.age_max) continue
-      scores.push(action_sample.score_max!)
+      let score = find(proxy.action_sample_score, {
+        is_final: true,
+        action_sample_id: action_sample.id!,
+      })
+      if (!score) continue
+      scores.push(score.score_max)
     }
   }
   if (scores.length === 0) {
@@ -749,10 +766,11 @@ export function getActionScoreRangeByAgeGroup(args: {
 }
 
 let reset_action_range = db.prepare<{ action_id: number }, void>(/* sql */ `
-update action_sample
-set score_min = null
-  , score_max = null
-where action_id = :action_id
+delete from action_sample_score
+where action_sample_id in (
+  select id from action_sample
+  where action_id = :action_id
+)
 `)
 
 // TODO need to reset on remote server as well

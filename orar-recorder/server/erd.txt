@@ -112,14 +112,20 @@ action_id integer FK >0- action.id
 remark text NULL
 upload_time integer
 mark_final_time integer NULL
-score_min real NULL
-score_max real NULL
-score_min_original real NULL
-score_max_original real NULL
-score_min_reversed real NULL
-score_max_reversed real NULL
 no_score boolean NULL
 z_score real NULL
+
+
+action_sample_score
+-------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+version text
+score_min real
+score_max real
+score_min_file_id integer FK >0- file.id
+score_max_file_id integer FK >0- file.id
+is_final boolean NULL
 
 
 sampler_demographic
@@ -382,9 +388,10 @@ forceTotal real NULL
 # device (410, 174)
 # error (823, 143)
 # action_category (74, 845)
-# action (389, 748)
+# action (364, 745)
 # sampler (60, 399)
-# action_sample (396, 404)
+# action_sample (413, 359)
+# action_sample_score (1279, 333)
 # sampler_demographic (327, 1168)
 # a2_form (-653, -386)
 # c4_form (449, -196)
@@ -404,4 +411,4 @@ forceTotal real NULL
 # eat10_question (-1047, 396)
 # eat10_response (-777, 396)
 # tom_form (-202, 1171)
-# sampler_data (750, -697)
+# b2_form (447, -806)

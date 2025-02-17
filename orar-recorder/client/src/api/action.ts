@@ -218,8 +218,13 @@ export function saveAnalysisResult(input: SaveAnalysisResultInput): Promise<Save
 export type SaveAnalysisResultInput = {
   body: {
     action_sample_id: number
-    score_min: null | number
-    score_max: null | number
+    score: null | ({
+      version: string
+      min: number
+      max: number
+      min_file_id: number
+      max_file_id: number
+    })
   }
 }
 export type SaveAnalysisResultOutput = {
@@ -228,18 +233,23 @@ export type SaveAnalysisResultOutput = {
 // GET /api/actions/analysis/:action_sample_id
 export function getAnalysisResult(input: GetAnalysisResultInput): Promise<GetAnalysisResultOutput & { error?: string }> {
   let { params } = input
-  return call('GET', api_origin + `/actions/analysis/${params.action_sample_id}`)
+  return call('GET', api_origin + `/actions/analysis/${params.action_sample_id}?` + toParams(input.query))
 }
 export type GetAnalysisResultInput = {
   params: {
     action_sample_id: number
   }
+  query: {
+    version: string
+  }
 }
 export type GetAnalysisResultOutput = {
-  score_min: null | number
-  score_max: null | number
-  score_min_reversed: null | number
-  score_max_reversed: null | number
+  score: null | ({
+    min: number
+    max: number
+    min_file_id: number
+    max_file_id: number
+  })
 }
 
 // GET /api/actions/analysis/fix/jaw
@@ -254,18 +264,4 @@ export type GetJawVideoForAlternativeAnalysisOutput = {
     action_sample_id: number
     filename: string
   })
-}
-
-// POST /api/actions/analysis/fix/jaw
-export function saveJawVideoAlternativeAnalysisResult(input: SaveJawVideoAlternativeAnalysisResultInput): Promise<SaveJawVideoAlternativeAnalysisResultOutput & { error?: string }> {
-  return call('POST', api_origin + `/actions/analysis/fix/jaw`, input.body)
-}
-export type SaveJawVideoAlternativeAnalysisResultInput = {
-  body: {
-    action_sample_id: number
-    score_min_reversed: number
-    score_max_reversed: number
-  }
-}
-export type SaveJawVideoAlternativeAnalysisResultOutput = {
 }

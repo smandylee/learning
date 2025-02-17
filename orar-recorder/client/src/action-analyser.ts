@@ -65,10 +65,11 @@ export type ActionId =
   | typeof TongueLeft
   | typeof TongueRight
   | typeof DDK_Pa
+
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
-}) {
+}): { score: number; version: string } {
   let { action_id, faceLandmarkResult } = args
 
   let upperLip = calcMidpoint(
@@ -159,8 +160,6 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][266],
   ])
 
-  let score: number
-
   switch (action_id) {
     case OpenMouth: {
       // mouth openness
@@ -178,9 +177,9 @@ export function calcActionScore(args: {
       // let mouthOpen = jawOpen.score - mouthClose.score
 
       // mouth openness v3
-      score = insideMouthHeight / mouthPiece
-
-      break
+      let score = insideMouthHeight / mouthPiece
+      let version = 'v3'
+      return { score, version }
     }
     case JawLeft: {
       // TODO detect the mouth left/right distortion
@@ -198,9 +197,9 @@ export function calcActionScore(args: {
 
       let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
       let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
-      score = jawLeft.score + mouthLeft.score
-
-      break
+      let score = jawLeft.score + mouthLeft.score
+      let version = 'v2'
+      return { score, version }
     }
     case JawRight: {
       // TODO detect the mouth left/right distortion
@@ -217,15 +216,16 @@ export function calcActionScore(args: {
 
       let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
       let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
-      score = jawRight.score + mouthRight.score
-
-      break
+      let score = jawRight.score + mouthRight.score
+      let version = 'v2'
+      return { score, version }
     }
     case Grin: {
       // TODO detect grin degree
       // use mouth width and cheek distance
-      score = mouthWidth / cheekDistance
-      break
+      let score = mouthWidth / cheekDistance
+      let version = 'v1'
+      return { score, version }
     }
     case Pout: {
       // TODO detect pout degree
@@ -234,54 +234,59 @@ export function calcActionScore(args: {
       //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
 
       let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
-      score = mouthPucker.score
-
-      break
+      let score = mouthPucker.score
+      let version = 'v2'
+      return { score, version }
     }
     case Frown: {
       let frown = getFaceBlendshape(faceLandmarkResult, 'browInnerUp')!
-      score = 1 - frown.score
-      break
+      let score = 1 - frown.score
+      let version = 'v1'
+      return { score, version }
     }
 
     case PuffCheek: {
-      let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
-      // score = rightCheekSpace + leftCheekSpace
-      score = cheekPuff.score
-      console.log(score)
-      break
+      // let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
+      // score = cheekPuff.score
+
+      let score = rightCheekSpace + leftCheekSpace
+      let version = 'v2'
+      return { score, version }
     }
     case TongueUp: {
       // TODO detect tongue up
-      score = 0.5
-      break
+      let score = 0.5
+      let version = 'dummy'
+      return { score, version }
     }
     case TongueDown: {
       // TODO detect tongue down
-      score = 0.5
-      break
+      let score = 0.5
+      let version = 'dummy'
+      return { score, version }
     }
     case TongueLeft: {
       // TODO detect tongue left
-      score = 0.5
-      break
+      let score = 0.5
+      let version = 'dummy'
+      return { score, version }
     }
     case TongueRight: {
       // TODO detect tongue right
-      score = 0.5
-      break
+      let score = 0.5
+      let version = 'dummy'
+      return { score, version }
     }
     case DDK_Pa: {
       // TODO detect tongue right
-      score = 0.5
-      break
+      let score = 0.5
+      let version = 'dummy'
+      return { score, version }
     }
     default: {
       throw new Error(`Unknown action id: ${action_id}`)
     }
   }
-
-  return { faceLandmarkResult, score, upperLip, lowerLip, mouthPiece }
 }
 
 function calcMidpoint(

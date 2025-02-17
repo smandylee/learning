@@ -99,12 +99,22 @@ export type ActionSample = {
   remark: null | string
   upload_time: number
   mark_final_time: null | number
-  score_min: null | number
-  score_max: null | number
-  score_min_reversed: null | number
-  score_max_reversed: null | number
   no_score: null | boolean
   z_score: null | number
+}
+
+export type ActionSampleScore = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  version: string
+  score_min: number
+  score_max: number
+  score_min_file_id: number
+  score_min_file?: File
+  score_max_file_id: number
+  score_max_file?: File
+  is_final: null | boolean
 }
 
 export type SamplerDemographic = {
@@ -395,6 +405,7 @@ export type DBProxy = {
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
+  action_sample_score: ActionSampleScore[]
   sampler_demographic: SamplerDemographic[]
   a2_form: A2Form[]
   c4_form: C4Form[]
@@ -453,6 +464,12 @@ export let proxy = proxySchema<DBProxy>({
       ['file', { field: 'file_id', table: 'file' }],
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['action', { field: 'action_id', table: 'action' }],
+    ],
+    action_sample_score: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      ['score_min_file', { field: 'score_min_file_id', table: 'file' }],
+      ['score_max_file', { field: 'score_max_file_id', table: 'file' }],
     ],
     sampler_demographic: [
       /* foreign references */
