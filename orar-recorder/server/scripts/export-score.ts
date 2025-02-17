@@ -4,7 +4,7 @@ import { filter, find, unProxy } from 'better-sqlite3-proxy'
 import { writeFileSync } from 'fs'
 import { json_to_csv, to_csv } from '@beenotung/tslib/csv'
 
-type Row = {
+type Row1 = {
   sampler_code: string
 
   // score
@@ -14,7 +14,7 @@ type Row = {
   jaw_right: null | number
   lip_retraction: null | number
   lip_protrusion: null | number
-  puff_cheek: null | number
+  // puff_cheek: null | number
 
   // TOM score
   dysarthria_impairment_score: null | number
@@ -64,10 +64,31 @@ type Row = {
   diet_consumed_solid: null | ('solid_4' | 'solid_5' | 'solid_6' | 'solid_7')
 }
 
+type Row = {
+  sampler_code: string
+  is_healthy_normal: null | 'non_stroke' | 'stroke'
+  gender: null | 'male' | 'female' | 'others'
+  age: null | number
+  age_group: null | string
+  moca_score: null | number
+  num_of_occluded_teeth_pair: null | number
+  diet_consumed_liquid: null | string
+  diet_consumed_solid: null | string
+  raw_score_mouth_open: null | number
+  raw_score_lip_retraction: null | number
+}
+
 function calc_age(date_of_birth: string | null) {
   if (!date_of_birth) return null
   let age = Date.now() - new Date(date_of_birth).getTime()
   return Math.floor(age / YEAR)
+}
+
+function calc_age_group(age: number | null) {
+  if (!age) return null
+  let low = Math.floor(age / 10) * 10
+  let high = low + 9
+  return `${low}-${high}`
 }
 
 function get_score(input: {
@@ -95,17 +116,7 @@ function get_score(input: {
     throw new Error('which row is final?')
   }
 
-  let z_score =
-    (row.score_max! - action.score_average!) / action.score_standard_deviation!
-
-  let demographic = proxy.sampler_demographic[sampler_id]
-  if (z_score < -3 && demographic?.is_healthy_normal == 'non_stroke') {
-    // skip outlier
-    console.debug('skip outlier', { action_id, sampler_id, z_score })
-    return null
-  }
-
-  return z_score
+  return row.score_max
 }
 
 let population: Row[] = []
@@ -121,72 +132,67 @@ for (let sampler of samplers) {
   if (demographic.inclusion_in_main_study == 'no') continue
   let tom = proxy.tom_form[sampler.id!] || null
 
+  let age = calc_age(demographic.date_of_birth)
+
   population.push({
     sampler_code: sampler.code,
 
     // score
-    frowning: get_score({
-      sampler_id: sampler.id!,
-      action_name: 'Frowning',
-    }),
-    open_jaw_wide: get_score({
+    // frowning: get_score({
+    //   sampler_id: sampler.id!,
+    //   action_name: 'Frowning',
+    // }),
+    raw_score_mouth_open: get_score({
       sampler_id: sampler.id!,
       action_name: 'Open jaw wide',
     }),
-    jaw_left: get_score({
-      sampler_id: sampler.id!,
-      action_name: 'Jaw left',
-    }),
-    jaw_right: get_score({
-      sampler_id: sampler.id!,
-      action_name: 'Jaw right',
-    }),
-    lip_retraction: get_score({
+    raw_score_lip_retraction: get_score({
       sampler_id: sampler.id!,
       action_name: 'Lip retraction',
     }),
-    lip_protrusion: get_score({
-      sampler_id: sampler.id!,
-      action_name: 'Lip protrusion',
-    }),
-    puff_cheek: get_score({
-      sampler_id: sampler.id!,
-      action_name: 'Puff Cheek',
-    }),
+    // lip_protrusion: get_score({
+    //   sampler_id: sampler.id!,
+    //   action_name: 'Lip protrusion',
+    // }),
+    // puff_cheek: get_score({
+    //   sampler_id: sampler.id!,
+    //   action_name: 'Puff Cheek',
+    // }),
 
     // TOM score
-    dysarthria_impairment_score: tom?.dysarthria_impairment_score,
-    dysphagia_impairment_score: tom?.dysphagia_impairment_score,
-    tongue_strength_score: tom?.tongue_strength_score,
-    tongue_rom_score: tom?.tongue_rom_score,
-    tongue_coordination_score: tom?.tongue_coordination_score,
-    lips_strength_score: tom?.lips_strength_score,
-    lips_rom_score: tom?.lips_rom_score,
-    lips_coordination_score: tom?.lips_coordination_score,
-    jaw_strength_score: tom?.jaw_strength_score,
-    jaw_rom_score: tom?.jaw_rom_score,
-    jaw_coordination_score: tom?.jaw_coordination_score,
-    articulation_score: tom?.articulation_score,
-    prosody_score: tom?.prosody_score,
-    resonance_score: tom?.resonance_score,
-    phonation_score: tom?.phonation_score,
-    respiration_score: tom?.respiration_score,
-    oral_dysphagia_score: tom?.oral_dysphagia_score,
-    pharyngeal_dysphagia_score: tom?.pharyngeal_dysphagia_score,
+    // dysarthria_impairment_score: tom?.dysarthria_impairment_score,
+    // dysphagia_impairment_score: tom?.dysphagia_impairment_score,
+    // tongue_strength_score: tom?.tongue_strength_score,
+    // tongue_rom_score: tom?.tongue_rom_score,
+    // tongue_coordination_score: tom?.tongue_coordination_score,
+    // lips_strength_score: tom?.lips_strength_score,
+    // lips_rom_score: tom?.lips_rom_score,
+    // lips_coordination_score: tom?.lips_coordination_score,
+    // jaw_strength_score: tom?.jaw_strength_score,
+    // jaw_rom_score: tom?.jaw_rom_score,
+    // jaw_coordination_score: tom?.jaw_coordination_score,
+    // articulation_score: tom?.articulation_score,
+    // prosody_score: tom?.prosody_score,
+    // resonance_score: tom?.resonance_score,
+    // phonation_score: tom?.phonation_score,
+    // respiration_score: tom?.respiration_score,
+    // oral_dysphagia_score: tom?.oral_dysphagia_score,
+    // pharyngeal_dysphagia_score: tom?.pharyngeal_dysphagia_score,
 
     // demographic
-    age: calc_age(demographic.date_of_birth),
+    age,
+    age_group: calc_age_group(age),
     is_healthy_normal: demographic?.is_healthy_normal,
     gender: demographic?.gender,
-    nationality: demographic?.nationality,
-    state_of_employment: demographic?.state_of_employment,
-    state_of_employment_others: demographic?.state_of_employment_others,
-    occupation: demographic?.occupation,
-    medical_history: demographic?.medical_history,
-    medical_history_others: demographic?.medical_history_others,
+    // nationality: demographic?.nationality,
+    // state_of_employment: demographic?.state_of_employment,
+    // state_of_employment_others: demographic?.state_of_employment_others,
+    // occupation: demographic?.occupation,
+    // medical_history: demographic?.medical_history,
+    // medical_history_others: demographic?.medical_history_others,
     moca_score: demographic?.moca_score,
-    moca_corrected_percentile: demographic?.moca_corrected_percentile,
-    use_of_denture_occlusion: demographic?.use_of_denture_occlusion,
+    // moca_corrected_percentile: demographic?.moca_corrected_percentile,
+    // use_of_denture_occlusion: demographic?.use_of_denture_occlusion,
     num_of_occluded_teeth_pair: demographic?.num_of_occluded_teeth_pair,
     diet_consumed_liquid: demographic?.diet_consumed_liquid,
     diet_consumed_solid: demographic?.diet_consumed_solid,
