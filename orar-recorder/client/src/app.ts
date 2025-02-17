@@ -2938,7 +2938,7 @@ class ActionCamera {
     context.lineWidth = 5 // Set border width
     context.strokeRect(rectXInner, rectYInner, rectWidthInner, rectHeightInner)
 
-    let results = await detectFaceLandmarks(faceLandmarker, video)
+    let results = detectFaceLandmarks(faceLandmarker, video)
 
     // context.clearRect(0, 0, canvas.width, canvas.height)
     let top = Number.MAX_SAFE_INTEGER

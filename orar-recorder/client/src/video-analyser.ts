@@ -35,7 +35,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let score_max = -Infinity
 
   for (; video.currentTime < video.duration; ) {
-    let faceLandmarkResult = await detectFaceLandmarks(faceLandmarker, video)
+    let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
       let scoreResult = calcActionScore({
         action_id: args.action_id,
