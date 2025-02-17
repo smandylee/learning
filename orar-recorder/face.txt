@@ -13,3 +13,4 @@ bottom 150
 width: 70%
 height: 60%
 
+https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
