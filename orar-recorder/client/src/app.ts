@@ -780,7 +780,13 @@ cameraControlBtn.addEventListener('click', () => {
           let index = scoreSlider.valueAsNumber
           let snapshot = snapshots[index]
           scoreCurrent.textContent = snapshot.score.toFixed(3)
+
+          scoreImage.style.opacity = '0.5'
+          scoreImage.onload = () => {
+            scoreImage.style.opacity = '1'
+          }
           scoreImage.src = '/uploads/sample/' + snapshot.filename
+
           let prefix = location.origin.includes('localhost')
             ? '/videos/'
             : '/uploads/sample/'
@@ -791,8 +797,8 @@ cameraControlBtn.addEventListener('click', () => {
       actionList.appendChild(row)
     }
   }
-  scoreAnalysisBtn.onclick(null as any)
 }
+// scoreAnalysisBtn.onclick(null as any)
 
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open

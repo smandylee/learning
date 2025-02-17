@@ -116,7 +116,8 @@ function get_score(input: {
     throw new Error('which row is final?')
   }
 
-  return row.score_max
+  // return row.score_max
+  return 0.5 // TODO update the query using action_sample_score
 }
 
 let population: Row[] = []

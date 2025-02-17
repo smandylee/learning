@@ -724,17 +724,15 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
     params: object({
       action_sample_id: id(),
     }),
-    query: object({
-      version: string(),
-    }),
   }),
   outputParser: object({
-    score: nullable(
+    scores: array(
       object({
+        version: string(),
         min: float(),
         max: float(),
-        min_file_id: id(),
-        max_file_id: id(),
+        min_filename: string(),
+        max_filename: string(),
       }),
     ),
   }),
@@ -743,20 +741,17 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
   fn(input) {
     let row = proxy.action_sample[input.params.action_sample_id]
     if (!row) throw new HttpError(404, 'record not found')
-    let score = find(proxy.action_sample_score, {
+    let scores = filter(proxy.action_sample_score, {
       action_sample_id: row.id!,
-      version: input.query.version,
     })
-    if (!score) {
-      return { score: null }
-    }
     return {
-      score: {
+      scores: scores.map(score => ({
+        version: score.version,
         min: score.score_min,
         max: score.score_max,
-        min_file_id: score.score_min_file_id,
-        max_file_id: score.score_max_file_id,
-      },
+        min_filename: score.score_min_file!.filename,
+        max_filename: score.score_max_file!.filename,
+      })),
     }
   },
 })

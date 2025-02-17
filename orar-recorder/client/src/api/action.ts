@@ -271,23 +271,21 @@ export type SaveAnalysisResultOutput = {
 // GET /api/actions/analysis/:action_sample_id
 export function getAnalysisResult(input: GetAnalysisResultInput): Promise<GetAnalysisResultOutput & { error?: string }> {
   let { params } = input
-  return call('GET', api_origin + `/actions/analysis/${params.action_sample_id}?` + toParams(input.query))
+  return call('GET', api_origin + `/actions/analysis/${params.action_sample_id}`)
 }
 export type GetAnalysisResultInput = {
   params: {
     action_sample_id: number
   }
-  query: {
-    version: string
-  }
 }
 export type GetAnalysisResultOutput = {
-  score: null | ({
+  scores: Array<{
+    version: string
     min: number
     max: number
-    min_file_id: number
-    max_file_id: number
-  })
+    min_filename: string
+    max_filename: string
+  }>
 }
 
 // GET /api/actions/analysis/fix/jaw

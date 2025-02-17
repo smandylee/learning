@@ -17,7 +17,7 @@ export function select_final_samples(input: { action_id: number }) {
 
   let rows = filter(proxy.action_sample, {
     action_id,
-    score_max: notNull,
+    // score_max: notNull, // TODO update the query using action_sample_score
   }).filter(row => {
     let demographic = proxy.sampler_demographic[row.sampler_id]
     if (!demographic) return false
@@ -53,7 +53,8 @@ export function analyze_action_z_score(input: { action_id: number }) {
 
   let { action, rows } = select_final_samples({ action_id })
 
-  let raw_scores = rows.map(row => row.score_max!).sort((a, b) => a - b)
+  // let raw_scores = rows.map(row => row.score_max!).sort((a, b) => a - b)
+  let raw_scores = [1, 2] // TODO update the query using action_sample_score
 
   let z_scores = standard_score(raw_scores, 'sample')
 
@@ -80,7 +81,8 @@ export function analyze_action_z_score(input: { action_id: number }) {
     action.score_average = mean
     action.score_standard_deviation = sd
     filter(proxy.action_sample, { action_id }).forEach(row => {
-      let raw_score = row.score_max
+      // let raw_score = row.score_max
+      let raw_score = 0.5 // TODO update the query using action_sample_score
       if (raw_score == null) {
         return
       }
