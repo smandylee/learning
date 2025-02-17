@@ -92,7 +92,7 @@ import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
 import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
-// import './video-analyser'
+import './video-analyser'
 // import './audio-analyser'
 import { d2 } from 'cast.ts'
 import {

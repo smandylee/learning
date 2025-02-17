@@ -245,6 +245,9 @@ async function main() {
   // await fix_jaw_remote()
 }
 
-if (location.origin.includes('localhost')) {
+if (
+  location.origin.includes('localhost') &&
+  location.search.includes('mode=video-analyser')
+) {
   main()
 }
