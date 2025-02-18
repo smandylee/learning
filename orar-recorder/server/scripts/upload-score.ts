@@ -17,8 +17,9 @@ async function main() {
 }
 
 async function upload(action_id: number) {
+  console.log('upload:', { action_id })
+
   /* only include action sample appearing in the server */
-  // env.REMOTE_ORIGIN = 'http://localhost:8500'
   let res = await fetch(
     `${env.REMOTE_ORIGIN}/api/actions/${action_id}/samples/id`,
     {
@@ -150,7 +151,7 @@ async function upload(action_id: number) {
     console.error(json)
     throw new Error(res.statusText || `status ${res.status}`)
   }
-  console.log('response size:', JSON.stringify(json).length.toLocaleString())
+  console.log('further missing?:', (json as any).missingFiles?.length)
 }
 
 main()

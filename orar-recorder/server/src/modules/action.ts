@@ -639,7 +639,7 @@ defAPI('GET', '/actions/analysis', {
     let file = join(videosDir, row.filename)
     if (env.NODE_ENV === 'development' && !existsSync(file)) {
       // download video
-      let url = `https://orar.feelingss.ai/uploads/sample/${row.filename}`
+      let url = `${env.REMOTE_ORIGIN}/uploads/sample/${row.filename}`
       await download_file(url, file, progress =>
         console.log('\ndownload video:', {
           current: progress.current,

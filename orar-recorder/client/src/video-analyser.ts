@@ -17,27 +17,44 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let faceLandmarker = await faceLandmarkerPromise
 
   let video = document.createElement('video')
+  video.style.maxWidth = 'calc(100dvw - 1rem)'
+  video.style.maxHeight = 'calc(100dvh - 2rem)'
   video.muted = true
   video.playsInline = true
+  video.controls = true
   document.body.prepend(video)
 
   let text = document.createElement('div')
-  text.textContent = 'Loading video: ' + args.filename
+  text.textContent = `Loading video: ${args.filename}`
   document.body.prepend(text)
 
   let src = `/videos/${args.filename}`
   console.log('preload video, src:', src)
 
-  let res = await fetch(src)
-  let blob = await res.blob()
-  let url = URL.createObjectURL(blob)
-  video.src = url
+  /* preload video */
+  await new Promise(resolve => {
+    video.onended = resolve
+    video.src = src
+    video.playbackRate = 16
+    video.currentTime = 0
+    video.play()
+  })
 
-  console.log('load video, url:', url)
-  let p = new Promise(resolve => (video.onloadedmetadata = resolve))
-  video.play()
-  await p
-  console.log('video ready, duration:', video.duration)
+  /* rewind to the beginning */
+  console.log('video ready:', { duration: video.duration })
+  let timer = setInterval(() => {
+    let i = video.currentTime
+    let n = video.duration
+    let percentage = ((i / n) * 100).toFixed(2)
+    text.textContent = `Loading video: ${args.filename}: ${i.toFixed(2)}/${n.toFixed(2)} (${percentage}%)`
+  }, 33)
+  await new Promise(resolve => {
+    video.onseeked = resolve
+    video.playbackRate = 1
+    video.currentTime = 0
+    video.play()
+  })
+  clearInterval(timer)
 
   let score_min = Infinity
   let score_max = -Infinity
@@ -46,8 +63,17 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let score_min_blob = null
   let score_max_blob = null
   let version
+  let frames = 0
 
+  /* analyze video */
+  timer = setInterval(() => {
+    let i = video.currentTime
+    let n = video.duration
+    let percentage = ((i / n) * 100).toFixed(2)
+    text.textContent = `Analyzing video: ${args.filename}: ${i.toFixed(2)}/${n.toFixed(2)} (${percentage}%)`
+  }, 500)
   for (; video.currentTime < video.duration; ) {
+    frames++
     let frameTime = video.currentTime
     let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
@@ -69,8 +95,11 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     }
     await new Promise(resolve => requestAnimationFrame(resolve))
   }
+  clearInterval(timer)
 
-  console.log('video analysis done')
+  let fps = frames / video.duration
+  console.log('video analysis done', { fps, frames, duration: video.duration })
+  // throw new Error('todo')
 
   let score = null
 
@@ -89,7 +118,6 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     }
   }
 
-  URL.revokeObjectURL(url)
   video.remove()
   text.remove()
 
@@ -116,6 +144,7 @@ async function captureVideoFrame(video: HTMLVideoElement, timestamp: number) {
         }
       }, 'image/jpeg')
     }
+    video.playbackRate = 0.25
     video.currentTime = timestamp
   })
 }
@@ -124,6 +153,7 @@ async function captureVideoFrame(video: HTMLVideoElement, timestamp: number) {
 
 async function local_analysis(input: { recorder_action_id: number }) {
   for (;;) {
+    console.log('getting video for analysis:', input)
     let json = await getVideoForAnalysis({
       query: { recorder_action_id: input.recorder_action_id },
     })
@@ -134,7 +164,7 @@ async function local_analysis(input: { recorder_action_id: number }) {
       action_id: json.video.action_id as ActionId,
       filename: json.video.filename,
     })
-    console.log({
+    console.log('analyzed video:', {
       recorder_action_id: input.recorder_action_id,
       action_sample_id: json.video.action_sample_id,
       score,
@@ -220,7 +250,6 @@ async function main() {
   let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
   // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
-    console.debug({ recorder_action_id })
     await local_analysis({ recorder_action_id })
   }
   // await fix_jaw_local()
