@@ -10,8 +10,13 @@ import { execSync } from 'child_process'
 import { startTimer } from '@beenotung/tslib'
 
 async function main() {
-  let action_id = 3
+  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  for (let action_id of recorder_action_ids) {
+    await upload(action_id)
+  }
+}
 
+async function upload(action_id: number) {
   /* only include action sample appearing in the server */
   // env.REMOTE_ORIGIN = 'http://localhost:8500'
   let res = await fetch(
