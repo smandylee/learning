@@ -32,6 +32,7 @@ import { average, max, median, min } from '@beenotung/tslib/array'
 import { convertFile } from 'ffmpeg-progress'
 import { renameFile } from '../uploads'
 import { writeFile } from 'fs/promises'
+import { download_file } from '@beenotung/tslib/download-file'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -639,12 +640,13 @@ defAPI('GET', '/actions/analysis', {
     if (env.NODE_ENV === 'development' && !existsSync(file)) {
       // download video
       let url = `https://orar.feelingss.ai/uploads/sample/${row.filename}`
-      console.log()
-      console.log('downloading:', row.filename)
-      let res = await fetch(url)
-      let buffer = await res.arrayBuffer()
-      await writeFile(file, Buffer.from(buffer))
-      console.log('downloaded:', row.filename)
+      await download_file(url, file, progress =>
+        console.log('\ndownload video:', {
+          current: progress.current,
+          percentage:
+            ((progress.current / progress.total!) * 100).toFixed(2) + '%',
+        }),
+      )
     }
     let ext = extname(file)
     if (ext !== '.mp4') {
