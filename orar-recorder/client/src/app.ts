@@ -3351,7 +3351,8 @@ function playAudio(
     | 'upload-finished.mp3'
     | 'upload-failed.mp3',
 ) {
-  if ('skip audio') {
+  let skipAudio = true
+  if (skipAudio) {
     return
   }
   console.log('playAudio:', filename)
