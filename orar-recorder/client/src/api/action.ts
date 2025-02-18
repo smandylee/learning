@@ -228,7 +228,10 @@ export type GetActionSnapshotsInput = {
 export type GetActionSnapshotsOutput = {
   snapshots: Array<{
     filename: string
+    resolution: null | string
     score: number
+    frames: number
+    fps: number
   }>
 }
 
@@ -263,6 +266,8 @@ export type SaveAnalysisResultInput = {
       min_file_id: number
       max_file_id: number
     })
+    frames: number
+    fps: number
   }
 }
 export type SaveAnalysisResultOutput = {
@@ -300,6 +305,8 @@ export type ImportActionScoresInput = {
     action_samples: Array<{
       id: number
       no_score: boolean
+      frames: number
+      fps: number
       filename: string
     }>
     action_sample_scores: Array<{
@@ -310,6 +317,8 @@ export type ImportActionScoresInput = {
       score_max: number
       score_min_file_id: number
       score_max_file_id: number
+      frames: number
+      fps: number
       is_final: null | boolean
     }>
     files: Array<{

@@ -275,6 +275,8 @@ defAPI('POST', '/actions/sample', {
       upload_time: Date.now(),
       mark_final_time: null,
       no_score: null,
+      frames: null,
+      fps: null,
       z_score: null,
     })
     return {}
@@ -324,6 +326,8 @@ defAPI('POST', '/actions/abort', {
         upload_time: abort_time,
         mark_final_time: abort_time,
         no_score: null,
+        frames: null,
+        fps: null,
         z_score: null,
       })
     })()
@@ -554,11 +558,20 @@ defAPI('GET', '/actions/with-score', {
 
 let select_action_snapshots = db.prepare<
   { action_id: number; version: string },
-  { filename: string; score: number }
+  {
+    filename: string
+    score: number
+    frames: number
+    fps: number
+    resolution: string | null
+  }
 >(/* sql */ `
 select
   score_max as score
 , file.filename
+, file.resolution
+, action_sample_score.frames
+, action_sample_score.fps
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = score_max_file_id
@@ -577,7 +590,10 @@ defAPI('GET', '/action/:action_id/snapshots', {
     snapshots: array(
       object({
         filename: string(),
+        resolution: nullable(string()),
         score: number(),
+        frames: int(),
+        fps: float(),
       }),
     ),
   }),
@@ -684,24 +700,28 @@ defAPI('POST', '/actions/analysis', {
           max_file_id: id(),
         }),
       ),
+      frames: int(),
+      fps: float(),
     }),
   }),
   outputParser: object({}),
   jwt: true,
   role: 'admin',
   fn(input, jwt) {
-    let row = proxy.action_sample[input.body.action_sample_id]
-    if (!row) throw new HttpError(404, 'record not found')
+    let sample = proxy.action_sample[input.body.action_sample_id]
+    if (!sample) throw new HttpError(404, 'record not found')
     let score = input.body.score
-    if (!score) {
-      row.no_score = true
-      return {}
-    }
     db.transaction(() => {
-      row.no_score = false
+      sample.frames = input.body.frames
+      sample.fps = input.body.fps
+      if (!score) {
+        sample.no_score = true
+        return
+      }
+      sample.no_score = false
       let min_file = proxy.file[score.min_file_id]
       let max_file = proxy.file[score.max_file_id]
-      let filename = row.file!.filename
+      let filename = sample.file!.filename
       renameFile(
         min_file,
         'uploads/sample',
@@ -716,7 +736,7 @@ defAPI('POST', '/actions/analysis', {
         proxy.action_sample_score,
         {
           version: score.version,
-          action_sample_id: row.id!,
+          action_sample_id: sample.id!,
         },
         {
           is_final: null,
@@ -724,6 +744,8 @@ defAPI('POST', '/actions/analysis', {
           score_max: score.max,
           score_min_file_id: score.min_file_id,
           score_max_file_id: score.max_file_id,
+          frames: input.body.frames,
+          fps: input.body.fps,
         },
       )
     })()
@@ -763,7 +785,7 @@ defAPI('GET', '/actions/:action_id/samples/id', {
   },
 })
 
-/* for sync action score to server */
+/* for sync action score from local to server */
 defAPI('POST', '/actions/samples/score', {
   name: 'importActionScores',
   transformInputForLog(input) {
@@ -773,7 +795,13 @@ defAPI('POST', '/actions/samples/score', {
     headers: object({ 'x-admin-password': string() }),
     body: object({
       action_samples: array(
-        object({ id: id(), no_score: boolean(), filename: string() }),
+        object({
+          id: id(),
+          no_score: boolean(),
+          frames: int(),
+          fps: float(),
+          filename: string(),
+        }),
       ),
       action_sample_scores: array(
         object({
@@ -784,6 +812,8 @@ defAPI('POST', '/actions/samples/score', {
           score_max: float(),
           score_min_file_id: id(),
           score_max_file_id: id(),
+          frames: int(),
+          fps: float(),
           is_final: nullable(boolean()),
         }),
       ),
@@ -879,7 +909,10 @@ defAPI('POST', '/actions/samples/score', {
     /* pass 2: save into database */
     db.transaction(() => {
       for (let sample of samples) {
-        proxy.action_sample[sample.id]!.no_score = sample.no_score
+        let row = proxy.action_sample[sample.id]!
+        row.no_score = sample.no_score
+        row.frames = sample.frames
+        row.fps = sample.fps
       }
       for (let score of scores) {
         let score_min_file_id = files.find(
@@ -901,6 +934,8 @@ defAPI('POST', '/actions/samples/score', {
             score_max: score.score_max,
             score_min_file_id,
             score_max_file_id,
+            frames: score.frames,
+            fps: score.fps,
             is_final: score.is_final,
           },
         )

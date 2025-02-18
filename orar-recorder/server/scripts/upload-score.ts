@@ -51,6 +51,8 @@ async function upload(action_id: number) {
     .map(sample => ({
       id: sample.id!,
       no_score: sample.no_score,
+      frames: sample.frames,
+      fps: sample.fps,
       filename: sample.file!.filename,
     }))
 
@@ -62,6 +64,8 @@ async function upload(action_id: number) {
     'score_max',
     'score_min_file_id',
     'score_max_file_id',
+    'frames',
+    'fps',
     'is_final',
   ]).filter(score =>
     action_samples.find(sample => sample.id == score.action_sample_id),

@@ -100,6 +100,8 @@ export type ActionSample = {
   upload_time: number
   mark_final_time: null | number
   no_score: null | boolean
+  frames: null | number
+  fps: null | number
   z_score: null | number
 }
 
@@ -114,6 +116,8 @@ export type ActionSampleScore = {
   score_min_file?: File
   score_max_file_id: number
   score_max_file?: File
+  frames: null | number
+  fps: null | number
   is_final: null | boolean
 }
 

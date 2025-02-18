@@ -100,7 +100,9 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
 
   let fps = frames / video.duration
   console.log('video analysis done', { fps, frames, duration: video.duration })
-  // throw new Error('todo')
+  if (fps < 10) {
+    throw new Error('FPS is too low')
+  }
 
   let score = null
 
@@ -122,7 +124,7 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   video.remove()
   text.remove()
 
-  return score
+  return { score, frames, fps }
 }
 
 function f2(x: number): string {
@@ -165,7 +167,7 @@ async function local_analysis(input: { recorder_action_id: number }) {
     if (!json.video) {
       break
     }
-    let score = await analyzeVideo({
+    let { score, frames, fps } = await analyzeVideo({
       action_id: json.video.action_id as ActionId,
       filename: json.video.filename,
     })
@@ -173,6 +175,8 @@ async function local_analysis(input: { recorder_action_id: number }) {
       recorder_action_id: input.recorder_action_id,
       action_sample_id: json.video.action_sample_id,
       score,
+      frames,
+      fps,
     })
     async function uploadSnapshot(blob: Blob) {
       let files = await uploadFiles('sample', [
@@ -183,6 +187,8 @@ async function local_analysis(input: { recorder_action_id: number }) {
     await saveAnalysisResult({
       body: {
         action_sample_id: json.video.action_sample_id,
+        frames,
+        fps,
         score: score
           ? {
               version: score.version,

@@ -739,6 +739,9 @@ cameraControlBtn.addEventListener('click', () => {
   let scoreMin = querySelector('.score-min', actionViewer)
   let scoreMax = querySelector('.score-max', actionViewer)
   let scoreCurrent = querySelector('.score-current', actionViewer)
+  let scoreFrames = querySelector('.score-frames', actionViewer)
+  let scoreFPS = querySelector('.score-fps', actionViewer)
+  let scoreResolution = querySelector('.score-resolution', actionViewer)
   let scoreImage = querySelector(
     '.score-image',
     actionViewer,
@@ -780,6 +783,9 @@ cameraControlBtn.addEventListener('click', () => {
           let index = scoreSlider.valueAsNumber
           let snapshot = snapshots[index]
           scoreCurrent.textContent = snapshot.score.toFixed(3)
+          scoreFrames.textContent = snapshot.frames.toString()
+          scoreFPS.textContent = snapshot.fps.toFixed(2)
+          scoreResolution.textContent = snapshot.resolution
 
           scoreImage.style.opacity = '0.5'
           scoreImage.onload = () => {
@@ -800,7 +806,6 @@ cameraControlBtn.addEventListener('click', () => {
     }
   }
 }
-// scoreAnalysisBtn.onclick(null as any)
 
 wordReadingBtn.onclick = async () => {
   wordReadingDialog.open = !wordReadingDialog.open
@@ -808,7 +813,6 @@ wordReadingBtn.onclick = async () => {
 
   wordReadingSamplerList.textContent = ''
 }
-// wordReadingBtn.onclick(null as any)
 
 wordReadingDetails.ontoggle = async () => {
   if (!wordReadingDetails.open) return
@@ -968,7 +972,6 @@ sEMGBtn.onclick = async () => {
     ]),
   )
 }
-// sEMGBtn.onclick(null as any)
 
 sEMGUploadInput.onchange = async () => {
   let files = sEMGUploadInput.files
@@ -1228,7 +1231,6 @@ sEMGUploadInput.onchange = async () => {
     sEMGUploadDiv.textContent = String(error)
   }
 }
-// sEMGUploadInput.onchange(null as any)
 
 formProgressBtn.onclick = async () => {
   devDialog.open = !devDialog.open
@@ -1350,7 +1352,6 @@ checkSpaceBtn.onclick = async () => {
     ]),
   )
 }
-// checkSpaceBtn.onclick(null as any)
 
 async function searchSamplers() {
   let { samplers } = await getSamplerList({
@@ -1401,7 +1402,6 @@ samplerBtn.onclick = async () => {
 
   await searchSamplers()
 }
-// samplerBtn.onclick(null as any)
 
 function genLoadSamplerForm(options: {
   formName: string
@@ -3427,4 +3427,11 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
     }
     form.dataset.status = status
   }
+}
+
+if (
+  location.origin.includes('localhost') &&
+  !location.search.includes('mode=')
+) {
+  scoreAnalysisBtn.onclick(null as any)
 }

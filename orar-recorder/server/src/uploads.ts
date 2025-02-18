@@ -10,6 +10,7 @@ import { join } from 'path'
 import { values } from 'cast.ts'
 import { auto_compress } from './compression'
 import { update_video_stats } from './video'
+import { update_image_stats } from './image'
 import { mimeToExt } from 'mime-detect'
 
 let log = debug('uploadFiles')
@@ -98,6 +99,7 @@ router.post('/:folder', (req, res) => {
         })
         auto_compress()
         update_video_stats()
+        update_image_stats()
       } catch (error) {
         end(500, { error: String(error) })
       }

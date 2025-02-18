@@ -113,6 +113,8 @@ remark text NULL
 upload_time integer
 mark_final_time integer NULL
 no_score boolean NULL
+frames integer NULL
+fps real NULL
 z_score real NULL
 
 
@@ -125,6 +127,8 @@ score_min real
 score_max real
 score_min_file_id integer FK >0- file.id
 score_max_file_id integer FK >0- file.id
+frames integer NULL
+fps real NULL
 is_final boolean NULL
 
 
