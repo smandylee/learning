@@ -19,17 +19,20 @@ let is_running = false
 export async function update_image_stats() {
   if (is_running) return
   try {
-    is_running = true
     let file_ids = select_file.all()
+    if (file_ids.length === 0) return
+    is_running = true
     for (let file_id of file_ids) {
       let row = proxy.file[file_id]
       let file = join('uploads/sample', row.filename)
       let { resolution } = await scanVideo(file)
-      if (!resolution) {
-        throw `failed to get resolution, file: ${file}`
+      if (resolution) {
+        row.resolution = resolution
+      } else {
+        console.error(`failed to get resolution, file:`, file)
       }
-      row.resolution = resolution
     }
+    setTimeout(update_image_stats, 1000)
   } catch (error) {
     console.error()
     console.error('failed to update image stats:', error)
