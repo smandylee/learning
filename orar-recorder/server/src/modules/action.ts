@@ -19,18 +19,19 @@ import {
   filter,
   find,
   notNull,
+  pick,
   seedRow,
   update,
 } from 'better-sqlite3-proxy'
-import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, statSync } from 'fs'
 import { extname, join } from 'path'
-import { writeFile } from 'fs/promises'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
 import { convertFile } from 'ffmpeg-progress'
 import { renameFile } from '../uploads'
+import { writeFile } from 'fs/promises'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -605,6 +606,7 @@ action_mapping[9] = 9 // tongue down
 action_mapping[10] = 10 // tongue left
 action_mapping[11] = 11 // tongue right
 
+/* for local video analysis */
 defAPI('GET', '/actions/analysis', {
   name: 'getVideoForAnalysis',
   inputParser: object({
@@ -665,6 +667,7 @@ defAPI('GET', '/actions/analysis', {
   },
 })
 
+/* for local video analysis */
 defAPI('POST', '/actions/analysis', {
   name: 'saveAnalysisResult',
   inputParser: object({
@@ -697,8 +700,16 @@ defAPI('POST', '/actions/analysis', {
       let min_file = proxy.file[score.min_file_id]
       let max_file = proxy.file[score.max_file_id]
       let filename = row.file!.filename
-      renameFile(min_file, 'uploads/sample', `${filename}-min.jpg`)
-      renameFile(max_file, 'uploads/sample', `${filename}-max.jpg`)
+      renameFile(
+        min_file,
+        'uploads/sample',
+        `${filename}-${score.version}-min.jpg`,
+      )
+      renameFile(
+        max_file,
+        'uploads/sample',
+        `${filename}-${score.version}-max.jpg`,
+      )
       seedRow(
         proxy.action_sample_score,
         {
@@ -718,6 +729,187 @@ defAPI('POST', '/actions/analysis', {
   },
 })
 
+/* for sync action score to server */
+defAPI('GET', '/actions/:action_id/samples/id', {
+  name: 'getActionSamples',
+  transformInputForLog(input) {
+    let { headers, ...rest } = input
+    return rest
+  },
+  inputParser: object({
+    headers: object({ 'x-admin-password': string() }),
+    params: object({ action_id: id() }),
+  }),
+  outputParser: object({
+    samples: array(object({ id: id(), filename: string() })),
+  }),
+  jwt: false,
+  fn(input) {
+    if (input.headers['x-admin-password'] !== env.ADMIN_PASSWORD) {
+      throw new HttpError(401, 'unauthorized')
+    }
+    let samples = pick(proxy.action_sample, ['id', 'file_id'], {
+      action_id: input.params.action_id,
+      file_id: notNull,
+    })
+    return {
+      samples: samples.map(row => ({
+        id: row.id!,
+        filename: proxy.file[row.file_id!].filename,
+      })),
+    }
+  },
+})
+
+/* for sync action score to server */
+defAPI('POST', '/actions/samples/score', {
+  name: 'importActionScores',
+  transformInputForLog(input) {
+    return {}
+  },
+  inputParser: object({
+    headers: object({ 'x-admin-password': string() }),
+    body: object({
+      action_samples: array(
+        object({ id: id(), no_score: boolean(), filename: string() }),
+      ),
+      action_sample_scores: array(
+        object({
+          id: id(),
+          action_sample_id: id(),
+          version: string(),
+          score_min: float(),
+          score_max: float(),
+          score_min_file_id: id(),
+          score_max_file_id: id(),
+          is_final: nullable(boolean()),
+        }),
+      ),
+      files: array(
+        object({
+          id: id(),
+          filename: string(),
+          size: number(),
+        }),
+      ),
+    }),
+  }),
+  outputParser: object({
+    missingFiles: array(string()),
+  }),
+  jwt: false,
+  fn(input) {
+    if (input.headers['x-admin-password'] !== env.ADMIN_PASSWORD) {
+      throw new HttpError(401, 'unauthorized')
+    }
+
+    /* pass 0: skip local testing samples */
+    let samples = input.body.action_samples.filter(sample => {
+      let server_filename = proxy.action_sample[sample.id]?.file?.filename
+      let matched = sample.filename && sample.filename == server_filename
+      if (!matched) {
+        console.log('action sample file not matched:', {
+          local: sample.filename,
+          server: server_filename,
+        })
+      }
+      return matched
+    })
+    console.log({ samples: samples.length })
+    let scores = input.body.action_sample_scores.filter(score =>
+      samples.find(sample => sample.id == score.action_sample_id),
+    )
+    console.log({ scores: scores.length })
+    let files = input.body.files
+      .filter(file =>
+        scores.find(
+          score =>
+            score.score_min_file_id == file.id ||
+            score.score_max_file_id == file.id,
+        ),
+      )
+      .map(data => {
+        let row = find(proxy.file, { filename: data.filename })
+        if (!row) {
+          let file = join('uploads/sample', data.filename)
+          if (existsSync(file) && statSync(file).size == data.size) {
+            let device_id = seedRow(
+              proxy.device,
+              { user_agent: 'cli' },
+              {
+                admin_time: null,
+                token: env.ADMIN_PASSWORD,
+              },
+            )
+            let id = proxy.file.push({
+              device_id,
+              filename: data.filename,
+              size: data.size,
+              mimetype: 'image/jpeg',
+              original_filename: 'snapshot.jpg',
+              compress_start_time: null,
+              compress_finish_time: null,
+              compressed_size: null,
+              final_size: null,
+              duration: null,
+              resolution: null,
+              sample_rate: null,
+              volume: null,
+              payload_start_time: null,
+              payload_finish_time: null,
+            })
+            row = proxy.file[id]
+          }
+        }
+        return { data, row }
+      })
+    console.log({ files: files.length })
+
+    /* pass 1: return list of files to be uploaded */
+    let missingFiles = files
+      .filter(file => !file.row)
+      .map(file => file.data.filename)
+    console.log({ missingFiles: missingFiles.length })
+    if (missingFiles.length > 0) {
+      return { missingFiles }
+    }
+
+    /* pass 2: save into database */
+    db.transaction(() => {
+      for (let sample of samples) {
+        proxy.action_sample[sample.id]!.no_score = sample.no_score
+      }
+      for (let score of scores) {
+        let score_min_file_id = files.find(
+          file => file.data.id == score.score_min_file_id,
+        )!.row!.id!
+
+        let score_max_file_id = files.find(
+          file => file.data.id == score.score_max_file_id,
+        )!.row!.id!
+
+        seedRow(
+          proxy.action_sample_score,
+          {
+            action_sample_id: score.action_sample_id,
+            version: score.version,
+          },
+          {
+            score_min: score.score_min,
+            score_max: score.score_max,
+            score_min_file_id,
+            score_max_file_id,
+            is_final: score.is_final,
+          },
+        )
+      }
+    })()
+
+    return { missingFiles: [] }
+  },
+})
+
+/* for sync action score to server */
 defAPI('GET', '/actions/analysis/:action_sample_id', {
   name: 'getAnalysisResult',
   inputParser: object({

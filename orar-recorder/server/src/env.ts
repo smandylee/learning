@@ -11,6 +11,7 @@ export let env = {
   PORT: 3000,
   JWT_SECRET: process.env.JWT_SECRET || '',
   ADMIN_PASSWORD: '',
+  REMOTE_ORIGIN: 'skip',
 }
 
 if (!env.JWT_SECRET) {

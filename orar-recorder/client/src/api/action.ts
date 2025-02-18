@@ -268,6 +268,61 @@ export type SaveAnalysisResultInput = {
 export type SaveAnalysisResultOutput = {
 }
 
+// GET /api/actions/:action_id/samples/id
+export function getActionSamples(input: GetActionSamplesInput): Promise<GetActionSamplesOutput & { error?: string }> {
+  let { params } = input
+  return call('GET', api_origin + `/actions/${params.action_id}/samples/id`)
+}
+export type GetActionSamplesInput = {
+  headers: {
+    'x-admin-password': string
+  }
+  params: {
+    action_id: number
+  }
+}
+export type GetActionSamplesOutput = {
+  samples: Array<{
+    id: number
+    filename: string
+  }>
+}
+
+// POST /api/actions/samples/score
+export function importActionScores(input: ImportActionScoresInput): Promise<ImportActionScoresOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/samples/score`, input.body)
+}
+export type ImportActionScoresInput = {
+  headers: {
+    'x-admin-password': string
+  }
+  body: {
+    action_samples: Array<{
+      id: number
+      no_score: boolean
+      filename: string
+    }>
+    action_sample_scores: Array<{
+      id: number
+      action_sample_id: number
+      version: string
+      score_min: number
+      score_max: number
+      score_min_file_id: number
+      score_max_file_id: number
+      is_final: null | boolean
+    }>
+    files: Array<{
+      id: number
+      filename: string
+      size: number
+    }>
+  }
+}
+export type ImportActionScoresOutput = {
+  missingFiles: Array<string>
+}
+
 // GET /api/actions/analysis/:action_sample_id
 export function getAnalysisResult(input: GetAnalysisResultInput): Promise<GetAnalysisResultOutput & { error?: string }> {
   let { params } = input
