@@ -162,94 +162,6 @@ async function local_analysis(input: { recorder_action_id: number }) {
   }
 }
 
-async function upload_to_remote(input: { recorder_action_id: number }) {
-  await check_admin_password_for_sync()
-  for (;;) {
-    switchToRemoteServer()
-    let { video } = await getVideoForAnalysis({
-      query: { recorder_action_id: input.recorder_action_id },
-    })
-    console.log('remote video:', video)
-    if (!video) break
-
-    switchToLocalServer()
-    let { scores } = await getAnalysisResult({
-      params: { action_sample_id: video.action_sample_id },
-    })
-    console.log('local scores:', scores)
-
-    switchToRemoteServer()
-    if (scores.length == 0) {
-      await saveAnalysisResult({
-        body: {
-          action_sample_id: video.action_sample_id,
-          score: null,
-        },
-      })
-    }
-
-    async function uploadFile(filename: string) {
-      console.log('uploading file, filename:', filename)
-      let url = `/uploads/sample/${filename}`
-      let res = await fetch(url)
-      let blob = await res.blob()
-      let file = new File([blob], filename, { type: 'image/jpeg' })
-      let files = await uploadFiles('sample', [file])
-      console.log('uploaded file, files:', files)
-      return files.files[0].id
-    }
-
-    for (let score of scores) {
-      console.log('saving score:', score)
-      await saveAnalysisResult({
-        body: {
-          action_sample_id: video.action_sample_id,
-          score: {
-            version: score.version,
-            max: score.max,
-            min: score.min,
-            max_file_id: await uploadFile(score.max_filename),
-            min_file_id: await uploadFile(score.min_filename),
-          },
-        },
-      })
-      console.log('saved score:', score)
-    }
-  }
-}
-
-// async function upload_to_remote(input: {
-//   recorder_action_id: number
-//   version: string
-// }) {
-//   await check_admin_password_for_sync()
-
-//   for (;;) {
-//     switchToRemoteServer()
-//     let json = await getVideoForAnalysis({
-//       query: { recorder_action_id: input.recorder_action_id },
-//     })
-//     if (!json.video) {
-//       break
-//     }
-
-//     switchToLocalServer()
-//     let { score } = await getAnalysisResult({
-//       params: { action_sample_id: json.video.action_sample_id },
-//       query: { version: input.version },
-//     })
-
-//     switchToRemoteServer()
-//     await saveAnalysisResult({
-//       body: {
-//         action_sample_id: json.video.action_sample_id,
-//         score,
-//       },
-//     })
-//   }
-//   switchToLocalServer()
-// }
-
 // async function fix_jaw_local() {
 //   switchToLocalServer()
 //   for (;;) {
@@ -310,7 +222,6 @@ async function main() {
   for (let recorder_action_id of recorder_action_ids) {
     console.debug({ recorder_action_id })
     await local_analysis({ recorder_action_id })
-    await upload_to_remote({ recorder_action_id })
   }
   // await fix_jaw_local()
   // await fix_jaw_remote()
