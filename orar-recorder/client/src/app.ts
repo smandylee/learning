@@ -790,7 +790,9 @@ cameraControlBtn.addEventListener('click', () => {
           let prefix = location.origin.includes('localhost')
             ? '/videos/'
             : '/uploads/sample/'
-          scoreVideoLink.textContent = snapshot.filename.replace('-max.jpg', '')
+          // e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mp4-v2-max.jpg
+          let parts = snapshot.filename.split('.')
+          scoreVideoLink.textContent = parts[0] + '.' + parts[1].split('-')[0]
           scoreVideoLink.href = prefix + scoreVideoLink.textContent
         }
       }
