@@ -43,10 +43,10 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   /* rewind to the beginning */
   console.log('video ready:', { duration: video.duration })
   let timer = setInterval(() => {
-    let i = video.currentTime
-    let n = video.duration
-    let percentage = ((i / n) * 100).toFixed(2)
-    text.textContent = `Loading video: ${args.filename}: ${i.toFixed(2)}/${n.toFixed(2)} (${percentage}%)`
+    let i = f2(video.currentTime)
+    let n = f2(video.duration)
+    let percentage = f2((video.currentTime / video.duration) * 100)
+    text.textContent = `Loading video: ${args.filename}: ${i}/${n} (${percentage}%)`
   }, 33)
   await new Promise(resolve => {
     video.onseeked = resolve
@@ -67,10 +67,11 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
 
   /* analyze video */
   timer = setInterval(() => {
-    let i = video.currentTime
-    let n = video.duration
-    let percentage = ((i / n) * 100).toFixed(2)
-    text.textContent = `Analyzing video: ${args.filename}: ${i.toFixed(2)}/${n.toFixed(2)} (${percentage}%)`
+    let i = f2(video.currentTime)
+    let n = f2(video.duration)
+    let percentage = f2((video.currentTime / video.duration) * 100)
+    let fps = f2(frames / video.currentTime)
+    text.textContent = `Analyzing video: ${args.filename}: ${i}/${n} (${percentage}%) ${frames} frames (${fps} FPS)`
   }, 500)
   for (; video.currentTime < video.duration; ) {
     frames++
@@ -122,6 +123,10 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   text.remove()
 
   return score
+}
+
+function f2(x: number): string {
+  return x.toFixed(2)
 }
 
 async function captureVideoFrame(video: HTMLVideoElement, timestamp: number) {
