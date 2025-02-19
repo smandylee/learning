@@ -41,6 +41,7 @@ export function call(method: string, href: string, body?: object) {
     headers: {
       'Accept': 'application/json',
       'X-Device-Token': localStorage.getItem('token')!,
+      'Cache-Control': 'no-cache',
     },
   }
   if (body) {
