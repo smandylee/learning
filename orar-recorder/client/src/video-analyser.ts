@@ -13,7 +13,12 @@ import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
 import { faceLandmarkerPromise } from './singleton'
 
-{
+let isActivated =
+  location.origin.includes('localhost') &&
+  location.search.includes('mode=video-analyser')
+
+/* show loading progress of face landmarker */
+if (isActivated) {
   let text = document.createElement('div')
   text.textContent = `Loading face landmarker...`
   document.body.prepend(text)
@@ -22,14 +27,27 @@ import { faceLandmarkerPromise } from './singleton'
   })
 }
 
-let canvas = document.createElement('canvas')
-let context = canvas.getContext('2d')!
-let drawingUtils = new DrawingUtils(context)
+/* init singletons */
+if (isActivated) {
+  let canvas = document.createElement('canvas')
+  let context = canvas.getContext('2d')!
+  let drawingUtils = new DrawingUtils(context)
+  document.body.appendChild(canvas)
+  canvas.style.position = 'fixed'
+  main({ canvas, context, drawingUtils }).catch(error => {
+    console.error(error)
+    alert(String(error))
+  })
+}
 
-document.body.appendChild(canvas)
-canvas.style.position = 'fixed'
-
-async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
+async function analyzeVideo(args: {
+  action_id: ActionId
+  filename: string
+  canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
+  drawingUtils: DrawingUtils
+}) {
+  let { canvas, context, drawingUtils } = args
   let faceLandmarker = await faceLandmarkerPromise
 
   let video = document.createElement('video')
@@ -213,7 +231,12 @@ async function captureVideoFrame(video: HTMLVideoElement, timestamp: number) {
 
 // let checking_recorder_action_id = 3
 
-async function local_analysis(input: { recorder_action_id: number }) {
+async function local_analysis(input: {
+  recorder_action_id: number
+  canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
+  drawingUtils: DrawingUtils
+}) {
   for (;;) {
     console.log('getting video for analysis:', input)
     let json = await getVideoForAnalysis({
@@ -225,6 +248,9 @@ async function local_analysis(input: { recorder_action_id: number }) {
     let { score, frames, fps } = await analyzeVideo({
       action_id: json.video.action_id as ActionId,
       filename: json.video.filename,
+      canvas: input.canvas,
+      context: input.context,
+      drawingUtils: input.drawingUtils,
     })
     console.log('analyzed video:', {
       recorder_action_id: input.recorder_action_id,
@@ -312,19 +338,16 @@ async function local_analysis(input: { recorder_action_id: number }) {
 //   }
 // }
 
-async function main() {
+async function main(args: {
+  canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
+  drawingUtils: DrawingUtils
+}) {
   let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
   // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
-    await local_analysis({ recorder_action_id })
+    await local_analysis({ recorder_action_id, ...args })
   }
   // await fix_jaw_local()
   // await fix_jaw_remote()
-}
-
-if (
-  location.origin.includes('localhost') &&
-  location.search.includes('mode=video-analyser')
-) {
-  main()
 }
