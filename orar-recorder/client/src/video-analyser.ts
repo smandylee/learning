@@ -47,11 +47,15 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let src = `/videos/${args.filename}`
   console.log('preload video, src:', src)
 
-  /* preload video */
+  /* warm up the face landmarker */
+  let framesDrawn = 0
   canvas.hidden = false
-  let timer = setInterval(() => {
-    if (video.currentTime == 0) return
+  let lastDrawnTime = 0
+  function detectAndDraw() {
+    drawTimer = requestAnimationFrame(detectAndDraw)
+    if (video.currentTime <= lastDrawnTime) return
     let results = detectFaceLandmarks(faceLandmarker, video)
+    if (results.faceLandmarks.length == 0) return
     let rect = video.getBoundingClientRect()
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
@@ -60,7 +64,18 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     canvas.style.width = `${rect.width}px`
     canvas.style.height = `${rect.height}px`
     drawFaceLandmarks(results, drawingUtils)
-  }, 500)
+    framesDrawn++
+    lastDrawnTime = video.currentTime
+  }
+  let drawTimer = requestAnimationFrame(detectAndDraw)
+
+  /* preload video */
+  let timer = setInterval(() => {
+    let i = f2(video.currentTime)
+    let n = f2(video.duration)
+    let percentage = f2((video.currentTime / video.duration) * 100)
+    text.textContent = `Loading video: ${args.filename}: ${i}/${n} (${percentage}%)`
+  }, 33)
   await new Promise(resolve => {
     video.onended = resolve
     video.src = src
@@ -68,18 +83,26 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     video.currentTime = 0
     video.play()
   })
-  clearInterval(timer)
-  canvas.hidden = true
-  context.clearRect(0, 0, canvas.width, canvas.height)
+
+  /* ensure the landmarker is warmed up */
+  await new Promise<void>(resolve => {
+    video.currentTime = 0
+    video.play()
+    function check() {
+      if (framesDrawn == 0) {
+        return requestAnimationFrame(check)
+      }
+      context.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.hidden = true
+      resolve()
+    }
+    check()
+  })
+  cancelAnimationFrame(drawTimer)
+  console.log('landmarker warmed up', { framesDrawn })
 
   /* rewind to the beginning */
   console.log('video ready:', { duration: video.duration })
-  timer = setInterval(() => {
-    let i = f2(video.currentTime)
-    let n = f2(video.duration)
-    let percentage = f2((video.currentTime / video.duration) * 100)
-    text.textContent = `Loading video: ${args.filename}: ${i}/${n} (${percentage}%)`
-  }, 33)
   await new Promise(resolve => {
     video.onseeked = resolve
     video.playbackRate = 1
