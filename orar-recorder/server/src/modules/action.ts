@@ -522,6 +522,8 @@ select
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join action on action.id = action_id
+inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
+where sampler_demographic.inclusion_in_main_study = 'yes'
 group by action_id, version
 `)
 
