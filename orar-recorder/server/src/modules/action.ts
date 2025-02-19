@@ -753,6 +753,20 @@ defAPI('POST', '/actions/analysis', {
   },
 })
 
+let select_action_samples = db.prepare<
+  { action_id: number },
+  { id: number; filename: string }
+>(/* sql */ `
+select
+  action_sample.id
+, file.filename
+from action_sample
+inner join file on file.id = action_sample.file_id
+inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
+where action_id = :action_id
+  and sampler_demographic.inclusion_in_main_study = 'yes'
+`)
+
 /* for sync action score to server */
 defAPI('GET', '/actions/:action_id/samples/id', {
   name: 'getActionSamples',
@@ -772,16 +786,10 @@ defAPI('GET', '/actions/:action_id/samples/id', {
     if (input.headers['x-admin-password'] !== env.ADMIN_PASSWORD) {
       throw new HttpError(401, 'unauthorized')
     }
-    let samples = pick(proxy.action_sample, ['id', 'file_id'], {
+    let samples = select_action_samples.all({
       action_id: input.params.action_id,
-      file_id: notNull,
     })
-    return {
-      samples: samples.map(row => ({
-        id: row.id!,
-        filename: proxy.file[row.file_id!].filename,
-      })),
-    }
+    return { samples }
   },
 })
 
