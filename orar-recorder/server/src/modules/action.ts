@@ -656,13 +656,13 @@ defAPI('GET', '/actions/analysis', {
     if (env.NODE_ENV === 'development' && !existsSync(file)) {
       // download video
       let url = `${env.REMOTE_ORIGIN}/uploads/sample/${row.filename}`
-      await download_file(url, file, progress =>
-        console.log('\ndownload video:', {
-          current: progress.current,
-          percentage:
-            ((progress.current / progress.total!) * 100).toFixed(2) + '%',
-        }),
-      )
+      console.log()
+      await download_file(url, file, progress => {
+        process.stdout.write(
+          `\r  download video ${row.filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
+        )
+      })
+      console.log()
     }
     let ext = extname(file)
     if (ext !== '.mp4') {
