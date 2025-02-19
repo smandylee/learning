@@ -742,19 +742,15 @@ cameraControlBtn.addEventListener('click', () => {
   let scoreFrames = querySelector('.score-frames', actionViewer)
   let scoreFPS = querySelector('.score-fps', actionViewer)
   let scoreResolution = querySelector('.score-resolution', actionViewer)
-  let scoreImage = querySelector(
-    '.score-image',
-    actionViewer,
-  ) as HTMLImageElement
+  let scoreImageContainer = querySelector('.score-image--container')
+  let scoreImage = querySelector('img', scoreImageContainer) as HTMLImageElement
   let scoreVideoLink = querySelector(
     '.score-video-link',
     actionViewer,
   ) as HTMLAnchorElement
 
-  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas({
-    position: 'fixed',
-  })
-  scoreImage.parentElement!.appendChild(canvas)
+  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
+  scoreImageContainer.appendChild(canvas)
 
   scoreAnalysisBtn.onclick = async () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
@@ -812,8 +808,8 @@ cameraControlBtn.addEventListener('click', () => {
             context.clearRect(0, 0, canvas.width, canvas.height)
 
             let rect = scoreImage.getBoundingClientRect()
-            canvas.style.left = `${rect.left}px`
-            canvas.style.top = `${rect.top}px`
+            //canvas.style.left = `${rect.left}px`
+            //canvas.style.top = `${rect.top}px`
             canvas.style.width = `${rect.width}px`
             canvas.style.height = `${rect.height}px`
 
