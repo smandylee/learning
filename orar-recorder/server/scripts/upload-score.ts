@@ -20,6 +20,7 @@ async function upload(action_id: number) {
   console.log('upload:', { action_id })
 
   /* only include action sample appearing in the server */
+  // call getActionSamples() API
   let res = await fetch(
     `${env.REMOTE_ORIGIN}/api/actions/${action_id}/samples/id`,
     {
@@ -104,6 +105,7 @@ async function upload(action_id: number) {
   console.log('json.length:', text.length.toLocaleString())
   writeFileSync('res/upload-score.json', text)
 
+  // call importActionScores() API
   res = await fetch(`${env.REMOTE_ORIGIN}/api/actions/samples/score`, {
     method: 'POST',
     headers: {
