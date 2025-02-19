@@ -34,10 +34,43 @@ if (isActivated) {
   let drawingUtils = new DrawingUtils(context)
   document.body.appendChild(canvas)
   canvas.style.position = 'fixed'
-  main({ canvas, context, drawingUtils }).catch(error => {
-    console.error(error)
-    alert(String(error))
+
+  document.body.addEventListener('click', event => {
+    let target = event.target as HTMLElement
+    if (target == document.body || target.closest('.app')) {
+      document.body.classList.toggle('paused')
+    }
+
+    if (!isPaused()) return
+
+    let dialog = document.createElement('dialog')
+    dialog.innerHTML = `
+      <p> Video analysis is paused</p>
+      <p>The result will not be saved</p>
+      <p>Do not resume when the video is still playing</p>
+      <button class="resumeBtn">Resume</button>
+    `
+    document.body.appendChild(dialog)
+    dialog.showModal()
+    dialog.querySelector('.resumeBtn')!.addEventListener('click', () => {
+      dialog.remove()
+      document.body.classList.remove('paused')
+      start()
+    })
   })
+
+  function start() {
+    main({ canvas, context, drawingUtils }).catch(error => {
+      console.error(error)
+      alert(String(error))
+    })
+  }
+
+  start()
+}
+
+function isPaused() {
+  return document.body.classList.contains('paused')
 }
 
 async function analyzeVideo(args: {
@@ -252,6 +285,7 @@ async function local_analysis(input: {
       context: input.context,
       drawingUtils: input.drawingUtils,
     })
+    if (isPaused()) return
     console.log('analyzed video:', {
       recorder_action_id: input.recorder_action_id,
       action_sample_id: json.video.action_sample_id,
@@ -347,6 +381,7 @@ async function main(args: {
   // let recorder_action_ids = [3]
   for (let recorder_action_id of recorder_action_ids) {
     await local_analysis({ recorder_action_id, ...args })
+    if (isPaused()) return
   }
   // await fix_jaw_local()
   // await fix_jaw_remote()
