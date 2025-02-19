@@ -8,6 +8,7 @@ db.transaction(() => {
   recorder_action_ids.forEach(action_id => {
     console.log('resetting score:', { action_id })
     filter(proxy.action_sample, { action_id }).forEach(sample => {
+      sample.no_score = null
       filter(proxy.action_sample_score, {
         action_sample_id: sample.id!,
       }).forEach(score => {
