@@ -5,6 +5,14 @@ set -o pipefail
 npx tsc-macro
 npx tsc
 
+read -p "Mode: [quick/Full] " mode
+
+if [ "$mode" == "quick" ]; then
+  quick_only="echo '[skip]'"
+else
+  quick_only=''
+fi
+
 rsync -SavLP \
   --exclude public/videos \
   package.json \
@@ -32,10 +40,10 @@ cd sEMG-store && \
 source ~/.nvm/nvm.sh && \
 set -x && \
 time pnpm i && \
-time npx knex migrate:latest && \
+$quick_only time npx knex migrate:latest && \
 cd .. && \
 time pnpm i && \
-time npx knex migrate:latest && \
-time npx ts-node seed.ts && \
+$quick_only time npx knex migrate:latest && \
+$quick_only time npx ts-node seed.ts && \
 time pm2 reload orar-recorder
 "
