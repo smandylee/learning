@@ -818,7 +818,6 @@ cameraControlBtn.addEventListener('click', () => {
             canvas.style.height = `${rect.height}px`
 
             let results = faceLandmarker.detect(scoreImage)
-            console.log('results:', results)
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
             drawFaceLandmarks(results, drawingUtils)
           }
