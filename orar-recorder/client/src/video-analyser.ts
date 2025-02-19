@@ -1,3 +1,4 @@
+import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
 import {
   getAnalysisResult,
@@ -8,7 +9,11 @@ import {
 import { checkAdminPassword } from './api/auth'
 import { uploadFiles } from './api/upload-files'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
-import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import {
+  createFaceLandmarker,
+  detectFaceLandmarks,
+  drawFaceLandmarks,
+} from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
 
 let faceLandmarkerPromise = createFaceLandmarker()
@@ -20,6 +25,13 @@ let faceLandmarkerPromise = createFaceLandmarker()
     text.remove()
   })
 }
+
+let canvas = document.createElement('canvas')
+let context = canvas.getContext('2d')!
+let drawingUtils = new DrawingUtils(context)
+
+document.body.appendChild(canvas)
+canvas.style.position = 'fixed'
 
 async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let faceLandmarker = await faceLandmarkerPromise
@@ -40,6 +52,19 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   console.log('preload video, src:', src)
 
   /* preload video */
+  canvas.hidden = false
+  let timer = setInterval(() => {
+    if (video.currentTime == 0) return
+    let results = detectFaceLandmarks(faceLandmarker, video)
+    let rect = video.getBoundingClientRect()
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.style.left = `${rect.left}px`
+    canvas.style.top = `${rect.top}px`
+    canvas.style.width = `${rect.width}px`
+    canvas.style.height = `${rect.height}px`
+    drawFaceLandmarks(results, drawingUtils)
+  }, 500)
   await new Promise(resolve => {
     video.onended = resolve
     video.src = src
@@ -47,10 +72,13 @@ async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
     video.currentTime = 0
     video.play()
   })
+  clearInterval(timer)
+  canvas.hidden = true
+  context.clearRect(0, 0, canvas.width, canvas.height)
 
   /* rewind to the beginning */
   console.log('video ready:', { duration: video.duration })
-  let timer = setInterval(() => {
+  timer = setInterval(() => {
     let i = f2(video.currentTime)
     let n = f2(video.duration)
     let percentage = f2((video.currentTime / video.duration) * 100)
