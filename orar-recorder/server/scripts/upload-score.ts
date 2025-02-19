@@ -55,6 +55,14 @@ async function upload(action_id: number) {
       fps: sample.fps,
       filename: sample.file!.filename,
     }))
+  /* skip samples not scanned */
+  {
+    let missing = action_samples.filter(row => !row.frames)
+    if (missing.length > 0) {
+      console.log('missing:', missing.length, 'samples')
+      action_samples = action_samples.filter(row => row.frames)
+    }
+  }
 
   let action_sample_scores = pick(proxy.action_sample_score, [
     'id',

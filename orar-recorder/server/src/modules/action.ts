@@ -470,12 +470,11 @@ select
   action_sample.id as action_sample_id
 , file.filename
 from action_sample
-inner join sampler on sampler.id = action_sample.sampler_id
-inner join sampler_demographic on sampler_demographic.id = sampler.id
 inner join file on file.id = action_sample.file_id
-where sampler_demographic.date_of_birth is not null
-  and action_sample.action_id = :action_id
+inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
+where action_sample.action_id = :action_id
   and action_sample.no_score is null
+  and sampler_demographic.inclusion_in_main_study = 'yes'
 `)
 
 let select_jaw_action_for_analysis = db.prepare<
