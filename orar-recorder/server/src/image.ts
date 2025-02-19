@@ -2,6 +2,7 @@ import { scanVideo } from 'ffmpeg-progress'
 import { db } from './db'
 import { join } from 'path'
 import { proxy } from './proxy'
+import { existsSync } from 'fs'
 
 let select_file = db
   .prepare<void[], number>(
@@ -25,6 +26,10 @@ export async function update_image_stats() {
     for (let file_id of file_ids) {
       let row = proxy.file[file_id]
       let file = join('uploads/sample', row.filename)
+      if (!existsSync(file)) {
+        /* being renamed just now, try again later */
+        continue
+      }
       let { resolution } = await scanVideo(file)
       if (resolution) {
         row.resolution = resolution
