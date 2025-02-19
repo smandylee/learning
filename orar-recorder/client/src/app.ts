@@ -106,6 +106,8 @@ import {
 } from './api/sEMG'
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
+import { createFaceLandmarksCanvas } from './canvas'
+import { getFaceLandmarker } from './singleton'
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -748,6 +750,10 @@ cameraControlBtn.addEventListener('click', () => {
     '.score-video-link',
     actionViewer,
   ) as HTMLAnchorElement
+
+  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas({
+    position: 'fixed',
+  })
 
   scoreAnalysisBtn.onclick = async () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
@@ -2853,7 +2859,7 @@ class ActionCamera {
     await this.stopCurrentStream()
 
     setBoundingBoxMessage('Loading face detector...')
-    let faceLandmarker = await faceLandmarkerPromise
+    let faceLandmarker = await getFaceLandmarker()
 
     let resolutions = ['1920x1080', '2560x1440']
 

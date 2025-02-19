@@ -1,3 +1,11 @@
+import { FaceLandmarker } from '@mediapipe/tasks-vision'
 import { createFaceLandmarker } from './face-landmarker'
 
-export let faceLandmarkerPromise = createFaceLandmarker()
+let faceLandmarkerPromise: Promise<FaceLandmarker>
+
+export function getFaceLandmarker(): Promise<FaceLandmarker> {
+  if (!faceLandmarkerPromise) {
+    faceLandmarkerPromise = createFaceLandmarker()
+  }
+  return faceLandmarkerPromise
+}

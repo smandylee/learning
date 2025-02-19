@@ -11,7 +11,8 @@ import { uploadFiles } from './api/upload-files'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
-import { faceLandmarkerPromise } from './singleton'
+import { getFaceLandmarker } from './singleton'
+import { createFaceLandmarksCanvas } from './canvas'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -22,16 +23,14 @@ if (isActivated) {
   let text = document.createElement('div')
   text.textContent = `Loading face landmarker...`
   document.body.prepend(text)
-  faceLandmarkerPromise.finally(() => {
+  getFaceLandmarker().finally(() => {
     text.remove()
   })
 }
 
 /* init singletons */
 if (isActivated) {
-  let canvas = document.createElement('canvas')
-  let context = canvas.getContext('2d')!
-  let drawingUtils = new DrawingUtils(context)
+  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   document.body.appendChild(canvas)
   canvas.style.position = 'fixed'
 
@@ -81,7 +80,7 @@ async function analyzeVideo(args: {
   drawingUtils: DrawingUtils
 }) {
   let { canvas, context, drawingUtils } = args
-  let faceLandmarker = await faceLandmarkerPromise
+  let faceLandmarker = await getFaceLandmarker()
 
   let video = document.createElement('video')
   video.style.maxWidth = 'calc(100dvw - 1rem)'
@@ -214,10 +213,19 @@ async function analyzeVideo(args: {
 
   if (version) {
     console.log('capture video frame, score_min_time:', score_min_time)
-    score_min_blob = await captureVideoFrame(video, score_min_time)
+    score_min_blob = await captureVideoFrame({
+      video,
+      canvas,
+      context,
+      timestamp: score_min_time,
+    })
     console.log('capture video frame, score_max_time:', score_max_time)
-    score_max_blob = await captureVideoFrame(video, score_max_time)
-    console.log('capture video frame done')
+    score_max_blob = await captureVideoFrame({
+      video,
+      canvas,
+      context,
+      timestamp: score_max_time,
+    })
     score = {
       version,
       min: score_min,
@@ -237,12 +245,13 @@ function f2(x: number): string {
   return x.toFixed(2)
 }
 
-async function captureVideoFrame(video: HTMLVideoElement, timestamp: number) {
-  let canvas = document.createElement('canvas')
-  let context = canvas.getContext('2d')
-  if (!context) {
-    throw new Error('2d context is not supported')
-  }
+async function captureVideoFrame(input: {
+  video: HTMLVideoElement
+  canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
+  timestamp: number
+}) {
+  let { video, canvas, context, timestamp } = input
   return new Promise<Blob>((resolve, reject) => {
     video.onseeked = () => {
       video.onseeked = null
