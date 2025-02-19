@@ -12,6 +12,14 @@ import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
 
 let faceLandmarkerPromise = createFaceLandmarker()
+{
+  let text = document.createElement('div')
+  text.textContent = `Loading face landmarker...`
+  document.body.prepend(text)
+  faceLandmarkerPromise.finally(() => {
+    text.remove()
+  })
+}
 
 async function analyzeVideo(args: { action_id: ActionId; filename: string }) {
   let faceLandmarker = await faceLandmarkerPromise
