@@ -1,11 +1,23 @@
 import { FaceLandmarker } from '@mediapipe/tasks-vision'
 import { createFaceLandmarker } from './face-landmarker'
 
-let faceLandmarkerPromise: Promise<FaceLandmarker>
+let imageFaceLandmarkerPromise: Promise<FaceLandmarker>
+let videoFaceLandmarkerPromise: Promise<FaceLandmarker>
 
-export function getFaceLandmarker(): Promise<FaceLandmarker> {
-  if (!faceLandmarkerPromise) {
-    faceLandmarkerPromise = createFaceLandmarker()
+export function getFaceLandmarker(options: {
+  runningMode: 'IMAGE' | 'VIDEO'
+}): Promise<FaceLandmarker> {
+  if (options.runningMode === 'IMAGE') {
+    if (!imageFaceLandmarkerPromise) {
+      imageFaceLandmarkerPromise = createFaceLandmarker(options)
+    }
+    return imageFaceLandmarkerPromise
   }
-  return faceLandmarkerPromise
+  if (options.runningMode === 'VIDEO') {
+    if (!videoFaceLandmarkerPromise) {
+      videoFaceLandmarkerPromise = createFaceLandmarker(options)
+    }
+    return videoFaceLandmarkerPromise
+  }
+  throw new Error('Invalid running mode')
 }

@@ -23,7 +23,7 @@ if (isActivated) {
   let text = document.createElement('div')
   text.textContent = `Loading face landmarker...`
   document.body.prepend(text)
-  getFaceLandmarker().finally(() => {
+  getFaceLandmarker({ runningMode: 'VIDEO' }).finally(() => {
     text.remove()
   })
 }
@@ -80,7 +80,7 @@ async function analyzeVideo(args: {
   drawingUtils: DrawingUtils
 }) {
   let { canvas, context, drawingUtils } = args
-  let faceLandmarker = await getFaceLandmarker()
+  let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
 
   let video = document.createElement('video')
   video.style.maxWidth = 'calc(100dvw - 1rem)'

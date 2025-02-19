@@ -92,7 +92,7 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { detectFaceLandmarks } from './face-landmarker'
+import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 // import './audio-analyser'
@@ -754,6 +754,7 @@ cameraControlBtn.addEventListener('click', () => {
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas({
     position: 'fixed',
   })
+  scoreImage.parentElement!.appendChild(canvas)
 
   scoreAnalysisBtn.onclick = async () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
@@ -794,10 +795,34 @@ cameraControlBtn.addEventListener('click', () => {
           scoreResolution.textContent = snapshot.resolution
 
           scoreImage.style.opacity = '0.5'
-          scoreImage.onload = () => {
+          canvas.hidden = true
+          let src = '/uploads/sample/' + snapshot.filename
+          scoreImage.onload = async () => {
+            if (!scoreImage.src.endsWith(src)) return
+
             scoreImage.style.opacity = '1'
+
+            let faceLandmarker = await getFaceLandmarker({
+              runningMode: 'IMAGE',
+            })
+
+            canvas.hidden = false
+            canvas.width = scoreImage.naturalWidth
+            canvas.height = scoreImage.naturalHeight
+            context.clearRect(0, 0, canvas.width, canvas.height)
+
+            let rect = scoreImage.getBoundingClientRect()
+            canvas.style.left = `${rect.left}px`
+            canvas.style.top = `${rect.top}px`
+            canvas.style.width = `${rect.width}px`
+            canvas.style.height = `${rect.height}px`
+
+            let results = faceLandmarker.detect(scoreImage)
+            console.log('results:', results)
+            context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
+            drawFaceLandmarks(results, drawingUtils)
           }
-          scoreImage.src = '/uploads/sample/' + snapshot.filename
+          scoreImage.src = src
 
           let prefix = location.origin.includes('localhost')
             ? '/videos/'
@@ -2859,7 +2884,7 @@ class ActionCamera {
     await this.stopCurrentStream()
 
     setBoundingBoxMessage('Loading face detector...')
-    let faceLandmarker = await getFaceLandmarker()
+    let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
 
     let resolutions = ['1920x1080', '2560x1440']
 

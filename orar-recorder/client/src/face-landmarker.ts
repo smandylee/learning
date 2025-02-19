@@ -6,7 +6,9 @@ import {
 
 import { FilesetResolver } from '@mediapipe/tasks-vision'
 
-export async function createFaceLandmarker() {
+export async function createFaceLandmarker(options: {
+  runningMode: 'IMAGE' | 'VIDEO'
+}) {
   const filesetResolver = await FilesetResolver.forVisionTasks(
     '/npm/@mediapipe/tasks-vision/wasm',
   )
@@ -16,10 +18,9 @@ export async function createFaceLandmarker() {
       delegate: 'GPU',
     },
     outputFaceBlendshapes: true,
-    runningMode: 'IMAGE',
+    runningMode: options.runningMode,
     numFaces: 1,
   })
-  await faceLandmarker.setOptions({ runningMode: 'VIDEO' })
   return faceLandmarker
 }
 
