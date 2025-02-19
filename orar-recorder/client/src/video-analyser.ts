@@ -9,14 +9,10 @@ import {
 import { checkAdminPassword } from './api/auth'
 import { uploadFiles } from './api/upload-files'
 import { switchToLocalServer, switchToRemoteServer } from './api/utils'
-import {
-  createFaceLandmarker,
-  detectFaceLandmarks,
-  drawFaceLandmarks,
-} from './face-landmarker'
+import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
+import { faceLandmarkerPromise } from './singleton'
 
-let faceLandmarkerPromise = createFaceLandmarker()
 {
   let text = document.createElement('div')
   text.textContent = `Loading face landmarker...`

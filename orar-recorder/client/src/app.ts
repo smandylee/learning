@@ -92,7 +92,7 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import { detectFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 // import './audio-analyser'
@@ -110,8 +110,6 @@ import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 let device_id_promise = autoLoadDeviceToken()
 
 let admin_password = new URLSearchParams(location.search).get('admin')
-
-let faceLandmarkerPromise = createFaceLandmarker()
 
 document.body.classList.add('non-admin')
 device_id_promise.then(async () => {
