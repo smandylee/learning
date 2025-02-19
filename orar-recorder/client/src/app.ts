@@ -748,6 +748,7 @@ cameraControlBtn.addEventListener('click', () => {
     '.score-video-link',
     actionViewer,
   ) as HTMLAnchorElement
+
   scoreAnalysisBtn.onclick = async () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
     if (!scoreAnalysisDialog.open) return
@@ -756,7 +757,8 @@ cameraControlBtn.addEventListener('click', () => {
     actionList.textContent = ''
     for (let action of actions) {
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
-      querySelector('.action-name', row).textContent = action.name
+      querySelector('.action-name', row).textContent =
+        `${action.id}: ${action.name}`
       querySelector('.action-version', row).textContent = action.version
       querySelector('.action-count', row).textContent =
         `${action.count} | ${action.no_score}`

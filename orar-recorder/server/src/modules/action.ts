@@ -28,11 +28,12 @@ import { extname, join } from 'path'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
-import { average, max, median, min } from '@beenotung/tslib/array'
+import { average, binArrayBy, max, median, min } from '@beenotung/tslib/array'
 import { convertFile } from 'ffmpeg-progress'
 import { renameFile } from '../uploads'
 import { writeFile } from 'fs/promises'
 import { download_file } from '@beenotung/tslib/download-file'
+import { getFinalSamples, groupFinalSamples } from '../final-video'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -464,16 +465,24 @@ defAPI('GET', '/actions/audio-stats', {
 
 let select_action_for_analysis = db.prepare<
   { action_id: number },
-  { action_sample_id: number; filename: string }
+  {
+    action_sample_id: number
+    sampler_id: number
+    file_id: null | number
+    mark_final_time: null | number
+    no_score: null | boolean
+  }
 >(/* sql */ `
 select
   action_sample.id as action_sample_id
-, file.filename
+, action_sample.sampler_id
+, action_sample.file_id
+, action_sample.mark_final_time
+, action_sample.no_score
 from action_sample
-inner join file on file.id = action_sample.file_id
+left join file on file.id = action_sample.file_id
 inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
 where action_sample.action_id = :action_id
-  and action_sample.no_score is null
   and sampler_demographic.inclusion_in_main_study = 'yes'
 `)
 
@@ -649,38 +658,65 @@ defAPI('GET', '/actions/analysis', {
     if (!app_action_id) {
       throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
     }
-    let row = select_action_for_analysis.get({ action_id: recorder_action_id })
-    if (!row) {
+    let rows = select_action_for_analysis.all({ action_id: recorder_action_id })
+    let groups = groupFinalSamples(rows)
+    function pickRow() {
+      for (let rows of groups) {
+        let row = getFinalSamples(rows)
+        if (!row) {
+          console.debug('non final samples:', {
+            action_id: input.query.recorder_action_id,
+            sampler_id: rows[0].sampler_id,
+            rows: rows,
+          })
+          continue
+        }
+        if (!row.file_id) {
+          // aborted action
+          continue
+        }
+        if (row.no_score != null) {
+          // already analyzed
+          continue
+        }
+        return row
+      }
+    }
+    let sample = pickRow()
+    if (!sample) {
       return { video: null }
     }
-    let file = join(videosDir, row.filename)
-    if (env.NODE_ENV === 'development' && !existsSync(file)) {
+    let fileRow = proxy.file[sample.file_id!]
+    let filename = fileRow.filename
+    let filePath = join(videosDir, filename)
+    if (env.NODE_ENV === 'development' && !existsSync(filePath)) {
       // download video
-      let url = `${env.REMOTE_ORIGIN}/uploads/sample/${row.filename}`
+      let url = `${env.REMOTE_ORIGIN}/uploads/sample/${filename}`
       console.log()
-      await download_file(url, file, progress => {
+      await download_file(url, filePath, progress => {
         process.stdout.write(
-          `\r  download video ${row.filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
+          `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
         )
       })
       console.log()
     }
-    let ext = extname(file)
+    let ext = extname(filename)
     if (ext !== '.mp4') {
       // convert mov to mp4
       console.log()
-      console.log('converting:', file)
-      let src = file
-      let dest = file.replace(ext, '.mp4')
+      console.log('converting:', filePath)
+      let src = filePath
+      let dest = filePath.replace(ext, '.mp4')
       await convertFile({ inFile: src, outFile: dest })
       console.log('converted:', dest)
-      row.filename = row.filename.replace(ext, '.mp4')
+      filename = filename.replace(ext, '.mp4')
+      fileRow.filename = filename
     }
     return {
       video: {
         action_id: app_action_id,
-        action_sample_id: row.action_sample_id,
-        filename: row.filename,
+        action_sample_id: sample.action_sample_id,
+        filename: filename,
       },
     }
   },
@@ -756,13 +792,22 @@ defAPI('POST', '/actions/analysis', {
 
 let select_action_samples = db.prepare<
   { action_id: number },
-  { id: number; filename: string }
+  {
+    id: number
+    file_id: null | number
+    sampler_id: number
+    mark_final_time: null | number
+    filename: string
+  }
 >(/* sql */ `
 select
   action_sample.id
+, action_sample.file_id
+, action_sample.sampler_id
+, action_sample.mark_final_time
 , file.filename
 from action_sample
-inner join file on file.id = action_sample.file_id
+left join file on file.id = action_sample.file_id
 inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
 where action_id = :action_id
   and sampler_demographic.inclusion_in_main_study = 'yes'
@@ -787,9 +832,16 @@ defAPI('GET', '/actions/:action_id/samples/id', {
     if (input.headers['x-admin-password'] !== env.ADMIN_PASSWORD) {
       throw new HttpError(401, 'unauthorized')
     }
-    let samples = select_action_samples.all({
+    let rows = select_action_samples.all({
       action_id: input.params.action_id,
     })
+    let samples = groupFinalSamples(rows)
+      .map(group => getFinalSamples(group))
+      .filter(sample => sample && sample.filename)
+      .map(sample => ({
+        id: sample!.id,
+        filename: sample!.filename!,
+      }))
     return { samples }
   },
 })
