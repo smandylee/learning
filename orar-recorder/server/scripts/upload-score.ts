@@ -129,26 +129,17 @@ async function upload(action_id: number) {
   }
 
   // upload files
-  // let timer = startTimer('upload missing files')
-  // timer.setEstimateProgress(missingFiles.length)
-  let src_list = []
-  for (let filename of missingFiles) {
+  let src_list = missingFiles.map(filename => {
     let file = join('uploads/sample', filename)
     if (!existsSync(file)) {
       throw new Error('snapshot file not found: ' + JSON.stringify(file))
     }
-    let src = JSON.stringify(join('uploads/sample', filename))
-    let dest = JSON.stringify(`orar:~/orar-recorder/uploads/sample/${filename}`)
-    src_list.push(src)
-    // execSync(`rsync -SavLP ${src} ${dest}`)
-    // timer.tick()
-  }
-  // timer.end()
-  if (src_list.length > 0) {
-    execSync(
-      `rsync -SavLP ${src_list.join(' ')} orar:~/orar-recorder/uploads/sample/`,
-    )
-  }
+    return JSON.stringify(file)
+  })
+  execSync(
+    `rsync -SavLP ${src_list.join(' ')} orar:~/orar-recorder/uploads/sample/`,
+    { stdio: 'inherit' },
+  )
 
   // upload data
   res = await fetch(`${env.REMOTE_ORIGIN}/api/actions/samples/score`, {
