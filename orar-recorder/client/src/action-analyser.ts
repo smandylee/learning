@@ -176,13 +176,15 @@ export function calcActionScore(args: {
 
       // mouth openness v2
       // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
-      // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
-      // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
-      // let mouthOpen = jawOpen.score - mouthClose.score
+      let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
+      let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
+      let mouthOpen = jawOpen.score - mouthClose.score
+      let score = mouthOpen
+      let version = 'v2'
 
       // mouth openness v3
-      let score = insideMouthHeight / mouthPiece
-      let version = 'v3'
+      // let score = insideMouthHeight / mouthPiece
+      // let version = 'v3'
       return { score, version }
     }
     case JawLeft: {
@@ -190,38 +192,40 @@ export function calcActionScore(args: {
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
 
-      // score =
-      //   rightCheekDistance > leftCheekDistance
-      //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
-      //     : 0
+      let score =
+        rightCheekDistance > leftCheekDistance
+          ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+          : 0
+      let version = 'v1'
 
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
-      let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
-      let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
-      let score = jawLeft.score + mouthLeft.score
-      let version = 'v2'
+      // let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
+      // let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
+      // let score = jawLeft.score + mouthLeft.score
+      // let version = 'v2'
       return { score, version }
     }
     case JawRight: {
       // TODO detect the mouth left/right distortion
       // left and right distortion has same effect as the distortion degree in positive enlarge
       // use left cheek distance and right cheek distance
-      // score =
-      //   leftCheekDistance > rightCheekDistance
-      //     ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
-      //     : 0
+      let score =
+        leftCheekDistance > rightCheekDistance
+          ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+          : 0
+      let version = 'v1'
 
       // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
-      let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
-      let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
-      let score = jawRight.score + mouthRight.score
-      let version = 'v2'
+      // let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
+      // let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
+      // let score = jawRight.score + mouthRight.score
+      // let version = 'v2'
       return { score, version }
     }
     case Grin: {
@@ -234,12 +238,13 @@ export function calcActionScore(args: {
     case Pout: {
       // TODO detect pout degree
       // use inside mouth height and width, and mouth width and height
-      // score =
-      //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+      let score =
+        1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+      let version = 'v1'
 
-      let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
-      let score = mouthPucker.score
-      let version = 'v2'
+      // let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
+      // let score = mouthPucker.score
+      // let version = 'v2'
       return { score, version }
     }
     case Frown: {
@@ -250,11 +255,12 @@ export function calcActionScore(args: {
     }
 
     case PuffCheek: {
-      // let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
-      // score = cheekPuff.score
+      let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
+      let score = cheekPuff.score
+      let version = 'v1'
 
-      let score = rightCheekSpace + leftCheekSpace
-      let version = 'v2'
+      // let score = rightCheekSpace + leftCheekSpace
+      // let version = 'v2'
       return { score, version }
     }
     case TongueUp: {
