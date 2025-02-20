@@ -8,6 +8,7 @@ let { abs } = Math
 
 /* mouth openness */
 /* 嘴巴开合 */
+/* Open jaw wide */
 export const OpenMouth = 1
 
 /* jaw left */
@@ -20,14 +21,17 @@ export const JawRight = 3
 
 /* grin */
 /* 咧嘴 */
+/* Lip retraction */
 export const Grin = 4
 
 /* pout */
 /* 撅嘴 */
+/* Lip protrusion */
 export const Pout = 5
 
 /* frown */
 /* 皱眉 */
+/* Frowning */
 export const Frown = 6
 
 /* puff cheek */
