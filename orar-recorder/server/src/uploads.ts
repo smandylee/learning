@@ -12,6 +12,7 @@ import { auto_compress } from './compression'
 import { update_video_stats } from './video'
 import { update_image_stats } from './image'
 import { mimeToExt } from 'mime-detect'
+import { clearCache } from 'better-sqlite3-proxy'
 
 let log = debug('uploadFiles')
 log.enabled = true
@@ -32,15 +33,20 @@ router.post('/:folder', (req, res) => {
     let endTime = Date.now()
     res.status(status)
     res.json(output)
+    let time_used = endTime - startTime
     proxy.log.push({
       method: 'POST',
       url: apiPrefix,
       input: '',
       output: JSON.stringify(output),
-      time_used: endTime - startTime,
+      time_used,
       device_id,
       user_agent: req.headers['user-agent'] || null,
     })
+    log(`${req.params.folder} time used: ${time_used}ms`)
+    if (time_used > 500) {
+      clearCache(proxy)
+    }
   }
   try {
     device_id = getJWT(req).id
