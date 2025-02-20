@@ -736,6 +736,10 @@ cameraControlBtn.addEventListener('click', () => {
     '.score-slider',
     actionViewer,
   ) as HTMLInputElement
+  let scoreImageOpacitySlider = querySelector(
+    '.score-image--opacity-slider',
+    actionViewer,
+  ) as HTMLInputElement
   let scoreMin = querySelector('.score-min', actionViewer)
   let scoreMax = querySelector('.score-max', actionViewer)
   let scoreCurrent = querySelector('.score-current', actionViewer)
@@ -815,9 +819,12 @@ cameraControlBtn.addEventListener('click', () => {
 
             let results = faceLandmarker.detect(scoreImage)
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
-            drawFaceLandmarks(results, drawingUtils)
+            drawFaceLandmarks(results, drawingUtils, {
+              opacity: scoreImageOpacitySlider.valueAsNumber / 100,
+            })
           }
           scoreImage.src = src
+          scoreImageOpacitySlider.oninput = scoreImage.onload
 
           let prefix = location.origin.includes('localhost')
             ? '/videos/'
