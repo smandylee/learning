@@ -97,9 +97,9 @@ router.post('/:folder', (req, res) => {
             return { id, ...row }
           }),
         })
-        auto_compress()
-        update_video_stats()
-        update_image_stats()
+        setTimeout(auto_compress, 1000)
+        setTimeout(update_video_stats, 1000)
+        setTimeout(update_image_stats, 1000)
       } catch (error) {
         end(500, { error: String(error) })
       }
