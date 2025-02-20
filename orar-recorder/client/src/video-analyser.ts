@@ -95,7 +95,7 @@ async function analyzeVideo(args: {
   text.textContent = `Loading video: ${args.filename}`
   document.body.prepend(text)
 
-  let src = `/videos/${args.filename}`
+  let src = args.filename[0] == '/' ? args.filename : `/videos/${args.filename}`
   console.log('preload video, src:', src)
 
   /* warm up the face landmarker */

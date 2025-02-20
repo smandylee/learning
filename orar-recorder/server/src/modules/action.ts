@@ -689,6 +689,16 @@ defAPI('GET', '/actions/analysis', {
     let fileRow = proxy.file[sample.file_id!]
     let filename = fileRow.filename
     let filePath = join(videosDir, filename)
+    let localFilePath = join('uploads/sample', filename)
+    if (existsSync(localFilePath)) {
+      return {
+        video: {
+          action_id: app_action_id,
+          action_sample_id: sample.action_sample_id,
+          filename: '/uploads/sample/' + filename,
+        },
+      }
+    }
     if (env.NODE_ENV === 'development' && !existsSync(filePath)) {
       // download video
       let url = `${env.REMOTE_ORIGIN}/uploads/sample/${filename}`
