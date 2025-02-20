@@ -116,13 +116,15 @@ export async function auto_compress() {
       }
       cli.nextLine()
     }
+    setTimeout(auto_compress, 1000)
   } catch (error) {
     console.error()
     console.error('failed to compress video:', error)
   } finally {
     is_running = false
   }
-  setTimeout(auto_compress, 1000)
 }
 
-setTimeout(auto_compress)
+if (!env.ORIGIN.includes('localhost')) {
+  setTimeout(auto_compress)
+}

@@ -3,6 +3,7 @@ import { db } from './db'
 import { proxy } from './proxy'
 import { join } from 'path'
 import { existsSync } from 'fs'
+import { env } from './env'
 
 let select_file = db
   .prepare<void[], number>(
@@ -45,4 +46,6 @@ export async function update_video_stats() {
   is_running = false
 }
 
-setTimeout(update_video_stats)
+if (!env.ORIGIN.includes('localhost')) {
+  setTimeout(update_video_stats)
+}

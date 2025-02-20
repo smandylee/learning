@@ -13,6 +13,7 @@ import { update_video_stats } from './video'
 import { update_image_stats } from './image'
 import { mimeToExt } from 'mime-detect'
 import { clearCache } from 'better-sqlite3-proxy'
+import { env } from './env'
 
 let log = debug('uploadFiles')
 log.enabled = true
@@ -45,6 +46,7 @@ router.post('/:folder', (req, res) => {
     })
     log(`${req.params.folder} time used: ${time_used}ms`)
     if (time_used > 500) {
+      // FIXME: this seems not fixing the problem, need to restart? profiling the CPU usage.
       console.log('clearCache')
       clearCache(proxy)
     }
@@ -104,8 +106,10 @@ router.post('/:folder', (req, res) => {
             return { id, ...row }
           }),
         })
-        setTimeout(auto_compress, 1000)
-        setTimeout(update_video_stats, 1000)
+        if (!env.ORIGIN.includes('localhost')) {
+          setTimeout(auto_compress, 1000)
+          setTimeout(update_video_stats, 1000)
+        }
         setTimeout(update_image_stats, 1000)
       } catch (error) {
         end(500, { error: String(error) })
