@@ -6,6 +6,7 @@ import { HttpError } from './http.error'
 import { proxy } from './proxy'
 import { JWTPayload, checkAdmin, getJWT } from './jwt'
 import { env } from './env'
+import { clearCache } from 'better-sqlite3-proxy'
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
@@ -219,6 +220,7 @@ export type ${Name}Output = ${OutputType}
           body: req.body,
         } as InferType<Input>
       }
+      let time_used = endTime - startTime
       proxy.log.push({
         method,
         url,
@@ -233,10 +235,14 @@ export type ${Name}Output = ${OutputType}
             ? api.transformOutputForLog(output)
             : output,
         ),
-        time_used: endTime - startTime,
+        time_used,
         device_id,
         user_agent: req.headers['user-agent'] || null,
       })
+      log(`${name} time used: ${time_used}ms`)
+      if (time_used > 500) {
+        clearCache(proxy)
+      }
     }
 
     router[method.toLowerCase() as 'post'](url, requestHandler)
