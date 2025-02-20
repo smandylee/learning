@@ -241,6 +241,7 @@ export type ${Name}Output = ${OutputType}
       })
       log(`${name} time used: ${time_used}ms`)
       if (time_used > 500) {
+        console.log('clearCache')
         clearCache(proxy)
       }
     }

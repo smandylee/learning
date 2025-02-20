@@ -45,6 +45,7 @@ router.post('/:folder', (req, res) => {
     })
     log(`${req.params.folder} time used: ${time_used}ms`)
     if (time_used > 500) {
+      console.log('clearCache')
       clearCache(proxy)
     }
   }
