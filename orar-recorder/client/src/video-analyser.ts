@@ -33,6 +33,7 @@ if (isActivated) {
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   document.body.appendChild(canvas)
   canvas.style.position = 'fixed'
+  canvas.style.pointerEvents = 'none'
 
   document.body.addEventListener('click', event => {
     let target = event.target as HTMLElement
