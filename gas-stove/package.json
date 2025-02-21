@@ -1,0 +1,25 @@
+{
+  "name": "gas-stove",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/app.js",
+    "test": "tsc --noEmit",
+    "clean": "rimraf dist",
+    "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "description": "Gas stove simulation with sound-activated flames",
+  "devDependencies": {
+    "@types/node": "^22.10.3",
+    "esbuild": "^0.24.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.17.0"
+  }
+}

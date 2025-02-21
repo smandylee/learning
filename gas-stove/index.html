@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gas Stove Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f0f0f0;
+      }
+      .stove-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 20px 0;
+        height: 500px;
+      }
+      .stove-burner {
+        position: relative;
+        width: 400px;
+        height: 400px;
+        margin: auto;
+      }
+      .burner-circle {
+        position: absolute;
+        border-radius: 50%;
+      }
+      .burner-circle.outer {
+        width: 100%;
+        height: 100%;
+        background-color: #2a2a2a;
+      }
+      .burner-circle.middle {
+        width: 66%;
+        height: 66%;
+        top: 17%;
+        left: 17%;
+        background-color: #333333;
+      }
+      .burner-circle.inner {
+        width: 33%;
+        height: 33%;
+        top: 33.5%;
+        left: 33.5%;
+        background-color: #3d3d3d;
+      }
+      .flame-container {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        transform-origin: center center;
+        pointer-events: none;
+      }
+      .flame-ring {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+      }
+      .flame-position {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: center center;
+      }
+      .flame {
+        position: absolute;
+        width: 20px;
+        height: 30px;
+        transform-origin: bottom center;
+        opacity: 0;
+        z-index: 10;
+        background-color: red;
+      }
+      .flame.active {
+        opacity: 1;
+      }
+      .flame::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 50% 0% 50% 50%;
+        background: linear-gradient(to top, 
+          rgba(255, 153, 0, 0.9) 0%,
+          rgba(255, 102, 0, 0.8) 40%,
+          rgba(255, 51, 0, 0.4) 100%
+        );
+        clip-path: path('M 50,0 Q 60,50 50,100 Q 40,50 50,0');
+        filter: blur(1px);
+        width: 16px;
+        height: 45px;
+      }
+      .flame.outer::before {
+        /* Adjust dimensions if needed */
+      }
+      .flame.middle::before {
+        width: 14px;
+        height: 40px;
+      }
+      .flame.inner::before {
+        width: 12px;
+        height: 35px;
+      }
+      .flame.active::before {
+        animation: flicker 0.3s infinite;
+      }
+      @keyframes flicker {
+        0% { transform: translateX(-50%) rotate(-15deg) scaleY(1); }
+        50% { transform: translateX(-50%) rotate(-12deg) scaleY(1.1); }
+        100% { transform: translateX(-50%) rotate(-15deg) scaleY(1); }
+      }
+      .controls {
+        text-align: center;
+        margin: 20px 0;
+      }
+      button {
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        margin: 0 10px;
+      }
+      button:hover {
+        background-color: #45a049;
+      }
+      button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+      }
+      .status {
+        text-align: center;
+        margin: 10px 0;
+        font-weight: bold;
+      }
+      .debug-container {
+        margin-top: 20px;
+        padding: 20px;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      #spectrogram-canvas {
+        width: 100%;
+        height: 200px;
+        background-color: black;
+        margin-top: 10px;
+        border-radius: 8px;
+      }
+      .debug-info {
+        font-family: monospace;
+        margin-top: 10px;
+        padding: 10px;
+        background-color: #f8f8f8;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gas Stove Simulator</h1>
+    <div class="controls">
+      <button id="start-button">Start Listening</button>
+      <button id="stop-button" disabled>Stop Listening (Reset Flames)</button>
+    </div>
+    <div class="status" id="status">Click "Start Listening" and make a "ta" sound to light the stoves! Click "Stop Listening" to turn off all flames.</div>
+    <div class="stove-container">
+      <div class="stove-burner" id="burner">
+        <div class="burner-circle outer"></div>
+        <div class="burner-circle middle"></div>
+        <div class="burner-circle inner"></div>
+        <div class="flame-container">
+          <div class="flame-ring">
+            <div class="flame-position">
+              <div class="flame outer" id="flame-outer"></div>
+              <div class="flame middle" id="flame-middle"></div>
+              <div class="flame inner" id="flame-inner"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="debug-container">
+      <h3>Audio Analysis Debug View</h3>
+      <canvas id="spectrogram-canvas" width="1000" height="200"></canvas>
+      <div class="debug-info" id="debug-info">
+        Waiting for audio input...
+      </div>
+    </div>
+    <script src="dist/app.js"></script>
+  </body>
+</html>
