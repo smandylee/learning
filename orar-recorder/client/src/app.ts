@@ -875,6 +875,7 @@ cameraControlBtn.addEventListener('click', () => {
           scoreStatsPartiallyAccurate.textContent =
             partially_accurate.toString()
           scoreStatsAccurate.textContent = accurate.toString()
+          scoreStatsUnrated.textContent = unrated.toString()
 
           action.checked = wrong + inaccurate + partially_accurate + accurate
           action.unchecked = unrated
