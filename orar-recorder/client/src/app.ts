@@ -13,6 +13,7 @@ import {
   submitActionAbort,
   updateAction,
   updateActionSampleRemark,
+  updateActionSnapshotAccuracy,
 } from './api/action'
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
@@ -754,6 +755,37 @@ cameraControlBtn.addEventListener('click', () => {
     actionViewer,
   ) as HTMLAnchorElement
 
+  let scoreStatsInaccurate = querySelector(
+    '[data-score-stats="inaccurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let scoreStatsPartiallyAccurate = querySelector(
+    '[data-score-stats="partially-accurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let scoreStatsAccurate = querySelector(
+    '[data-score-stats="accurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let scoreStatsUnrated = querySelector(
+    '[data-score-stats="unrated"]',
+    actionViewer,
+  ) as HTMLSpanElement
+
+  let scoreAccuracy_1 = querySelector(
+    '[data-accuracy="1"]',
+    actionViewer,
+  ) as HTMLDivElement
+  let scoreAccuracy_2 = querySelector(
+    '[data-accuracy="2"]',
+    actionViewer,
+  ) as HTMLDivElement
+  let scoreAccuracy_3 = querySelector(
+    '[data-accuracy="3"]',
+    actionViewer,
+  ) as HTMLDivElement
+  let scoreAccuracy_all = [scoreAccuracy_1, scoreAccuracy_2, scoreAccuracy_3]
+
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   scoreImageContainer.appendChild(canvas)
 
@@ -772,6 +804,8 @@ cameraControlBtn.addEventListener('click', () => {
       querySelector('.action-version', row).textContent = action.version
       querySelector('.action-count', row).textContent =
         `${action.count} | ${action.no_score}`
+      querySelector('.action-accuracy', row).textContent =
+        `${action.accuracy_rated} | ${action.accuracy_unrated}`
       querySelector('.action-max', row).textContent = action.max.toFixed(3)
       querySelector('.action-min', row).textContent = action.min.toFixed(3)
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
@@ -787,6 +821,42 @@ cameraControlBtn.addEventListener('click', () => {
         scoreSlider.min = '0'
         scoreSlider.max = (snapshots.length - 1).toString()
         scoreSlider.value = scoreSlider.max
+
+        showAccuracyStats()
+        function showAccuracyStats() {
+          scoreStatsInaccurate.textContent = '0'
+          scoreStatsPartiallyAccurate.textContent = '0'
+          scoreStatsAccurate.textContent = '0'
+          scoreStatsUnrated.textContent = '0'
+          function inc(span: HTMLElement) {
+            span.textContent = String(Number(span.textContent) + 1)
+          }
+          for (let snapshot of snapshots) {
+            switch (snapshot.accuracy) {
+              case 0:
+                inc(scoreStatsInaccurate)
+                break
+              case 0.5:
+                inc(scoreStatsPartiallyAccurate)
+                break
+              case 1:
+                inc(scoreStatsAccurate)
+                break
+              case null:
+                inc(scoreStatsUnrated)
+                break
+            }
+          }
+
+          let ratedCount =
+            +scoreStatsInaccurate.textContent +
+            +scoreStatsPartiallyAccurate.textContent +
+            +scoreStatsAccurate.textContent
+          let unratedCount = +scoreStatsUnrated.textContent
+          querySelector('.action-accuracy', row).textContent =
+            `${ratedCount} | ${unratedCount}`
+        }
+
         showImage()
         scoreSlider.oninput = showImage
         function showImage() {
@@ -797,6 +867,45 @@ cameraControlBtn.addEventListener('click', () => {
           scoreFrames.textContent = snapshot.frames.toString()
           scoreFPS.textContent = snapshot.fps.toFixed(2)
           scoreResolution.textContent = snapshot.resolution
+
+          function showAccuracy() {
+            for (let div of scoreAccuracy_all) {
+              div.style.fontWeight = 'normal'
+            }
+            switch (snapshot.accuracy) {
+              case 0:
+                scoreAccuracy_1.style.fontWeight = 'bold'
+                break
+              case 0.5:
+                scoreAccuracy_2.style.fontWeight = 'bold'
+                break
+              case 1:
+                scoreAccuracy_3.style.fontWeight = 'bold'
+                break
+            }
+          }
+          showAccuracy()
+          onAccuracyKeyPressed = async key => {
+            switch (key) {
+              case '1':
+                snapshot.accuracy = 0
+                break
+              case '2':
+                snapshot.accuracy = 0.5
+                break
+              case '3':
+                snapshot.accuracy = 1
+                break
+            }
+            await updateActionSnapshotAccuracy({
+              params: {
+                action_sample_score_id: snapshot.action_sample_score_id,
+              },
+              body: { accuracy: snapshot.accuracy },
+            })
+            showAccuracy()
+            showAccuracyStats()
+          }
 
           scoreImage.style.opacity = '0.5'
           canvas.hidden = true
@@ -843,6 +952,18 @@ cameraControlBtn.addEventListener('click', () => {
       actionList.appendChild(row)
     }
   }
+
+  let onAccuracyKeyPressed = (key: '1' | '2' | '3') => {}
+
+  window.addEventListener('keypress', event => {
+    if (document.activeElement != scoreSlider) return
+    switch (event.key) {
+      case '1':
+      case '2':
+      case '3':
+        onAccuracyKeyPressed(event.key)
+    }
+  })
 }
 
 wordReadingBtn.onclick = async () => {

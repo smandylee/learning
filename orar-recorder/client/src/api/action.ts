@@ -209,6 +209,8 @@ export type GetActionsWithScoreOutput = {
     max: number
     min: number
     no_score: number
+    accuracy_rated: number
+    accuracy_unrated: number
   }>
 }
 
@@ -227,13 +229,31 @@ export type GetActionSnapshotsInput = {
 }
 export type GetActionSnapshotsOutput = {
   snapshots: Array<{
+    action_sample_score_id: number
     filename: string
     resolution: null | string
     score: number
     frames: number
     fps: number
     sampler_code: string
+    accuracy: null | number
   }>
+}
+
+// POST /api/actions/samples/:action_sample_score_id/accuracy
+export function updateActionSnapshotAccuracy(input: UpdateActionSnapshotAccuracyInput): Promise<UpdateActionSnapshotAccuracyOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/accuracy`, input.body)
+}
+export type UpdateActionSnapshotAccuracyInput = {
+  params: {
+    action_sample_score_id: number
+  }
+  body: {
+    accuracy: number
+  }
+}
+export type UpdateActionSnapshotAccuracyOutput = {
 }
 
 // GET /api/actions/analysis
@@ -321,6 +341,7 @@ export type ImportActionScoresInput = {
       frames: number
       fps: number
       is_final: null | boolean
+      accuracy: null | number
     }>
     files: Array<{
       id: number

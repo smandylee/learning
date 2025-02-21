@@ -130,6 +130,7 @@ score_max_file_id integer FK >0- file.id
 frames integer NULL
 fps real NULL
 is_final boolean NULL
+accuracy real NULL
 
 
 sampler_demographic

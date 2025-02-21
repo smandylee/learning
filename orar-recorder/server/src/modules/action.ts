@@ -519,6 +519,8 @@ let select_action_with_score = db.prepare<
     count: number
     max: number
     min: number
+    accuracy_rated: number
+    accuracy_unrated: number
   }
 >(/* sql */ `
 select
@@ -528,6 +530,8 @@ select
 , count(*) as count
 , max(score_max) as max
 , min(score_max) as min
+, sum(case when accuracy is not null then 1 else 0 end) as accuracy_rated
+, sum(case when accuracy is null then 1 else 0 end) as accuracy_unrated
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join action on action.id = action_id
@@ -549,6 +553,8 @@ defAPI('GET', '/actions/with-score', {
         max: number(),
         min: number(),
         no_score: number(),
+        accuracy_rated: int(),
+        accuracy_unrated: int(),
       }),
     ),
   }),
@@ -575,6 +581,8 @@ let select_action_snapshots = db.prepare<
     fps: number
     resolution: string | null
     sampler_code: string
+    accuracy: number | null
+    action_sample_score_id: number
   }
 >(/* sql */ `
 select
@@ -584,6 +592,8 @@ select
 , action_sample_score.frames
 , action_sample_score.fps
 , sampler.code as sampler_code
+, action_sample_score.accuracy
+, action_sample_score.id as action_sample_score_id
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = score_max_file_id
@@ -602,12 +612,14 @@ defAPI('GET', '/action/:action_id/snapshots', {
   outputParser: object({
     snapshots: array(
       object({
+        action_sample_score_id: id(),
         filename: string(),
         resolution: nullable(string()),
         score: number(),
         frames: int(),
         fps: float(),
         sampler_code: string(),
+        accuracy: nullable(float()),
       }),
     ),
   }),
@@ -619,6 +631,24 @@ defAPI('GET', '/action/:action_id/snapshots', {
       version: input.query.version,
     })
     return { snapshots }
+  },
+})
+
+defAPI('POST', '/actions/samples/:action_sample_score_id/accuracy', {
+  name: 'updateActionSnapshotAccuracy',
+  inputParser: object({
+    params: object({ action_sample_score_id: id() }),
+    body: object({
+      accuracy: float({ min: 0, max: 1 }),
+    }),
+  }),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let row = proxy.action_sample_score[input.params.action_sample_score_id]
+    if (!row) throw new HttpError(404, 'record not found')
+    row.accuracy = input.body.accuracy
+    return {}
   },
 })
 
@@ -797,6 +827,7 @@ defAPI('POST', '/actions/analysis', {
           score_max_file_id: score.max_file_id,
           frames: input.body.frames,
           fps: input.body.fps,
+          accuracy: null,
         },
       )
     })()
@@ -890,6 +921,7 @@ defAPI('POST', '/actions/samples/score', {
           frames: int(),
           fps: float(),
           is_final: nullable(boolean()),
+          accuracy: nullable(float()),
         }),
       ),
       files: array(
@@ -1012,6 +1044,7 @@ defAPI('POST', '/actions/samples/score', {
             frames: score.frames,
             fps: score.fps,
             is_final: score.is_final,
+            accuracy: score.accuracy,
           },
         )
       }
