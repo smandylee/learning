@@ -232,6 +232,7 @@ export type GetActionSnapshotsOutput = {
     score: number
     frames: number
     fps: number
+    sampler_code: string
   }>
 }
 

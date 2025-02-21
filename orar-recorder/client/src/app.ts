@@ -743,6 +743,7 @@ cameraControlBtn.addEventListener('click', () => {
   let scoreMin = querySelector('.score-min', actionViewer)
   let scoreMax = querySelector('.score-max', actionViewer)
   let scoreCurrent = querySelector('.score-current', actionViewer)
+  let scoreSampler = querySelector('.score-sampler', actionViewer)
   let scoreFrames = querySelector('.score-frames', actionViewer)
   let scoreFPS = querySelector('.score-fps', actionViewer)
   let scoreResolution = querySelector('.score-resolution', actionViewer)
@@ -792,6 +793,7 @@ cameraControlBtn.addEventListener('click', () => {
           let index = scoreSlider.valueAsNumber
           let snapshot = snapshots[index]
           scoreCurrent.textContent = snapshot.score.toFixed(3)
+          scoreSampler.textContent = snapshot.sampler_code
           scoreFrames.textContent = snapshot.frames.toString()
           scoreFPS.textContent = snapshot.fps.toFixed(2)
           scoreResolution.textContent = snapshot.resolution
@@ -803,6 +805,7 @@ cameraControlBtn.addEventListener('click', () => {
             if (!scoreImage.src.endsWith(src)) return
 
             scoreImage.style.opacity = '1'
+            scoreResolution.textContent = `${scoreImage.naturalWidth}x${scoreImage.naturalHeight}`
 
             let faceLandmarker = await getFaceLandmarker({
               runningMode: 'IMAGE',

@@ -574,6 +574,7 @@ let select_action_snapshots = db.prepare<
     frames: number
     fps: number
     resolution: string | null
+    sampler_code: string
   }
 >(/* sql */ `
 select
@@ -582,9 +583,11 @@ select
 , file.resolution
 , action_sample_score.frames
 , action_sample_score.fps
+, sampler.code as sampler_code
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = score_max_file_id
+inner join sampler on sampler.id = action_sample.sampler_id
 where action_id = :action_id
   and version = :version
 order by score_max asc
@@ -604,6 +607,7 @@ defAPI('GET', '/action/:action_id/snapshots', {
         score: number(),
         frames: int(),
         fps: float(),
+        sampler_code: string(),
       }),
     ),
   }),
