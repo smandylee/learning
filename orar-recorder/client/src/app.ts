@@ -992,6 +992,13 @@ cameraControlBtn.addEventListener('click', () => {
           scoreVideoLink.href = videoLink.href
         }
 
+        if (options.index != null) {
+          scoreImage.scrollIntoView({
+            behavior: 'instant',
+            block: 'center',
+          })
+        }
+
         return { snapshots }
       }
       function toVideoLink(filename: string) {
@@ -1016,6 +1023,8 @@ cameraControlBtn.addEventListener('click', () => {
 
         let image_width = 120
         let image_height = 120
+
+        let border_width = 8
 
         let min_y = image_height / 2
         let max_y = rect.height - image_height / 2
@@ -1054,6 +1063,23 @@ cameraControlBtn.addEventListener('click', () => {
           image.style.left = `${x}px`
           image.style.top = `${y}px`
 
+          let border = `${border_width}px solid `
+
+          if (snapshot.wrong_video_time) {
+            image.style.border = border + 'gray'
+          }
+          switch (snapshot.accuracy) {
+            case 0:
+              image.style.border = border + 'red'
+              break
+            case 0.5:
+              image.style.border = border + 'orange'
+              break
+            case 1:
+              image.style.border = border + 'green'
+              break
+          }
+
           image.onclick = () => {
             scorePlotDialog.open = false
             scoreSlider.value = index.toString()
@@ -1073,7 +1099,9 @@ cameraControlBtn.addEventListener('click', () => {
             behavior: 'instant',
             inline: 'center',
           })
-          sample.image.style.outline = '2px solid red'
+          sample.image.style.outline = `${border_width}px solid cyan`
+          sample.image.style.width = image_width - border_width * 2 + 'px'
+          sample.image.style.height = image_height - border_width * 2 + 'px'
           sample.image.style.zIndex = '1'
         }
       }

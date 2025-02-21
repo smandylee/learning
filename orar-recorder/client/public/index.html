@@ -451,7 +451,8 @@
       }
       #scorePlotContainer {
         flex-grow: 1;
-        overflow: auto;
+        overflow-x: auto;
+        overflow-y: hidden;
         outline: 1px solid red;
         position: relative;
       }
@@ -459,6 +460,7 @@
         position: absolute;
         width: 120px;
         height: 120px;
+        box-sizing: border-box;
         object-fit: cover;
         transform: translate(-50%, -50%);
       }
@@ -1075,7 +1077,13 @@
           </div>
           <div>
             <label
-              >Annotation Opacity:
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              Annotation Opacity:
               <input
                 type="range"
                 min="0"
