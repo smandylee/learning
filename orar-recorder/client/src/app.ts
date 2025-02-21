@@ -792,6 +792,10 @@ cameraControlBtn.addEventListener('click', () => {
   let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
 
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
+  canvas.onclick = () => {
+    let dataUrl = canvas.toDataURL('image/jpeg')
+    window.open(dataUrl, '_blank')
+  }
   scoreImageContainer.appendChild(canvas)
 
   scoreImageOpacitySlider.value = '100'
