@@ -464,6 +464,10 @@
         object-fit: cover;
         transform: translate(-50%, -50%);
       }
+      #scorePlotContainer img:hover {
+        transform: translate(-50%, -50%) scale(2);
+        z-index: 1;
+      }
 
       #samplerDialog {
         top: 10%;
@@ -1067,11 +1071,15 @@
           <div class="score-info--container">
             <div class="score-info--item" style="text-align: start">
               Action Video:
-              <div data-check-state="0">[0]: wrong video</div>
+              <div data-check-state="0" style="color: blue">
+                [0]: wrong video
+              </div>
               Score Accuracy:
-              <div data-check-state="1">[1]: inaccurate</div>
-              <div data-check-state="2">[2]: partially accurate</div>
-              <div data-check-state="3">[3]: accurate</div>
+              <div data-check-state="1" style="color: red">[1]: inaccurate</div>
+              <div data-check-state="2" style="color: darkorange">
+                [2]: partially accurate
+              </div>
+              <div data-check-state="3" style="color: green">[3]: accurate</div>
               <div>(focus on the slider above, then press key 0 to 4)</div>
             </div>
           </div>

@@ -814,12 +814,14 @@ cameraControlBtn.addEventListener('click', () => {
       querySelector('.action-min', row).textContent = action.min.toFixed(3)
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
       let plotBtn = querySelector('.plotBtn', row) as HTMLButtonElement
-      function highlightRow() {
-        for (let eachRow of row.parentElement!.children as HTMLCollection) {
-          ;(eachRow as HTMLElement).style.fontWeight = 'normal'
+
+      function highlightRow(index: number) {
+        for (let i = 0; i < actionList.children.length; i++) {
+          let row = actionList.children[i] as HTMLElement
+          row.style.fontWeight = i == index ? 'bold' : 'normal'
         }
-        row.style.fontWeight = 'bold'
       }
+
       async function viewAction(
         action: GetActionsWithScoreOutput['actions'][number],
         options: { index: number | null },
@@ -828,7 +830,7 @@ cameraControlBtn.addEventListener('click', () => {
           plotAction(action, { index: scoreSlider.valueAsNumber })
         }
 
-        highlightRow()
+        highlightRow(actions.indexOf(action))
         actionViewer.hidden = true
         let { snapshots } = await getActionSnapshots({
           params: { action_id: action.id },
@@ -1067,17 +1069,21 @@ cameraControlBtn.addEventListener('click', () => {
           let border = `${border_width}px solid `
 
           if (snapshot.wrong_video_time) {
-            image.style.border = border + 'gray'
+            image.style.border = border + 'blue'
+            image.title = 'wrong video'
           }
           switch (snapshot.accuracy) {
             case 0:
               image.style.border = border + 'red'
+              image.title = 'inaccurate'
               break
             case 0.5:
-              image.style.border = border + 'orange'
+              image.style.border = border + 'darkorange'
+              image.title = 'partially accurate'
               break
             case 1:
               image.style.border = border + 'green'
+              image.title = 'accurate'
               break
           }
 
