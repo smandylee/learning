@@ -756,6 +756,8 @@ cameraControlBtn.addEventListener('click', () => {
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   scoreImageContainer.appendChild(canvas)
 
+  scoreImageOpacitySlider.value = '100'
+
   scoreAnalysisBtn.onclick = async () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
     if (!scoreAnalysisDialog.open) return
