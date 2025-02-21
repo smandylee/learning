@@ -21,3 +21,5 @@ raw-score-filtered.csv
 z-score.csv
 z-score-filtered.csv
 time.csv
+accuracy.csv
+action_sample_score_demographic.csv

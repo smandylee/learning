@@ -7,6 +7,7 @@ import {
   getActionSnapshots,
   GetActionsOutput,
   getActionsWithScore,
+  GetActionsWithScoreOutput,
   getCompletedActionIds,
   GetCompletedActionIdsOutput,
   markActionSampleFinal,
@@ -189,6 +190,7 @@ let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let scoreAnalysisDialog = querySelector(
   '#scoreAnalysisDialog',
 ) as HTMLDialogElement
+let scorePlotDialog = querySelector('#scorePlotDialog') as HTMLDialogElement
 let devDialog = querySelector('#devDialog') as HTMLDialogElement
 let actionDialog = querySelector('#actionDialog') as HTMLDialogElement
 let editActionsBtn = querySelector('#editActionsBtn') as HTMLButtonElement
@@ -786,6 +788,9 @@ cameraControlBtn.addEventListener('click', () => {
   ) as HTMLDivElement
   let scoreAccuracy_all = [scoreAccuracy_1, scoreAccuracy_2, scoreAccuracy_3]
 
+  let plotAllBtn = querySelector('.plotAllBtn', actionViewer)
+  let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
+
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   scoreImageContainer.appendChild(canvas)
 
@@ -809,7 +814,22 @@ cameraControlBtn.addEventListener('click', () => {
       querySelector('.action-max', row).textContent = action.max.toFixed(3)
       querySelector('.action-min', row).textContent = action.min.toFixed(3)
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
-      viewBtn.onclick = async () => {
+      let plotBtn = querySelector('.plotBtn', row) as HTMLButtonElement
+      function highlightRow() {
+        for (let eachRow of row.parentElement!.children as HTMLCollection) {
+          ;(eachRow as HTMLElement).style.fontWeight = 'normal'
+        }
+        row.style.fontWeight = 'bold'
+      }
+      async function viewAction(
+        action: GetActionsWithScoreOutput['actions'][number],
+        options: { index: number | null },
+      ) {
+        plotAllBtn.onclick = () => {
+          plotAction(action, { index: scoreSlider.valueAsNumber })
+        }
+
+        highlightRow()
         actionViewer.hidden = true
         let { snapshots } = await getActionSnapshots({
           params: { action_id: action.id },
@@ -820,7 +840,7 @@ cameraControlBtn.addEventListener('click', () => {
         scoreMax.textContent = snapshots[snapshots.length - 1].score.toFixed(3)
         scoreSlider.min = '0'
         scoreSlider.max = (snapshots.length - 1).toString()
-        scoreSlider.value = scoreSlider.max
+        scoreSlider.value = options.index?.toString() || scoreSlider.max
 
         showAccuracyStats()
         function showAccuracyStats() {
@@ -940,14 +960,103 @@ cameraControlBtn.addEventListener('click', () => {
           scoreImage.src = src
           scoreImageOpacitySlider.oninput = scoreImage.onload
 
-          let prefix = location.origin.includes('localhost')
-            ? '/videos/'
-            : '/uploads/sample/'
-          // e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mp4-v2-max.jpg
-          let parts = snapshot.filename.split('.')
-          scoreVideoLink.textContent = parts[0] + '.' + parts[1].split('-')[0]
-          scoreVideoLink.href = prefix + scoreVideoLink.textContent
+          let videoLink = toVideoLink(snapshot.filename)
+          scoreVideoLink.textContent = videoLink.filename
+          scoreVideoLink.href = videoLink.href
         }
+
+        return { snapshots }
+      }
+      function toVideoLink(filename: string) {
+        let prefix = location.origin.includes('localhost')
+          ? '/videos/'
+          : '/uploads/sample/'
+        // e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mp4-v2-max.jpg
+        let parts = filename.split('.')
+        filename = parts[0] + '.' + parts[1].split('-')[0]
+        return { filename, href: prefix + filename }
+      }
+      async function plotAction(
+        action: GetActionsWithScoreOutput['actions'][number],
+        options: { index: number | null },
+      ) {
+        let { snapshots } = await viewAction(action, options)
+        // TODO WIP
+        scorePlotDialog.open = true
+
+        scorePlotContainer.textContent = ''
+        let rect = scorePlotContainer.getBoundingClientRect()
+
+        let image_width = 120
+        let image_height = 120
+
+        let min_y = image_height / 2
+        let max_y = rect.height - image_height / 2
+
+        let min_x = image_width / 2
+        let max_x = rect.width - image_width / 2
+
+        let range_y = max_y - min_y
+        let range_x = max_x - min_x
+
+        let score_min = snapshots[0].score
+        let score_max = snapshots[0].score
+        for (let snapshot of snapshots) {
+          if (snapshot.score < score_min) {
+            score_min = snapshot.score
+          }
+          if (snapshot.score > score_max) {
+            score_max = snapshot.score
+          }
+        }
+        let score_range = score_max - score_min
+
+        let samples = snapshots
+          .map((snapshot, index) => {
+            let image = new Image()
+            return { snapshot, index, score: snapshot.score, image }
+          })
+          .sort((a, b) => a.score - b.score)
+
+        let x = min_x
+
+        for (let { snapshot, index, image } of samples) {
+          let score_relative = (snapshot.score - score_min) / score_range
+          let y = min_y + score_relative * range_y
+
+          image.src = '/uploads/sample/' + snapshot.filename
+
+          image.style.left = `${x}px`
+          image.style.top = `${y}px`
+
+          image.onclick = () => {
+            scorePlotDialog.open = false
+            scoreSlider.value = index.toString()
+            scoreSlider.oninput!(null as any)
+            scoreSlider.focus()
+          }
+
+          scorePlotContainer.appendChild(image)
+
+          x += image_width
+        }
+
+        let index = scoreSlider.valueAsNumber
+        let sample = samples.find(sample => sample.index == index)
+        if (sample) {
+          sample.image.scrollIntoView({
+            behavior: 'instant',
+            inline: 'center',
+          })
+          sample.image.style.outline = '2px solid red'
+          sample.image.style.zIndex = '1'
+        }
+      }
+      viewBtn.onclick = async () => {
+        await viewAction(action, { index: null })
+      }
+      plotBtn.onclick = async () => {
+        await plotAction(action, { index: null })
       }
       actionList.appendChild(row)
     }

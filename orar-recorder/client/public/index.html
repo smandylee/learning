@@ -439,6 +439,30 @@
         width: 100%;
       }
 
+      #scorePlotDialog {
+        max-height: calc(100dvh - 6rem);
+        max-width: calc(100dvw - 6rem);
+        width: 100dvw;
+        height: calc(100dvh - 2rem * 2);
+        overflow: auto;
+        margin-top: 2rem;
+        display: flex;
+        flex-direction: column;
+      }
+      #scorePlotContainer {
+        flex-grow: 1;
+        overflow: auto;
+        outline: 1px solid red;
+        position: relative;
+      }
+      #scorePlotContainer img {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        transform: translate(-50%, -50%);
+      }
+
       #samplerDialog {
         top: 10%;
         width: 80vw;
@@ -983,6 +1007,7 @@
               <td class="action-accuracy">2 | 20</td>
               <td>
                 <button class="viewBtn">View</button>
+                <button class="plotBtn">Plot</button>
               </td>
             </tr>
           </tbody>
@@ -1003,6 +1028,9 @@
             <div class="score-info--item">
               Unrated: <span data-score-stats="unrated">40</span>
             </div>
+          </div>
+          <div>
+            <button class="plotAllBtn">Plot All</button>
           </div>
           <div style="display: flex; align-items: center; gap: 0.5rem">
             <span class="score-min">0.1</span>
@@ -1062,6 +1090,13 @@
             <div>Video: <a class="score-video-link" target="_blank"></a></div>
           </div>
         </div>
+      </dialog>
+      <dialog id="scorePlotDialog">
+        <div class="controlBtnSet">
+          <button onclick="scorePlotDialog.open = false">Close</button>
+        </div>
+        <h2>Score Plot</h2>
+        <div id="scorePlotContainer"></div>
       </dialog>
       <dialog id="wordReadingDialog">
         <div class="controlBtnSet">
