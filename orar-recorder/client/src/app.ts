@@ -11,6 +11,7 @@ import {
   getCompletedActionIds,
   GetCompletedActionIdsOutput,
   markActionSampleFinal,
+  markActionSampleVideoWrong,
   submitActionAbort,
   updateAction,
   updateActionSampleRemark,
@@ -757,6 +758,10 @@ cameraControlBtn.addEventListener('click', () => {
     actionViewer,
   ) as HTMLAnchorElement
 
+  let scoreStatsWrong = querySelector(
+    '[data-score-stats="wrong"]',
+    actionViewer,
+  ) as HTMLSpanElement
   let scoreStatsInaccurate = querySelector(
     '[data-score-stats="inaccurate"]',
     actionViewer,
@@ -773,20 +778,6 @@ cameraControlBtn.addEventListener('click', () => {
     '[data-score-stats="unrated"]',
     actionViewer,
   ) as HTMLSpanElement
-
-  let scoreAccuracy_1 = querySelector(
-    '[data-accuracy="1"]',
-    actionViewer,
-  ) as HTMLDivElement
-  let scoreAccuracy_2 = querySelector(
-    '[data-accuracy="2"]',
-    actionViewer,
-  ) as HTMLDivElement
-  let scoreAccuracy_3 = querySelector(
-    '[data-accuracy="3"]',
-    actionViewer,
-  ) as HTMLDivElement
-  let scoreAccuracy_all = [scoreAccuracy_1, scoreAccuracy_2, scoreAccuracy_3]
 
   let plotAllBtn = querySelector('.plotAllBtn', actionViewer)
   let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
@@ -816,9 +807,9 @@ cameraControlBtn.addEventListener('click', () => {
         `${action.id}: ${action.name}`
       querySelector('.action-version', row).textContent = action.version
       querySelector('.action-count', row).textContent =
-        `${action.count} | ${action.no_score}`
-      querySelector('.action-accuracy', row).textContent =
-        `${action.accuracy_rated} | ${action.accuracy_unrated}`
+        `${action.has_score} ${action.no_score ? `(${action.no_score})` : ''} | ${action.pending}`
+      querySelector('.action-check', row).textContent =
+        `${action.checked} | ${action.unchecked}`
       querySelector('.action-max', row).textContent = action.max.toFixed(3)
       querySelector('.action-min', row).textContent = action.min.toFixed(3)
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
@@ -850,39 +841,46 @@ cameraControlBtn.addEventListener('click', () => {
         scoreSlider.max = (snapshots.length - 1).toString()
         scoreSlider.value = options.index?.toString() || scoreSlider.max
 
-        showAccuracyStats()
-        function showAccuracyStats() {
-          scoreStatsInaccurate.textContent = '0'
-          scoreStatsPartiallyAccurate.textContent = '0'
-          scoreStatsAccurate.textContent = '0'
-          scoreStatsUnrated.textContent = '0'
-          function inc(span: HTMLElement) {
-            span.textContent = String(Number(span.textContent) + 1)
-          }
+        showActionCheckStats()
+        function showActionCheckStats() {
+          let wrong = 0
+          let inaccurate = 0
+          let partially_accurate = 0
+          let accurate = 0
+          let unrated = 0
+
           for (let snapshot of snapshots) {
+            if (snapshot.wrong_video_time) {
+              wrong++
+              continue
+            }
             switch (snapshot.accuracy) {
               case 0:
-                inc(scoreStatsInaccurate)
+                inaccurate++
                 break
               case 0.5:
-                inc(scoreStatsPartiallyAccurate)
+                partially_accurate++
                 break
               case 1:
-                inc(scoreStatsAccurate)
+                accurate++
                 break
               case null:
-                inc(scoreStatsUnrated)
+                unrated++
                 break
             }
           }
 
-          let ratedCount =
-            +scoreStatsInaccurate.textContent +
-            +scoreStatsPartiallyAccurate.textContent +
-            +scoreStatsAccurate.textContent
-          let unratedCount = +scoreStatsUnrated.textContent
-          querySelector('.action-accuracy', row).textContent =
-            `${ratedCount} | ${unratedCount}`
+          scoreStatsWrong.textContent = wrong.toString()
+          scoreStatsInaccurate.textContent = inaccurate.toString()
+          scoreStatsPartiallyAccurate.textContent =
+            partially_accurate.toString()
+          scoreStatsAccurate.textContent = accurate.toString()
+
+          action.checked = wrong + inaccurate + partially_accurate + accurate
+          action.unchecked = unrated
+
+          querySelector('.action-check', row).textContent =
+            `${action.checked} | ${action.unchecked}`
         }
 
         showImage()
@@ -896,43 +894,64 @@ cameraControlBtn.addEventListener('click', () => {
           scoreFPS.textContent = snapshot.fps.toFixed(2)
           scoreResolution.textContent = snapshot.resolution
 
-          function showAccuracy() {
-            for (let div of scoreAccuracy_all) {
-              div.style.fontWeight = 'normal'
+          function showScoreCheckState() {
+            let nodes =
+              actionViewer.querySelectorAll<HTMLElement>('[data-check-state]')
+            for (let node of nodes) {
+              node.style.fontWeight = 'normal'
+            }
+            if (snapshot.wrong_video_time) {
+              nodes[0].style.fontWeight = 'bold'
             }
             switch (snapshot.accuracy) {
               case 0:
-                scoreAccuracy_1.style.fontWeight = 'bold'
+                nodes[1].style.fontWeight = 'bold'
                 break
               case 0.5:
-                scoreAccuracy_2.style.fontWeight = 'bold'
+                nodes[2].style.fontWeight = 'bold'
                 break
               case 1:
-                scoreAccuracy_3.style.fontWeight = 'bold'
+                nodes[3].style.fontWeight = 'bold'
                 break
             }
           }
-          showAccuracy()
+          showScoreCheckState()
           onAccuracyKeyPressed = async key => {
             switch (key) {
+              case '0':
+                snapshot.wrong_video_time = Date.now()
+                snapshot.accuracy = null
+                break
               case '1':
+                snapshot.wrong_video_time = null
                 snapshot.accuracy = 0
                 break
               case '2':
+                snapshot.wrong_video_time = null
                 snapshot.accuracy = 0.5
                 break
               case '3':
+                snapshot.wrong_video_time = null
                 snapshot.accuracy = 1
                 break
             }
-            await updateActionSnapshotAccuracy({
-              params: {
-                action_sample_score_id: snapshot.action_sample_score_id,
-              },
-              body: { accuracy: snapshot.accuracy },
-            })
-            showAccuracy()
-            showAccuracyStats()
+            if (snapshot.wrong_video_time) {
+              await markActionSampleVideoWrong({
+                params: {
+                  action_sample_score_id: snapshot.action_sample_score_id,
+                },
+              })
+            }
+            if (snapshot.accuracy != null) {
+              await updateActionSnapshotAccuracy({
+                params: {
+                  action_sample_score_id: snapshot.action_sample_score_id,
+                },
+                body: { accuracy: snapshot.accuracy },
+              })
+            }
+            showScoreCheckState()
+            showActionCheckStats()
           }
 
           scoreImage.style.opacity = '0.5'
@@ -1070,11 +1089,12 @@ cameraControlBtn.addEventListener('click', () => {
     }
   }
 
-  let onAccuracyKeyPressed = (key: '1' | '2' | '3') => {}
+  let onAccuracyKeyPressed = (key: '0' | '1' | '2' | '3') => {}
 
   window.addEventListener('keypress', event => {
     if (document.activeElement != scoreSlider) return
     switch (event.key) {
+      case '0':
       case '1':
       case '2':
       case '3':

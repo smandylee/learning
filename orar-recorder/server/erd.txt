@@ -116,6 +116,7 @@ no_score boolean NULL
 frames integer NULL
 fps real NULL
 z_score real NULL
+wrong_video_time integer NULL
 
 
 action_sample_score

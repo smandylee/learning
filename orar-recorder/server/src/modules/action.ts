@@ -279,6 +279,7 @@ defAPI('POST', '/actions/sample', {
       frames: null,
       fps: null,
       z_score: null,
+      wrong_video_time: null,
     })
     return {}
   },
@@ -330,6 +331,7 @@ defAPI('POST', '/actions/abort', {
         frames: null,
         fps: null,
         z_score: null,
+        wrong_video_time: null,
       })
     })()
 
@@ -516,22 +518,24 @@ let select_action_with_score = db.prepare<
     id: number
     version: string
     name: string
-    count: number
+    has_score: number
     max: number
     min: number
     accuracy_rated: number
     accuracy_unrated: number
+    wrong: number
   }
 >(/* sql */ `
 select
   action_id as id
 , action.name
 , version
-, count(*) as count
+, count(action_sample_score.id) as has_score
 , max(score_max) as max
 , min(score_max) as min
 , sum(case when accuracy is not null then 1 else 0 end) as accuracy_rated
 , sum(case when accuracy is null then 1 else 0 end) as accuracy_unrated
+, sum(case when wrong_video_time is not null then 1 else 0 end) as wrong
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
 inner join action on action.id = action_id
@@ -549,12 +553,13 @@ defAPI('GET', '/actions/with-score', {
         id: id(),
         name: string(),
         version: string(),
-        count: number(),
+        has_score: int(),
+        no_score: int(),
+        pending: int(),
         max: number(),
         min: number(),
-        no_score: number(),
-        accuracy_rated: int(),
-        accuracy_unrated: int(),
+        checked: int(),
+        unchecked: int(),
       }),
     ),
   }),
@@ -562,11 +567,40 @@ defAPI('GET', '/actions/with-score', {
   role: 'admin',
   fn(input) {
     let actions = select_action_with_score.all().map(row => {
+      let { has_score, wrong, accuracy_rated, accuracy_unrated, ...rest } = row
+
+      let samples = select_action_for_analysis.all({ action_id: row.id })
+      let groups = groupFinalSamples(samples)
+      samples = []
+      for (let group of groups) {
+        let final_sample = getFinalSamples(group)
+        if (final_sample) {
+          samples.push(final_sample)
+        } else {
+          console.log('non-final group:', { action_id: row.id, rows: group })
+        }
+      }
+
+      let aborted = samples.filter(sample => !sample.file_id).length
+      let total = samples.length
       let no_score = count(proxy.action_sample, {
         action_id: row.id,
         no_score: true,
       })
-      return { ...row, no_score }
+      let pending = total - has_score - no_score - aborted
+      let checked = accuracy_rated + wrong
+      let unchecked = accuracy_unrated - wrong
+
+      return {
+        ...rest,
+        /* action score calculating */
+        has_score,
+        no_score,
+        pending,
+        /* score checking */
+        checked,
+        unchecked,
+      }
     })
     return { actions }
   },
@@ -582,6 +616,7 @@ let select_action_snapshots = db.prepare<
     resolution: string | null
     sampler_code: string
     accuracy: number | null
+    wrong_video_time: number | null
     action_sample_score_id: number
   }
 >(/* sql */ `
@@ -593,6 +628,7 @@ select
 , action_sample_score.fps
 , sampler.code as sampler_code
 , action_sample_score.accuracy
+, action_sample.wrong_video_time
 , action_sample_score.id as action_sample_score_id
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
@@ -620,6 +656,7 @@ defAPI('GET', '/action/:action_id/snapshots', {
         fps: float(),
         sampler_code: string(),
         accuracy: nullable(float()),
+        wrong_video_time: nullable(int()),
       }),
     ),
   }),
@@ -648,6 +685,31 @@ defAPI('POST', '/actions/samples/:action_sample_score_id/accuracy', {
     let row = proxy.action_sample_score[input.params.action_sample_score_id]
     if (!row) throw new HttpError(404, 'record not found')
     row.accuracy = input.body.accuracy
+    row.action_sample!.wrong_video_time = null
+    return {}
+  },
+})
+
+defAPI('POST', '/actions/samples/:action_sample_score_id/video/wrong', {
+  name: 'markActionSampleVideoWrong',
+  inputParser: object({
+    params: object({ action_sample_score_id: id() }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  fn(input) {
+    let score = proxy.action_sample_score[input.params.action_sample_score_id]
+    if (!score) throw new HttpError(404, 'record not found')
+    let sample = score.action_sample!
+    db.transaction(() => {
+      sample.wrong_video_time = Date.now()
+      update(
+        proxy.action_sample_score,
+        { action_sample_id: sample.id! },
+        { accuracy: null },
+      )
+    })()
     return {}
   },
 })

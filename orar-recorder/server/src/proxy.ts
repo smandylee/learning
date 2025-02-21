@@ -103,6 +103,7 @@ export type ActionSample = {
   frames: null | number
   fps: null | number
   z_score: null | number
+  wrong_video_time: null | number
 }
 
 export type ActionSampleScore = {

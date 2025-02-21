@@ -205,12 +205,13 @@ export type GetActionsWithScoreOutput = {
     id: number
     name: string
     version: string
-    count: number
+    has_score: number
+    no_score: number
+    pending: number
     max: number
     min: number
-    no_score: number
-    accuracy_rated: number
-    accuracy_unrated: number
+    checked: number
+    unchecked: number
   }>
 }
 
@@ -237,6 +238,7 @@ export type GetActionSnapshotsOutput = {
     fps: number
     sampler_code: string
     accuracy: null | number
+    wrong_video_time: null | number
   }>
 }
 
@@ -254,6 +256,19 @@ export type UpdateActionSnapshotAccuracyInput = {
   }
 }
 export type UpdateActionSnapshotAccuracyOutput = {
+}
+
+// POST /api/actions/samples/:action_sample_score_id/video/wrong
+export function markActionSampleVideoWrong(input: MarkActionSampleVideoWrongInput): Promise<MarkActionSampleVideoWrongOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/video/wrong`)
+}
+export type MarkActionSampleVideoWrongInput = {
+  params: {
+    action_sample_score_id: number
+  }
+}
+export type MarkActionSampleVideoWrongOutput = {
 }
 
 // GET /api/actions/analysis

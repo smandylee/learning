@@ -983,7 +983,7 @@
                 onmouseleave="this.children[0].hidden = true"
               >
                 # Samples
-                <div hidden>(Has Score | No Score)</div>
+                <div hidden>(has score (no score) | pending)</div>
               </th>
               <th>Min</th>
               <th>Max</th>
@@ -991,8 +991,8 @@
                 onmouseenter="this.children[0].hidden = false"
                 onmouseleave="this.children[0].hidden = true"
               >
-                Accuracy
-                <div hidden>(rated | unrated)</div>
+                Check
+                <div hidden>(checked | unchecked)</div>
               </th>
               <th>Action</th>
             </tr>
@@ -1004,7 +1004,7 @@
               <td class="action-count">100 | 4</td>
               <td class="action-min">0.5</td>
               <td class="action-max">0.1</td>
-              <td class="action-accuracy">2 | 20</td>
+              <td class="action-check">2 | 20</td>
               <td>
                 <button class="viewBtn">View</button>
                 <button class="plotBtn">Plot</button>
@@ -1013,8 +1013,11 @@
           </tbody>
         </table>
         <div class="action-viewer" style="text-align: center; margin-top: 1rem">
-          <div style="text-align: start">Accuracy Stats:</div>
+          <div style="text-align: start">Check Stats:</div>
           <div class="score-info--container">
+            <div class="score-info--item">
+              Wrong: <span data-score-stats="wrong">2</span>
+            </div>
             <div class="score-info--item">
               Inaccurate: <span data-score-stats="inaccurate">10</span>
             </div>
@@ -1061,11 +1064,13 @@
           </div>
           <div class="score-info--container">
             <div class="score-info--item" style="text-align: start">
-              Accuracy:
-              <div data-accuracy="1">[1]: inaccurate</div>
-              <div data-accuracy="2">[2]: partially accurate</div>
-              <div data-accuracy="3">[3]: accurate</div>
-              <div>(focus on the slider above, then press key 1 or 2 or 3)</div>
+              Action Video:
+              <div data-check-state="0">[0]: wrong video</div>
+              Score Accuracy:
+              <div data-check-state="1">[1]: inaccurate</div>
+              <div data-check-state="2">[2]: partially accurate</div>
+              <div data-check-state="3">[3]: accurate</div>
+              <div>(focus on the slider above, then press key 0 to 4)</div>
             </div>
           </div>
           <div>
