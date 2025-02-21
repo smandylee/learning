@@ -1021,10 +1021,8 @@ cameraControlBtn.addEventListener('click', () => {
         let max_y = rect.height - image_height / 2
 
         let min_x = image_width / 2
-        let max_x = rect.width - image_width / 2
 
         let range_y = max_y - min_y
-        let range_x = max_x - min_x
 
         let score_min = snapshots[0].score
         let score_max = snapshots[0].score
