@@ -793,8 +793,12 @@ cameraControlBtn.addEventListener('click', () => {
 
   let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
   canvas.onclick = () => {
-    let dataUrl = canvas.toDataURL('image/jpeg')
-    window.open(dataUrl, '_blank')
+    canvas.toBlob(blob => {
+      if (!blob) return
+      let url = URL.createObjectURL(blob)
+      window.open(url, '_blank')
+      URL.revokeObjectURL(url)
+    }, 'image/jpeg')
   }
   scoreImageContainer.appendChild(canvas)
 
