@@ -2,7 +2,6 @@
 // delete backup that are more close to other versions
 
 let fs = require('fs')
-let { csv_to_table_text } = require('@beenotung/tslib/csv')
 
 let files = fs
   .readdirSync('.')
@@ -50,19 +49,8 @@ files.forEach((file, i) => {
 
 let sorted = files.slice().sort((a, b) => a.score - b.score)
 
-// let file = sorted[0]
-// console.log({ files, file, sorted })
-
-let rows = [['min_distance', 'filename', 'size']]
-
-sorted.forEach(file => {
-  rows.push([file.score.toString(), file.filename, file.size])
-})
-
-console.log(csv_to_table_text(rows, { markdown: true }))
-
 sorted.forEach((file, i) => {
   console.log(
-    `# rm ${file.filename} # i: ${i}, score: ${file.score}, size: ${file.size}`,
+    `# rm ${file.filename} # score: ${file.score}, size: ${file.size}, index: ${file.index}`,
   )
 })
