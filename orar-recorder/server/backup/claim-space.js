@@ -49,8 +49,18 @@ files.forEach((file, i) => {
 
 let sorted = files.slice().sort((a, b) => a.score - b.score)
 
-sorted.forEach((file, i) => {
+let score_length = 0
+let size_length = 0
+
+sorted.forEach(file => {
+  score_length = Math.max(score_length, String(file.score).length)
+  size_length = Math.max(size_length, String(file.size).length)
+})
+
+sorted.forEach(file => {
+  let score = String(file.score).padStart(score_length)
+  let size = String(file.size).padStart(size_length)
   console.log(
-    `# rm ${file.filename} # score: ${file.score}, size: ${file.size}, index: ${file.index}`,
+    `# rm ${file.filename} # score: ${score}, size: ${size}, index: ${file.index}`,
   )
 })
