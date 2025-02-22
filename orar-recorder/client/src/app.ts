@@ -1158,7 +1158,6 @@ cameraControlBtn.addEventListener('click', () => {
       }
       actionList.appendChild(row)
     }
-    actionList.querySelector<HTMLElement>('.viewBtn')?.onclick?.(null as any)
   }
 
   let onAccuracyKeyPressed = (
