@@ -432,6 +432,14 @@
         padding: 0.25rem 0.5rem;
         border-radius: 0.5rem;
       }
+      [data-check-state] {
+        color: var(--color);
+      }
+      [data-check-state].selected {
+        font-weight: bold;
+        background-color: var(--color);
+        color: white;
+      }
       .score-image--container {
         position: relative;
         width: fit-content;
@@ -1123,31 +1131,31 @@
             >
               <section>
                 <div>Action Video:</div>
-                <div data-check-state="0" style="color: blue">
+                <div data-check-state="0" style="--color: blue">
                   [0]: wrong video
                 </div>
               </section>
               <section>
                 <div>Score Accuracy:</div>
-                <div data-check-state="1" style="color: red">
+                <div data-check-state="1" style="--color: red">
                   [1]: inaccurate
                 </div>
-                <div data-check-state="2" style="color: darkorange">
+                <div data-check-state="2" style="--color: darkorange">
                   [2]: partially accurate
                 </div>
-                <div data-check-state="3" style="color: green">
+                <div data-check-state="3" style="--color: green">
                   [3]: accurate
                 </div>
               </section>
               <section>
                 <div>Face Landmark Accuracy:</div>
-                <div data-check-state="4" style="color: red">
+                <div data-check-state="4" style="--color: red">
                   [4]: inaccurate
                 </div>
-                <div data-check-state="5" style="color: darkorange">
+                <div data-check-state="5" style="--color: darkorange">
                   [5]: partially accurate
                 </div>
-                <div data-check-state="6" style="color: green">
+                <div data-check-state="6" style="--color: green">
                   [6]: accurate
                 </div>
               </section>

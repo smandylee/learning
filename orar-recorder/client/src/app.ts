@@ -980,35 +980,35 @@ cameraControlBtn.addEventListener('click', () => {
               actionViewer.querySelectorAll<HTMLElement>('[data-check-state]')
 
             for (let node of nodes) {
-              node.style.fontWeight = 'normal'
+              node.classList.remove('selected')
             }
 
             if (snapshot.wrong_video_time) {
-              nodes[0].style.fontWeight = 'bold'
+              nodes[0].classList.add('selected')
               return
             }
 
             switch (snapshot.action_score_accuracy) {
               case 0:
-                nodes[1].style.fontWeight = 'bold'
+                nodes[1].classList.add('selected')
                 break
               case 0.5:
-                nodes[2].style.fontWeight = 'bold'
+                nodes[2].classList.add('selected')
                 break
               case 1:
-                nodes[3].style.fontWeight = 'bold'
+                nodes[3].classList.add('selected')
                 break
             }
 
             switch (snapshot.face_landmark_accuracy) {
               case 0:
-                nodes[4].style.fontWeight = 'bold'
+                nodes[4].classList.add('selected')
                 break
               case 0.5:
-                nodes[5].style.fontWeight = 'bold'
+                nodes[5].classList.add('selected')
                 break
               case 1:
-                nodes[6].style.fontWeight = 'bold'
+                nodes[6].classList.add('selected')
                 break
             }
           }
