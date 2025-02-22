@@ -120,7 +120,14 @@ export type ActionSampleScore = {
   frames: null | number
   fps: null | number
   is_final: null | boolean
-  accuracy: null | number
+}
+
+export type ActionSampleScoreCheck = {
+  id?: null | number
+  action_sample_score_id: number
+  action_sample_score?: ActionSampleScore
+  checker: string
+  action_score_accuracy: null | number
   face_landmark_accuracy: null | number
 }
 
@@ -413,6 +420,7 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   action_sample_score: ActionSampleScore[]
+  action_sample_score_check: ActionSampleScoreCheck[]
   sampler_demographic: SamplerDemographic[]
   a2_form: A2Form[]
   c4_form: C4Form[]
@@ -477,6 +485,13 @@ export let proxy = proxySchema<DBProxy>({
       ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
       ['score_min_file', { field: 'score_min_file_id', table: 'file' }],
       ['score_max_file', { field: 'score_max_file_id', table: 'file' }],
+    ],
+    action_sample_score_check: [
+      /* foreign references */
+      [
+        'action_sample_score',
+        { field: 'action_sample_score_id', table: 'action_sample_score' },
+      ],
     ],
     sampler_demographic: [
       /* foreign references */

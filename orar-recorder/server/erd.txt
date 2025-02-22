@@ -131,7 +131,14 @@ score_max_file_id integer FK >0- file.id
 frames integer NULL
 fps real NULL
 is_final boolean NULL
-accuracy real NULL
+
+
+action_sample_score_check
+-------------------------
+id integer PK
+action_sample_score_id integer FK >0- action_sample_score.id
+checker text
+action_score_accuracy real NULL
 face_landmark_accuracy real NULL
 
 
@@ -395,10 +402,11 @@ forceTotal real NULL
 # device (410, 174)
 # error (823, 143)
 # action_category (74, 845)
-# action (364, 745)
+# action (361, 763)
 # sampler (60, 399)
 # action_sample (413, 359)
 # action_sample_score (1279, 333)
+# action_sample_score_check (1283, 88)
 # sampler_demographic (327, 1168)
 # a2_form (-653, -386)
 # c4_form (449, -196)

@@ -15,8 +15,8 @@ import {
   submitActionAbort,
   updateAction,
   updateActionSampleRemark,
-  updateActionSnapshotAccuracy,
-  updateActionSnapshotFaceLandmarkAccuracy,
+  updateSampleActionScoreAccuracy,
+  updateSampleFaceLandmarkAccuracy,
 } from './api/action'
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
@@ -730,6 +730,12 @@ cameraControlBtn.addEventListener('click', () => {
 })
 
 {
+  let scoreAnalysisChecker = querySelector(
+    '#scoreAnalysisChecker',
+    scoreAnalysisDialog,
+  ) as HTMLSelectElement
+  scoreAnalysisChecker.onchange = showActionList
+
   let actionList = querySelector('.action-list', scoreAnalysisDialog)
   let actionRowTemplate = querySelector('.action-row', actionList)
   actionRowTemplate.remove()
@@ -759,6 +765,7 @@ cameraControlBtn.addEventListener('click', () => {
     actionViewer,
   ) as HTMLAnchorElement
 
+  /* action score accuracy stats */
   let scoreStatsWrong = querySelector(
     '[data-score-stats="wrong"]',
     actionViewer,
@@ -780,6 +787,28 @@ cameraControlBtn.addEventListener('click', () => {
     actionViewer,
   ) as HTMLSpanElement
 
+  /* face landmark accuracy stats  */
+  let landmarkStatsWrong = querySelector(
+    '[data-landmark-stats="wrong"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let landmarkStatsInaccurate = querySelector(
+    '[data-landmark-stats="inaccurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let landmarkStatsPartiallyAccurate = querySelector(
+    '[data-landmark-stats="partially-accurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let landmarkStatsAccurate = querySelector(
+    '[data-landmark-stats="accurate"]',
+    actionViewer,
+  ) as HTMLSpanElement
+  let landmarkStatsUnrated = querySelector(
+    '[data-landmark-stats="unrated"]',
+    actionViewer,
+  ) as HTMLSpanElement
+
   let plotAllBtn = querySelector('.plotAllBtn', actionViewer)
   let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
 
@@ -796,11 +825,17 @@ cameraControlBtn.addEventListener('click', () => {
 
   scoreImageOpacitySlider.value = '100'
 
-  scoreAnalysisBtn.onclick = async () => {
+  scoreAnalysisBtn.onclick = () => {
     scoreAnalysisDialog.open = !scoreAnalysisDialog.open
     if (!scoreAnalysisDialog.open) return
 
-    let { actions } = await getActionsWithScore({})
+    showActionList()
+  }
+
+  async function showActionList() {
+    let { actions } = await getActionsWithScore({
+      query: { checker: scoreAnalysisChecker.value },
+    })
     actionList.textContent = ''
     for (let action of actions) {
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
@@ -810,7 +845,7 @@ cameraControlBtn.addEventListener('click', () => {
       querySelector('.action-count', row).textContent =
         `${action.has_score} ${action.no_score ? `(${action.no_score})` : ''} | ${action.pending}`
       querySelector('.action-check--score', row).textContent =
-        `${action.checked} | ${action.unchecked}`
+        `${action.action_score_checked} | ${action.action_score_unchecked}`
       querySelector('.action-check--landmark', row).textContent =
         `${action.face_landmark_checked} | ${action.face_landmark_unchecked}`
       querySelector('.action-max', row).textContent = action.max.toFixed(3)
@@ -837,7 +872,10 @@ cameraControlBtn.addEventListener('click', () => {
         actionViewer.hidden = true
         let { snapshots } = await getActionSnapshots({
           params: { action_id: action.id },
-          query: { version: action.version },
+          query: {
+            version: action.version,
+            checker: scoreAnalysisChecker.value,
+          },
         })
         actionViewer.hidden = false
         scoreMin.textContent = snapshots[0].score.toFixed(3)
@@ -849,44 +887,81 @@ cameraControlBtn.addEventListener('click', () => {
         showActionCheckStats()
         function showActionCheckStats() {
           let wrong = 0
-          let inaccurate = 0
-          let partially_accurate = 0
-          let accurate = 0
-          let unrated = 0
+
+          let score_inaccurate = 0
+          let score_partially_accurate = 0
+          let score_accurate = 0
+          let score_unrated = 0
+
+          let landmark_inaccurate = 0
+          let landmark_partially_accurate = 0
+          let landmark_accurate = 0
+          let landmark_unrated = 0
 
           for (let snapshot of snapshots) {
             if (snapshot.wrong_video_time) {
               wrong++
               continue
             }
-            switch (snapshot.accuracy) {
+            switch (snapshot.action_score_accuracy) {
               case 0:
-                inaccurate++
+                score_inaccurate++
                 break
               case 0.5:
-                partially_accurate++
+                score_partially_accurate++
                 break
               case 1:
-                accurate++
+                score_accurate++
                 break
               case null:
-                unrated++
+                score_unrated++
+                break
+            }
+            switch (snapshot.face_landmark_accuracy) {
+              case 0:
+                landmark_inaccurate++
+                break
+              case 0.5:
+                landmark_partially_accurate++
+                break
+              case 1:
+                landmark_accurate++
+                break
+              case null:
+                landmark_unrated++
                 break
             }
           }
 
           scoreStatsWrong.textContent = wrong.toString()
-          scoreStatsInaccurate.textContent = inaccurate.toString()
+          scoreStatsInaccurate.textContent = score_inaccurate.toString()
           scoreStatsPartiallyAccurate.textContent =
-            partially_accurate.toString()
-          scoreStatsAccurate.textContent = accurate.toString()
-          scoreStatsUnrated.textContent = unrated.toString()
+            score_partially_accurate.toString()
+          scoreStatsAccurate.textContent = score_accurate.toString()
+          scoreStatsUnrated.textContent = score_unrated.toString()
 
-          action.checked = wrong + inaccurate + partially_accurate + accurate
-          action.unchecked = unrated
+          landmarkStatsWrong.textContent = wrong.toString()
+          landmarkStatsInaccurate.textContent = landmark_inaccurate.toString()
+          landmarkStatsPartiallyAccurate.textContent =
+            landmark_partially_accurate.toString()
+          landmarkStatsAccurate.textContent = landmark_accurate.toString()
+          landmarkStatsUnrated.textContent = landmark_unrated.toString()
 
-          querySelector('.action-check', row).textContent =
-            `${action.checked} | ${action.unchecked}`
+          action.action_score_checked =
+            wrong + score_inaccurate + score_partially_accurate + score_accurate
+          action.action_score_unchecked = score_unrated
+
+          action.face_landmark_checked =
+            wrong +
+            landmark_inaccurate +
+            landmark_partially_accurate +
+            landmark_accurate
+          action.face_landmark_unchecked = landmark_unrated
+
+          querySelector('.action-check--score', row).textContent =
+            `${action.action_score_checked} | ${action.action_score_unchecked}`
+          querySelector('.action-check--landmark', row).textContent =
+            `${action.face_landmark_checked} | ${action.face_landmark_unchecked}`
         }
 
         showImage()
@@ -913,7 +988,7 @@ cameraControlBtn.addEventListener('click', () => {
               return
             }
 
-            switch (snapshot.accuracy) {
+            switch (snapshot.action_score_accuracy) {
               case 0:
                 nodes[1].style.fontWeight = 'bold'
                 break
@@ -942,7 +1017,7 @@ cameraControlBtn.addEventListener('click', () => {
           onAccuracyKeyPressed = async key => {
             if (key == '0') {
               snapshot.wrong_video_time = Date.now()
-              snapshot.accuracy = null
+              snapshot.action_score_accuracy = null
               snapshot.face_landmark_accuracy = null
               await markActionSampleVideoWrong({
                 params: {
@@ -954,20 +1029,21 @@ cameraControlBtn.addEventListener('click', () => {
               snapshot.wrong_video_time = null
               switch (key) {
                 case '1':
-                  snapshot.accuracy = 0
+                  snapshot.action_score_accuracy = 0
                   break
                 case '2':
-                  snapshot.accuracy = 0.5
+                  snapshot.action_score_accuracy = 0.5
                   break
                 case '3':
-                  snapshot.accuracy = 1
+                  snapshot.action_score_accuracy = 1
                   break
               }
-              await updateActionSnapshotAccuracy({
+              await updateSampleActionScoreAccuracy({
+                query: { checker: scoreAnalysisChecker.value },
                 params: {
                   action_sample_score_id: snapshot.action_sample_score_id,
                 },
-                body: { accuracy: snapshot.accuracy! },
+                body: { accuracy: snapshot.action_score_accuracy! },
               })
             }
             if ('4' <= key && key <= '6') {
@@ -982,13 +1058,12 @@ cameraControlBtn.addEventListener('click', () => {
                 case '6':
                   snapshot.face_landmark_accuracy = 1
               }
-              await updateActionSnapshotFaceLandmarkAccuracy({
+              await updateSampleFaceLandmarkAccuracy({
+                query: { checker: scoreAnalysisChecker.value },
                 params: {
                   action_sample_score_id: snapshot.action_sample_score_id,
                 },
-                body: {
-                  face_landmark_accuracy: snapshot.face_landmark_accuracy!,
-                },
+                body: { accuracy: snapshot.face_landmark_accuracy! },
               })
             }
             showScoreCheckState()
@@ -1110,7 +1185,7 @@ cameraControlBtn.addEventListener('click', () => {
             image.style.border = border + 'blue'
             image.title = 'wrong video'
           }
-          switch (snapshot.accuracy) {
+          switch (snapshot.action_score_accuracy) {
             case 0:
               image.style.border = border + 'red'
               image.title = 'inaccurate'

@@ -196,9 +196,12 @@ export type GetAudioStatsOutput = {
 
 // GET /api/actions/with-score
 export function getActionsWithScore(input: GetActionsWithScoreInput): Promise<GetActionsWithScoreOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/with-score`)
+  return call('GET', api_origin + `/actions/with-score?` + toParams(input.query))
 }
 export type GetActionsWithScoreInput = {
+  query: {
+    checker: string
+  }
 }
 export type GetActionsWithScoreOutput = {
   actions: Array<{
@@ -210,8 +213,8 @@ export type GetActionsWithScoreOutput = {
     pending: number
     max: number
     min: number
-    checked: number
-    unchecked: number
+    action_score_checked: number
+    action_score_unchecked: number
     face_landmark_checked: number
     face_landmark_unchecked: number
   }>
@@ -228,6 +231,7 @@ export type GetActionSnapshotsInput = {
   }
   query: {
     version: string
+    checker: string
   }
 }
 export type GetActionSnapshotsOutput = {
@@ -239,18 +243,21 @@ export type GetActionSnapshotsOutput = {
     frames: number
     fps: number
     sampler_code: string
-    accuracy: null | number
+    action_score_accuracy: null | number
     face_landmark_accuracy: null | number
     wrong_video_time: null | number
   }>
 }
 
-// POST /api/actions/samples/:action_sample_score_id/accuracy
-export function updateActionSnapshotAccuracy(input: UpdateActionSnapshotAccuracyInput): Promise<UpdateActionSnapshotAccuracyOutput & { error?: string }> {
+// POST /api/actions/samples/:action_sample_score_id/action-score/accuracy
+export function updateSampleActionScoreAccuracy(input: UpdateSampleActionScoreAccuracyInput): Promise<UpdateSampleActionScoreAccuracyOutput & { error?: string }> {
   let { params } = input
-  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/accuracy`, input.body)
+  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/action-score/accuracy?` + toParams(input.query), input.body)
 }
-export type UpdateActionSnapshotAccuracyInput = {
+export type UpdateSampleActionScoreAccuracyInput = {
+  query: {
+    checker: string
+  }
   params: {
     action_sample_score_id: number
   }
@@ -258,23 +265,26 @@ export type UpdateActionSnapshotAccuracyInput = {
     accuracy: number
   }
 }
-export type UpdateActionSnapshotAccuracyOutput = {
+export type UpdateSampleActionScoreAccuracyOutput = {
 }
 
-// POST /api/actions/samples/:action_sample_score_id/face-landmark-accuracy
-export function updateActionSnapshotFaceLandmarkAccuracy(input: UpdateActionSnapshotFaceLandmarkAccuracyInput): Promise<UpdateActionSnapshotFaceLandmarkAccuracyOutput & { error?: string }> {
+// POST /api/actions/samples/:action_sample_score_id/face-landmark/accuracy
+export function updateSampleFaceLandmarkAccuracy(input: UpdateSampleFaceLandmarkAccuracyInput): Promise<UpdateSampleFaceLandmarkAccuracyOutput & { error?: string }> {
   let { params } = input
-  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/face-landmark-accuracy`, input.body)
+  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/face-landmark/accuracy?` + toParams(input.query), input.body)
 }
-export type UpdateActionSnapshotFaceLandmarkAccuracyInput = {
+export type UpdateSampleFaceLandmarkAccuracyInput = {
+  query: {
+    checker: string
+  }
   params: {
     action_sample_score_id: number
   }
   body: {
-    face_landmark_accuracy: number
+    accuracy: number
   }
 }
-export type UpdateActionSnapshotFaceLandmarkAccuracyOutput = {
+export type UpdateSampleFaceLandmarkAccuracyOutput = {
 }
 
 // POST /api/actions/samples/:action_sample_score_id/video/wrong
@@ -375,7 +385,7 @@ export type ImportActionScoresInput = {
       frames: number
       fps: number
       is_final: null | boolean
-      accuracy: null | number
+      action_score_accuracy: null | number
       face_landmark_accuracy: null | number
     }>
     files: Array<{

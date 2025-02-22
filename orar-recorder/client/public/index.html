@@ -983,6 +983,14 @@
           <button onclick="scoreAnalysisDialog.open = false">Close</button>
         </div>
         <h2>Score Analysis</h2>
+        <label style="margin: 1rem 0; display: block">
+          Checker:
+          <select id="scoreAnalysisChecker">
+            <option value="round_1">Round 1</option>
+            <option value="round_2">Round 2</option>
+            <option value="round_3">Round 3</option>
+          </select>
+        </label>
         <table>
           <thead>
             <tr>
@@ -1040,7 +1048,7 @@
           </tbody>
         </table>
         <div class="action-viewer" style="text-align: center; margin-top: 1rem">
-          <div style="text-align: start">Check Stats:</div>
+          <div style="text-align: start">Action Score Stats:</div>
           <div class="score-info--container">
             <div class="score-info--item">
               Wrong: <span data-score-stats="wrong">2</span>
@@ -1057,6 +1065,25 @@
             </div>
             <div class="score-info--item">
               Unrated: <span data-score-stats="unrated">40</span>
+            </div>
+          </div>
+          <div style="text-align: start">Face Landmark Stats:</div>
+          <div class="score-info--container">
+            <div class="score-info--item">
+              Wrong: <span data-landmark-stats="wrong">2</span>
+            </div>
+            <div class="score-info--item">
+              Inaccurate: <span data-landmark-stats="inaccurate">10</span>
+            </div>
+            <div class="score-info--item">
+              Partially Accurate:
+              <span data-landmark-stats="partially-accurate">20</span>
+            </div>
+            <div class="score-info--item">
+              Accurate: <span data-landmark-stats="accurate">30</span>
+            </div>
+            <div class="score-info--item">
+              Unrated: <span data-landmark-stats="unrated">40</span>
             </div>
           </div>
           <div>
