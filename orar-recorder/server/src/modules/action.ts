@@ -523,6 +523,8 @@ let select_action_with_score = db.prepare<
     min: number
     accuracy_rated: number
     accuracy_unrated: number
+    face_landmark_accuracy_rated: number
+    face_landmark_accuracy_unrated: number
     wrong: number
   }
 >(/* sql */ `
@@ -535,6 +537,8 @@ select
 , min(score_max) as min
 , sum(case when accuracy is not null then 1 else 0 end) as accuracy_rated
 , sum(case when accuracy is null then 1 else 0 end) as accuracy_unrated
+, sum(case when face_landmark_accuracy is not null then 1 else 0 end) as face_landmark_accuracy_rated
+, sum(case when face_landmark_accuracy is null then 1 else 0 end) as face_landmark_accuracy_unrated
 , sum(case when wrong_video_time is not null then 1 else 0 end) as wrong
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
@@ -560,6 +564,8 @@ defAPI('GET', '/actions/with-score', {
         min: number(),
         checked: int(),
         unchecked: int(),
+        face_landmark_checked: int(),
+        face_landmark_unchecked: int(),
       }),
     ),
   }),
@@ -567,7 +573,15 @@ defAPI('GET', '/actions/with-score', {
   role: 'admin',
   fn(input) {
     let actions = select_action_with_score.all().map(row => {
-      let { has_score, wrong, accuracy_rated, accuracy_unrated, ...rest } = row
+      let {
+        has_score,
+        wrong,
+        accuracy_rated,
+        accuracy_unrated,
+        face_landmark_accuracy_rated,
+        face_landmark_accuracy_unrated,
+        ...rest
+      } = row
 
       let samples = select_action_for_analysis.all({ action_id: row.id })
       let groups = groupFinalSamples(samples)
@@ -590,6 +604,8 @@ defAPI('GET', '/actions/with-score', {
       let pending = total - has_score - no_score - aborted
       let checked = accuracy_rated + wrong
       let unchecked = accuracy_unrated - wrong
+      let face_landmark_checked = face_landmark_accuracy_rated + wrong
+      let face_landmark_unchecked = face_landmark_accuracy_unrated - wrong
 
       return {
         ...rest,
@@ -600,6 +616,9 @@ defAPI('GET', '/actions/with-score', {
         /* score checking */
         checked,
         unchecked,
+        /* face landmark position checking */
+        face_landmark_checked,
+        face_landmark_unchecked,
       }
     })
     return { actions }
@@ -616,6 +635,7 @@ let select_action_snapshots = db.prepare<
     resolution: string | null
     sampler_code: string
     accuracy: number | null
+    face_landmark_accuracy: number | null
     wrong_video_time: number | null
     action_sample_score_id: number
   }
@@ -628,6 +648,7 @@ select
 , action_sample_score.fps
 , sampler.code as sampler_code
 , action_sample_score.accuracy
+, action_sample_score.face_landmark_accuracy
 , action_sample.wrong_video_time
 , action_sample_score.id as action_sample_score_id
 from action_sample_score
@@ -656,6 +677,7 @@ defAPI('GET', '/action/:action_id/snapshots', {
         fps: float(),
         sampler_code: string(),
         accuracy: nullable(float()),
+        face_landmark_accuracy: nullable(float()),
         wrong_video_time: nullable(int()),
       }),
     ),
@@ -689,6 +711,27 @@ defAPI('POST', '/actions/samples/:action_sample_score_id/accuracy', {
     return {}
   },
 })
+
+defAPI(
+  'POST',
+  '/actions/samples/:action_sample_score_id/face-landmark-accuracy',
+  {
+    name: 'updateActionSnapshotFaceLandmarkAccuracy',
+    inputParser: object({
+      params: object({ action_sample_score_id: id() }),
+      body: object({ face_landmark_accuracy: float({ min: 0, max: 1 }) }),
+    }),
+    jwt: true,
+    role: 'admin',
+    fn(input) {
+      let row = proxy.action_sample_score[input.params.action_sample_score_id]
+      if (!row) throw new HttpError(404, 'record not found')
+      row.face_landmark_accuracy = input.body.face_landmark_accuracy
+      row.action_sample!.wrong_video_time = null
+      return {}
+    },
+  },
+)
 
 defAPI('POST', '/actions/samples/:action_sample_score_id/video/wrong', {
   name: 'markActionSampleVideoWrong',
@@ -890,6 +933,7 @@ defAPI('POST', '/actions/analysis', {
           frames: input.body.frames,
           fps: input.body.fps,
           accuracy: null,
+          face_landmark_accuracy: null,
         },
       )
     })()
@@ -984,6 +1028,7 @@ defAPI('POST', '/actions/samples/score', {
           fps: float(),
           is_final: nullable(boolean()),
           accuracy: nullable(float()),
+          face_landmark_accuracy: nullable(float()),
         }),
       ),
       files: array(
@@ -1107,6 +1152,7 @@ defAPI('POST', '/actions/samples/score', {
             fps: score.fps,
             is_final: score.is_final,
             accuracy: score.accuracy,
+            face_landmark_accuracy: score.face_landmark_accuracy,
           },
         )
       }

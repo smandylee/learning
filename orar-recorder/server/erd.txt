@@ -132,6 +132,7 @@ frames integer NULL
 fps real NULL
 is_final boolean NULL
 accuracy real NULL
+face_landmark_accuracy real NULL
 
 
 sampler_demographic

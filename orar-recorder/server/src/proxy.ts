@@ -121,6 +121,7 @@ export type ActionSampleScore = {
   fps: null | number
   is_final: null | boolean
   accuracy: null | number
+  face_landmark_accuracy: null | number
 }
 
 export type SamplerDemographic = {

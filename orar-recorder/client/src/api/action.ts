@@ -212,6 +212,8 @@ export type GetActionsWithScoreOutput = {
     min: number
     checked: number
     unchecked: number
+    face_landmark_checked: number
+    face_landmark_unchecked: number
   }>
 }
 
@@ -238,6 +240,7 @@ export type GetActionSnapshotsOutput = {
     fps: number
     sampler_code: string
     accuracy: null | number
+    face_landmark_accuracy: null | number
     wrong_video_time: null | number
   }>
 }
@@ -256,6 +259,22 @@ export type UpdateActionSnapshotAccuracyInput = {
   }
 }
 export type UpdateActionSnapshotAccuracyOutput = {
+}
+
+// POST /api/actions/samples/:action_sample_score_id/face-landmark-accuracy
+export function updateActionSnapshotFaceLandmarkAccuracy(input: UpdateActionSnapshotFaceLandmarkAccuracyInput): Promise<UpdateActionSnapshotFaceLandmarkAccuracyOutput & { error?: string }> {
+  let { params } = input
+  return call('POST', api_origin + `/actions/samples/${params.action_sample_score_id}/face-landmark-accuracy`, input.body)
+}
+export type UpdateActionSnapshotFaceLandmarkAccuracyInput = {
+  params: {
+    action_sample_score_id: number
+  }
+  body: {
+    face_landmark_accuracy: number
+  }
+}
+export type UpdateActionSnapshotFaceLandmarkAccuracyOutput = {
 }
 
 // POST /api/actions/samples/:action_sample_score_id/video/wrong
@@ -357,6 +376,7 @@ export type ImportActionScoresInput = {
       fps: number
       is_final: null | boolean
       accuracy: null | number
+      face_landmark_accuracy: null | number
     }>
     files: Array<{
       id: number

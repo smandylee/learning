@@ -16,6 +16,7 @@ import {
   updateAction,
   updateActionSampleRemark,
   updateActionSnapshotAccuracy,
+  updateActionSnapshotFaceLandmarkAccuracy,
 } from './api/action'
 import { UploadedFile, uploadFiles } from './api/upload-files'
 import {
@@ -808,8 +809,10 @@ cameraControlBtn.addEventListener('click', () => {
       querySelector('.action-version', row).textContent = action.version
       querySelector('.action-count', row).textContent =
         `${action.has_score} ${action.no_score ? `(${action.no_score})` : ''} | ${action.pending}`
-      querySelector('.action-check', row).textContent =
+      querySelector('.action-check--score', row).textContent =
         `${action.checked} | ${action.unchecked}`
+      querySelector('.action-check--landmark', row).textContent =
+        `${action.face_landmark_checked} | ${action.face_landmark_unchecked}`
       querySelector('.action-max', row).textContent = action.max.toFixed(3)
       querySelector('.action-min', row).textContent = action.min.toFixed(3)
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
@@ -900,12 +903,16 @@ cameraControlBtn.addEventListener('click', () => {
           function showScoreCheckState() {
             let nodes =
               actionViewer.querySelectorAll<HTMLElement>('[data-check-state]')
+
             for (let node of nodes) {
               node.style.fontWeight = 'normal'
             }
+
             if (snapshot.wrong_video_time) {
               nodes[0].style.fontWeight = 'bold'
+              return
             }
+
             switch (snapshot.accuracy) {
               case 0:
                 nodes[1].style.fontWeight = 'bold'
@@ -917,40 +924,71 @@ cameraControlBtn.addEventListener('click', () => {
                 nodes[3].style.fontWeight = 'bold'
                 break
             }
-          }
-          showScoreCheckState()
-          onAccuracyKeyPressed = async key => {
-            switch (key) {
-              case '0':
-                snapshot.wrong_video_time = Date.now()
-                snapshot.accuracy = null
+
+            switch (snapshot.face_landmark_accuracy) {
+              case 0:
+                nodes[4].style.fontWeight = 'bold'
                 break
-              case '1':
-                snapshot.wrong_video_time = null
-                snapshot.accuracy = 0
+              case 0.5:
+                nodes[5].style.fontWeight = 'bold'
                 break
-              case '2':
-                snapshot.wrong_video_time = null
-                snapshot.accuracy = 0.5
-                break
-              case '3':
-                snapshot.wrong_video_time = null
-                snapshot.accuracy = 1
+              case 1:
+                nodes[6].style.fontWeight = 'bold'
                 break
             }
-            if (snapshot.wrong_video_time) {
+          }
+
+          showScoreCheckState()
+          onAccuracyKeyPressed = async key => {
+            if (key == '0') {
+              snapshot.wrong_video_time = Date.now()
+              snapshot.accuracy = null
+              snapshot.face_landmark_accuracy = null
               await markActionSampleVideoWrong({
                 params: {
                   action_sample_score_id: snapshot.action_sample_score_id,
                 },
               })
             }
-            if (snapshot.accuracy != null) {
+            if ('1' <= key && key <= '3') {
+              snapshot.wrong_video_time = null
+              switch (key) {
+                case '1':
+                  snapshot.accuracy = 0
+                  break
+                case '2':
+                  snapshot.accuracy = 0.5
+                  break
+                case '3':
+                  snapshot.accuracy = 1
+                  break
+              }
               await updateActionSnapshotAccuracy({
                 params: {
                   action_sample_score_id: snapshot.action_sample_score_id,
                 },
-                body: { accuracy: snapshot.accuracy },
+                body: { accuracy: snapshot.accuracy! },
+              })
+            }
+            if ('4' <= key && key <= '6') {
+              snapshot.wrong_video_time = null
+              switch (key) {
+                case '4':
+                  snapshot.face_landmark_accuracy = 0
+                  break
+                case '5':
+                  snapshot.face_landmark_accuracy = 0.5
+                  break
+                case '6':
+                  snapshot.face_landmark_accuracy = 1
+              }
+              await updateActionSnapshotFaceLandmarkAccuracy({
+                params: {
+                  action_sample_score_id: snapshot.action_sample_score_id,
+                },
+                body: {
+                  face_landmark_accuracy: snapshot.face_landmark_accuracy!,
+                },
               })
             }
             showScoreCheckState()
@@ -1120,9 +1158,12 @@ cameraControlBtn.addEventListener('click', () => {
       }
       actionList.appendChild(row)
     }
+    actionList.querySelector<HTMLElement>('.viewBtn')?.onclick?.(null as any)
   }
 
-  let onAccuracyKeyPressed = (key: '0' | '1' | '2' | '3') => {}
+  let onAccuracyKeyPressed = (
+    key: '0' | '1' | '2' | '3' | '4' | '5' | '6',
+  ) => {}
 
   window.addEventListener('keypress', event => {
     if (document.activeElement != scoreSlider) return
@@ -1131,6 +1172,9 @@ cameraControlBtn.addEventListener('click', () => {
       case '1':
       case '2':
       case '3':
+      case '4':
+      case '5':
+      case '6':
         onAccuracyKeyPressed(event.key)
     }
   })

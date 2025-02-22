@@ -133,6 +133,10 @@
         background-color: white;
         outline: 1px solid rgba(0, 0, 0, 0.2);
       }
+      table hr {
+        margin: 0;
+        border-color: rgba(0, 0, 0, 0.5);
+      }
       #actionDesc {
         margin: 0.5rem 0;
       }
@@ -997,8 +1001,21 @@
                 onmouseenter="this.children[0].hidden = false"
                 onmouseleave="this.children[0].hidden = true"
               >
-                Check
-                <div hidden>(checked | unchecked)</div>
+                Action
+
+                <div hidden>
+                  <hr />
+                  <div>
+                    action score:
+                    <div>(checked | unchecked)</div>
+                  </div>
+                  <hr />
+                  <div>
+                    face landmark:
+                    <div>(checked | unchecked)</div>
+                  </div>
+                  <hr />
+                </div>
               </th>
               <th>Action</th>
             </tr>
@@ -1010,7 +1027,11 @@
               <td class="action-count">100 | 4</td>
               <td class="action-min">0.5</td>
               <td class="action-max">0.1</td>
-              <td class="action-check">2 | 20</td>
+              <td class="action-check">
+                <div class="action-check--score">2 | 20</div>
+                <hr />
+                <div class="action-check--landmark">15 | 5</div>
+              </td>
               <td>
                 <button class="viewBtn">View</button>
                 <button class="plotBtn">Plot</button>
@@ -1069,18 +1090,40 @@
             </div>
           </div>
           <div class="score-info--container">
-            <div class="score-info--item" style="text-align: start">
-              Action Video:
-              <div data-check-state="0" style="color: blue">
-                [0]: wrong video
-              </div>
-              Score Accuracy:
-              <div data-check-state="1" style="color: red">[1]: inaccurate</div>
-              <div data-check-state="2" style="color: darkorange">
-                [2]: partially accurate
-              </div>
-              <div data-check-state="3" style="color: green">[3]: accurate</div>
-              <div>(focus on the slider above, then press key 0 to 4)</div>
+            <div
+              class="score-info--item"
+              style="text-align: start; display: flex; gap: 0.5rem"
+            >
+              <section>
+                <div>Action Video:</div>
+                <div data-check-state="0" style="color: blue">
+                  [0]: wrong video
+                </div>
+              </section>
+              <section>
+                <div>Score Accuracy:</div>
+                <div data-check-state="1" style="color: red">
+                  [1]: inaccurate
+                </div>
+                <div data-check-state="2" style="color: darkorange">
+                  [2]: partially accurate
+                </div>
+                <div data-check-state="3" style="color: green">
+                  [3]: accurate
+                </div>
+              </section>
+              <section>
+                <div>Face Landmark Accuracy:</div>
+                <div data-check-state="4" style="color: red">
+                  [4]: inaccurate
+                </div>
+                <div data-check-state="5" style="color: darkorange">
+                  [5]: partially accurate
+                </div>
+                <div data-check-state="6" style="color: green">
+                  [6]: accurate
+                </div>
+              </section>
             </div>
           </div>
           <div>
