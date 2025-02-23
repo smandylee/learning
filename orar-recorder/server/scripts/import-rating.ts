@@ -137,8 +137,9 @@ function importRating(args: {
   face_landmark_accuracy_col: string
   action_text: string
   checker: string
+  conflict_policy: 'follow-excel' | 'skip'
 }) {
-  let { action_text, checker } = args
+  let { action_text, checker, conflict_policy } = args
 
   assertCell(args.action_score_accuracy_col, 3, action_text)
   assertCell(args.face_landmark_accuracy_col, 3, action_text)
@@ -212,29 +213,33 @@ function importRating(args: {
       face_landmark_accuracy != check.face_landmark_accuracy
 
     /* update database for new rating */
-    if (action_score_accuracy != null && check.action_score_accuracy == null) {
+    if (
+      /* has rating in excel */
+      action_score_accuracy != null &&
+      /* no rating in db */
+      (check.action_score_accuracy == null ||
+        /* has conflict but follow excel */
+        (check.action_score_accuracy != action_score_accuracy &&
+          conflict_policy == 'follow-excel'))
+    ) {
       check.action_score_accuracy = action_score_accuracy
-      // console.log('update action_score_accuracy:', {
-      //   action_text,
-      //   subject_code,
-      //   action_score_accuracy,
-      // })
     }
     if (
+      /* has rating in excel */
       face_landmark_accuracy != null &&
-      check.face_landmark_accuracy == null
+      /* no rating in db */
+      (check.face_landmark_accuracy == null ||
+        /* has conflict but follow excel */
+        (check.face_landmark_accuracy != face_landmark_accuracy &&
+          conflict_policy == 'follow-excel'))
     ) {
       check.face_landmark_accuracy = face_landmark_accuracy
-      // console.log('update face_landmark_accuracy:', {
-      //   action_text,
-      //   subject_code,
-      //   face_landmark_accuracy,
-      // })
     }
 
     if (
-      action_score_accuracy_not_matched ||
-      face_landmark_accuracy_not_matched
+      (action_score_accuracy_not_matched ||
+        face_landmark_accuracy_not_matched) &&
+      conflict_policy != 'follow-excel'
     ) {
       /* inconsistent accuracy */
       // console.debug('Inconsistent accuracy:', {
@@ -256,24 +261,35 @@ function importRating(args: {
 }
 
 ;`
-[O,AA] 2: Frowning v1
-[P,AB] 3: Open jaw wide v2
-[Q,AC] 3: Open jaw wide v3
-[R,AD] 4: Jaw left v1
-[S,AE] 4: Jaw left v2
-[T,AF] 5: Jaw right v1
-[U,AG] 5: Jaw right v2
-[V,AH] 6: Lip retraction v1
-[W,AI] 7: Lip protrusion v1
-[X,AJ] 7: Lip protrusion v2
-[Y,AK] 12: Puff Cheek v1
-[Z,AL] 12: Puff Cheek v2
+conflict_skip [O,AA] 2: Frowning v1
+conflict_skip [P,AB] 3: Open jaw wide v2
+conflict_skip [Q,AC] 3: Open jaw wide v3
+conflict_skip [R,AD] 4: Jaw left v1
+conflict_skip [S,AE] 4: Jaw left v2
+conflict_skip [T,AF] 5: Jaw right v1
+conflict_follow_excel [U,AG] 5: Jaw right v2
+conflict_follow_excel [V,AH] 6: Lip retraction v1
+conflict_follow_excel [W,AI] 7: Lip protrusion v1
+conflict_follow_excel [X,AJ] 7: Lip protrusion v2
+conflict_follow_excel [Y,AK] 12: Puff Cheek v1
+conflict_follow_excel [Z,AL] 12: Puff Cheek v2
 `
   .trim()
   .split('\n')
   // .slice(6, 12)
-  .forEach(line => {
+  .forEach((line, index) => {
     let parts = line.trim().split(' ')
+    let conflict_policy: 'follow-excel' | 'skip'
+    switch (parts.shift()) {
+      case 'conflict_skip':
+        conflict_policy = 'skip'
+        break
+      case 'conflict_follow_excel':
+        conflict_policy = 'follow-excel'
+        break
+      default:
+        throw new Error(`unknown conflict policy "${parts.shift()}"`)
+    }
     let [action_score_accuracy_col, face_landmark_accuracy_col] = parts[0]
       .replace('[', '')
       .replace(']', '')
@@ -284,5 +300,6 @@ function importRating(args: {
       face_landmark_accuracy_col,
       action_text,
       checker: 'round_1',
+      conflict_policy,
     })
   })
