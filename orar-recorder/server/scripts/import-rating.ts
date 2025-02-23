@@ -63,11 +63,11 @@ function assertCell(col: string, row: number, content: string) {
 function parseCol(col: string) {
   let acc = 0
   while (col.length > 0) {
-    let value = col.charCodeAt(0) - 'A'.charCodeAt(0)
+    let value = col.charCodeAt(0) - 'A'.charCodeAt(0) + 1
     acc = acc * 26 + value
     col = col.slice(1)
   }
-  return acc
+  return acc - 1
 }
 
 function parseAction(
@@ -134,19 +134,31 @@ assertCell(
 
 function importRating(args: {
   action_score_accuracy_col: string
+  face_landmark_accuracy_col: string
   action_text: string
   checker: string
 }) {
-  let { action_score_accuracy_col: col, action_text, checker } = args
+  let { action_text, checker } = args
 
-  assertCell(col, 3, action_text)
+  assertCell(args.action_score_accuracy_col, 3, action_text)
+  assertCell(args.face_landmark_accuracy_col, 3, action_text)
 
   let { action_id, version } = parseAction(action_text)
 
   for (let row = 4; row <= 187; row++) {
     let subject_code = parseSubjectCode(getCell('B', row))
-    let accuracy_text = getCell(col, row)
-    let accuracy = parseAccuracy(accuracy_text)
+
+    let action_score_accuracy_text = getCell(
+      args.action_score_accuracy_col,
+      row,
+    )
+    let action_score_accuracy = parseAccuracy(action_score_accuracy_text)
+
+    let face_landmark_accuracy_text = getCell(
+      args.face_landmark_accuracy_col,
+      row,
+    )
+    let face_landmark_accuracy = parseAccuracy(face_landmark_accuracy_text)
 
     let sampler = find(proxy.sampler, { code: subject_code })
     if (!sampler) {
@@ -166,7 +178,7 @@ function importRating(args: {
       version,
     })
     if (!score) {
-      if (accuracy == null) {
+      if (action_score_accuracy == null && face_landmark_accuracy == null) {
         /* skip extra record without rating */
         continue
       }
@@ -180,8 +192,8 @@ function importRating(args: {
       proxy.action_sample_score_check.push({
         action_sample_score_id: score.score_id,
         checker,
-        action_score_accuracy: accuracy,
-        face_landmark_accuracy: null,
+        action_score_accuracy,
+        face_landmark_accuracy,
       })
       continue
     }
@@ -189,38 +201,88 @@ function importRating(args: {
     /* check row already exists */
     let check = proxy.action_sample_score_check[score.check_id]
 
-    if (check.action_score_accuracy == accuracy) {
-      /* already the same */
-      continue
+    let action_score_accuracy_not_matched =
+      action_score_accuracy != null &&
+      check.action_score_accuracy != null &&
+      action_score_accuracy != check.action_score_accuracy
+
+    let face_landmark_accuracy_not_matched =
+      face_landmark_accuracy != null &&
+      check.face_landmark_accuracy != null &&
+      face_landmark_accuracy != check.face_landmark_accuracy
+
+    /* update database for new rating */
+    if (action_score_accuracy != null && check.action_score_accuracy == null) {
+      check.action_score_accuracy = action_score_accuracy
+      // console.log('update action_score_accuracy:', {
+      //   action_text,
+      //   subject_code,
+      //   action_score_accuracy,
+      // })
+    }
+    if (
+      face_landmark_accuracy != null &&
+      check.face_landmark_accuracy == null
+    ) {
+      check.face_landmark_accuracy = face_landmark_accuracy
+      // console.log('update face_landmark_accuracy:', {
+      //   action_text,
+      //   subject_code,
+      //   face_landmark_accuracy,
+      // })
     }
 
-    if (accuracy == null) {
-      /* the rating was directly input in the website, not in excel */
-      continue
+    if (
+      action_score_accuracy_not_matched ||
+      face_landmark_accuracy_not_matched
+    ) {
+      /* inconsistent accuracy */
+      // console.debug('Inconsistent accuracy:', {
+      //   action_text,
+      //   subject_code,
+      //   score,
+      //   // action_score_accuracy: {
+      //   //   db: formatAccuracy(check.action_score_accuracy),
+      //   //   excel: formatAccuracy(action_score_accuracy),
+      //   // },
+      //   face_landmark_accuracy: {
+      //     db: formatAccuracy(check.face_landmark_accuracy),
+      //     excel: formatAccuracy(face_landmark_accuracy),
+      //   },
+      // })
+      // throw new Error(`Inconsistent accuracy for action`)
     }
-
-    if (check.action_score_accuracy == null) {
-      /* import new rating */
-      check.action_score_accuracy = accuracy
-      continue
-    }
-
-    /* inconsistent accuracy */
-    console.debug('Inconsistent accuracy:', {
-      action_text,
-      subject_code,
-      // score,
-      accuracy: {
-        db: formatAccuracy(check.action_score_accuracy),
-        excel: formatAccuracy(accuracy),
-      },
-    })
-    // throw new Error(`Inconsistent accuracy for action`)
   }
 }
 
-importRating({
-  action_score_accuracy_col: 'O',
-  action_text: '2: Frowning v1',
-  checker: 'round_1',
-})
+;`
+[O,AA] 2: Frowning v1
+[P,AB] 3: Open jaw wide v2
+[Q,AC] 3: Open jaw wide v3
+[R,AD] 4: Jaw left v1
+[S,AE] 4: Jaw left v2
+[T,AF] 5: Jaw right v1
+[U,AG] 5: Jaw right v2
+[V,AH] 6: Lip retraction v1
+[W,AI] 7: Lip protrusion v1
+[X,AJ] 7: Lip protrusion v2
+[Y,AK] 12: Puff Cheek v1
+[Z,AL] 12: Puff Cheek v2
+`
+  .trim()
+  .split('\n')
+  // .slice(6, 12)
+  .forEach(line => {
+    let parts = line.trim().split(' ')
+    let [action_score_accuracy_col, face_landmark_accuracy_col] = parts[0]
+      .replace('[', '')
+      .replace(']', '')
+      .split(',')
+    let action_text = parts.slice(1).join(' ')
+    importRating({
+      action_score_accuracy_col,
+      face_landmark_accuracy_col,
+      action_text,
+      checker: 'round_1',
+    })
+  })
