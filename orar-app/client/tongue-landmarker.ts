@@ -14,9 +14,7 @@ export let config = {
 }
 
 export async function createTongueLandmarker() {
-  const modelPath = './saved_models/best_web_model/model.json'
-  // const modelPath = './saved_models/tongue_model/model.json'
-  // const modelPath = './saved_models/yolo11n-pose_web_model/model.json'
+  let modelPath = './saved_models/tongue_models/tongue_landmarker/v1/model.json'
   let tongueModel = await tf.loadGraphModel(modelPath)
   return tongueModel
 }
