@@ -432,6 +432,81 @@ function calc3DPolygonArea(points: NormalizedLandmark[]) {
   return area
 }
 
+//new method to calc cheek volume with tetrahedron volume
+function calcCheekVolume(points: NormalizedLandmark[]) {
+  // 计算脸颊中心点作为参考点
+  const centerPoint = points.reduce(
+    (acc, point) => ({
+      x: acc.x + point.x,
+      y: acc.y + point.y,
+      z: acc.z + point.z,
+      visibility: 1,
+    }),
+    { x: 0, y: 0, z: 0, visibility: 1 },
+  )
+
+  centerPoint.x /= points.length
+  centerPoint.y /= points.length
+  centerPoint.z /= points.length
+
+  // 计算到中心点的总体积
+  let totalVolume = 0
+  for (let i = 0; i < points.length; i++) {
+    const p1 = points[i]
+    const p2 = points[(i + 1) % points.length]
+
+    // 计算四面体体积
+    totalVolume += calcTetrahedronVolume(centerPoint, p1, p2, {
+      x: centerPoint.x,
+      y: centerPoint.y,
+      z: centerPoint.z + 0.1, // 添加一个偏移点来构建四面体
+      visibility: 1,
+    })
+  }
+
+  return Math.abs(totalVolume)
+}
+
+function calcTetrahedronVolume(
+  p1: NormalizedLandmark,
+  p2: NormalizedLandmark,
+  p3: NormalizedLandmark,
+  p4: NormalizedLandmark,
+) {
+  // 计算四面体体积：V = |a·(b×c)| / 6
+  // 其中 a、b、c 是从一个顶点到其他三个顶点的向量
+  const a = {
+    x: p2.x - p1.x,
+    y: p2.y - p1.y,
+    z: p2.z - p1.z,
+  }
+
+  const b = {
+    x: p3.x - p1.x,
+    y: p3.y - p1.y,
+    z: p3.z - p1.z,
+  }
+
+  const c = {
+    x: p4.x - p1.x,
+    y: p4.y - p1.y,
+    z: p4.z - p1.z,
+  }
+
+  // 计算叉积 b×c
+  const crossProduct = {
+    x: b.y * c.z - b.z * c.y,
+    y: b.z * c.x - b.x * c.z,
+    z: b.x * c.y - b.y * c.x,
+  }
+
+  // 计算点积 a·(b×c)
+  const volume =
+    (a.x * crossProduct.x + a.y * crossProduct.y + a.z * crossProduct.z) / 6
+
+  return Math.abs(volume)
+}
+
 export type TongueKeyPoint = { x: number; y: number }
 export type TongueKeyPoints = [
   tip_mid: TongueKeyPoint,
