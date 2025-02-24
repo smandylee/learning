@@ -168,7 +168,7 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][152],
   )
 
-  let rightCheekSpace = calc3DPolygonArea([
+  let rightCheekPoints = [
     faceLandmarkResult.faceLandmarks[0][36],
     faceLandmarkResult.faceLandmarks[0][205],
     faceLandmarkResult.faceLandmarks[0][187],
@@ -182,7 +182,10 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][92],
     faceLandmarkResult.faceLandmarks[0][165],
     faceLandmarkResult.faceLandmarks[0][203],
-  ])
+  ]
+  let rightCheekSpace = calc3DPolygonArea(rightCheekPoints)
+  // for square version
+  // let rightCheekVolume = calcCheekVolume(rightCheekPoints)
 
   let leftCheekSpace = calc3DPolygonArea([
     faceLandmarkResult.faceLandmarks[0][423],
