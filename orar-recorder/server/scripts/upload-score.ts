@@ -10,14 +10,28 @@ import { execSync } from 'child_process'
 import { startTimer } from '@beenotung/tslib'
 
 async function main() {
-  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  for (let action_id of recorder_action_ids) {
-    await upload(action_id)
+  let action_scores = [
+    { action_id: 2, version: 'v1' },
+    { action_id: 3, version: 'v2' },
+    { action_id: 3, version: 'v3' },
+    { action_id: 4, version: 'v1' },
+    { action_id: 4, version: 'v2' },
+    { action_id: 5, version: 'v1' },
+    { action_id: 5, version: 'v2' },
+    { action_id: 6, version: 'v1' },
+    { action_id: 7, version: 'v1' },
+    { action_id: 7, version: 'v2' },
+    { action_id: 12, version: 'v1' },
+    { action_id: 12, version: 'v2' },
+  ]
+  for (let action_score of action_scores) {
+    await upload(action_score)
   }
 }
 
-async function upload(action_id: number) {
-  console.log('upload:', { action_id })
+async function upload(args: { action_id: number; version: string }) {
+  let { action_id, version } = args
+  console.log('upload:', { action_id, version })
 
   /* only include action sample appearing in the server */
   // call getActionSamples() API
@@ -65,18 +79,21 @@ async function upload(action_id: number) {
     }
   }
 
-  let action_sample_scores = pick(proxy.action_sample_score, [
-    'id',
-    'action_sample_id',
-    'version',
-    'score_min',
-    'score_max',
-    'score_min_file_id',
-    'score_max_file_id',
-    'frames',
-    'fps',
-    'is_final',
-  ]).filter(score =>
+  let action_sample_scores = pick(
+    proxy.action_sample_score,
+    [
+      'id',
+      'action_sample_id',
+      'score_min',
+      'score_max',
+      'score_min_file_id',
+      'score_max_file_id',
+      'frames',
+      'fps',
+      'is_final',
+    ],
+    { version },
+  ).filter(score =>
     action_samples.find(sample => sample.id == score.action_sample_id),
   )
   let files = pick(proxy.file, ['id', 'filename', 'size'], {
@@ -98,6 +115,8 @@ async function upload(action_id: number) {
   })
 
   let text = JSON.stringify({
+    action_id,
+    version,
     action_samples,
     action_sample_scores,
     files,
@@ -105,7 +124,7 @@ async function upload(action_id: number) {
   console.log('json.length:', text.length.toLocaleString())
   writeFileSync('res/upload-score.json', text)
 
-  // call importActionScores() API
+  // check for new files: call importActionScores() API
   res = await fetch(`${env.REMOTE_ORIGIN}/api/actions/samples/score`, {
     method: 'POST',
     headers: {
@@ -141,7 +160,7 @@ async function upload(action_id: number) {
     { stdio: 'inherit' },
   )
 
-  // upload data
+  // upload data: call importActionScores() API
   res = await fetch(`${env.REMOTE_ORIGIN}/api/actions/samples/score`, {
     method: 'POST',
     headers: {
