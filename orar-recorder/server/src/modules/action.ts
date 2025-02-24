@@ -634,7 +634,7 @@ defAPI('GET', '/actions/with-score', {
   },
 })
 
-let select_action_snapshots = db.prepare<
+export let select_action_snapshots = db.prepare<
   { action_id: number; version: string; checker: string },
   {
     filename: string
