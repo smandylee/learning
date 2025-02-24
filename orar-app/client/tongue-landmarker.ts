@@ -13,7 +13,9 @@ export let config = {
   num_keypoints,
 }
 
-export async function createTongueLandmarker() {
+export type TongueLandmarker = tf.GraphModel
+
+export async function createTongueLandmarker(): Promise<TongueLandmarker> {
   let modelPath = './saved_models/tongue_models/tongue_landmarker/v1/model.json'
   let tongueModel = await tf.loadGraphModel(modelPath)
   return tongueModel
@@ -46,14 +48,14 @@ export type Keypoint = {
   visibility: number
 }
 
-export async function detectTongueLandmarks(
-  tongueModel: tf.GraphModel,
+export function detectTongueLandmarks(
+  tongueModel: TongueLandmarker,
   video: HTMLVideoElement,
-): Promise<TongueLandmarkerResult> {
+): TongueLandmarkerResult {
   // TODO tongue keypoint detection
 
   console.time('detect tongue')
-  let outputTensor = tf.tidy(() => {
+  let outputArray = tf.tidy(() => {
     // Convert video frame to tensor
     const imgTensor = tf.browser.fromPixels(video)
 
@@ -73,12 +75,13 @@ export async function detectTongueLandmarks(
 
     // Get prediction results
     const outputTensor = tongueModel.predict(inputTensor) as tf.Tensor
-    return outputTensor
+    const outputArray = outputTensor.arraySync()
+    return outputArray
   })
 
   // array: 1 x 23 x 336
-  const predictions = checkTensorOutput(await outputTensor.array())
-  outputTensor.dispose()
+  const predictions = checkTensorOutput(outputArray)
+  // outputTensor.dispose()
   console.timeEnd('detect tongue')
 
   let tongue_landmarks: Landmark[] = []

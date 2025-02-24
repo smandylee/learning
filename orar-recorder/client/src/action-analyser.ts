@@ -2,6 +2,10 @@ import {
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
+import {
+  detectTongueLandmarks,
+  TongueLandmarkerResult,
+} from './tongue-landmarker'
 import { getFaceBlendshape } from './face-landmarker'
 
 let { abs } = Math
@@ -70,11 +74,24 @@ export type ActionId =
   | typeof TongueRight
   | typeof DDK_Pa
 
+export function actionClassify(action_id: ActionId) {
+  switch (action_id) {
+    case TongueUp:
+    case TongueDown:
+    case TongueLeft:
+    case TongueRight:
+      return 'tongue' as const
+    default:
+      return 'face' as const
+  }
+}
+
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
+  tongueLandmarkResult: TongueLandmarkerResult
 }): { score: number; version: string } {
-  let { action_id, faceLandmarkResult } = args
+  let { action_id, faceLandmarkResult, tongueLandmarkResult } = args
 
   let upperLip = calcMidpoint(
     faceLandmarkResult.faceLandmarks[0][11],
@@ -330,6 +347,7 @@ export function calcActionScore(args: {
     }
     case TongueLeft: {
       // TODO detect tongue left
+      tongueLandmarkResult.tongue_landmarks[3]
       let score = 0.5
       let version = 'dummy'
       return { score, version }

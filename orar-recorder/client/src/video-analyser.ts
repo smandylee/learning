@@ -1,5 +1,5 @@
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
-import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
+import { actionClassify, ActionId, calcActionScore } from './action-analyser'
 import {
   getAnalysisResult,
   getJawVideoForAlternativeAnalysis,
@@ -13,6 +13,11 @@ import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { check_admin_password_for_sync } from './utils'
 import { getFaceLandmarker } from './singleton'
 import { createFaceLandmarksCanvas } from './canvas'
+import {
+  createTongueLandmarker,
+  detectTongueLandmarks,
+  TongueLandmarkerResult,
+} from './tongue-landmarker'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -81,7 +86,12 @@ async function analyzeVideo(args: {
   drawingUtils: DrawingUtils
 }) {
   let { canvas, context, drawingUtils } = args
+
+  let actionType = actionClassify(args.action_id)
+
   let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
+  let tongueLandmarker =
+    actionType == 'tongue' ? await createTongueLandmarker() : null
 
   let video = document.createElement('video')
   video.style.maxWidth = 'calc(100dvw - 1rem)'
@@ -184,9 +194,13 @@ async function analyzeVideo(args: {
     let frameTime = video.currentTime
     let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
+      let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
+        ? detectTongueLandmarks(tongueLandmarker, video)
+        : { tongue_landmarks: [] }
       let scoreResult = calcActionScore({
         action_id: args.action_id,
         faceLandmarkResult,
+        tongueLandmarkResult,
       })
       let score = scoreResult.score
       if (score < score_min) {
