@@ -903,19 +903,21 @@ cameraControlBtn.addEventListener('click', () => {
               wrong++
               continue
             }
-            switch (snapshot.action_score_accuracy) {
-              case 0:
-                score_inaccurate++
-                break
-              case 0.5:
-                score_partially_accurate++
-                break
-              case 1:
-                score_accurate++
-                break
-              case null:
-                score_unrated++
-                break
+            if (!snapshot.wrong_video_time) {
+              switch (snapshot.action_score_accuracy) {
+                case 0:
+                  score_inaccurate++
+                  break
+                case 0.5:
+                  score_partially_accurate++
+                  break
+                case 1:
+                  score_accurate++
+                  break
+                case null:
+                  score_unrated++
+                  break
+              }
             }
             switch (snapshot.face_landmark_accuracy) {
               case 0:
@@ -952,7 +954,6 @@ cameraControlBtn.addEventListener('click', () => {
           action.action_score_unchecked = score_unrated
 
           action.face_landmark_checked =
-            wrong +
             landmark_inaccurate +
             landmark_partially_accurate +
             landmark_accurate

@@ -535,8 +535,8 @@ select
 , count(action_sample_score.id) as has_score
 , max(score_max) as max
 , min(score_max) as min
-, sum(case when action_score_accuracy is not null then 1 else 0 end) as action_score_accuracy_rated
-, sum(case when action_score_accuracy is null then 1 else 0 end) as action_score_accuracy_unrated
+, sum(case when action_score_accuracy is not null or wrong_video_time is not null then 1 else 0 end) as action_score_accuracy_rated
+, sum(case when action_score_accuracy is null and wrong_video_time is null then 1 else 0 end) as action_score_accuracy_unrated
 , sum(case when face_landmark_accuracy is not null then 1 else 0 end) as face_landmark_accuracy_rated
 , sum(case when face_landmark_accuracy is null then 1 else 0 end) as face_landmark_accuracy_unrated
 , sum(case when wrong_video_time is not null then 1 else 0 end) as wrong
@@ -611,10 +611,10 @@ defAPI('GET', '/actions/with-score', {
           no_score: true,
         })
         let pending = total - has_score - no_score - aborted
-        let action_score_checked = action_score_accuracy_rated + wrong
-        let action_score_unchecked = action_score_accuracy_unrated - wrong
-        let face_landmark_checked = face_landmark_accuracy_rated + wrong
-        let face_landmark_unchecked = face_landmark_accuracy_unrated - wrong
+        let action_score_checked = action_score_accuracy_rated
+        let action_score_unchecked = action_score_accuracy_unrated
+        let face_landmark_checked = face_landmark_accuracy_rated
+        let face_landmark_unchecked = face_landmark_accuracy_unrated
 
         return {
           ...rest,
