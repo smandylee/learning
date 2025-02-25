@@ -71,7 +71,7 @@ let runBatch = (timer: Timer) => {
 runBatch = db.transaction(runBatch)
 runBatch = logDB.transaction(runBatch)
 
-async function migrateLog() {
+export async function migrateLog() {
   let n = count_log.get()!
   let timer = startTimer('migrate log')
   timer.setEstimateProgress(n)
@@ -87,5 +87,3 @@ async function migrateLog() {
   timer.end()
   db.exec('vacuum')
 }
-
-migrateLog()

@@ -6,6 +6,8 @@ import { backupDB, db, dbFile } from './src/db'
 import { find, seedRow, truncate } from 'better-sqlite3-proxy'
 import { env } from './src/env'
 import { get_word } from './src/word'
+import './log-store'
+import { migrateLog } from './src/log-store'
 
 let excelRowParser = object({
   'old order': optional(int()),
@@ -95,6 +97,7 @@ async function main() {
     level_id: 1,
   }
 
+  await migrateLog()
   await backupDB()
 
   if (env.NODE_ENV === 'production') {
