@@ -18,6 +18,7 @@ import {
   detectTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
+import { showError } from './alert'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -67,7 +68,10 @@ if (isActivated) {
   function start() {
     main({ canvas, context, drawingUtils }).catch(error => {
       console.error(error)
-      alert(String(error))
+      showError({
+        title: 'Failed to analyze video',
+        message: String(error),
+      })
     })
   }
 
