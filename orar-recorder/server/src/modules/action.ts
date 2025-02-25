@@ -1075,8 +1075,6 @@ defAPI('POST', '/actions/samples/score', {
           frames: int(),
           fps: float(),
           is_final: nullable(boolean()),
-          action_score_accuracy: nullable(float()),
-          face_landmark_accuracy: nullable(float()),
         }),
       ),
       files: array(
