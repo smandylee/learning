@@ -61,8 +61,9 @@ if (isActivated) {
     dialog.querySelector('.resumeBtn')!.addEventListener('click', () => {
       dialog.remove()
       document.body.classList.remove('paused')
-      start()
+      refreshTimer = start()
     })
+    clearTimeout(refreshTimer)
   })
 
   function start() {
@@ -73,17 +74,18 @@ if (isActivated) {
         message: String(error),
       })
     })
+    let refreshTimer = setTimeout(
+      () => {
+        location.reload()
+      },
+      1000 * 7 * 20,
+    )
+    return refreshTimer
   }
 
-  start()
+  let refreshTimer = start()
 
   // refresh the page to avoid getting stuck on video loading, in unsupervised mode
-  setTimeout(
-    () => {
-      location.reload()
-    },
-    1000 * 7 * 20,
-  )
 }
 
 function isPaused() {
