@@ -113,6 +113,8 @@ import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
 import { getFaceLandmarker } from './singleton'
 
+let is_local = location.hostname.includes('localhost')
+
 let device_id_promise = autoLoadDeviceToken()
 
 let admin_password = new URLSearchParams(location.search).get('admin')
@@ -838,6 +840,9 @@ cameraControlBtn.addEventListener('click', () => {
     })
     actionList.textContent = ''
     for (let action of actions) {
+      if (is_local && action.version !== 'v4') {
+        continue
+      }
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
       querySelector('.action-name', row).textContent =
         `${action.id}: ${action.name}`
@@ -1119,9 +1124,7 @@ cameraControlBtn.addEventListener('click', () => {
         return { snapshots }
       }
       function toVideoLink(filename: string) {
-        let prefix = location.origin.includes('localhost')
-          ? '/videos/'
-          : '/uploads/sample/'
+        let prefix = is_local ? '/videos/' : '/uploads/sample/'
         // e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mp4-v2-max.jpg
         let parts = filename.split('.')
         filename = parts[0] + '.' + parts[1].split('-')[0]
@@ -3877,9 +3880,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
   }
 }
 
-if (
-  location.origin.includes('localhost') &&
-  !location.search.includes('mode=')
-) {
+if (is_local && !location.search.includes('mode=')) {
   scoreAnalysisBtn.onclick(null as any)
 }

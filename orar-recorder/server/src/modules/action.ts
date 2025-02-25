@@ -1308,6 +1308,24 @@ where action_id = :action_id
   and action_sample_score.is_final = 1
 `)
 
+export function calcAge(args: { date_of_birth: string; upload_time: number }) {
+  let birth_time = new Date(args.date_of_birth).getTime()
+  let age = (args.upload_time - birth_time) / YEAR
+  return age
+}
+
+export function calcAgeGroup(age: number) {
+  if (20 <= age && age < 30) return '20-30'
+  if (30 <= age && age < 40) return '30-40'
+  if (40 <= age && age < 50) return '40-50'
+  if (50 <= age && age < 60) return '50-60'
+  if (60 <= age && age < 70) return '60-70'
+  if (70 <= age && age < 80) return '70-80'
+  if (80 <= age && age < 90) return '80-90'
+  throw new Error('age out of range: ' + age)
+  // return 'unknown'
+}
+
 export function getActionScoreRangeByAgeGroup(args: {
   action_id: number
   age_min: number
@@ -1322,7 +1340,10 @@ export function getActionScoreRangeByAgeGroup(args: {
       sampler_id: sampler.id!,
       no_score: false,
     })) {
-      let age = (action_sample.upload_time - birth_time) / YEAR
+      let age = calcAge({
+        date_of_birth: sampler.date_of_birth!,
+        upload_time: action_sample.upload_time!,
+      })
       if (age < args.age_min || age > args.age_max) continue
       let score = find(proxy.action_sample_score, {
         is_final: true,
