@@ -386,8 +386,6 @@ export type ImportActionScoresInput = {
       frames: number
       fps: number
       is_final: null | boolean
-      action_score_accuracy: null | number
-      face_landmark_accuracy: null | number
     }>
     files: Array<{
       id: number
