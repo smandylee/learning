@@ -1,31 +1,56 @@
-import { filter, notNull } from 'better-sqlite3-proxy'
+import { del, filter, notNull } from 'better-sqlite3-proxy'
 import { ActionSample, proxy } from '../src/proxy'
 import { db } from '../src/db'
 import { getFinalSamples, groupFinalSamples } from '../src/final-video'
 
-// let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-// let recorder_action_ids = [3]
-let recorder_action_ids: number[] = []
+const AllVersion = null
+
+let action_scores = [
+  { action_id: 2, version: 'v1' },
+  // { action_id: 3, version: 'v2' },
+  { action_id: 3, version: 'v3' },
+  // { action_id: 4, version: 'v1' },
+  // { action_id: 4, version: 'v2' },
+  // { action_id: 5, version: 'v1' },
+  // { action_id: 5, version: 'v2' },
+  // { action_id: 6, version: 'v1' },
+  // { action_id: 7, version: 'v1' },
+  // { action_id: 7, version: 'v2' },
+  // { action_id: 12, version: 'v1' },
+  // { action_id: 12, version: 'v2' },
+]
 
 function reset_by_action_ids() {
-  recorder_action_ids.forEach(action_id => {
-    console.log('resetting score:', { action_id })
+  for (let { action_id, version } of action_scores) {
+    console.log('resetting score:', { action_id, version })
     let samples = filter(proxy.action_sample, { action_id })
     samples.forEach(sample => {
-      reset_sample(sample)
+      reset_score({ sample, version })
     })
-  })
+  }
 }
 
 db.transaction(reset_by_action_ids)()
 
-function reset_sample(sample: ActionSample) {
+function reset_score(args: {
+  sample: ActionSample
+  version: string | typeof AllVersion
+}) {
+  let { sample, version } = args
+
   // delete score
-  let scores = filter(proxy.action_sample_score, {
-    action_sample_id: sample.id!,
-  })
+  let scores = filter(
+    proxy.action_sample_score,
+    version == AllVersion
+      ? { action_sample_id: sample.id! }
+      : { action_sample_id: sample.id!, version },
+  )
+
   for (let score of scores) {
     let { score_max_file_id, score_min_file_id } = score
+    del(proxy.action_sample_score_check, {
+      action_sample_score_id: score.id!,
+    })
     delete proxy.action_sample_score[score.id!]
     delete proxy.file[score_max_file_id]
     delete proxy.file[score_min_file_id]
@@ -42,7 +67,7 @@ function discard_subjects_not_included_in_main_study() {
     let demographic = proxy.sampler_demographic[sample.sampler_id!]
     if (demographic?.inclusion_in_main_study == 'yes') continue
     console.log('reset sample:', peekSample(sample))
-    reset_sample(sample)
+    reset_score({ sample, version: AllVersion })
   }
 }
 
@@ -57,7 +82,7 @@ function discard_non_final_samples() {
         final: peekSample(final),
         row: peekSample(row),
       })
-      reset_sample(row)
+      reset_score({ sample: row, version: AllVersion })
     }
   }
 }
