@@ -252,7 +252,7 @@ export function calcActionScore(args: {
 
       // jaw left v4
       // use the eye distance and the left jaw distance
-      let score = leftCheekDistance / eyesDistance
+      let score = leftCheekDistance / eyeInnerDistance
       let version = 'v4'
       return { score, version }
     }
@@ -277,7 +277,7 @@ export function calcActionScore(args: {
 
       // jaw right v4
       // use the eye distance and the right jaw distance
-      let score = rightCheekDistance / eyesDistance
+      let score = rightCheekDistance / eyeInnerDistance
       let version = 'v4'
       return { score, version }
     }
@@ -289,7 +289,7 @@ export function calcActionScore(args: {
 
       // grin v4
       // use the eye distance and the mouth width
-      let score = mouthWidth / eyesDistance
+      let score = mouthWidth / eyeInnerDistance
       let version = 'v4'
       return { score, version }
     }
@@ -306,7 +306,7 @@ export function calcActionScore(args: {
 
       // pout v4
       // use the eye distance and the mouth height
-      let score = lipProtrusion / eyesDistance
+      let score = lipProtrusion / eyeInnerDistance
       let version = 'v4'
       return { score, version }
     }
@@ -332,7 +332,7 @@ export function calcActionScore(args: {
 
       // puff cheek v4
       // use the eye distance and the cheek square
-      let score = (rightCheekSpace + leftCheekSpace) / eyesDistance
+      let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
       let version = 'v4'
       return { score, version }
     }
