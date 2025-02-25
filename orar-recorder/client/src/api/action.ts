@@ -367,6 +367,8 @@ export type ImportActionScoresInput = {
     'x-admin-password': string
   }
   body: {
+    action_id: number
+    version: string
     action_samples: Array<{
       id: number
       no_score: boolean
@@ -377,7 +379,6 @@ export type ImportActionScoresInput = {
     action_sample_scores: Array<{
       id: number
       action_sample_id: number
-      version: string
       score_min: number
       score_max: number
       score_min_file_id: number

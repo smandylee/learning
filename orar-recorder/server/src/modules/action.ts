@@ -1053,6 +1053,8 @@ defAPI('POST', '/actions/samples/score', {
   inputParser: object({
     headers: object({ 'x-admin-password': string() }),
     body: object({
+      action_id: id(),
+      version: string(),
       action_samples: array(
         object({
           id: id(),
@@ -1066,7 +1068,6 @@ defAPI('POST', '/actions/samples/score', {
         object({
           id: id(),
           action_sample_id: id(),
-          version: string(),
           score_min: float(),
           score_max: float(),
           score_min_file_id: id(),
@@ -1188,7 +1189,7 @@ defAPI('POST', '/actions/samples/score', {
           proxy.action_sample_score,
           {
             action_sample_id: score.action_sample_id,
-            version: score.version,
+            version: input.body.version,
           },
           {
             score_min: score.score_min,
