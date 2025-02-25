@@ -415,8 +415,8 @@ async function main(args: {
   context: CanvasRenderingContext2D
   drawingUtils: DrawingUtils
 }) {
-  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  // let recorder_action_ids = [3]
+  // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  let recorder_action_ids = [7]
   for (let recorder_action_id of recorder_action_ids) {
     await local_analysis({ recorder_action_id, ...args })
     if (isPaused()) return

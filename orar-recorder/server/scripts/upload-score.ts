@@ -10,7 +10,9 @@ import { execSync } from 'child_process'
 import { startTimer } from '@beenotung/tslib'
 
 async function main() {
-  let action_scores = [
+  let action_scores: { action_id: number; version: string }[] = [
+    /* round 1 */
+    /*
     { action_id: 2, version: 'v1' },
     { action_id: 3, version: 'v2' },
     { action_id: 3, version: 'v3' },
@@ -23,6 +25,17 @@ async function main() {
     { action_id: 7, version: 'v2' },
     { action_id: 12, version: 'v1' },
     { action_id: 12, version: 'v2' },
+    */
+    /* round 2 */
+    /*
+    { action_id: 3, version: 'v4' },
+    { action_id: 4, version: 'v4' },
+    { action_id: 5, version: 'v4' },
+    { action_id: 6, version: 'v4' },
+    { action_id: 7, version: 'v4' },
+    { action_id: 2, version: 'v4' },
+    { action_id: 12, version: 'v4' },
+    */
   ]
   for (let action_score of action_scores) {
     await upload(action_score)
