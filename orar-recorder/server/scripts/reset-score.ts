@@ -7,18 +7,22 @@ const AllVersion = null
 
 let action_scores = [
   { action_id: 2, version: 'v1' },
-  // { action_id: 3, version: 'v2' },
+  { action_id: 3, version: 'v2' },
   { action_id: 3, version: 'v3' },
-  // { action_id: 4, version: 'v1' },
-  // { action_id: 4, version: 'v2' },
-  // { action_id: 5, version: 'v1' },
-  // { action_id: 5, version: 'v2' },
-  // { action_id: 6, version: 'v1' },
-  // { action_id: 7, version: 'v1' },
-  // { action_id: 7, version: 'v2' },
-  // { action_id: 12, version: 'v1' },
-  // { action_id: 12, version: 'v2' },
+  { action_id: 4, version: 'v1' },
+  { action_id: 4, version: 'v2' },
+  { action_id: 5, version: 'v1' },
+  { action_id: 5, version: 'v2' },
+  { action_id: 6, version: 'v1' },
+  { action_id: 7, version: 'v1' },
+  { action_id: 7, version: 'v2' },
+  { action_id: 12, version: 'v1' },
+  { action_id: 12, version: 'v2' },
 ]
+
+action_scores = Array.from(
+  new Set(action_scores.map(score => score.action_id)),
+).map(action_id => ({ action_id, version: 'v4' }))
 
 function reset_by_action_ids() {
   for (let { action_id, version } of action_scores) {
