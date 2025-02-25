@@ -886,6 +886,10 @@ defAPI('GET', '/actions/analysis', {
         process.stdout.write(
           `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
         )
+      }).catch((res: Response) => {
+        throw new Error(
+          `Failed to download file: ${url}, status: ${res.status}`,
+        )
       })
       console.log()
     }
