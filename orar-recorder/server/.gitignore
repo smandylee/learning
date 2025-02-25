@@ -9,6 +9,8 @@ dist
 *.sqlite3-shm
 *.sqlite3-wal
 dump.sql
+db.sql
+log.sql
 *.zst
 *.xz
 uploads/
