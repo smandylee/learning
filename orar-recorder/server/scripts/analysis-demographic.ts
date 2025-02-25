@@ -34,7 +34,8 @@ type Sample = {
   gender: string
   date_of_birth: string
   score: number
-  accuracy: number
+  action_score_accuracy: number | null
+  face_landmark_accuracy: number | null
   upload_time: number
 }
 
@@ -47,7 +48,8 @@ select
 , gender
 , date_of_birth
 , score_max as score
-, action_score_accuracy as accuracy
+, action_score_accuracy
+, face_landmark_accuracy
 , action_sample.upload_time
 from action_sample_score
 inner join action_sample on action_sample.id = action_sample_id
@@ -110,6 +112,7 @@ let action_scores = select_action_scores.all()
 
 let results: object[] = []
 let formula_results: object[] = []
+let face_landmark_results: object[] = []
 
 let all_rows: object[] = []
 let exclude_inaccurate_rows: object[] = []
@@ -124,7 +127,9 @@ for (let { action_id, action_name, version } of action_scores) {
   })
   function filter_group(filter: string, samples: Sample[]) {
     let total = samples.length
-    let unrated = samples.filter(sample => sample.accuracy == null).length
+    let unrated = samples.filter(
+      sample => sample.action_score_accuracy == null,
+    ).length
     if (unrated == total) {
       return []
     }
@@ -173,35 +178,67 @@ for (let { action_id, action_name, version } of action_scores) {
     }))
   }
   all_rows.push(...filter_group('include-all', samples))
+  // samples.filter(sample => sample.action_score_accuracy != null),
   exclude_inaccurate_rows.push(
     ...filter_group(
       'exclude-inaccurate',
-      samples.filter(sample => sample.accuracy > 0),
+      samples.filter(sample => sample.action_score_accuracy! > 0),
     ),
   )
   accuracy_only_rows.push(
     ...filter_group(
       'accuracy-only',
-      samples.filter(sample => sample.accuracy == 1),
+      samples.filter(sample => sample.action_score_accuracy == 1),
     ),
   )
 
-  let accuracy_groups = binArrayBy(samples, sample => sample.accuracy)
-  if (samples.every(sample => sample.accuracy != null)) {
+  let action_score_accuracy_groups = binArrayBy(
+    samples,
+    sample => sample.action_score_accuracy,
+  )
+  let face_landmark_accuracy_groups = binArrayBy(
+    samples,
+    sample => sample.face_landmark_accuracy,
+  )
+  if (
+    (action_score_accuracy_groups.get(1)?.length ?? 0) +
+    (action_score_accuracy_groups.get(0.5)?.length ?? 0) +
+    (action_score_accuracy_groups.get(0)?.length ?? 0)
+  ) {
     formula_results.push({
       action_id,
       action_name,
       version,
       total_samples: samples.length,
-      accurate: accuracy_groups.get(1)?.length ?? 0,
-      partially_accurate: accuracy_groups.get(0.5)?.length ?? 0,
-      inaccurate: accuracy_groups.get(0)?.length ?? 0,
+      accurate: action_score_accuracy_groups.get(1)?.length ?? 0,
+      partially_accurate: action_score_accuracy_groups.get(0.5)?.length ?? 0,
+      inaccurate: action_score_accuracy_groups.get(0)?.length ?? 0,
+    })
+  }
+  if (
+    (face_landmark_accuracy_groups.get(1)?.length ?? 0) +
+    (face_landmark_accuracy_groups.get(0.5)?.length ?? 0) +
+    (face_landmark_accuracy_groups.get(0)?.length ?? 0)
+  ) {
+    face_landmark_results.push({
+      action_id,
+      action_name,
+      version,
+      total_samples: samples.length,
+      accurate: face_landmark_accuracy_groups.get(1)?.length ?? 0,
+      partially_accurate: face_landmark_accuracy_groups.get(0.5)?.length ?? 0,
+      inaccurate: face_landmark_accuracy_groups.get(0)?.length ?? 0,
     })
   }
 }
 
 saveFile('res/anova.json', results)
-saveFile('res/formula.csv', to_csv(json_to_csv(formula_results)))
+
+saveFile('res/formula-accuracy.csv', to_csv(json_to_csv(formula_results)))
+saveFile(
+  'res/face-landmark-accuracy.csv',
+  to_csv(json_to_csv(face_landmark_results)),
+)
 
 saveFile('res/by-demographic/all-rows.csv', to_csv(json_to_csv(all_rows)))
 saveFile(
