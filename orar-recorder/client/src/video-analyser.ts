@@ -72,6 +72,14 @@ if (isActivated) {
   }
 
   start()
+
+  // refresh the page to avoid getting stuck on video loading, in unsupervised mode
+  setTimeout(
+    () => {
+      location.reload()
+    },
+    1000 * 7 * 20,
+  )
 }
 
 function isPaused() {
