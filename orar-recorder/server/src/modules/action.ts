@@ -34,6 +34,9 @@ import { renameFile } from '../uploads'
 import { writeFile } from 'fs/promises'
 import { download_file } from '@beenotung/tslib/download-file'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
+import { TaskQueue } from '@beenotung/tslib/task/task-queue'
+
+let downloadFileQueue = new TaskQueue()
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -882,15 +885,17 @@ defAPI('GET', '/actions/analysis', {
       // download video
       let url = `${env.REMOTE_ORIGIN}/uploads/sample/${filename}`
       console.log()
-      await download_file(url, filePath, progress => {
-        process.stdout.write(
-          `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
-        )
-      }).catch((res: Response) => {
-        throw new Error(
-          `Failed to download file: ${url}, status: ${res.status}`,
-        )
-      })
+      await downloadFileQueue.runTask(() =>
+        download_file(url, filePath, progress => {
+          process.stdout.write(
+            `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
+          )
+        }).catch((res: Response) => {
+          throw new Error(
+            `Failed to download file: ${url}, status: ${res.status}`,
+          )
+        }),
+      )
       console.log()
     }
     let ext = extname(filename)
