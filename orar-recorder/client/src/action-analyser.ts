@@ -149,7 +149,7 @@ export function calcActionScore(args: {
   // )
 
   let lipProtrusion = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][14],
+    faceLandmarkResult.faceLandmarks[0][0],
     faceLandmarkResult.faceLandmarks[0][1],
   )
 
