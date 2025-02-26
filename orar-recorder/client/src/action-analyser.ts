@@ -40,23 +40,23 @@ export const Pout = 5
 /* Frowning */
 export const Frown = 6
 
-/* puff cheek */
+/* Puff Cheek */
 /* 鼓腮 */
 export const PuffCheek = 7
 
-/* tongue Up */
+/* Tongue Up */
 /* 舌头向上 */
 export const TongueUp = 8
 
-/* tongue Down */
+/* Tongue Down */
 /* 舌头向下 */
 export const TongueDown = 9
 
-/* tongue Left */
+/* Tongue Left */
 /* 舌头左移 */
 export const TongueLeft = 10
 
-/* tongue Right */
+/* Tongue Right */
 /* 舌头右移 */
 export const TongueRight = 11
 
