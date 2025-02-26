@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Analysis</title>
+    <style>
+      canvas {
+        outline: 1px solid red;
+        image-rendering: pixelated;
+      }
+      #progress-canvas {
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Audio Analysis</h1>
+    <button id="record-button">Record</button>
+    <button id="stop-button">Stop</button>
+
+    <p id="audio-message"></p>
+
+    <div style="position: relative">
+      <canvas id="audio-canvas"></canvas>
+      <canvas
+        id="progress-canvas"
+        style="position: absolute; top: 0; left: 0"
+      ></canvas>
+      <!-- Add waveform visualization section -->
+      <div id="waveform-message"></div>
+      <canvas id="waveform-canvas"></canvas>
+
+      <div id="time-domain-message"></div>
+      <canvas id="time-domain-canvas"></canvas>
+      <div id="frequency-message"></div>
+      <canvas id="frequency-canvas"></canvas>
+      <div id="spectrogram-message"></div>
+      <canvas id="spectrogram-canvas"></canvas>
+    </div>
+    <script src="dist/rt.js"></script>
+  </body>
+</html>

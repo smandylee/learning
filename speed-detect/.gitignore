@@ -11,3 +11,4 @@ dist/
 *.mp3
 python_modules
 res/**/*.mp4
+res
