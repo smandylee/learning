@@ -342,12 +342,12 @@ export function calcActionScore(args: {
 
       // jaw left v4
       // use the eye distance and the left jaw distance
-      // let score = leftCheekDistance / eyeInnerDistance
-      // let version = 'v4'
+      let score = leftCheekDistance / eyeInnerDistance
+      let version = 'v4'
 
-      let formula = ActionFormula.jaw_left_v5
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
+      // let formula = ActionFormula.jaw_left_v5
+      // let score = formula.calcScore(faceLandmarkResult)
+      // let version = formula.version
 
       return { score, version }
     }
@@ -372,12 +372,12 @@ export function calcActionScore(args: {
 
       // jaw right v4
       // use the eye distance and the right jaw distance
-      // let score = rightCheekDistance / eyeInnerDistance
-      // let version = 'v4'
+      let score = rightCheekDistance / eyeInnerDistance
+      let version = 'v4'
 
-      let formula = ActionFormula.jaw_right_v5
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
+      // let formula = ActionFormula.jaw_right_v5
+      // let score = formula.calcScore(faceLandmarkResult)
+      // let version = formula.version
 
       return { score, version }
     }

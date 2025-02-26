@@ -115,7 +115,7 @@ import { getFaceLandmarker } from './singleton'
 import { drawActionFormula, lookupActionFormula } from './action-analyser'
 
 let is_local = location.hostname.includes('localhost')
-let dev_formula_version = 'v5'
+let dev_formula_version = 'v4'
 let is_dev_formula = is_local
 
 let device_id_promise = autoLoadDeviceToken()

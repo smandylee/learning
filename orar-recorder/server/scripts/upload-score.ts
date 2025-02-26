@@ -36,6 +36,11 @@ async function main() {
     { action_id: 2, version: 'v4' },
     { action_id: 12, version: 'v4' },
     */
+    /* round 3 */
+    /*
+    { action_id: 4, version: 'v5' },
+    { action_id: 5, version: 'v5' },
+    */
   ]
   for (let action_score of action_scores) {
     await upload(action_score)
