@@ -4,6 +4,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/app.js",
+    "dev:rt": "esbuild --watch src/rt.ts --bundle --outfile=dist/rt.js",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
@@ -16,7 +17,7 @@
   "description": "",
   "devDependencies": {
     "@types/node": "^22.10.6",
-    "esbuild": "^0.24.2",
+    "esbuild": "^0.25.0",
     "rimraf": "^6.0.1",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
@@ -27,6 +28,12 @@
     "dist"
   ],
   "dependencies": {
-    "@beenotung/tslib": "^24.2.1"
+    "@beenotung/tslib": "^24.2.1",
+    "cast.ts": "^1.17.0",
+    "dom-proxy": "^2.3.0",
+    "fft-js": "^0.0.12",
+    "lamejs": "^1.2.1",
+    "mathjs": "^14.2.1",
+    "meyda": "^5.6.3"
   }
 }

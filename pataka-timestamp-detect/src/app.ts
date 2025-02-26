@@ -174,16 +174,68 @@ async function analyzeAudio() {
 let totalDuration;
 let startFrame;
 let endFrame;
+// cut the head and tail to reduce noise
+audioData = audioData.slice(8000, -8000)
 
+// run functions
 if (ah_or_apk == 1 || pitch == 1){
     ({ totalDuration, startFrame, endFrame } = detectaudiolength(normalized, sampleRate));
     console.log('a');
 }
 else{
-    let timestamps = detectTimestamps(normalized, sampleRate);
-    totalDuration = calculateTotalDuration(timestamps);
-    drawFFT_frew(audioData, sampleRate,0,30000)
- 
+    //let timestamps = detectTimestamps(normalized, sampleRate);
+    //totalDuration = calculateTotalDuration(timestamps);
+    //let [fre_seq,frame_length,position] =slide_window_fft(audioData, sampleRate,300)
+    // console.log('fre_seq',fre_seq)
+    // console.log('frame_length',frame_length)
+    // console.log('position',position)
+    //let detected_range = findImpulseRanges(fre_seq,position,frame_length,1,1)
+    //console.log('detected_range',detected_range)
+    // //detectTimestamps_dualwords(normalized, sampleRate);
+    // drawFFT_frew(audioData, sampleRate,0,30000)
+    const [voicedRanges, noiseRanges] = detectVoiceRegions(audioData, 16000);
+    console.log("noiseRanges",noiseRanges)
+
+    // Assuming previous detection of noise ranges
+    // Apply noise reduction
+    const cleanedAudio = reduceNoiseFloat32(
+        audioData,
+        16000,
+        noiseRanges
+    );
+
+    import Meyda from 'meyda';
+
+    // ... existing audio context setup ...
+    const features = Meyda.extract('mfcc', cleanedAudio, {
+      sampleRate: 16000,
+      windowLength: frame_length,
+      hopLength: hop_length,
+      numberOfMFCCCoefficients: 13
+    });
+    
+    const mfccFeatures: { [key: string]: number[] } = {};
+    for (let i = 0; i < 13; i++) {
+      mfccFeatures[`mfcc_${i}`] = features.mfcc[i];
+    }
+
+
+
+
+
+    let [max_seq,length,max_position] =window_volumn(cleanedAudio, 16000,900)
+    const detected_range = findImpulseRangesTS(
+      max_seq,
+      max_position,
+      cleanedAudio.length,
+      16000,
+      "sample.wav",
+      0.17, //treshold
+      1, //min below
+      2  //min duration
+  );
+
+
     console.log('b');
 }
 
@@ -202,7 +254,7 @@ test(audioData, sampleRate,startFrame,endFrame)
     'Max': max.toLocaleString(),
     'Range': range.toLocaleString(),
     'Volume': volume.toLocaleString(),
-    'Voice Duration': totalDuration.toLocaleString(),
+   // 'Voice Duration': totalDuration.toLocaleString(),
     'Period Frame': period_frame.toLocaleString(),
   })
     .map(([key, value]) => `${key}: ${value}`)
@@ -498,7 +550,7 @@ function detectaudiolength(
       endFrame: end_positiom[end_positiom.length-1]
     }
   }
-
+//detect the magnitude breaks of ah audio
 function detect_audio_level_breaks(
   start_frame: number,
   end_frame: number,
@@ -625,10 +677,174 @@ function detect_audio_level_breaks(
 
  }
 
+// attampt 1: can't identify weak pronounce between words using magnitude domain, not working well
+function detectTimestamps_dualwords( 
+  normalized: Float32Array,
+  sampleRate: number,
+): Timestamps {
+  let frameLength = normalized.length
+  let timestamps: Timestamps = {
+    start_time: [],
+    end_time: [],
+    volume_level: [],
+  }
+
+  let IDLE = 0
+  let STARTED = 1
+  let state = IDLE
+ // let period_frame = estimate_voice_period(audioData, sampleRate)
+  let silent_frame_count_range = 500 // initial is 500,0.0312s 
+  let expected_silent_time = Math.ceil(silent_frame_count_range/period_frame)
+  let sound_frame_count_range = 2000 // initial is 500,0.0312s 
+  let expected_sound_time = Math.ceil(sound_frame_count_range/period_frame)
   
+  // only use the peak value of the audio
+  let seq = normalized.map(value => Math.abs((value - 0.5) * 2));
+  seq = new Float32Array(Array.from({ length: Math.ceil(seq.length / period_frame) }, (_, i) => {
+    let start = i * period_frame;
+    let end = Math.min((i + 1) * period_frame, seq.length);
+    let window = seq.slice(start, end);
+    return Math.max(...window);
+  }).flatMap(val => Array(period_frame).fill(val)));
+  seq = seq.slice(0, normalized.length); // Trim any excess values
+
+  console.log('oti:', normalized[23126]) 
+  console.log('rr:', seq[23126]) 
+
+  //try to evaluate the level of background
+  let avg_voice = seq.reduce((acc, value) => acc + value, 0)/seq.length
+  console.log('avg_voice:', avg_voice) 
+  // get the largest distribution under avg_voice
+  let filtered_voice = Array.from(seq); // Creates a shallow copy of seq
+
+  for (let i = 0; i < filtered_voice.length; i++) {
+      if (filtered_voice[i] > avg_voice) {
+          filtered_voice[i] = 0; // Set value to 0 if it's greater than avg_voice
+      }
+  }
+  console.log('rrsss:', filtered_voice[23126]) 
+  console.log('rr:', seq[23126]) 
+  function computeDistribution(filtered_voice: number[], avg_voice: number) {
+    // Step 1: Filter values greater than 0
+    const positiveValues = filtered_voice.filter(value => value > 0);
+
+    // Step 2: Create bins
+    const binSize = avg_voice / 10;
+    const maxBin = 11 // Ensure we cover the max value
+    const bins: number[] = [];
+    const frequencies: number[] = [];
+
+    // Initialize bins and frequencies
+    for (let i = 0; i <= maxBin; i += binSize) {
+        bins.push(i);
+        frequencies.push(0);
+    }
+   // console.log('bins:', bins) 
+
+
+    // Step 3: Count frequencies
+    for (const value of positiveValues) {
+        const binIndex = Math.ceil(value / binSize);
+        if (binIndex < frequencies.length) {
+            frequencies[binIndex]++;
+        }
+    }
+    //console.log('frequencies:', frequencies) 
+
+    // Step 4: Find the bins with the highest frequency
+    const maxFrequency = Math.max(...frequencies);
+    const highestFrequencyBins = bins.filter((_, index) => frequencies[index] === maxFrequency);
+
+    return {
+        bins: highestFrequencyBins,
+        maxFrequency: maxFrequency,
+        binSize:binSize
+    };
+  }
+
+  let {bins , maxfreq,binSize} = computeDistribution(filtered_voice,avg_voice)
+  //console.log('noise_level:', (bins+1)* binSize) 
+  //console.log('bins:', bins) 
+  let voice_threshold = bins
+  console.log('voice_threshold:', voice_threshold) 
+  // detect start and end 
+  for (let frame = 0; frame < frameLength; frame++) {
+    let value = seq[frame]// 0-1
+    if (value > voice_threshold) {
+      // assume start of sound require magnitude  > 0.5, 
+      if (state == IDLE){
+        let check_sound_time = 0
+  
+        for(; check_sound_time < expected_sound_time; check_sound_time++){
+          let temp_check_range = seq.slice(check_sound_time*period_frame+frame,(check_sound_time+1)*period_frame+frame )
+          
+          if (temp_check_range.every(v => v < voice_threshold)){
+            break 
+          }
+        }
+      // console.log('chech times :', check_sound_time) 
+
+        if (check_sound_time == expected_sound_time){
+          let timestamp = frame / sampleRate  // Convert current frame to seconds
+          timestamps.start_time.push(timestamp)  // Record when sound started
+          state = STARTED  // Mark that we're now tracking a sound
+
+          //draw a line indicate the start of sound
+          let x = (frame / frameLength) * progressCanvas.width
+          let y  =0 
+          let width = 1
+          let height = progressCanvas.height
+          progressContext.fillStyle = 'green'
+          progressContext.fillRect(x,y,width,height)
+
+        }
+      }
+
+
+    } else {
+      // <= 0.5
+      if (state == STARTED) {
+        let check_silent_time = 0
+        for(; check_silent_time < expected_silent_time; check_silent_time++){
+          let temp_check_range = seq.slice(check_silent_time*period_frame+frame,(check_silent_time+1)*period_frame+frame )
+        
+          if (temp_check_range.some(v => v > voice_threshold)){
+            break
+          }
+        }
+        if (check_silent_time == expected_silent_time){
+          let timestamp = frame / sampleRate
+          timestamps.end_time.push(timestamp) 
+          console.log('frame:', frame) 
+          console.log('check:', seq.slice(frame,frame+silent_frame_count_range)   ) 
+          console.log('check:', normalized.slice(frame,frame+silent_frame_count_range)   ) 
+
+          state = IDLE
+          //draw a line indicate the end of sound
+          let x = (frame / frameLength) * progressCanvas.width
+          let y  =0 
+          let width = 1
+          let height = progressCanvas.height
+          progressContext.fillStyle = 'blue'
+          progressContext.fillRect(x,y,width,height)
+
+
+        }
+      }
+      
+    }
+  }
 
 
 
+
+
+
+}
+
+
+
+// time stamp for pataka or single words
 function detectTimestamps(
 //description:when frame value cross threshold, the status will only change if 
 //the next certain length of frames also cross threshold
@@ -841,7 +1057,164 @@ function calculateTotalDuration(timestamps: Timestamps): number {
   return lastEnd - firstStart;
 }
 
+//get fft feature of every slide window,return the features of every window, now the feature is high freq counts
+function slide_window_fft(audioData: Float32Array, sampleRate: number,window_size: number){
 
+
+  let frameLength = audioData.length
+  let freq_list = [];
+  let frame_position = [];
+  
+  // Analyze each chunk
+  for (let frame = 0; frame < frameLength; frame += window_size) {
+    // Get chunk of audio data
+    let chunk_end = Math.min(frame + window_size, frameLength);
+    let detect_piece = audioData.slice(frame, chunk_end);
+    
+    // Perform FFT on this chunk
+    const fftResult = fft(Array.from(detect_piece));
+    
+    // Calculate magnitudes and frequencies for this chunk
+    const magnitudes = fftResult.map(([re, im]: [number, number]) => Math.sqrt(re * re + im * im));
+    const frequencies = Array.from({ length: magnitudes.length }, (_, i) => 
+      (i * sampleRate) / detect_piece.length
+    );
+
+    // Only keep the first half of the frequencies and magnitudes
+    const halfLength = Math.floor(magnitudes.length / 2);
+    const halfMagnitudes = magnitudes.slice(0, halfLength);
+    //const maxMagnitude = Math.max(...halfMagnitudes); // Find the maximum magnitude
+    //const normalizedHalfMagnitudes = maxMagnitude === 0 
+    //  ? halfMagnitudes.map(() => 0) 
+    //  : halfMagnitudes.map(mag => mag / maxMagnitude);
+    const halfFrequencies = frequencies.slice(0, halfLength);
+    //console.log('normalizedHalfMagnitudes',halfFrequencies)
+    //average of magnitude weighted frequency
+
+    //const weighted_freq = halfFrequencies.map((freq, index) => freq * normalizedHalfMagnitudes[index]); // Element-wise multiplication
+    //const sumNormalized = normalizedHalfMagnitudes.reduce((sum, value) => sum + value, 0);
+    //const average_weighted_freq = sumNormalized > 0 
+    //    ? weighted_freq.reduce((sum, value) => sum + value, 0) / sumNormalized // Calculate average
+    //    : 0; // Default value if sum is zero
+    
+    //compute the high freq and some magnitude counts of each window
+    const t = halfMagnitudes.filter((_, index) => halfFrequencies[index] > 3000);
+    freq_list.push(t.filter(value => value > 0.05).length);
+    
+    //freq_list.push(average_weighted_freq);
+    frame_position.push(frame); // Convert frame to time
+  }
+
+  // Normalize the freq_list
+ // const maxFreq = Math.max(...freq_list.filter(freq => !isNaN(freq)));
+
+  //if (maxFreq === 0) {
+  //  freq_list = freq_list.map(() => 0); // Avoid division by zero
+  //} else {
+  //  freq_list = freq_list.map(freq => freq / maxFreq); // Normalize frequencies
+  //}
+
+//freq_list is the high freq counts,frame_position mark the position of each window
+
+return [freq_list, frameLength,frame_position];
+
+  
+}
+
+
+
+// identify impulsive changes of the audio 
+//minduration is min frame of up range, minbelow is min frame for low range
+function findImpulseRanges(values: number[], frame_pos:number[],audiolength:number,threshold: number, minBelow: number = 2, minDuration: number = 3): [number, number][] {
+  const ranges: [number, number][] = [];
+  let inImpulse = false;
+  let startTime: number | null = null;
+  let belowCount = 0;
+
+  for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (inImpulse) {
+          if (value < threshold) {
+              belowCount++;
+              if (belowCount >= minBelow) {
+                  // End the impulse at the index before the consecutive belows
+                  const endTime = i - minBelow;
+                  // Check if the duration is greater than or equal to minDuration
+                  if ((endTime - (startTime as number) + 1) >= minDuration) {
+                      // starttime and endtime is index, use frame_pos to get oringal position
+                      ranges.push([ frame_pos[startTime] , frame_pos[endTime]]);
+                      //console.log('dasf',frame_pos[startTime])
+
+                  }
+                  inImpulse = false;
+                  belowCount = 0;
+              }
+          } else {
+              belowCount = 0; // Reset counter if value rises again
+          }
+      } else {
+          if (value >= threshold) {
+              startTime = i;
+              inImpulse = true;
+              belowCount = 0;
+          }
+      }
+  }
+
+  // Handle the case where the data ends while in an impulse
+  if (inImpulse && startTime !== null) {
+      const endTime = values.length - 1;
+      if ((endTime - startTime + 1) >= minDuration) {
+        // starttime and endtime is index, use frame_pos to get oringal position 
+        ranges.push([ frame_pos[startTime] , frame_pos[endTime]]);
+      }
+  }
+  //eliminate the ranges that are too short, which could be noise
+  // Step 1: Compute the average range length
+  let totalRange = 0;
+  for (let i = 0; i < ranges.length; i++) {
+      totalRange += (ranges[i][1] - ranges[i][0]);
+  }
+  let avgRange = totalRange / ranges.length;
+
+  // Step 2: Filter valid ranges based on the average
+  let validRanges: [number, number][] = [];
+  for (let i = 0; i < ranges.length; i++) {
+      if (ranges[i][1] - ranges[i][0] >= avgRange*0.7) {
+          validRanges.push(ranges[i]);
+      }
+  }
+
+  // Output the valid ranges
+  console.log('Average Range:', avgRange);
+  console.log('Valid Ranges:', validRanges);
+
+
+  //plot the lines
+  for (let i = 0; i < validRanges.length; i++) {
+
+    let x1 = (validRanges[i][0] / audiolength) * progressCanvas.width
+    //console.log('sss',validRanges[i][0])
+    let y  = 0 
+    let width = 1
+    let height = progressCanvas.height
+    progressContext.fillStyle = 'blue'
+    progressContext.fillRect(x1, y, width, height)
+
+    let x2 = (validRanges[i][1] / audiolength) * progressCanvas.width
+    //console.log('eee',validRanges[i][1])
+    progressContext.fillStyle = 'blue'
+    progressContext.fillRect(x2, y, width, height)
+
+  }
+
+  return validRanges;
+}
+
+
+
+
+// draw fft for every trunck
 function test  (audioData: Float32Array, sampleRate: number,start_frame:number,end_frame:number) {
 
 
@@ -984,6 +1357,12 @@ for (let i = 0; i < timePoints.length; i += Math.ceil(timePoints.length / 5)) {
 }
 
 
+
+
+
+
+
+// draw fft for every trunck
 function drawFFT_frew(audioData: Float32Array, sampleRate: number, start_frame: number, end_frame: number) {
     let chunk_size = 1000; // Size of each analysis window
     let frequencyDistributions: number[][] = []; // Array to hold magnitudes for each chunk
@@ -1109,7 +1488,7 @@ function drawFFT_frew(audioData: Float32Array, sampleRate: number, start_frame: 
 
 
 
-
+// plot fft distribution of a singal period
 function plotFFTDistribution(frequencies: number[], magnitudes: number[], lowFreq: number = 60, highFreq: number = 300) {
   let canvas = fftCanvas;
   let context = fftContext;
@@ -1319,6 +1698,523 @@ function estimate_voice_period  (audioData: Float32Array, sampleRate: number) {
 
 }
 
+
+function detectVoiceRegions(
+  y: Float32Array,
+  sr: number,
+  frameLength = 1024,
+  hopLength = 512,
+  threshold = 0.1
+): [number[][], number[][]] {
+  // Calculate RMS energy for each frame
+  const energy: number[] = [];
+  for (let i = 0; i < y.length; i += hopLength) {
+      const frame = y.slice(i, Math.min(i + frameLength, y.length));
+      const squared = Array.from(frame).map(x => x * x);
+      const mean = squared.reduce((a, b) => a + b, 0) / frame.length;
+      energy.push(Math.sqrt(mean));
+  }
+
+  // Find maximum energy for threshold calculation
+  const maxEnergy = Math.max(...energy);
+  const thresholdValue = threshold * maxEnergy;
+
+  // Detect voiced/noise frames
+  const voicedIndices: number[] = [];
+  const noiseIndices: number[] = [];
+  
+  energy.forEach((val, index) => {
+      if (val >= thresholdValue) {
+          voicedIndices.push(index);
+      } else {
+          noiseIndices.push(index);
+      }
+  });
+
+  // Convert frame indices to sample ranges
+  const convertFramesToRanges = (indices: number[]): number[][] => {
+      return indices.map(index => {
+          const start = index * hopLength;
+          const end = Math.min(start + frameLength, y.length);
+          return [start, end];
+      });
+  };
+
+  return [
+      convertFramesToRanges(voicedIndices),
+      convertFramesToRanges(noiseIndices)
+  ];
+}
+
+
+function reduceNoiseFloat32(
+  yResampled: Float32Array,
+  sampleRate: number,
+  noiseRanges: number[][],
+  //filePath: string
+): Float32Array {
+  const MIN_NOISE_LENGTH = 2000;
+  const output = new Float32Array(yResampled.length);
+  output.set(yResampled); // Initialize with original data
+
+  // 1. Collect noise samples from Float32Array
+  const noiseSamples: Float32Array[] = [];
+  for (const [start, end] of noiseRanges) {
+      if (start < yResampled.length && end <= yResampled.length) {
+          noiseSamples.push(yResampled.subarray(start, end));
+      }
+  }
+
+  // 2. Check noise sample availability
+  if (noiseSamples.length === 0) {
+      //console.log(`No noise samples found, skipping denoising: ${filePath}`);
+      return output;
+  }
+
+  // 3. Concatenate noise profile
+  const noiseProfile = concatenateFloat32Arrays(noiseSamples);
+  if (noiseProfile.length < MIN_NOISE_LENGTH) {
+      console.log(`Noise profile too short (${noiseProfile.length}), skipping denoising`);
+      return output;
+  }
+
+  // 4. Perform spectral subtraction
+  try {
+      const fftSize = Math.min(256, noiseProfile.length);
+      const hopSize = Math.max(64, Math.floor(fftSize / 4));
+      
+      // Calculate noise spectrum
+      const noiseSpectrum = calculateNoiseSpectrum(noiseProfile, fftSize);
+      
+      // Process audio frames
+      processFrames(yResampled, output, noiseSpectrum, fftSize, hopSize);
+  } catch (e) {
+      console.error(`Denoising failed: ${e}, using original audio`);
+      return yResampled;
+  }
+
+  return output;
+}
+
+// Helper function to concatenate Float32Arrays
+function concatenateFloat32Arrays(arrays: Float32Array[]): Float32Array {
+  const totalLength = arrays.reduce((acc, arr) => acc + arr.length, 0);
+  const result = new Float32Array(totalLength);
+  let offset = 0;
+  
+  for (const arr of arrays) {
+      result.set(arr, offset);
+      offset += arr.length;
+  }
+  return result;
+}
+
+// FFT-based noise spectrum calculation
+function calculateNoiseSpectrum(noiseProfile: Float32Array, fftSize: number): Float32Array {
+  const fft = new FFT(fftSize);
+  const spectrum = new Float32Array(fftSize / 2).fill(0);
+  let frameCount = 0;
+
+  for (let i = 0; i <= noiseProfile.length - fftSize; i += fftSize) {
+      const frame = noiseProfile.subarray(i, i + fftSize);
+      const spectrumComplex = fft.createComplexArray();
+      
+      fft.realTransform(spectrumComplex, Array.from(frame));
+      
+      for (let j = 0; j < spectrum.length; j++) {
+          const re = spectrumComplex[2 * j];
+          const im = spectrumComplex[2 * j + 1];
+          spectrum[j] += Math.hypot(re, im);
+      }
+      frameCount++;
+  }
+
+  return spectrum.map(v => v / frameCount) as Float32Array;
+}
+
+// Frame processing with overlap-add
+function processFrames(
+  input: Float32Array,
+  output: Float32Array,
+  noiseSpectrum: Float32Array,
+  fftSize: number,
+  hopSize: number
+): void {
+  const fft = new FFT(fftSize);
+  const window = new Float32Array(fftSize).map((_, i) => 
+      Math.sin(Math.PI * i / fftSize) ** 2 // Hann window
+  );
+
+  for (let pos = 0; pos < input.length; pos += hopSize) {
+      const frameEnd = pos + fftSize;
+      if (frameEnd > input.length) break;
+
+      // Extract and window frame
+      const frame = input.subarray(pos, frameEnd);
+      const windowedFrame = frame.map((v, i) => v * window[i]);
+
+      // FFT
+      const spectrum = fft.createComplexArray();
+      fft.realTransform(spectrum, Array.from(windowedFrame));
+
+      // Spectral subtraction
+      for (let j = 0; j < noiseSpectrum.length; j++) {
+          const re = spectrum[2 * j];
+          const im = spectrum[2 * j + 1];
+          const magnitude = Math.hypot(re, im);
+          const phase = Math.atan2(im, re);
+          
+          const subtracted = Math.max(magnitude - noiseSpectrum[j], 0);
+          
+          spectrum[2 * j] = subtracted * Math.cos(phase);
+          spectrum[2 * j + 1] = subtracted * Math.sin(phase);
+      }
+
+      // Inverse FFT
+      const reconstructed = new Float32Array(fftSize);
+      fft.inverseTransform(reconstructed, spectrum);
+
+      // Overlap-add to output
+      for (let i = 0; i < fftSize; i++) {
+          const outPos = pos + i;
+          if (outPos < output.length) {
+              output[outPos] += reconstructed[i] * window[i];
+          }
+      }
+  }
+}
+
+
+function window_volumn(dataArray:Float32Array, sampleRate: number,window_size: number){
+  let frameLength = dataArray.length;
+  let maxVolumes: number[] = [];
+  let framePositions: number[] = [];
+  
+  // Analyze each chunk
+  for (let frame = 0; frame < frameLength; frame += window_size) {
+      // Get chunk of audio data
+      let chunk_end = Math.min(frame + window_size, frameLength);
+      let audioChunk = dataArray.slice(frame, chunk_end);
+      
+      // Calculate maximum volume in this window
+      const maxVolume = Math.max(...Array.from(audioChunk).map(Math.abs));
+      maxVolumes.push(maxVolume);
+      framePositions.push(frame);
+  }
+
+  return [maxVolumes, frameLength, framePositions];
+
+}
+
+
+type TimeRange = [number, number];
+
+function findImpulseRangesTS(
+    values: number[],
+    framePos: number[],
+    audioLen: number,
+    sampleRate: number,
+    filepath: string,
+    threshold: number,
+    minBelow: number = 2,
+    minDuration: number = 3
+): TimeRange[] {
+    const ranges: TimeRange[] = [];
+    let inImpulse = false;
+    let startTime: number | null = null;
+    let belowCount = 0;
+
+    for (let i = 0; i < values.length; i++) {
+        const value = values[i];
+        
+        if (inImpulse) {
+            if (value < threshold) {
+                belowCount++;
+                if (belowCount >= minBelow) {
+                    const endTime = i - minBelow;
+                    if ((endTime - startTime! + 1) >= minDuration) {
+                        ranges.push([
+                            framePos[startTime!] / sampleRate,
+                            framePos[endTime] / sampleRate
+                        ]);
+                    }
+                    inImpulse = false;
+                    belowCount = 0;
+                }
+            } else {
+                belowCount = 0;
+            }
+        } else {
+            if (value >= threshold) {
+                startTime = i;
+                inImpulse = true;
+                belowCount = 0;
+            }
+        }
+    }
+
+    // Handle final impulse
+    if (inImpulse && startTime !== null) {
+        const endTime = values.length - 1;
+        if ((endTime - startTime + 1) >= minDuration) {
+            ranges.push([
+                framePos[startTime] / sampleRate,
+                framePos[endTime] / sampleRate
+            ]);
+        }
+    }
+
+    // Filter short ranges
+    let validRanges: TimeRange[] = [];
+    if (ranges.length > 0) {
+        const avgRange = ranges.reduce((sum, [start, end]) => 
+            sum + (end - start), 0) / ranges.length;
+        
+        const durationThreshold = avgRange * 0.7;
+        const audioEnd = audioLen / sampleRate;
+
+        validRanges = ranges
+            .filter(([start, end]) => (end - start) >= durationThreshold)
+            .map(([start, end]) => [
+                Math.max(0, start - 400/sampleRate),
+                Math.min(end + 400/sampleRate, audioEnd)
+            ]);
+    }
+
+    return validRanges;
+}
+
+
+const FFT = require('fft-js');
+const MFCC = require('mfcc');
+const math = require('mathjs');
+
+interface AudioFeatures {
+    mfcc: number[][];
+    formant1: number[];
+    formant2: number[];
+    formant3: number[];
+    zcr: number[];
+}
+
+function getFeatures(
+    audio: number[],
+    frameLength: number,
+    hopLength: number,
+    sr: number
+): AudioFeatures {
+    const features: AudioFeatures = {
+        mfcc: [],
+        formant1: [],
+        formant2: [],
+        formant3: [],
+        zcr: []
+    };
+
+    // 1. Pre-emphasis filter
+    const preEmphasized = audio.map((x, i) => 
+        i > 0 ? x - 0.97 * audio[i - 1] : x
+    );
+
+    // 2. Normalization
+    const maxVal = Math.max(...preEmphasized.map(Math.abs));
+    const normalized = preEmphasized.map(x => 0.9 * x / maxVal);
+
+    // 3. MFCC Calculation
+    const mfccGenerator = new MFCC({
+        sampleRate: sr,
+        frameSize: frameLength,
+        hopSize: hopLength,
+        numFilters: 40,
+        numCoefficients: 13
+    });
+    features.mfcc = mfccGenerator.transform(normalized);
+
+    // 4. Frame processing
+    const nFrames = features.mfcc[0].length;
+    const frames = Array.from({length: nFrames}, (_, i) => 
+        normalized.slice(i * hopLength, i * hopLength + frameLength)
+    );
+
+    // 5. Formant analysis
+    const window = Array.from({length: frameLength}, (_, n) => 
+        0.5 * (1 - Math.cos(2 * Math.PI * n / (frameLength - 1)))
+    );
+
+    features.formant1 = new Array(nFrames).fill(0);
+    features.formant2 = new Array(nFrames).fill(0);
+    features.formant3 = new Array(nFrames).fill(0);
+
+    frames.forEach((frame, i) => {
+        if (frame.length < frameLength) return;
+        
+        // Apply window
+        const windowed = frame.map((x, n) => x * window[n]);
+        
+        // Skip silent frames
+        if (Math.max(...windowed.map(Math.abs)) < 0.005) return;
+
+        // LPC coefficients (using Levinson-Durbin algorithm)
+        const lpcCoeffs = calculateLPC(windowed, 10);
+        
+        // Root calculation and frequency conversion
+        const roots = findRoots(lpcCoeffs);
+        const freqs = roots
+            .filter(r => r.imag >= 0)
+            .map(r => Math.atan2(r.imag, r.real) * sr / (2 * Math.PI))
+            .filter(f => f > 70 && f < 4000)
+            .sort((a, b) => a - b);
+
+        if (freqs.length >= 3) {
+            features.formant1[i] = freqs[0];
+            features.formant2[i] = freqs[1];
+            features.formant3[i] = freqs[2];
+        }
+    });
+
+    // 6. Zero-crossing rate
+    features.zcr = frames.map(frame => 
+        frame.slice(1).filter((x, i) => x * frame[i] < 0).length / frameLength
+    );
+
+    return features;
+}
+
+function calculateLPC(signal: number[], order: number): number[] {
+  // Levinson-Durbin algorithm implementation
+  const n = signal.length;
+  const r = new Array(order + 1).fill(0);
+  
+  // Compute autocorrelation
+  for (let i = 0; i <= order; i++) {
+      for (let j = 0; j < n - i; j++) {
+          r[i] += signal[j] * signal[j + i];
+      }
+  }
+
+  const a = new Array(order + 1).fill(0);
+  const k = new Array(order + 1).fill(0);
+  const e = new Array(order + 1).fill(0);
+  
+  a[0] = 1;
+  e[0] = r[0];
+
+  for (let m = 1; m <= order; m++) {
+      let lambda = 0;
+      for (let j = 0; j < m; j++) {
+          lambda -= a[j] * r[m - j];
+      }
+      lambda /= e[m - 1];
+
+      k[m] = lambda;
+      a[m] = lambda;
+      
+      for (let j = 1; j < m; j++) {
+          a[j] += lambda * a[m - j];
+      }
+      
+      e[m] = e[m - 1] * (1 - lambda * lambda);
+  }
+
+  return a.slice(1); // Return only the coefficients (exclude a[0])
+}
+
+function findRoots(coeffs: number[]): { real: number; imag: number }[] {
+  // Durand-Kerner method for root finding
+  const n = coeffs.length;
+  const roots: Array<{ real: number; imag: number }> = [];
+  const poly = [1, ...coeffs].reverse(); // a0 + a1*z + ... + an*z^n
+  
+  // Initial guesses spaced around the unit circle
+  for (let i = 0; i < n; i++) {
+      const angle = (2 * Math.PI * i) / n;
+      roots.push({
+          real: 0.5 * Math.cos(angle),
+          imag: 0.5 * Math.sin(angle)
+      });
+  }
+
+  const maxIterations = 100;
+  const tolerance = 1e-6;
+  
+  for (let iter = 0; iter < maxIterations; iter++) {
+      let maxDiff = 0;
+      const newRoots = [];
+      
+      for (let i = 0; i < n; i++) {
+          let numerator = complexEval(poly, roots[i]);
+          let denominator = 1;
+          
+          for (let j = 0; j < n; j++) {
+              if (i !== j) {
+                  denominator = complexMultiply(
+                      denominator,
+                      complexSubtract(roots[i], roots[j])
+                  );
+              }
+          }
+          
+          const delta = complexDivide(numerator, denominator);
+          const newRoot = complexSubtract(roots[i], delta);
+          
+          newRoots.push(newRoot);
+          maxDiff = Math.max(maxDiff, complexAbs(delta));
+      }
+      
+      roots.splice(0, roots.length, ...newRoots);
+      if (maxDiff < tolerance) break;
+  }
+
+  return roots;
+}
+
+// Helper complex number functions
+function complexEval(poly: number[], z: { real: number; imag: number }): { real: number; imag: number } {
+  let result = { real: 0, imag: 0 };
+  for (let i = 0; i < poly.length; i++) {
+      const term = complexMultiply(
+          { real: poly[i], imag: 0 },
+          complexPow(z, poly.length - 1 - i)
+      );
+      result = complexAdd(result, term);
+  }
+  return result;
+}
+
+function complexAdd(a: { real: number; imag: number }, b: { real: number; imag: number }) {
+  return { real: a.real + b.real, imag: a.imag + b.imag };
+}
+
+function complexSubtract(a: { real: number; imag: number }, b: { real: number; imag: number }) {
+  return { real: a.real - b.real, imag: a.imag - b.imag };
+}
+
+function complexMultiply(a: { real: number; imag: number }, b: { real: number; imag: number }) {
+  return {
+      real: a.real * b.real - a.imag * b.imag,
+      imag: a.real * b.imag + a.imag * b.real
+  };
+}
+
+function complexDivide(a: { real: number; imag: number }, b: { real: number; imag: number }) {
+  const denom = b.real * b.real + b.imag * b.imag;
+  return {
+      real: (a.real * b.real + a.imag * b.imag) / denom,
+      imag: (a.imag * b.real - a.real * b.imag) / denom
+  };
+}
+
+function complexPow(z: { real: number; imag: number }, exponent: number) {
+  let result = { real: 1, imag: 0 };
+  for (let i = 0; i < exponent; i++) {
+      result = complexMultiply(result, z);
+  }
+  return result;
+}
+
+function complexAbs(z: { real: number; imag: number }) {
+  return Math.sqrt(z.real * z.real + z.imag * z.imag);
+}
 
 
 analyzeAudio()
