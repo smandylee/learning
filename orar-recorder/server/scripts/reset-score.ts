@@ -2,6 +2,7 @@ import { del, filter, notNull } from 'better-sqlite3-proxy'
 import { ActionSample, proxy } from '../src/proxy'
 import { db } from '../src/db'
 import { getFinalSamples, groupFinalSamples } from '../src/final-video'
+import { deleteSnapshot } from '../src/snapshot'
 
 const AllVersion = null
 
@@ -67,8 +68,8 @@ function reset_score(args: {
       action_sample_score_id: score.id!,
     })
     delete proxy.action_sample_score[score.id!]
-    delete proxy.file[score_max_file_id]
-    delete proxy.file[score_min_file_id]
+    deleteSnapshot(score_max_file_id)
+    deleteSnapshot(score_min_file_id)
   }
 
   // reset sample

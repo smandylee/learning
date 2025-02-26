@@ -1,4 +1,5 @@
-import { writeFileSync } from 'fs'
+import { readFileSync, writeFileSync } from 'fs'
+import { crc32 } from 'zlib'
 
 export function saveFile(file: string, content: string | object) {
   console.log('save file:', file)
@@ -6,4 +7,9 @@ export function saveFile(file: string, content: string | object) {
     content = JSON.stringify(content, null, 2)
   }
   writeFileSync(file, content.trim() + '\n')
+}
+
+export function calcFileChecksum(file: string) {
+  let content = readFileSync(file)
+  return crc32(content)
 }

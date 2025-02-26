@@ -391,6 +391,7 @@ export type ImportActionScoresInput = {
       id: number
       filename: string
       size: number
+      checksum: number
     }>
   }
 }

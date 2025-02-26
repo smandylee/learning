@@ -1,5 +1,6 @@
 import { db } from '../src/db'
 import { proxy } from '../src/proxy'
+import { deleteSnapshot } from '../src/snapshot'
 
 export let select_no_score_sample_id = db
   .prepare<{ version: string }, number>(
@@ -19,8 +20,8 @@ export function clear_no_score_file(args: { version: string }) {
   for (let id of ids) {
     let { score_max_file_id, score_min_file_id } = proxy.action_sample_score[id]
     delete proxy.action_sample_score[id]
-    delete proxy.file[score_max_file_id]
-    delete proxy.file[score_min_file_id]
+    deleteSnapshot(score_max_file_id)
+    deleteSnapshot(score_min_file_id)
   }
 }
 

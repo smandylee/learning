@@ -8,6 +8,7 @@ import { env } from '../src/env'
 import { array, id, object, string } from 'cast.ts'
 import { execSync } from 'child_process'
 import { startTimer } from '@beenotung/tslib'
+import { calcFileChecksum } from '../src/fs'
 
 async function main() {
   let action_scores: { action_id: number; version: string }[] = [
@@ -27,15 +28,15 @@ async function main() {
     { action_id: 12, version: 'v2' },
     */
     /* round 2 */
-    /*
+    // /*
     { action_id: 3, version: 'v4' },
     { action_id: 4, version: 'v4' },
     { action_id: 5, version: 'v4' },
     { action_id: 6, version: 'v4' },
-    { action_id: 7, version: 'v4' },
-    { action_id: 2, version: 'v4' },
-    { action_id: 12, version: 'v4' },
-    */
+    // { action_id: 7, version: 'v4' },
+    // { action_id: 2, version: 'v4' },
+    // { action_id: 12, version: 'v4' },
+    // */
     /* round 3 */
     /*
     { action_id: 4, version: 'v5' },
@@ -117,20 +118,22 @@ async function upload(args: { action_id: number; version: string }) {
   let files = pick(proxy.file, ['id', 'filename', 'size'], {
     mimetype: 'image/jpeg',
     original_filename: 'snapshot.jpg',
-  }).filter(file =>
-    action_sample_scores.find(
-      score =>
-        score.score_max_file_id == file.id ||
-        score.score_min_file_id == file.id,
-    ),
-  )
-  let file_paths = files.map(file => {
-    let path = join('uploads/sample', file.filename)
-    if (!existsSync(path)) {
-      throw new Error('snapshot file not found: ' + JSON.stringify(path))
-    }
-    return path
   })
+    .filter(file =>
+      action_sample_scores.find(
+        score =>
+          score.score_max_file_id == file.id ||
+          score.score_min_file_id == file.id,
+      ),
+    )
+    .map(row => {
+      let file = join('uploads/sample', row.filename)
+      if (!existsSync(file)) {
+        throw new Error('snapshot file not found: ' + JSON.stringify(file))
+      }
+      let checksum = calcFileChecksum(file)
+      return { ...row, checksum }
+    })
 
   let text = JSON.stringify({
     action_id,

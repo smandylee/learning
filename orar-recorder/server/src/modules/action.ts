@@ -35,6 +35,7 @@ import { writeFile } from 'fs/promises'
 import { download_file } from '@beenotung/tslib/download-file'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
 import { TaskQueue } from '@beenotung/tslib/task/task-queue'
+import { calcFileChecksum } from '../fs'
 
 let downloadFileQueue = new TaskQueue()
 
@@ -1082,6 +1083,7 @@ defAPI('POST', '/actions/samples/score', {
           id: id(),
           filename: string(),
           size: number(),
+          checksum: number(),
         }),
       ),
     }),
@@ -1124,7 +1126,11 @@ defAPI('POST', '/actions/samples/score', {
         let row = find(proxy.file, { filename: data.filename })
         if (!row) {
           let file = join('uploads/sample', data.filename)
-          if (existsSync(file) && statSync(file).size == data.size) {
+          if (
+            existsSync(file) &&
+            statSync(file).size == data.size &&
+            calcFileChecksum(file) == data.checksum
+          ) {
             let device_id = seedRow(
               proxy.device,
               { user_agent: 'cli' },
