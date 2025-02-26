@@ -134,8 +134,16 @@ export const ActionFormula = {
     description:
       'using the ratio of a mouth height and distance between inner eye corners',
     lines: [
-      [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
-      [Index.left_eye_inner, Index.right_eye_inner],
+      {
+      name:'top bottom lip distance',
+      segments:[[Index.upper_lip_top_middle,Index.lower_lip_bottom_middle]]
+      },
+      {
+      name:'inner eye corner distance',
+      segments:[[Index.left_eye_inner,Index.right_eye_inner]]
+      }
+      // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
+      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -157,8 +165,16 @@ export const ActionFormula = {
     description:
       'using the ratio of a left cheek width and distance between inner eye corners',
     lines: [
-      [Index.outer_lip_left_middle, Index.left_cheek_outer],
-      [Index.left_eye_inner, Index.right_eye_inner],
+      {
+      name:'left lip to cheek outer distance',
+      segments:[[Index.outer_lip_left_middle, Index.left_cheek_outer]]
+      },
+      {
+      name:'inner eye corner distance',
+      segments:[[Index.left_eye_inner,Index.right_eye_inner]]
+      }
+      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
+      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -180,8 +196,17 @@ export const ActionFormula = {
     description:
       'using the ratio of a right cheek width and distance between inner eye corners',
     lines: [
-      [Index.outer_lip_right_middle, Index.right_cheek_outer],
-      [Index.left_eye_inner, Index.right_eye_inner],
+      
+      {
+        name:'right lip to cheek outer distance',
+        segments:[[Index.outer_lip_right_middle, Index.right_cheek_outer]]
+      },
+      {
+        name:'inner eye corner distance',
+        segments:[[Index.left_eye_inner, Index.right_eye_inner]]
+      }
+      // [Index.outer_lip_right_middle, Index.right_cheek_outer],
+      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -203,8 +228,17 @@ export const ActionFormula = {
     description:
       'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
     lines: [
-      [Index.left_eye_inner, Index.jaw_middle],
-      [Index.right_eye_inner, Index.jaw_middle],
+
+      {
+        name:'left eye inner to jaw middle distance',
+        segments:[[Index.left_eye_inner, Index.jaw_middle]]
+      },
+      {
+        name:'right eye inner to jaw middle distance',
+        segments:[[Index.right_eye_inner, Index.jaw_middle]]
+      }
+      // [Index.left_eye_inner, Index.jaw_middle],
+      // [Index.right_eye_inner, Index.jaw_middle],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -226,8 +260,16 @@ export const ActionFormula = {
     description:
       'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
     lines: [
-      [Index.left_eye_inner, Index.jaw_middle],
-      [Index.right_eye_inner, Index.jaw_middle],
+      {
+        name:'left eye inner to jaw middle distance',
+        segments:[[Index.left_eye_inner, Index.jaw_middle]]
+      },
+      {
+        name:'right eye inner to jaw middle distance',
+        segments:[[Index.right_eye_inner, Index.jaw_middle]]
+      }
+      // [Index.left_eye_inner, Index.jaw_middle],
+      // [Index.right_eye_inner, Index.jaw_middle],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
