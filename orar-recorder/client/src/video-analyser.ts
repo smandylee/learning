@@ -416,7 +416,7 @@ async function main(args: {
   drawingUtils: DrawingUtils
 }) {
   // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  let recorder_action_ids = [7]
+  let recorder_action_ids = [4, 5]
   for (let recorder_action_id of recorder_action_ids) {
     await local_analysis({ recorder_action_id, ...args })
     if (isPaused()) return

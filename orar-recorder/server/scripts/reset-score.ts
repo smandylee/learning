@@ -21,7 +21,8 @@ let action_scores = [
   { action_id: 12, version: 'v2' },
   */
 
-  { action_id: 6, version: 'v4' },
+  { action_id: 4, version: 'v5' },
+  { action_id: 5, version: 'v5' },
 ]
 
 function reset_by_action_ids() {

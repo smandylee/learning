@@ -112,8 +112,11 @@ import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
 import { getFaceLandmarker } from './singleton'
+import { drawActionFormula, lookupActionFormula } from './action-analyser'
 
 let is_local = location.hostname.includes('localhost')
+let dev_formula_version = 'v5'
+let is_dev_formula = is_local
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -840,7 +843,7 @@ cameraControlBtn.addEventListener('click', () => {
     })
     actionList.textContent = ''
     for (let action of actions) {
-      if (is_local && action.version !== 'v4') {
+      if (is_dev_formula && action.version !== dev_formula_version) {
         continue
       }
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
@@ -1100,11 +1103,20 @@ cameraControlBtn.addEventListener('click', () => {
             canvas.style.width = `${rect.width}px`
             canvas.style.height = `${rect.height}px`
 
+            let formula = lookupActionFormula({
+              action_name: action.name,
+              version: action.version,
+            })
+
             let results = faceLandmarker.detect(scoreImage)
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
-            drawFaceLandmarks(results, drawingUtils, {
-              opacity: scoreImageOpacitySlider.valueAsNumber / 100,
-            })
+
+            let opacity = scoreImageOpacitySlider.valueAsNumber / 100
+
+            drawFaceLandmarks(results, drawingUtils, { opacity })
+            if (formula) {
+              drawActionFormula(formula, results, drawingUtils, { opacity })
+            }
           }
           scoreImage.src = src
           scoreImageOpacitySlider.oninput = scoreImage.onload

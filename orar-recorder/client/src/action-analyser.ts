@@ -1,4 +1,5 @@
 import {
+  DrawingUtils,
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
@@ -7,6 +8,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import { getFaceBlendshape } from './face-landmarker'
+import { getCompletedActionIds } from './api/action'
 
 let { abs } = Math
 
@@ -86,6 +88,84 @@ export function actionClassify(action_id: ActionId) {
   }
 }
 
+export const FaceLandmarkerIndex = {
+  right_eye_inner: 133,
+  left_eye_inner: 362,
+  jaw_middle: 152,
+}
+
+export type ActionFormula = {
+  action_id: ActionId
+  version: string
+  action_name: string
+  description: string
+  line_index_list: [number, number][]
+  calcScore(
+    faceLandmarkResult: FaceLandmarkerResult,
+    tongueLandmarkResult: TongueLandmarkerResult,
+  ): number
+}
+
+export const ActionFormula = {
+  jaw_left_v5: {
+    action_id: JawLeft,
+    version: 'v5',
+    action_name: 'Jaw left',
+    description:
+      'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
+    line_index_list: [
+      [FaceLandmarkerIndex.left_eye_inner, FaceLandmarkerIndex.jaw_middle],
+      [FaceLandmarkerIndex.right_eye_inner, FaceLandmarkerIndex.jaw_middle],
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let leftLength = calcDistance(
+        faceLandmarks[FaceLandmarkerIndex.left_eye_inner],
+        faceLandmarks[FaceLandmarkerIndex.jaw_middle],
+      )
+      let rightLength = calcDistance(
+        faceLandmarks[FaceLandmarkerIndex.right_eye_inner],
+        faceLandmarks[FaceLandmarkerIndex.jaw_middle],
+      )
+      return rightLength / leftLength
+    },
+  },
+  jaw_right_v5: {
+    action_id: JawRight,
+    version: 'v5',
+    action_name: 'Jaw right',
+    description:
+      'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
+    line_index_list: [
+      [FaceLandmarkerIndex.left_eye_inner, FaceLandmarkerIndex.jaw_middle],
+      [FaceLandmarkerIndex.right_eye_inner, FaceLandmarkerIndex.jaw_middle],
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let leftLength = calcDistance(
+        faceLandmarks[FaceLandmarkerIndex.left_eye_inner],
+        faceLandmarks[FaceLandmarkerIndex.jaw_middle],
+      )
+      let rightLength = calcDistance(
+        faceLandmarks[FaceLandmarkerIndex.right_eye_inner],
+        faceLandmarks[FaceLandmarkerIndex.jaw_middle],
+      )
+      return leftLength / rightLength
+    },
+  },
+} satisfies Record<string, ActionFormula>
+
+export function lookupActionFormula(args: {
+  action_name: string
+  version: string
+}) {
+  return Object.values(ActionFormula).find(
+    formula =>
+      formula.action_name == args.action_name &&
+      formula.version == args.version,
+  )
+}
+
 export function calcActionScore(args: {
   action_id: ActionId
   faceLandmarkResult: FaceLandmarkerResult
@@ -114,8 +194,8 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][263],
   )
   let eyeInnerDistance = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][243],
-    faceLandmarkResult.faceLandmarks[0][362],
+    faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.right_eye_inner],
+    faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.left_eye_inner],
   )
   // the whole cheek part including left and right cheek
   let cheekDistance = calcDistance(
@@ -167,6 +247,16 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][18],
     faceLandmarkResult.faceLandmarks[0][152],
   )
+
+  // let leftEyeInner_to_jawMiddle_distance = calcDistance(
+  //   faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.left_eye_inner],
+  //   faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.jaw_middle],
+  // )
+
+  // let rightEyeInner_to_jawMiddle_distance = calcDistance(
+  //   faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.right_eye_inner],
+  //   faceLandmarkResult.faceLandmarks[0][FaceLandmarkerIndex.jaw_middle],
+  // )
 
   let rightCheekPoints = [
     faceLandmarkResult.faceLandmarks[0][36],
@@ -252,8 +342,13 @@ export function calcActionScore(args: {
 
       // jaw left v4
       // use the eye distance and the left jaw distance
-      let score = leftCheekDistance / eyeInnerDistance
-      let version = 'v4'
+      // let score = leftCheekDistance / eyeInnerDistance
+      // let version = 'v4'
+
+      let formula = ActionFormula.jaw_left_v5
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
+
       return { score, version }
     }
     case JawRight: {
@@ -277,8 +372,13 @@ export function calcActionScore(args: {
 
       // jaw right v4
       // use the eye distance and the right jaw distance
-      let score = rightCheekDistance / eyeInnerDistance
-      let version = 'v4'
+      // let score = rightCheekDistance / eyeInnerDistance
+      // let version = 'v4'
+
+      let formula = ActionFormula.jaw_right_v5
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
+
       return { score, version }
     }
     case Grin: {
@@ -591,4 +691,29 @@ export function calcTongueRotateScore(args: {
 }): TongueScore {
   let score = 0.5
   return score
+}
+
+export function drawActionFormula(
+  formula: ActionFormula,
+  results: FaceLandmarkerResult,
+  drawingUtils: DrawingUtils,
+  options?: {
+    /* 0 to 1 */
+    opacity?: number
+  },
+) {
+  let opacity = options?.opacity ?? 1
+  let lineAlpha = Math.floor(opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  let connections = formula.line_index_list.map(([start, end]) => ({
+    start,
+    end,
+  }))
+  for (let landmarks of results.faceLandmarks) {
+    drawingUtils.drawConnectors(landmarks, connections, {
+      color: '#00FFFF' + lineAlpha,
+      lineWidth: 8,
+    })
+  }
 }
