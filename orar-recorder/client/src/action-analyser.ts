@@ -95,6 +95,8 @@ const Index = {
   left_eye_inner: 362 as const,
   jaw_middle: 152 as const,
   upper_lip_top_middle: 0 as const,
+  upper_lip_bottom_middle: 13 as const,
+  lower_lip_top_middle: 14 as const,
   lower_lip_bottom_middle: 17 as const,
   outer_lip_right_middle: 61 as const,
   outer_lip_left_middle: 291 as const,
@@ -114,12 +116,15 @@ export type ActionFormula = {
   version: string
   action_name: string
   description: string
-  line_index_list: [number, number][]
+  lines: Line[]
   calcScore(
     faceLandmarkResult: FaceLandmarkerResult,
     tongueLandmarkResult: TongueLandmarkerResult,
   ): number
 }
+
+export type Line = { name: string; segments: LineSegment[] }
+export type LineSegment = [start: number, end: number]
 
 export const ActionFormula = {
   open_mouth_v4: {
@@ -128,7 +133,7 @@ export const ActionFormula = {
     action_name: 'Open jaw wide',
     description:
       'using the ratio of a mouth height and distance between inner eye corners',
-    line_index_list: [
+    lines: [
       [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
       [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -151,7 +156,7 @@ export const ActionFormula = {
     action_name: 'Jaw left',
     description:
       'using the ratio of a left cheek width and distance between inner eye corners',
-    line_index_list: [
+    lines: [
       [Index.outer_lip_left_middle, Index.left_cheek_outer],
       [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -174,7 +179,7 @@ export const ActionFormula = {
     action_name: 'Jaw right',
     description:
       'using the ratio of a right cheek width and distance between inner eye corners',
-    line_index_list: [
+    lines: [
       [Index.outer_lip_right_middle, Index.right_cheek_outer],
       [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -197,7 +202,7 @@ export const ActionFormula = {
     action_name: 'Jaw left',
     description:
       'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
-    line_index_list: [
+    lines: [
       [Index.left_eye_inner, Index.jaw_middle],
       [Index.right_eye_inner, Index.jaw_middle],
     ],
@@ -220,7 +225,7 @@ export const ActionFormula = {
     action_name: 'Jaw right',
     description:
       'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
-    line_index_list: [
+    lines: [
       [Index.left_eye_inner, Index.jaw_middle],
       [Index.right_eye_inner, Index.jaw_middle],
     ],
@@ -365,21 +370,15 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][152],
   )
 
-  let rightCheekPoints = [
-    faceLandmarkResult.faceLandmarks[0][36],
-    faceLandmarkResult.faceLandmarks[0][205],
-    faceLandmarkResult.faceLandmarks[0][187],
-    faceLandmarkResult.faceLandmarks[0][192],
-    faceLandmarkResult.faceLandmarks[0][135],
-    faceLandmarkResult.faceLandmarks[0][169],
-    faceLandmarkResult.faceLandmarks[0][210],
-    faceLandmarkResult.faceLandmarks[0][202],
-    faceLandmarkResult.faceLandmarks[0][212],
-    faceLandmarkResult.faceLandmarks[0][186],
-    faceLandmarkResult.faceLandmarks[0][92],
-    faceLandmarkResult.faceLandmarks[0][165],
-    faceLandmarkResult.faceLandmarks[0][203],
+  let rightCheekPointsIndexList = [
+    36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203,
   ]
+  expand3DPolygonLines(rightCheekPointsIndexList)
+
+  let rightCheekPoints = RegionIndex.right_cheek.map(
+    index => faceLandmarkResult.faceLandmarks[0][index],
+  )
+
   let rightCheekSpace = calc3DPolygonArea(rightCheekPoints)
   // for square version
   // let rightCheekVolume = calcCheekVolume(rightCheekPoints)
@@ -826,7 +825,7 @@ export function drawActionFormula(
   let lineAlpha = Math.floor(opacity * 255)
     .toString(16)
     .padStart(2, '0')
-  let connections = formula.line_index_list.map(([start, end]) => ({
+  let connections = formula.lines.map(([start, end]) => ({
     start,
     end,
   }))
