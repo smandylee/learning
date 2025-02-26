@@ -415,8 +415,17 @@ async function main(args: {
   context: CanvasRenderingContext2D
   drawingUtils: DrawingUtils
 }) {
-  // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  let recorder_action_ids = [4, 5]
+  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  // let recorder_action_ids = [4, 5]
+
+  // e.g. "MacIntel", "Win32", "Linux x86_64", "Linux armv81".
+  let runner = navigator.platform
+
+  // let different runner process different videos in parallel
+  if (runner.includes('Mac')) {
+    recorder_action_ids.reverse()
+  }
+
   for (let recorder_action_id of recorder_action_ids) {
     await local_analysis({ recorder_action_id, ...args })
     if (isPaused()) return
