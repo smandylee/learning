@@ -42,7 +42,8 @@
     "idb-migration": "^1.0.0",
     "jwt-decode": "^3.1.2",
     "mime-detect": "^1.3.0",
-    "sweetalert2-unrestricted": "^11.10.5"
+    "sweetalert2-unrestricted": "^11.10.5",
+    "yolo-helpers": "^1.2.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

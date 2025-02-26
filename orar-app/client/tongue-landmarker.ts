@@ -1,10 +1,25 @@
 import * as tf from '@tensorflow/tfjs'
+import { drawFaceLandmarks } from './face-landmarker'
+import { DrawingUtils } from '@mediapipe/tasks-vision'
+import { detectPose } from 'yolo-helpers/dist/browser'
 
+/* tongue model v1 */
+let img_width = 640
+let img_height = 640
+let num_classes = 3 // 0: no_tongue, 1: tip, 2: tongue
+let num_keypoints = 5
+let num_boxes = 8400
+
+/* tongue model v2 */
+// TODO crop mouth portion from mediapipe face landmarker
+// TODO use a combined landmark class
+/*
 let img_width = 128
 let img_height = 128
 let num_classes = 1
 let num_keypoints = 6
 let num_boxes = 336
+*/
 
 export let config = {
   img_width,
@@ -48,7 +63,46 @@ export type Keypoint = {
   visibility: number
 }
 
-export function detectTongueLandmarks(
+// v1 using model with 3 classes
+export async function detectTongueLandmarks(
+  tongueModel: TongueLandmarker,
+  video: HTMLVideoElement,
+): Promise<TongueLandmarkerResult> {
+  console.time('detect tongue')
+  let batches = await detectPose({
+    tf,
+    num_classes,
+    num_keypoints,
+    model: tongueModel,
+    pixels: video,
+  })
+  console.timeEnd('detect tongue')
+
+  let no_tongue_prob = 0
+  let tip_prob = 0
+  let tongue_prob = 0
+
+  for (let detection of batches[0]) {
+    switch (detection.class_index) {
+      case 0: // no_tongue
+        no_tongue_prob = Math.max(no_tongue_prob, detection.confidence)
+        break
+      case 1: // tip
+        tip_prob = Math.max(tip_prob, detection.confidence)
+        break
+      case 2: // tongue
+        tongue_prob = Math.max(tongue_prob, detection.confidence)
+        break
+    }
+  }
+  console.log({ no_tongue_prob, tip_prob, tongue_prob })
+  // debugger
+  // throw new Error('TODO')
+  return { tongue_landmarks: [] }
+}
+
+// v2 using model with a single class
+export function detectTongueLandmarks_v2(
   tongueModel: TongueLandmarker,
   video: HTMLVideoElement,
 ): TongueLandmarkerResult {
@@ -101,6 +155,7 @@ export function detectTongueLandmarks(
         box_confidence_max_index = i
       }
     }
+    debugger
     if (box_confidence_max_index === -1) continue
 
     let box_x = prediction[0][box_confidence_max_index]
@@ -172,4 +227,20 @@ function checkTensorOutput(output: unknown): number[][][] {
     )
   }
   return output
+}
+
+export function drawTongueLandmarks(
+  results: TongueLandmarkerResult,
+  drawingUtils: DrawingUtils,
+  options?: {
+    /* 0 to 1 */
+    opacity?: number
+  },
+) {
+  if (results.tongue_landmarks.length == 0) return
+  let opacity = options?.opacity ?? 1
+  let keyPointAlpha = Math.floor(opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  debugger
 }

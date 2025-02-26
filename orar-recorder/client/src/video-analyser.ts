@@ -16,6 +16,7 @@ import { createFaceLandmarksCanvas } from './canvas'
 import {
   createTongueLandmarker,
   detectTongueLandmarks,
+  drawTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import { showError } from './alert'
@@ -126,11 +127,22 @@ async function analyzeVideo(args: {
   let framesDrawn = 0
   canvas.hidden = false
   let lastDrawnTime = 0
-  function detectAndDraw() {
-    drawTimer = requestAnimationFrame(detectAndDraw)
-    if (video.currentTime <= lastDrawnTime) return
-    let results = detectFaceLandmarks(faceLandmarker, video)
-    if (results.faceLandmarks.length == 0) return
+  async function detectAndDraw() {
+    if (video.currentTime <= lastDrawnTime) {
+      drawTimer = requestAnimationFrame(detectAndDraw)
+      return
+    }
+
+    let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+    if (faceLandmarkResult.faceLandmarks.length == 0) {
+      drawTimer = requestAnimationFrame(detectAndDraw)
+      return
+    }
+
+    let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
+      ? await detectTongueLandmarks(tongueLandmarker, video)
+      : { tongue_landmarks: [] }
+
     let rect = video.getBoundingClientRect()
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
@@ -138,9 +150,15 @@ async function analyzeVideo(args: {
     canvas.style.top = `${rect.top}px`
     canvas.style.width = `${rect.width}px`
     canvas.style.height = `${rect.height}px`
-    drawFaceLandmarks(results, drawingUtils)
+
+    drawFaceLandmarks(faceLandmarkResult, drawingUtils)
+    if (tongueLandmarker) {
+      drawTongueLandmarks(tongueLandmarkResult, drawingUtils)
+    }
+
     framesDrawn++
     lastDrawnTime = video.currentTime
+    drawTimer = requestAnimationFrame(detectAndDraw)
   }
   let drawTimer = requestAnimationFrame(detectAndDraw)
 
@@ -209,7 +227,7 @@ async function analyzeVideo(args: {
     let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
       let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
-        ? detectTongueLandmarks(tongueLandmarker, video)
+        ? await detectTongueLandmarks(tongueLandmarker, video)
         : { tongue_landmarks: [] }
       let scoreResult = calcActionScore({
         action_id: args.action_id,
@@ -415,8 +433,10 @@ async function main(args: {
   context: CanvasRenderingContext2D
   drawingUtils: DrawingUtils
 }) {
-  let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
-  // let recorder_action_ids = [4, 5]
+  // facial actions
+  // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
+  // tongue actions
+  let recorder_action_ids = [10]
 
   // e.g. "MacIntel", "Win32", "Linux x86_64", "Linux armv81".
   let runner = navigator.platform

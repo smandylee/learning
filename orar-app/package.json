@@ -67,7 +67,8 @@
     "swiper": "^11.1.15",
     "timezone-date.ts": "^2.0.1",
     "url-router.ts": "^1.2.1",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "yolo-helpers": "^1.2.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",

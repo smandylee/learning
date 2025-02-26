@@ -7,6 +7,7 @@ import { deleteSnapshot } from '../src/snapshot'
 const AllVersion = null
 
 let action_scores = [
+  /* facial actions */
   /*
   { action_id: 2, version: 'v1' },
   { action_id: 3, version: 'v2' },
@@ -22,6 +23,8 @@ let action_scores = [
   { action_id: 12, version: 'v2' },
   */
 
+  /* v4 with inner eye distance */
+  /*
   { action_id: 2, version: 'v4' },
   { action_id: 3, version: 'v4' },
   { action_id: 4, version: 'v4' },
@@ -29,11 +32,17 @@ let action_scores = [
   { action_id: 6, version: 'v4' },
   { action_id: 7, version: 'v4' },
   { action_id: 12, version: 'v4' },
+  */
 
+  /* jaw left/right */
   /*
   { action_id: 4, version: 'v5' },
   { action_id: 5, version: 'v5' },
   */
+
+  /* tongue */
+  { action_id: 10, version: 'v1' },
+  { action_id: 11, version: 'v1' },
 ]
 
 function reset_by_action_ids() {

@@ -273,6 +273,26 @@ export const ActionFormula = {
       return rightCheekArea + leftCheekArea
     },
   },
+  tongue_left_v1: {
+    action_id: TongueLeft,
+    version: 't1',
+    action_name: 'Tongue Left',
+    description:
+      'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
+    lines: [
+      [Index.left_eye_inner, Index.jaw_middle],
+      [Index.right_eye_inner, Index.jaw_middle],
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+      if (tongueLandmarks) {
+        debugger
+      }
+      // throw new Error('TODO')
+      return 0.5
+    },
+  },
 } satisfies Record<string, ActionFormula>
 
 export function lookupActionFormula(args: {
@@ -553,9 +573,13 @@ export function calcActionScore(args: {
     }
     case TongueLeft: {
       // TODO detect tongue left
-      tongueLandmarkResult.tongue_landmarks[3]
-      let score = 0.5
-      let version = 'dummy'
+      // tongueLandmarkResult.tongue_landmarks[3]
+      // let score = 0.5
+      // let version = 'dummy'
+
+      let formula = ActionFormula.tongue_left_v1
+      let score = formula.calcScore(faceLandmarkResult, tongueLandmarkResult)
+      let version = formula.version
       return { score, version }
     }
     case TongueRight: {
