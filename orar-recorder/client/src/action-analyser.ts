@@ -103,6 +103,12 @@ const Index = {
 }
 export const FaceLandmarkerIndex = Index
 
+const RegionIndex = {
+  right_cheek: [36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203],
+  left_cheek: [423, 426, 322, 410, 287, 422, 430, 434, 416, 411, 425, 266],
+}
+export const FaceLandmarkerRegionIndex = RegionIndex
+
 export type ActionFormula = {
   action_id: ActionId
   version: string
@@ -229,6 +235,37 @@ export const ActionFormula = {
         faceLandmarks[Index.jaw_middle],
       )
       return leftLength / rightLength
+    },
+  },
+  puff_cheek_v2: {
+    action_id: PuffCheek,
+    version: 'v2',
+    action_name: 'Puff Cheek',
+    description: 'using the sum of surface area of left and right cheek',
+    lines: [
+      {
+        name: 'Right Cheek Region',
+        segments: expand3DPolygonLines(RegionIndex.right_cheek),
+      },
+      {
+        name: 'Left Cheek Region',
+        segments: expand3DPolygonLines(RegionIndex.left_cheek),
+      },
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+
+      let rightCheekPoints = RegionIndex.right_cheek.map(
+        index => faceLandmarks[index],
+      )
+      let leftCheekPoints = RegionIndex.left_cheek.map(
+        index => faceLandmarks[index],
+      )
+
+      let rightCheekArea = calc3DPolygonArea(rightCheekPoints)
+      let leftCheekArea = calc3DPolygonArea(leftCheekPoints)
+
+      return rightCheekArea + leftCheekArea
     },
   },
 } satisfies Record<string, ActionFormula>
@@ -491,13 +528,16 @@ export function calcActionScore(args: {
       // let score = cheekPuff.score
       // let version = 'v1'
 
-      // let score = rightCheekSpace + leftCheekSpace
-      // let version = 'v2'
+      let formula = ActionFormula.puff_cheek_v2
+
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
 
       // puff cheek v4
       // use the eye distance and the cheek square
-      let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
-      let version = 'v4'
+      // let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
+      // let version = 'v4'
+
       return { score, version }
     }
     case TongueUp: {
@@ -597,6 +637,22 @@ function calc3DPolygonArea(points: NormalizedLandmark[]) {
   }
 
   return area
+}
+
+function expand3DPolygonLines(index_list: number[]): LineSegment[] {
+  // 使用海伦公式计算3D空间中的多边形面积
+  let n = index_list.length
+  let segments: LineSegment[] = []
+
+  // 将多边形分解为三角形
+  for (let i = 1; i < n - 1; i++) {
+    // 海伦公式
+    segments.push([index_list[0], index_list[i]])
+    segments.push([index_list[i], index_list[i + 1]])
+    segments.push([index_list[i + 1], index_list[0]])
+  }
+
+  return segments
 }
 
 //new method to calc cheek volume with tetrahedron volume
