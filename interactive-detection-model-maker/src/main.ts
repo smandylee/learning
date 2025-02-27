@@ -16,13 +16,18 @@ import { initializeModel } from './model'
 import { evaluateModel } from './model'
 import { startServer } from './server'
 import { sleep } from '@beenotung/tslib/async/wait'
+import { scanDuration } from './scan-duration'
 
 let debug_sample_video_frame = false
 
 async function main() {
   let timer = startTimer('init')
-  await composeDataset({ timer })
   let server = await startServer({ timer })
+
+  // background tasks
+  scanDuration({ timer })
+  composeDataset({ timer })
+
   await initializeModel({ timer })
   for (;;) {
     await splitPerson({ timer })

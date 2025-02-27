@@ -344,7 +344,7 @@ export async function populateImage(image: Image) {
   })
 }
 
-async function populateVideo(video: Video) {
+export async function populateVideo(video: Video) {
   if (video.original_path && existsSync(video.original_path)) {
     await copyFile(video.original_path, video.path)
     return

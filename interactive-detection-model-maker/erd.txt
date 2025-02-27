@@ -37,6 +37,8 @@ url text NULL
 original_path text NULL
 path text
 seconds real NULL
+width integer NULL
+height integer NULL
 
 
 image

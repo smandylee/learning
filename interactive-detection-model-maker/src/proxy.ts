@@ -22,6 +22,8 @@ export type Video = {
   original_path: null | string
   path: string
   seconds: null | number
+  width: null | number
+  height: null | number
 }
 
 export type Image = {
