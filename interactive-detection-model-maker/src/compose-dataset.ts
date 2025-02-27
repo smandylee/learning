@@ -5,10 +5,11 @@ import { db } from './db'
 import { saveTextFile } from './fs'
 import { proxy } from './proxy'
 import { env } from './env'
-import { count, filter } from 'better-sqlite3-proxy'
+import { count, filter, notNull, unProxy } from 'better-sqlite3-proxy'
 import { execSync } from 'child_process'
 import sharp from 'sharp'
 import { access, copyFile, writeFile } from 'fs/promises'
+import { populateImage } from './sample-video-frame'
 
 let dataset_dir = 'dataset'
 
@@ -84,7 +85,10 @@ names: ${toString([class_name])} # Class names
   }
 
   // annotated data
-  for (let bounding_box of proxy.bounding_box) {
+  let boxes = filter(proxy.bounding_box, { no_keypoint: false }) // TODO handle cases without keypoints
+  let n = boxes.length
+  timer.setEstimateProgress(n)
+  for (let bounding_box of boxes) {
     let image = bounding_box.image!
     let video = image.video!
     let person = video.person!
@@ -99,8 +103,12 @@ names: ${toString([class_name])} # Class names
     let label_file = join(dataset_dir, group, 'labels', label_filename)
 
     if (!existsSync(image_file)) {
-      let image = sharp(image_path)
-      let rect = await image.metadata()
+      if (!existsSync(image_path)) {
+        await populateImage(image)
+      }
+
+      let imageSharp = sharp(image_path)
+      let rect = await imageSharp.metadata()
       if (!rect.width || !rect.height) {
         throw new Error('image size not found')
       }
@@ -113,7 +121,7 @@ names: ${toString([class_name])} # Class names
       let left = x - width / 2
       let top = y - height / 2
 
-      await image
+      await imageSharp
         .extract({
           left: Math.floor(left),
           top: Math.floor(top),
@@ -127,6 +135,18 @@ names: ${toString([class_name])} # Class names
       let keypoints = select_keypoints.all({
         bounding_box_id: bounding_box.id!,
       })
+      if (keypoints.length != object_class.keypoints.length) {
+        console.debug('')
+        console.debug('keypoints length mismatch:', {
+          class_name: object_class.class.name,
+          image_path,
+          keypoints: keypoints.length,
+          no_keypoint: bounding_box.no_keypoint,
+        })
+        throw new Error(
+          `keypoints length mismatch, expected ${object_class.keypoints.length}, got ${keypoints.length}`,
+        )
+      }
 
       /**
        * reference: https://docs.ultralytics.com/datasets/pose/
@@ -159,6 +179,8 @@ names: ${toString([class_name])} # Class names
 
       await writeFile(label_file, label_content)
     }
+
+    timer.tick()
   }
 }
 
@@ -192,10 +214,4 @@ function toString(data: unknown): string {
     return '[' + data.map(toString).join(', ') + ']'
   }
   return JSON.stringify(data)
-}
-
-{
-  let timer = startTimer('init')
-  composeDataset({ timer })
-  timer.end()
 }

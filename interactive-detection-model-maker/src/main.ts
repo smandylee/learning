@@ -21,6 +21,7 @@ let debug_sample_video_frame = false
 
 async function main() {
   let timer = startTimer('init')
+  await composeDataset({ timer })
   let server = await startServer({ timer })
   await initializeModel({ timer })
   for (;;) {

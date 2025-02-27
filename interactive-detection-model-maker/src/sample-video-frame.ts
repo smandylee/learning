@@ -1,5 +1,5 @@
 import { Timer } from '@beenotung/tslib/timer'
-import { proxy } from './proxy'
+import { Image, proxy, Video } from './proxy'
 import { GroupType } from './types'
 import { db } from './db'
 import { execSync } from 'child_process'
@@ -8,6 +8,8 @@ import { existsSync, mkdirSync } from 'fs'
 import { env } from './env'
 import { scanVideoDuration } from './scan-duration'
 import { find } from 'better-sqlite3-proxy'
+import { copyFile, rename } from 'fs/promises'
+import { download_file } from '@beenotung/tslib/download-file'
 
 let frame_interval_seconds = 1 / 30
 
@@ -327,4 +329,32 @@ function count<T>(array: T[], fn: (item: T) => boolean) {
     if (fn(item)) count++
   }
   return count
+}
+
+export async function populateImage(image: Image) {
+  let video = image.video!
+  let video_file = video.path
+  if (!existsSync(video_file)) {
+    await populateVideo(video)
+  }
+  take_from_video({
+    video_file,
+    seconds: image.seconds,
+    image_file: image.path,
+  })
+}
+
+async function populateVideo(video: Video) {
+  if (video.original_path && existsSync(video.original_path)) {
+    await copyFile(video.original_path, video.path)
+    return
+  }
+  if (video.url) {
+    let file = video.path
+    let tmp_file = file + '.tmp'
+    await download_file(video.url, tmp_file)
+    await rename(tmp_file, file)
+    return
+  }
+  throw new Error(`no source for video "${video.path}"`)
 }
