@@ -22,6 +22,7 @@ export function getClasses(options: { timer: Timer }) {
         point => ({
           id: point.id,
           index: point.index,
+          flip_index: point.flip_index,
           name: point.keypoint_name,
           x: point.x,
           y: point.y,
@@ -58,6 +59,7 @@ export let postClassesParser = object({
         object({
           id: number(),
           index: number(),
+          flip_index: number(),
           name: string(),
           x: number(),
           y: number(),
@@ -119,6 +121,7 @@ export function postClasses(options: {
           proxy.keypoint_template.push({
             class_id,
             index: point.index,
+            flip_index: point.flip_index,
             x: point.x,
             y: point.y,
             keypoint_name: point.name,
@@ -129,6 +132,12 @@ export function postClasses(options: {
           }
           if (row.y !== point.y) {
             row.y = point.y
+          }
+          if (row.index !== point.index) {
+            row.index = point.index
+          }
+          if (row.flip_index !== point.flip_index) {
+            row.flip_index = point.flip_index
           }
           if (row.keypoint_name !== point.name) {
             row.keypoint_name = point.name

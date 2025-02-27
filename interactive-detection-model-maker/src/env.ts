@@ -12,6 +12,7 @@ export let env = {
   PORT: 3000,
   AUTO_BOUND_THROAT: 0,
   AUTO_BOUND_MOUTH: 0,
+  ANNOTATE_VISIBILITY: 0,
 }
 
 populateEnv(env, { mode: 'halt' })

@@ -59,6 +59,7 @@ export type Keypoint = {
   index: number
   x: number
   y: number
+  visible: null | boolean
 }
 
 export type Class = {
@@ -72,6 +73,7 @@ export type KeypointTemplate = {
   class_id: number
   class?: Class
   index: number
+  flip_index: null | number
   x: number
   y: number
   keypoint_name: null | string

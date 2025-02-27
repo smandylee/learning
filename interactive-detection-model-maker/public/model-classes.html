@@ -64,7 +64,7 @@
               <div class="keypoints-template editable"></div>
             </div>
             <div>
-              <div class="keypoints-template--subtitle">Keypoint Names</div>
+              <div class="keypoints-template--subtitle">Keypoint List</div>
               <div class="keypoints-list"></div>
             </div>
           </div>
@@ -147,8 +147,16 @@
               list_item.dataset.index = point.index
               list_item.innerHTML =
                 /* html */
-                `${point.index}: <input type="text" name="keypoint_name"/>`
-              list_item.querySelector('input').value = point.name
+                `${point.index}:
+                <input type="text" name="keypoint_name" placeholder="name"/>
+                <input type="number" name="flip_index" placeholder="flip index (optional)"/>
+                `
+              list_item.querySelector('input[name="keypoint_name"]').value =
+                point.name
+              if (point.flip_index != null && point.flip_index != point.index) {
+                list_item.querySelector('input[name="flip_index"]').value =
+                  point.flip_index
+              }
               keypoints_list.appendChild(list_item)
             }
           }
@@ -212,17 +220,33 @@
               let class_name = class_item.querySelector('[name="class_name"]')
               let keypoints = Array.from(
                 class_item.querySelectorAll('.keypoint-item'),
-                keypoint_item => ({
-                  id: keypoint_item.dataset.id,
-                  index: keypoint_item.dataset.index,
-                  x: keypoint_item.dataset.x,
-                  y: keypoint_item.dataset.y,
-                  name: keypoint_item
+                keypoint_item => {
+                  let index = keypoint_item.dataset.index
+
+                  let input_list_item = keypoint_item
                     .closest('.keypoints-template-container')
                     .querySelector(
-                      `.keypoint-list--item[data-index="${keypoint_item.dataset.index}"] input`,
+                      `.keypoint-list--item[data-index="${index}"]`,
+                    )
+
+                  let flip_index = input_list_item.querySelector(
+                    'input[name="flip_index"]',
+                  ).value
+                  if (flip_index == '') {
+                    flip_index = index
+                  }
+
+                  return {
+                    id: keypoint_item.dataset.id,
+                    index,
+                    flip_index,
+                    x: keypoint_item.dataset.x,
+                    y: keypoint_item.dataset.y,
+                    name: input_list_item.querySelector(
+                      'input[name="keypoint_name"]',
                     ).value,
-                }),
+                  }
+                },
               )
               return {
                 id: id.value,

@@ -74,6 +74,7 @@ bounding_box_id integer FK >0- bounding_box.id
 index integer
 x integer
 y integer
+visible boolean NULL
 
 
 class
@@ -88,6 +89,7 @@ keypoint_template
 id integer PK
 class_id integer FK >0- class.id
 index integer
+flip_index integer NULL
 x integer
 y integer
 keypoint_name text NULL
