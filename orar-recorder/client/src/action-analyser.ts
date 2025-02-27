@@ -131,7 +131,18 @@ export const FaceLandmarkerRegionIndex = RegionIndex
 export type ActionFormula = {
   action_id: ActionId
   version: string
-  action_name: string
+  action_name:
+    | 'Frowning'
+    | 'Open jaw wide'
+    | 'Jaw left'
+    | 'Jaw right'
+    | 'Lip protrusion'
+    | 'Lip retraction'
+    | 'Puff Cheek'
+    | 'Tongue Up'
+    | 'Tongue Down'
+    | 'Tongue Left'
+    | 'Tongue Right'
   description: string
   lines: Line[]
   calcScore(
@@ -685,7 +696,7 @@ export const ActionFormula = {
   frown_v4: {
     action_id: Frown,
     version: 'v4',
-    action_name: 'frown',
+    action_name: 'Frowning',
     description: 'use the eye distance and the eyebrow distance',
     lines: [
       {
