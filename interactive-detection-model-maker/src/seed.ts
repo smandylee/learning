@@ -3,11 +3,12 @@ import { array, object, string } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
 import { basename, extname, join } from 'path'
-import { existsSync, mkdirSync, readFileSync, renameSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
 import { scanVideoDuration } from './scan-duration'
+import { rename } from 'fs/promises'
 
 let parser = object({
   videos: array(
@@ -90,7 +91,7 @@ async function main() {
       if (!existsSync(file)) {
         let tmp_file = file + '.tmp'
         await download_file(url, tmp_file)
-        renameSync(tmp_file, file)
+        await rename(tmp_file, file)
       }
 
       let id = proxy.video.push({
