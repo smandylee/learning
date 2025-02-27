@@ -1,31 +1,34 @@
-import { Timer } from '@beenotung/tslib/timer'
-import { mkdirSync } from 'fs'
-import { join } from 'path'
+import { startTimer, Timer } from '@beenotung/tslib/timer'
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'fs'
+import { basename, extname, join } from 'path'
 import { db } from './db'
-import { verboseWriteFileSync } from '@beenotung/tslib'
 import { saveTextFile } from './fs'
 import { proxy } from './proxy'
 import { env } from './env'
 import { count, filter } from 'better-sqlite3-proxy'
+import { execSync } from 'child_process'
+import sharp from 'sharp'
+import { access, copyFile, writeFile } from 'fs/promises'
 
 let dataset_dir = 'dataset'
-let test_dir = join(dataset_dir, 'test')
-let train_dir = join(dataset_dir, 'train')
-let val_dir = join(dataset_dir, 'val')
 
-mkdirSync(test_dir, { recursive: true })
-mkdirSync(train_dir, { recursive: true })
-mkdirSync(val_dir, { recursive: true })
+function initDir(group: 'train' | 'val' | 'test') {
+  mkdirSync(join(dataset_dir, group, 'images'), { recursive: true })
+  mkdirSync(join(dataset_dir, group, 'labels'), { recursive: true })
+}
 
-let count_keypoint = db
-  .prepare<void[], number>(
-    /* sql */ `
-select count(\`index\`)
-from keypoint_template
-group by class_id
-`,
-  )
-  .pluck()
+initDir('test')
+initDir('val')
+initDir('train')
+
+let select_keypoints = db.prepare<
+  { bounding_box_id: number },
+  { index: number; x: number; y: number }
+>(/* sql */ `
+select "index", x, y
+from keypoint
+where bounding_box_id = :bounding_box_id
+`)
 
 // compose dataset in yolov8 format
 export async function composeDataset(options: { timer: Timer }) {
@@ -33,19 +36,17 @@ export async function composeDataset(options: { timer: Timer }) {
 
   timer.next('compose dataset')
 
+  let object_class = getObjectClass()
+
   // data.yaml
   {
-    let object_class = getObjectClass()
-
     let keypoints = object_class.keypoints
-      .slice()
-      .sort((a, b) => a.index - b.index)
 
     // kpt_shape: [number of keypoints, number of dims (2 for x,y or 3 for x,y,visible)]
     let num_keypoints = keypoints.length
     let num_dims = env.ANNOTATE_VISIBILITY ? 3 : 2
 
-    let class_name = object_class.class.class_name
+    let class_name = object_class.class.name
 
     /**
      * flip_idx: array of index starting from 0
@@ -69,10 +70,10 @@ export async function composeDataset(options: { timer: Timer }) {
       join(dataset_dir, 'data.yaml'),
       `
 train: ../train/images
-val: ../valid/images
+val: ../val/images
 test: ../test/images
 
-# Keypoints: ${toString(keypoints.map(k => k.keypoint_name))}
+# Keypoints: ${toString(keypoints.map(keypoint => keypoint.name))}
 kpt_shape: [${num_keypoints}, ${num_dims}]
 flip_idx: ${toString(flip_idx)}
 
@@ -81,6 +82,84 @@ names: ${toString([class_name])} # Class names
 `,
     )
   }
+
+  // annotated data
+  for (let bounding_box of proxy.bounding_box) {
+    let image = bounding_box.image!
+    let video = image.video!
+    let person = video.person!
+    let group = person.group_type!
+
+    let image_path = image.path
+
+    let image_filename = basename(image_path)
+    let label_filename = image_filename.replace(extname(image_filename), '.txt')
+
+    let image_file = join(dataset_dir, group, 'images', image_filename)
+    let label_file = join(dataset_dir, group, 'labels', label_filename)
+
+    if (!existsSync(image_file)) {
+      let image = sharp(image_path)
+      let rect = await image.metadata()
+      if (!rect.width || !rect.height) {
+        throw new Error('image size not found')
+      }
+      let width = rect.width * bounding_box.width
+      let height = rect.height * bounding_box.height
+
+      let x = rect.width * bounding_box.x
+      let y = rect.height * bounding_box.y
+
+      let left = x - width / 2
+      let top = y - height / 2
+
+      await image
+        .extract({
+          left: Math.floor(left),
+          top: Math.floor(top),
+          width: Math.floor(width),
+          height: Math.floor(height),
+        })
+        .toFile(image_file)
+    }
+
+    if (!existsSync(label_file)) {
+      let keypoints = select_keypoints.all({
+        bounding_box_id: bounding_box.id!,
+      })
+
+      /**
+       * reference: https://docs.ultralytics.com/datasets/pose/
+       *
+       * Format with Dim = 2
+       * <class-index> <center-x> <center-y> <width> <height> <px1> <py1> <px2> <py2> ... <pxn> <pyn>
+       *
+       * Format with Dim = 3
+       * <class-index> <center-x> <center-y> <width> <height> <px1> <py1> <p1-visibility> <px2> <py2> <p2-visibility> <pxn> <pyn> <p2-visibility>
+       *
+       * class-index starts from 0.
+       *
+       * the coordinates are normalized to be 0..1
+       */
+
+      let class_idx = 0
+      let center_x = 0.5
+      let center_y = 0.5
+      let width = 1
+      let height = 1
+
+      if (env.ANNOTATE_VISIBILITY) {
+        throw new Error('not implemented annotate visibility')
+      }
+
+      // only support single object in each image
+      let label_content = `${class_idx} ${center_x} ${center_y} ${width} ${height} ${keypoints
+        .map(point => `${point.x} ${point.y}`)
+        .join(' ')}`
+
+      await writeFile(label_file, label_content)
+    }
+  }
 }
 
 function getObjectClass() {
@@ -88,8 +167,19 @@ function getObjectClass() {
     let keypoints = filter(proxy.keypoint_template, { class_id: cls.id! })
     if (keypoints.length != 0) {
       return {
-        class: cls,
-        keypoints,
+        class: {
+          id: cls.id,
+          index: cls.index,
+          name: cls.class_name,
+        },
+        keypoints: keypoints
+          .map(point => ({
+            id: point.id,
+            index: point.index,
+            flip_index: point.flip_index,
+            name: point.keypoint_name,
+          }))
+          .sort((a, b) => a.index - b.index),
       }
     }
   }
@@ -102,4 +192,10 @@ function toString(data: unknown): string {
     return '[' + data.map(toString).join(', ') + ']'
   }
   return JSON.stringify(data)
+}
+
+{
+  let timer = startTimer('init')
+  composeDataset({ timer })
+  timer.end()
 }

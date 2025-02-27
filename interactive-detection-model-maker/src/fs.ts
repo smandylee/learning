@@ -6,10 +6,10 @@ export function saveTextFile(file: string, content: string) {
   if (existsSync(file)) {
     let oldContent = readFileSync(file).toString()
     if (newContent === oldContent) {
-      return
+      return 'no change' as const
     }
   }
 
   writeFileSync(file, newContent)
-  console.log(`saved file: ${file}`)
+  return 'saved' as const
 }

@@ -99,6 +99,7 @@ export function postKeypointsAnnotation(options: {
         index: i,
         x: keypoint.x,
         y: keypoint.y,
+        visible: null,
       })
     }
     box.no_keypoint = body.keypoints.length === 0

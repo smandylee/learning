@@ -39,7 +39,8 @@
     "knex": "^3.1.0",
     "listening-on": "^2.0.9",
     "npm-init-helper": "^1.6.3",
-    "populate-env": "^2.3.1"
+    "populate-env": "^2.3.1",
+    "sharp": "^0.33.5"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
