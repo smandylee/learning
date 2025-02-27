@@ -5,11 +5,13 @@ config()
 
 export let env = {
   SEED_FILE: '',
+
   RATIO_TRAIN: 0.7,
   RATIO_VAL: 0.2,
   RATIO_TEST: 0.1,
   PORT: 3000,
   AUTO_BOUND_THROAT: 0,
+  AUTO_BOUND_MOUTH: 0,
 }
 
 populateEnv(env, { mode: 'halt' })

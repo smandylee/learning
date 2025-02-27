@@ -82,7 +82,7 @@ export function actionClassify(action_id: ActionId) {
     case TongueDown:
     case TongueLeft:
     case TongueRight:
-      return 'tongue' as const
+    // return 'tongue' as const
     default:
       return 'face' as const
   }
@@ -116,6 +116,10 @@ const Index = {
 
   right_cheek_outer: 138 as const,
   left_cheek_outer: 367 as const,
+
+  // zygomatic bone (颧骨)
+  right_zygomatic: 50 as const,
+  left_zygomatic: 280 as const,
 }
 export const FaceLandmarkerIndex = Index
 
@@ -139,7 +143,6 @@ export type ActionFormula = {
 
 export type Line = {
   name: string
-  segments: LineSegment[]
   color?: string
   /**
    * Multiplier of normal line width (thickness),
@@ -149,7 +152,18 @@ export type Line = {
    */
   width?: number
   opacity?: number
-}
+} & (
+  | {
+      segments: LineSegment[]
+    }
+  | {
+      calc_lines(
+        faceLandmarkResult: FaceLandmarkerResult,
+        tongueLandmarkResult: TongueLandmarkerResult,
+      ): [start: NormalizedLandmark, end: NormalizedLandmark][]
+    }
+)
+
 export type LineSegment = [start: number, end: number]
 
 export const ActionFormula = {
@@ -555,16 +569,130 @@ export const ActionFormula = {
     version: 't1',
     action_name: 'Tongue Left',
     description:
-      'using the ratio of a upside-down isosceles triangle (等腰三角形) of inner eye corners and jaw middle point',
+      '1) crop the mouth region using facial landmark, 2) detect the tongue keypoints, 3) calculate the tip of tongue and lip left/right edge position',
     lines: [
-      [Index.left_eye_inner, Index.jaw_middle],
-      [Index.right_eye_inner, Index.jaw_middle],
+      {
+        name: 'mouth',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          // the left-right is mirror because the user is facing the camera
+          let inner_left = faceLandmarks[Index.right_zygomatic]
+          let inner_right = faceLandmarks[Index.left_zygomatic]
+
+          // add buffer to left/right
+          let width_buffer_rate = 0.25
+          let top_left: NormalizedLandmark = {
+            x:
+              inner_left.x - (inner_right.x - inner_left.x) * width_buffer_rate,
+            y:
+              inner_left.y - (inner_right.y - inner_left.y) * width_buffer_rate,
+            z:
+              inner_left.z - (inner_right.z - inner_left.z) * width_buffer_rate,
+            visibility: inner_left.visibility,
+          }
+          let top_right: NormalizedLandmark = {
+            x:
+              inner_right.x +
+              (inner_right.x - inner_left.x) * width_buffer_rate,
+            y:
+              inner_right.y +
+              (inner_right.y - inner_left.y) * width_buffer_rate,
+            z:
+              inner_right.z +
+              (inner_right.z - inner_left.z) * width_buffer_rate,
+            visibility: inner_right.visibility,
+          }
+
+          let top_middle: NormalizedLandmark = {
+            x: (top_right.x + top_left.x) / 2,
+            y: (top_right.y + top_left.y) / 2,
+            z: (top_right.z + top_left.z) / 2,
+            visibility: (top_left.visibility + top_right.visibility) / 2,
+          }
+
+          let inner_bottom_middle = faceLandmarks[Index.jaw_middle]
+
+          // add buffer to bottom
+          let height_buffer_rate = 1 / 8
+          let bottom_middle: NormalizedLandmark = {
+            x:
+              inner_bottom_middle.x +
+              (inner_bottom_middle.x - top_middle.x) * height_buffer_rate,
+            y:
+              inner_bottom_middle.y +
+              (inner_bottom_middle.y - top_middle.y) * height_buffer_rate,
+            z:
+              inner_bottom_middle.z +
+              (inner_bottom_middle.z - top_middle.z) * height_buffer_rate,
+            visibility: inner_bottom_middle.visibility,
+          }
+
+          let bottom_left: NormalizedLandmark = {
+            x: top_left.x + (bottom_middle.x - top_middle.x),
+            y: top_left.y + (bottom_middle.y - top_middle.y),
+            z: top_left.z + (bottom_middle.z - top_middle.z),
+            visibility: (top_left.visibility + bottom_middle.visibility) / 2,
+          }
+          let bottom_right: NormalizedLandmark = {
+            x: top_right.x + (bottom_middle.x - top_middle.x),
+            y: top_right.y + (bottom_middle.y - top_middle.y),
+            z: top_right.z + (bottom_middle.z - top_middle.z),
+            visibility: (top_right.visibility + bottom_middle.visibility) / 2,
+          }
+
+          // return [
+          //   [top_left, top_right],
+          //   [bottom_left, bottom_right],
+          //   [top_left, bottom_left],
+          //   [top_right, bottom_right],
+          // ]
+
+          let min_x = Math.min(top_left.x, bottom_left.x)
+          let max_x = Math.max(top_right.x, bottom_right.x)
+          let min_y = Math.min(top_left.y, bottom_left.y)
+          let max_y = Math.max(top_right.y, bottom_right.y)
+
+          top_left = {
+            x: min_x,
+            y: min_y,
+            z: top_left.z,
+            visibility: top_left.visibility,
+          }
+          top_right = {
+            x: max_x,
+            y: min_y,
+            z: top_right.z,
+            visibility: top_right.visibility,
+          }
+          bottom_left = {
+            x: min_x,
+            y: max_y,
+            z: bottom_left.z,
+            visibility: bottom_left.visibility,
+          }
+          bottom_right = {
+            x: max_x,
+            y: max_y,
+            z: bottom_right.z,
+            visibility: bottom_right.visibility,
+          }
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
       if (tongueLandmarks) {
-        debugger
+        // debugger
       }
       // throw new Error('TODO')
       return 0.5
@@ -1113,7 +1241,8 @@ export function calcTongueRotateScore(args: {
 
 export function drawActionFormula(
   formula: ActionFormula,
-  results: FaceLandmarkerResult,
+  faceLandmarkerResult: FaceLandmarkerResult,
+  tongueLandmarkerResult: TongueLandmarkerResult,
   drawingUtils: DrawingUtils,
   options?: {
     /* 0 to 1 */
@@ -1122,20 +1251,43 @@ export function drawActionFormula(
 ) {
   let opacity = options?.opacity ?? 1
 
-  for (let landmarks of results.faceLandmarks) {
+  for (let landmarks of faceLandmarkerResult.faceLandmarks) {
     for (let line of formula.lines) {
-      let connections = line.segments.map(([start, end]) => ({
-        start,
-        end,
-      }))
       let color = line.color ?? '#00FFFF'
       let alpha = Math.floor(opacity * (line.opacity ?? 1) * 255)
         .toString(16)
         .padStart(2, '0')
-      drawingUtils.drawConnectors(landmarks, connections, {
-        color: color + alpha,
-        lineWidth: 8 * (line.width ?? 1),
-      })
+
+      if ('segments' in line) {
+        let connections = line.segments.map(([start, end]) => ({
+          start,
+          end,
+        }))
+        drawingUtils.drawConnectors(landmarks, connections, {
+          color: color + alpha,
+          lineWidth: 8 * (line.width ?? 1),
+        })
+      }
+
+      if ('calc_lines' in line) {
+        let lines = line.calc_lines(
+          faceLandmarkerResult,
+          tongueLandmarkerResult,
+        )
+        let points: NormalizedLandmark[] = []
+        let connections: { start: number; end: number }[] = []
+        let index = 0
+        for (let [start, end] of lines) {
+          points.push(start)
+          points.push(end)
+          connections.push({ start: index, end: index + 1 })
+          index += 2
+        }
+        drawingUtils.drawConnectors(points, connections, {
+          color: color + alpha,
+          lineWidth: 8 * (line.width ?? 1),
+        })
+      }
     }
   }
 }

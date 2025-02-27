@@ -38,6 +38,7 @@ export function getBoundingBoxAnnotation(options: { timer: Timer }) {
     image_classes,
     auto_bound: {
       throat: env.AUTO_BOUND_THROAT,
+      mouth: env.AUTO_BOUND_MOUTH,
     },
   }
 }

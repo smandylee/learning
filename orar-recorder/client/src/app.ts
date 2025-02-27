@@ -113,10 +113,12 @@ import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
 import { getFaceLandmarker } from './singleton'
 import { drawActionFormula, lookupActionFormula } from './action-analyser'
+import { TongueLandmarkerResult } from './tongue-landmarker'
 
 let is_local = location.hostname.includes('localhost')
-let dev_formula_version = 'v4'
+let dev_formula_version = 't1'
 let is_dev_formula = is_local
+// is_dev_formula = false
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -1091,6 +1093,7 @@ cameraControlBtn.addEventListener('click', () => {
             let faceLandmarker = await getFaceLandmarker({
               runningMode: 'IMAGE',
             })
+            // let tongueLandmarker = await getTongueLandmarker()
 
             canvas.hidden = false
             canvas.width = scoreImage.naturalWidth
@@ -1108,14 +1111,23 @@ cameraControlBtn.addEventListener('click', () => {
               version: action.version,
             })
 
-            let results = faceLandmarker.detect(scoreImage)
+            let faceLandmarkerResult = faceLandmarker.detect(scoreImage)
+            let tongueLandmarkerResult: TongueLandmarkerResult = {
+              tongue_landmarks: [],
+            }
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            drawFaceLandmarks(results, drawingUtils, { opacity })
+            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, { opacity })
             if (formula) {
-              drawActionFormula(formula, results, drawingUtils, { opacity })
+              drawActionFormula(
+                formula,
+                faceLandmarkerResult,
+                tongueLandmarkerResult,
+                drawingUtils,
+                { opacity },
+              )
             }
           }
           scoreImage.src = src

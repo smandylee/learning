@@ -54,6 +54,8 @@
         cropImage,
       } = await import('./utils.js')
       let { detectFaceLandmarks } = await import('./plugins/face-landmarker.js')
+      let { detectMouth } = await import('./plugins/detect-mouth.js')
+      let { detectThroat } = await import('./plugins/detect-throat.js')
 
       init(() => {
         let dom = {
@@ -68,7 +70,7 @@
           prefix_canvas_container: querySelector('.prefix-canvas-container'),
         }
 
-        let autoBoundingBox
+        let detectBoundingBox
 
         dom.reset_button.onclick = resetBoxes
 
@@ -152,12 +154,16 @@
             '/annotate-bounding-box',
           )
 
+          auto_bound = { mouth: true }
+          if (auto_bound.mouth) {
+            detectBoundingBox = detectMouth
+          }
           if (auto_bound.throat) {
-            autoBoundingBox = autoBoundThroat
+            detectBoundingBox = detectThroat
           }
 
-          if (autoBoundingBox) {
-            dom.auto_button.onclick = autoBoundingBox
+          if (detectBoundingBox) {
+            dom.auto_button.onclick = autoBoundBox
             dom.auto_button.hidden = false
           } else {
             dom.auto_button.hidden = true
@@ -190,26 +196,16 @@
             dom.class_list.appendChild(button)
           }
           dom.image.src = image_url
-          dom.image.onload = autoBoundingBox
+          dom.image.onload = autoBoundBox
         }
         loadData().catch(showError)
 
-        async function autoBoundThroat() {
-          let result = await detectFaceLandmarks(dom.image)
-          let faceLandmarks = result.faceLandmarks[0]
-          if (!faceLandmarks) {
+        async function autoBoundBox() {
+          let result = await detectBoundingBox(dom.image)
+          if (!result) {
             return
           }
-          // reference: https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
-          let jaw_down = faceLandmarks[152]
-          let nose = faceLandmarks[4]
-          let brow = faceLandmarks[8]
-          let height = jaw_down.y - brow.y
-          let left = faceLandmarks[172].x
-          let right = faceLandmarks[397].x
-          let width = right - left
-          let top = faceLandmarks[18].y
-          let bottom = top + height
+          let { left, top, width, height } = result
 
           let rect = dom.image.getBoundingClientRect()
 
@@ -269,7 +265,7 @@
               image_path,
               bounding_boxes,
             })
-            if (autoBoundingBox) {
+            if (detectBoundingBox) {
               resetBoxes()
             }
             await loadData()
