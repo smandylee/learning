@@ -1,25 +1,26 @@
 import * as tf from '@tensorflow/tfjs'
 import { drawFaceLandmarks } from './face-landmarker'
-import { DrawingUtils } from '@mediapipe/tasks-vision'
+import { DrawingUtils, FaceLandmarkerResult } from '@mediapipe/tasks-vision'
 import { detectPose } from 'yolo-helpers/dist/browser'
+import { ActionFormula, cropMouthRegion } from './action-analyser'
 
 /* tongue model v1 */
+/*
 let img_width = 640
 let img_height = 640
 let num_classes = 3 // 0: no_tongue, 1: tip, 2: tongue
 let num_keypoints = 5
 let num_boxes = 8400
+*/
 
 /* tongue model v2 */
 // TODO crop mouth portion from mediapipe face landmarker
 // TODO use a combined landmark class
-/*
 let img_width = 128
 let img_height = 128
 let num_classes = 1
 let num_keypoints = 6
 let num_boxes = 336
-*/
 
 export let config = {
   img_width,
@@ -31,7 +32,7 @@ export let config = {
 export type TongueLandmarker = tf.GraphModel
 
 export async function createTongueLandmarker(): Promise<TongueLandmarker> {
-  let modelPath = './saved_models/tongue_models/tongue_landmarker/v1/model.json'
+  let modelPath = './saved_models/tongue_models/tongue_landmarker/v2/model.json'
   let tongueModel = await tf.loadGraphModel(modelPath)
   return tongueModel
 }
@@ -60,11 +61,11 @@ export type Keypoint = {
   /** The y coordinates of the keypoint in pixel unit */
   y: number
   /** The confidence of the keypoint */
-  visibility: number
+  // visibility: number
 }
 
 // v1 using model with 3 classes
-export async function detectTongueLandmarks(
+export async function detectTongueLandmarks_v1(
   tongueModel: TongueLandmarker,
   video: HTMLVideoElement,
 ): Promise<TongueLandmarkerResult> {
@@ -101,17 +102,47 @@ export async function detectTongueLandmarks(
   return { tongue_landmarks: [] }
 }
 
-// v2 using model with a single class
-export function detectTongueLandmarks_v2(
-  tongueModel: TongueLandmarker,
-  video: HTMLVideoElement,
-): TongueLandmarkerResult {
-  // TODO tongue keypoint detection
+let crop_canvas = document.createElement('canvas')
+let crop_context = crop_canvas.getContext('2d')!
 
-  console.time('detect tongue')
-  let outputArray = tf.tidy(() => {
+// v2 using model with a single class
+export async function detectTongueLandmarks(
+  tongueModel: TongueLandmarker,
+  faceLandmarkerResult: FaceLandmarkerResult,
+  src: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement,
+  src_width: number,
+  src_height: number,
+): Promise<TongueLandmarkerResult> {
+  let faceLandmarks = faceLandmarkerResult.faceLandmarks[0]
+  if (!faceLandmarks) return { tongue_landmarks: [] }
+
+  // crop mouth
+  let crop_rect = cropMouthRegion(faceLandmarks)
+
+  let crop_top = crop_rect.min_y * src_height
+  let crop_left = crop_rect.min_x * src_width
+  let crop_height = (crop_rect.max_y - crop_rect.min_y) * src_height
+  let crop_width = (crop_rect.max_x - crop_rect.min_x) * src_width
+
+  crop_canvas.width = crop_width
+  crop_canvas.height = crop_height
+
+  crop_context.drawImage(
+    src,
+    crop_top,
+    crop_left,
+    crop_width,
+    crop_height,
+    0,
+    0,
+    crop_width,
+    crop_height,
+  )
+
+  // console.time('detect tongue')
+  let outputTensor = tf.tidy(() => {
     // Convert video frame to tensor
-    const imgTensor = tf.browser.fromPixels(video)
+    const imgTensor = tf.browser.fromPixels(crop_canvas)
 
     // TODO crop portion from mediapipe face landmarker
 
@@ -129,19 +160,20 @@ export function detectTongueLandmarks_v2(
 
     // Get prediction results
     const outputTensor = tongueModel.predict(inputTensor) as tf.Tensor
-    const outputArray = outputTensor.arraySync()
-    return outputArray
+    return outputTensor
   })
+  const outputArray = await outputTensor.array()
+  outputTensor.dispose()
 
   // array: 1 x 23 x 336
   const predictions = checkTensorOutput(outputArray)
-  // outputTensor.dispose()
-  console.timeEnd('detect tongue')
+  // console.timeEnd('detect tongue')
 
   let tongue_landmarks: Landmark[] = []
   for (let prediction of predictions) {
     // array: 23 x 336
-    let length = 4 + num_classes + num_keypoints * 3
+    // let length = 4 + num_classes + num_keypoints * 3 // with visibility
+    let length = 4 + num_classes + num_keypoints * 2 // without visibility
 
     let box_confidence_max = -Number.MAX_VALUE
     let box_confidence_max_index = -1
@@ -149,13 +181,13 @@ export function detectTongueLandmarks_v2(
     // scan to find most likely bounding box of each class
     for (let i = 0; i < prediction[0].length; i++) {
       let box_confidence = prediction[4][i]
-      if (box_confidence < 0.5) continue
+      let min_confidence = 0.5
+      if (box_confidence < min_confidence) continue
       if (box_confidence > box_confidence_max) {
         box_confidence_max = box_confidence
         box_confidence_max_index = i
       }
     }
-    debugger
     if (box_confidence_max_index === -1) continue
 
     let box_x = prediction[0][box_confidence_max_index]
@@ -165,21 +197,31 @@ export function detectTongueLandmarks_v2(
     let box_confidence = prediction[4][box_confidence_max_index]
 
     let keypoints: Keypoint[] = []
-    for (let offset = 4 + num_classes; offset < length; offset += 3) {
-      let keypoint_x = prediction[offset + 0][box_confidence_max_index]
-      let keypoint_y = prediction[offset + 1][box_confidence_max_index]
-      let keypoint_visibility = prediction[offset + 2][box_confidence_max_index]
+    for (
+      let offset = 4 + num_classes;
+      offset < length;
+      offset +=
+        // 3 // with visibility
+        2 // without visibility
+    ) {
+      let keypoint_x =
+        (prediction[offset + 0][box_confidence_max_index] + crop_left) /
+        src_width
+      let keypoint_y =
+        (prediction[offset + 1][box_confidence_max_index] + crop_top) /
+        src_height
+      // let keypoint_visibility = prediction[offset + 2][box_confidence_max_index]
       keypoints.push({
         x: keypoint_x,
         y: keypoint_y,
-        visibility: keypoint_visibility,
+        // visibility: keypoint_visibility,
       })
     }
     tongue_landmarks.push({
-      x: box_x,
-      y: box_y,
-      width: box_width,
-      height: box_height,
+      x: (box_x + crop_left) / src_width,
+      y: (box_y + crop_top) / src_height,
+      width: box_width / src_width,
+      height: box_height / src_height,
       confidence: box_confidence,
       keypoints,
     })
@@ -209,7 +251,8 @@ function checkTensorOutput(output: unknown): number[][][] {
         toType(output[0]),
     )
   }
-  let N = 4 + num_classes + num_keypoints * 3
+  // let N = 4 + num_classes + num_keypoints * 3 // with visibility
+  let N = 4 + num_classes + num_keypoints * 2 // without visibility
   if (output[0].length !== N) {
     throw new Error(
       `expect tongue model output be array[1][${N}], but got array[1][${output[0].length}]`,
@@ -243,4 +286,9 @@ export function drawTongueLandmarks(
     .toString(16)
     .padStart(2, '0')
   debugger
+  for (let landmarks of results.tongue_landmarks) {
+    let points = []
+    let connections = []
+    drawingUtils.drawConnectors(points, connections, {})
+  }
 }

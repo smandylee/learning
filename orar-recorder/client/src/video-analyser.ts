@@ -140,7 +140,13 @@ async function analyzeVideo(args: {
     }
 
     let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
-      ? await detectTongueLandmarks(tongueLandmarker, video)
+      ? await detectTongueLandmarks(
+          tongueLandmarker,
+          faceLandmarkResult,
+          video,
+          video.videoWidth,
+          video.videoHeight,
+        )
       : { tongue_landmarks: [] }
 
     let rect = video.getBoundingClientRect()
@@ -227,7 +233,13 @@ async function analyzeVideo(args: {
     let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
     if (faceLandmarkResult.faceLandmarks.length != 0) {
       let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
-        ? await detectTongueLandmarks(tongueLandmarker, video)
+        ? await detectTongueLandmarks(
+            tongueLandmarker,
+            faceLandmarkResult,
+            video,
+            video.videoWidth,
+            video.videoHeight,
+          )
         : { tongue_landmarks: [] }
       let scoreResult = calcActionScore({
         action_id: args.action_id,
@@ -252,7 +264,9 @@ async function analyzeVideo(args: {
 
   let fps = frames / video.duration
   console.log('video analysis done', { fps, frames, duration: video.duration })
-  if (fps < 10) {
+  let min_fps = 10
+  min_fps = 3 // lower fps for tongue
+  if (fps < min_fps) {
     throw new Error('FPS is too low')
   }
 

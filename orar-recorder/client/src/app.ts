@@ -111,9 +111,16 @@ import {
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
-import { getFaceLandmarker } from './singleton'
-import { drawActionFormula, lookupActionFormula } from './action-analyser'
-import { TongueLandmarkerResult } from './tongue-landmarker'
+import { getFaceLandmarker, getTongueLandmarker } from './singleton'
+import {
+  actionClassify,
+  drawActionFormula,
+  lookupActionFormula,
+} from './action-analyser'
+import {
+  detectTongueLandmarks,
+  TongueLandmarkerResult,
+} from './tongue-landmarker'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -1090,10 +1097,14 @@ cameraControlBtn.addEventListener('click', () => {
             scoreImage.style.opacity = '1'
             scoreResolution.textContent = `${scoreImage.naturalWidth}x${scoreImage.naturalHeight}`
 
+            let useTongue = true
+
             let faceLandmarker = await getFaceLandmarker({
               runningMode: 'IMAGE',
             })
-            // let tongueLandmarker = await getTongueLandmarker()
+            let tongueLandmarker = useTongue
+              ? await getTongueLandmarker()
+              : null
 
             canvas.hidden = false
             canvas.width = scoreImage.naturalWidth
@@ -1112,14 +1123,23 @@ cameraControlBtn.addEventListener('click', () => {
             })
 
             let faceLandmarkerResult = faceLandmarker.detect(scoreImage)
-            let tongueLandmarkerResult: TongueLandmarkerResult = {
-              tongue_landmarks: [],
-            }
+            let tongueLandmarkerResult: TongueLandmarkerResult =
+              tongueLandmarker
+                ? await detectTongueLandmarks(
+                    tongueLandmarker,
+                    faceLandmarkerResult,
+                    scoreImage,
+                    canvas.width,
+                    canvas.height,
+                  )
+                : { tongue_landmarks: [] }
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, { opacity })
+            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
+              opacity: useTongue ? opacity * 0.2 : opacity,
+            })
             if (formula) {
               drawActionFormula(
                 formula,
