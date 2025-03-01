@@ -63,7 +63,12 @@ tasks.push({
                 { name: 'export as CSV for all selected patients' },
                 {
                   name: 'export PDF report for each selected patient',
-                  desc: 'generate report in html, then convert into PDF',
+                  steps: [
+                    { name: 'generate report in html' },
+                    {
+                      name: 'use the npm package "soffice" to convert html into pdf',
+                    },
+                  ],
                 },
               ],
             },
