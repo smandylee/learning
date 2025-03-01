@@ -272,20 +272,20 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let mouthHeight = calcDistance(
+      let outerMouthHeight = calcDistance(
         faceLandmarks[Index.upper_lip_top_middle],
         faceLandmarks[Index.lower_lip_bottom_middle],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return mouthHeight / eyeInnerDistance
+      return outerMouthHeight / innerEyeDistance
     },
   },
   // let score =
   //   rightCheekDistance > leftCheekDistance
-  //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+  //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
   //     : 0
   jaw_left_v1: {
     action_id: JawLeft,
@@ -322,21 +322,21 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let rightCheekDistance = calcDistance(
+      let rightCheekWidth = calcDistance(
         faceLandmarks[Index.outer_lip_right_middle],
         faceLandmarks[Index.right_cheek_outer],
       )
-      let leftCheekDistance = calcDistance(
+      let leftCheekWidth = calcDistance(
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.left_cheek_outer],
       )
-      let cheekDistance = calcDistance(
+      let outerCheekDistance = calcDistance(
         faceLandmarks[Index.left_cheek_outer],
         faceLandmarks[Index.right_cheek_outer],
       )
 
-      if (rightCheekDistance > leftCheekDistance)
-        return abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+      if (rightCheekWidth > leftCheekWidth)
+        return abs(rightCheekWidth - leftCheekWidth) / outerCheekDistance
       else return 0
     },
   },
@@ -383,13 +383,13 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.left_cheek_outer],
       )
-      let cheekDistance = calcDistance(
+      let outerCheekDistance = calcDistance(
         faceLandmarks[Index.left_cheek_outer],
         faceLandmarks[Index.right_cheek_outer],
       )
 
       if (leftCheekDistance > rightCheekDistance)
-        return abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+        return abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
       else return 0
     },
   },
@@ -419,11 +419,11 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.left_cheek_outer],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return leftCheekWidth / eyeInnerDistance
+      return leftCheekWidth / innerEyeDistance
     },
   },
   jaw_right_v4: {
@@ -452,11 +452,11 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_right_middle],
         faceLandmarks[Index.right_cheek_outer],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return rightCheekWidth / eyeInnerDistance
+      return rightCheekWidth / innerEyeDistance
     },
   },
   jaw_left_v5: {
@@ -526,9 +526,9 @@ export const ActionFormula = {
     },
   },
 
-  // let score = mouthWidth / cheekDistance
+  // let score = mouthWidth / outerCheekDistance
   // let version = 'v1'
-  grin_v1: {
+  lip_retraction_v1: {
     action_id: Grin,
     version: 'v1',
     action_name: 'Lip retraction',
@@ -549,7 +549,7 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let cheekDistance = calcDistance(
+      let outerCheekDistance = calcDistance(
         faceLandmarks[Index.left_cheek_outer],
         faceLandmarks[Index.right_cheek_outer],
       )
@@ -557,13 +557,13 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.outer_lip_right_middle],
       )
-      return mouthWidth / cheekDistance
+      return mouthWidth / outerCheekDistance
     },
   },
 
   // use the eye distance and the mouth width
-  //let score = mouthWidth / eyeInnerDistance
-  grin_v4: {
+  //let score = mouthWidth / innerEyeDistance
+  lip_retraction_v4: {
     action_id: Grin,
     version: 'v4',
     action_name: 'Lip retraction',
@@ -582,7 +582,7 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -590,14 +590,14 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.outer_lip_right_middle],
       )
-      return mouthWidth / eyeInnerDistance
+      return mouthWidth / innerEyeDistance
     },
   },
 
   // let score =
   //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
   // let version = 'v1'
-  pout_v1: {
+  lip_protrusion_v1: {
     action_id: Pout,
     version: 'v1',
     action_name: 'Lip protrusion',
@@ -635,32 +635,34 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let insideMouthHeight = calcDistance(
+      let innerMouthHeight = calcDistance(
         faceLandmarks[Index.upper_lip_bottom_middle],
         faceLandmarks[Index.lower_lip_top_middle],
       )
-      let insideMouthWidth = calcDistance(
+      let innerMouthWidth = calcDistance(
         faceLandmarks[Index.inner_mouth_left],
         faceLandmarks[Index.inner_mouth_right],
       )
-      let mouthHeight = calcDistance(
+      let outerMouthHeight = calcDistance(
         faceLandmarks[Index.upper_lip_top_middle],
         faceLandmarks[Index.lower_lip_bottom_middle],
       )
-      let mouthWidth = calcDistance(
+      let outerMouthWidth = calcDistance(
         faceLandmarks[Index.outer_lip_right_middle],
         faceLandmarks[Index.outer_lip_left_middle],
       )
 
       return (
-        1 - (insideMouthHeight * insideMouthWidth) / (mouthHeight * mouthWidth)
+        1 -
+        (innerMouthHeight * innerMouthWidth) /
+          (outerMouthHeight * outerMouthWidth)
       )
     },
   },
 
   // pout v4
   // use the eye distance and lipProtrusion
-  pout_v4: {
+  lip_protrusion_v4: {
     action_id: Pout,
     version: 'v4',
     action_name: 'Lip protrusion',
@@ -680,7 +682,7 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -688,7 +690,7 @@ export const ActionFormula = {
         faceLandmarks[Index.upper_lip_top_middle],
         faceLandmarks[Index.nose_middle],
       )
-      return lip2noseDistance / eyeInnerDistance
+      return lip2noseDistance / innerEyeDistance
     },
   },
 
@@ -712,7 +714,7 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -720,7 +722,7 @@ export const ActionFormula = {
         faceLandmarks[Index.right_eyebrow_inner],
         faceLandmarks[Index.left_eyebrow_inner],
       )
-      return eyeInnerDistance / eyebrowDistance
+      return innerEyeDistance / eyebrowDistance
     },
   },
 
@@ -759,7 +761,7 @@ export const ActionFormula = {
   },
   // puff cheek v4
   // use the eye distance and the cheek square
-  // let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
+  // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
   puff_cheek_v4: {
     action_id: PuffCheek,
     version: 'v4',
@@ -792,14 +794,14 @@ export const ActionFormula = {
       let leftCheekPoints = RegionIndex.left_cheek.map(
         index => faceLandmarks[index],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
       let rightCheekArea = calc3DPolygonArea(rightCheekPoints)
       let leftCheekArea = calc3DPolygonArea(leftCheekPoints)
 
-      return (rightCheekArea + leftCheekArea) / eyeInnerDistance
+      return (rightCheekArea + leftCheekArea) / innerEyeDistance
     },
   },
 
@@ -875,12 +877,12 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][33],
     faceLandmarkResult.faceLandmarks[0][263],
   )
-  let eyeInnerDistance = calcDistance(
+  let innerEyeDistance = calcDistance(
     faceLandmarks[Index.right_eye_inner],
     faceLandmarks[Index.left_eye_inner],
   )
   // the whole cheek part including left and right cheek
-  let cheekDistance = calcDistance(
+  let outerCheekDistance = calcDistance(
     faceLandmarkResult.faceLandmarks[0][Index.left_cheek_outer],
     faceLandmarkResult.faceLandmarks[0][Index.right_cheek_outer],
   )
@@ -991,11 +993,11 @@ export function calcActionScore(args: {
 
       // let score =
       //   rightCheekDistance > leftCheekDistance
-      //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+      //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
       //     : 0
       // let version = 'v1'
 
-      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
@@ -1018,11 +1020,11 @@ export function calcActionScore(args: {
       // use left cheek distance and right cheek distance
       // let score =
       //   leftCheekDistance > rightCheekDistance
-      //     ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      //     ? abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       //     : 0
       // let version = 'v1'
 
-      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
@@ -1042,15 +1044,15 @@ export function calcActionScore(args: {
     case Grin: {
       // TODO detect grin degree
       // use mouth width and cheek distance
-      // let score = mouthWidth / cheekDistance
+      // let score = mouthWidth / outerCheekDistance
       // let version = 'v1'
 
       // grin v4
       // use the eye distance and the mouth width
-      let formula = ActionFormula.grin_v4
+      let formula = ActionFormula.lip_retraction_v4
       let score = formula.calcScore(faceLandmarkResult)
       let version = formula.version
-      // let score = mouthWidth / eyeInnerDistance
+      // let score = mouthWidth / innerEyeDistance
       // let version = 'v4'
       return { score, version }
     }
@@ -1067,10 +1069,10 @@ export function calcActionScore(args: {
 
       // pout v4
       // use the eye distance and the mouth height
-      let formula = ActionFormula.pout_v4
+      let formula = ActionFormula.lip_protrusion_v4
       let score = formula.calcScore(faceLandmarkResult)
       let version = formula.version
-      // let score = lipProtrusion / eyeInnerDistance
+      // let score = lipProtrusion / innerEyeDistance
       // let version = 'v4'
       return { score, version }
     }
@@ -1084,7 +1086,7 @@ export function calcActionScore(args: {
       let formula = ActionFormula.frown_v4
       let score = formula.calcScore(faceLandmarkResult)
       let version = formula.version
-      // let score = eyeInnerDistance / elbrowDistance
+      // let score = innerEyeDistance / elbrowDistance
       // let version = 'v4'
       return { score, version }
     }
@@ -1101,7 +1103,7 @@ export function calcActionScore(args: {
 
       // puff cheek v4
       // use the eye distance and the cheek square
-      // let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
+      // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
       // let version = 'v4'
 
       return { score, version }
