@@ -114,6 +114,9 @@ const Index = {
   outer_lip_right_middle: 61 as const,
   outer_lip_left_middle: 291 as const,
 
+  inner_mouth_left: 78 as const,
+  inner_mouth_right: 308 as const,
+
   right_cheek_outer: 138 as const,
   left_cheek_outer: 367 as const,
 
@@ -132,7 +135,18 @@ export const FaceLandmarkerRegionIndex = RegionIndex
 export type ActionFormula = {
   action_id: ActionId
   version: string
-  action_name: string
+  action_name:
+    | 'Frowning'
+    | 'Open jaw wide'
+    | 'Jaw left'
+    | 'Jaw right'
+    | 'Lip protrusion'
+    | 'Lip retraction'
+    | 'Puff Cheek'
+    | 'Tongue Up'
+    | 'Tongue Down'
+    | 'Tongue Left'
+    | 'Tongue Right'
   description: string
   lines: Line[]
   calcScore(
@@ -152,6 +166,7 @@ export type Line = {
    */
   width?: number
   opacity?: number
+  draw_sequence?: number //smaller number draw first
 } & (
   | {
       segments: LineSegment[]
@@ -271,53 +286,127 @@ export const ActionFormula = {
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let mouthHeight = calcDistance(
+      let outerMouthHeight = calcDistance(
         faceLandmarks[Index.upper_lip_top_middle],
         faceLandmarks[Index.lower_lip_bottom_middle],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return mouthHeight / eyeInnerDistance
+      return outerMouthHeight / innerEyeDistance
     },
   },
   // let score =
   //   rightCheekDistance > leftCheekDistance
-  //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+  //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
   //     : 0
-  // jaw_left_v1: {
-  //   action_id: JawLeft,
-  //   version: 'v1',
-  //   action_name: 'Jaw left',
-  //   description:
-  //     'using the ratio of a left cheek width and distance between inner eye corners',
-  //   lines: [
-  //     {
-  //     name:'left lip to cheek outer distance',
-  //     segments:[[Index.outer_lip_left_middle, Index.left_cheek_outer]]
-  //     },
-  //     {
-  //     name:'inner eye corner distance',
-  //     segments:[[Index.left_eye_inner,Index.right_eye_inner]]
-  //     }
-  //     // [Index.outer_lip_left_middle, Index.left_cheek_outer],
-  //     // [Index.left_eye_inner, Index.right_eye_inner],
-  //   ],
-  //   calcScore(faceLandmarkResult) {
-  //     let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-  //     let leftCheekWidth = calcDistance(
-  //       faceLandmarks[Index.outer_lip_left_middle],
-  //       faceLandmarks[Index.left_cheek_outer],
-  //     )
-  //     let eyeInnerDistance = calcDistance(
-  //       faceLandmarks[Index.left_eye_inner],
-  //       faceLandmarks[Index.right_eye_inner],
-  //     )
-  //     return leftCheekWidth / eyeInnerDistance
-  //   },
-  // },
+  jaw_left_v1: {
+    action_id: JawLeft,
+    version: 'v1',
+    action_name: 'Jaw left',
+    description:
+      'when rightCheekDistance > leftCheekDistance using the ratio of absolute difference \
+      between leftcheekdistance and rightcheekdistance \
+      and cheekdistance',
+    lines: [
+      {
+        name: 'left lip to left cheek outer distance',
+        segments: [[Index.outer_lip_left_middle, Index.left_cheek_outer]],
+        color: '#00FFFF',
+        width: 2,
+        draw_sequence: 1,
+      },
+      {
+        name: 'right lip to right cheek outer distance',
+        segments: [[Index.outer_lip_right_middle, Index.right_cheek_outer]],
+        color: '#00FFFF',
+        width: 2,
+        draw_sequence: 2,
+      },
+      {
+        name: 'cheek distance',
+        segments: [[Index.left_cheek_outer, Index.right_cheek_outer]],
+        color: '#FF0000',
+        width: 1,
+        draw_sequence: 3,
+      },
+      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
+      // [Index.left_eye_inner, Index.right_eye_inner],
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let rightCheekWidth = calcDistance(
+        faceLandmarks[Index.outer_lip_right_middle],
+        faceLandmarks[Index.right_cheek_outer],
+      )
+      let leftCheekWidth = calcDistance(
+        faceLandmarks[Index.outer_lip_left_middle],
+        faceLandmarks[Index.left_cheek_outer],
+      )
+      let outerCheekDistance = calcDistance(
+        faceLandmarks[Index.left_cheek_outer],
+        faceLandmarks[Index.right_cheek_outer],
+      )
 
+      if (rightCheekWidth > leftCheekWidth)
+        return abs(rightCheekWidth - leftCheekWidth) / outerCheekDistance
+      else return 0
+    },
+  },
+  jaw_right_v1: {
+    action_id: JawRight,
+    version: 'v1',
+    action_name: 'Jaw right',
+    description:
+      'when leftCheekDistance>rightCheekDistance using the ratio of absolute difference \
+      between leftcheekdistance and rightcheekdistance \
+      and cheekdistance',
+    lines: [
+      {
+        name: 'left lip to left cheek outer distance',
+        segments: [[Index.outer_lip_left_middle, Index.left_cheek_outer]],
+        color: '#00FFFF',
+        width: 2,
+        draw_sequence: 1,
+      },
+      {
+        name: 'right lip to right cheek outer distance',
+        segments: [[Index.outer_lip_right_middle, Index.right_cheek_outer]],
+        color: '#00FFFF',
+        width: 2,
+        draw_sequence: 2,
+      },
+      {
+        name: 'cheek distance',
+        segments: [[Index.left_cheek_outer, Index.right_cheek_outer]],
+        color: '#FF0000',
+        width: 1,
+        draw_sequence: 3,
+      },
+      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
+      // [Index.left_eye_inner, Index.right_eye_inner],
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let rightCheekDistance = calcDistance(
+        faceLandmarks[Index.outer_lip_right_middle],
+        faceLandmarks[Index.right_cheek_outer],
+      )
+      let leftCheekDistance = calcDistance(
+        faceLandmarks[Index.outer_lip_left_middle],
+        faceLandmarks[Index.left_cheek_outer],
+      )
+      let outerCheekDistance = calcDistance(
+        faceLandmarks[Index.left_cheek_outer],
+        faceLandmarks[Index.right_cheek_outer],
+      )
+
+      if (leftCheekDistance > rightCheekDistance)
+        return abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
+      else return 0
+    },
+  },
   jaw_left_v4: {
     action_id: JawLeft,
     version: 'v4',
@@ -328,10 +417,12 @@ export const ActionFormula = {
       {
         name: 'left lip to cheek outer distance',
         segments: [[Index.outer_lip_left_middle, Index.left_cheek_outer]],
+        color: '#00FFFF',
       },
       {
         name: 'inner eye corner distance',
         segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#00FFFF',
       },
       // [Index.outer_lip_left_middle, Index.left_cheek_outer],
       // [Index.left_eye_inner, Index.right_eye_inner],
@@ -342,11 +433,11 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.left_cheek_outer],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return leftCheekWidth / eyeInnerDistance
+      return leftCheekWidth / innerEyeDistance
     },
   },
   jaw_right_v4: {
@@ -359,10 +450,12 @@ export const ActionFormula = {
       {
         name: 'right lip to cheek outer distance',
         segments: [[Index.outer_lip_right_middle, Index.right_cheek_outer]],
+        color: '#00FFFF',
       },
       {
         name: 'inner eye corner distance',
         segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#00FFFF',
       },
       // [Index.outer_lip_right_middle, Index.right_cheek_outer],
       // [Index.left_eye_inner, Index.right_eye_inner],
@@ -373,11 +466,11 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_right_middle],
         faceLandmarks[Index.right_cheek_outer],
       )
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return rightCheekWidth / eyeInnerDistance
+      return rightCheekWidth / innerEyeDistance
     },
   },
   jaw_left_v5: {
@@ -390,10 +483,12 @@ export const ActionFormula = {
       {
         name: 'left eye inner to jaw middle distance',
         segments: [[Index.left_eye_inner, Index.jaw_middle]],
+        color: '#00FFFF',
       },
       {
         name: 'right eye inner to jaw middle distance',
         segments: [[Index.right_eye_inner, Index.jaw_middle]],
+        color: '#00FFFF',
       },
       // [Index.left_eye_inner, Index.jaw_middle],
       // [Index.right_eye_inner, Index.jaw_middle],
@@ -421,10 +516,12 @@ export const ActionFormula = {
       {
         name: 'left eye inner to jaw middle distance',
         segments: [[Index.left_eye_inner, Index.jaw_middle]],
+        color: '#00FFFF',
       },
       {
         name: 'right eye inner to jaw middle distance',
         segments: [[Index.right_eye_inner, Index.jaw_middle]],
+        color: '#00FFFF',
       },
       // [Index.left_eye_inner, Index.jaw_middle],
       // [Index.right_eye_inner, Index.jaw_middle],
@@ -442,26 +539,64 @@ export const ActionFormula = {
       return leftLength / rightLength
     },
   },
+
+  // let score = mouthWidth / outerCheekDistance
+  // let version = 'v1'
+  lip_retraction_v1: {
+    action_id: Grin,
+    version: 'v1',
+    action_name: 'Lip retraction',
+    description: 'use the cheek distance and the mouth width',
+    lines: [
+      {
+        name: 'cheek distance',
+        segments: [[Index.left_cheek_outer, Index.right_cheek_outer]],
+        color: '#00FFFF',
+        width: 1,
+      },
+      {
+        name: 'mouth width',
+        segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
+        color: '#FF0000',
+        width: 2,
+      },
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let outerCheekDistance = calcDistance(
+        faceLandmarks[Index.left_cheek_outer],
+        faceLandmarks[Index.right_cheek_outer],
+      )
+      let mouthWidth = calcDistance(
+        faceLandmarks[Index.outer_lip_left_middle],
+        faceLandmarks[Index.outer_lip_right_middle],
+      )
+      return mouthWidth / outerCheekDistance
+    },
+  },
+
   // use the eye distance and the mouth width
-  //let score = mouthWidth / eyeInnerDistance
-  grin_v4: {
+  //let score = mouthWidth / innerEyeDistance
+  lip_retraction_v4: {
     action_id: Grin,
     version: 'v4',
-    action_name: 'grin',
+    action_name: 'Lip retraction',
     description: 'use the eye distance and the mouth width',
     lines: [
       {
         name: 'inner eye corner distance',
         segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#FF0000',
       },
       {
         name: 'mouth width',
         segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
+        color: '#FF0000',
       },
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -469,29 +604,99 @@ export const ActionFormula = {
         faceLandmarks[Index.outer_lip_left_middle],
         faceLandmarks[Index.outer_lip_right_middle],
       )
-      return mouthWidth / eyeInnerDistance
+      return mouthWidth / innerEyeDistance
     },
   },
-  // pout v4
-  // use the eye distance and lipProtrusion
-  pout_v4: {
+
+  // let score =
+  //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+  // let version = 'v1'
+  lip_protrusion_v1: {
     action_id: Pout,
-    version: 'v4',
-    action_name: 'pout',
-    description: 'use the eye distance and lipProtrusion',
+    version: 'v1',
+    action_name: 'Lip protrusion',
+    description:
+      'use the ratio between inside mouth width*inside mouth height and mouth width* mouth height',
     lines: [
       {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        name: 'Inner Mouth Height',
+        segments: [[Index.upper_lip_bottom_middle, Index.lower_lip_top_middle]],
+        color: '#FF0000',
+        width: 2.5,
+        draw_sequence: 3,
       },
       {
-        name: 'upper lip to nose distance',
-        segments: [[Index.upper_lip_top_middle, Index.nose_middle]],
+        name: 'Inner Mouth Width',
+        segments: [[Index.inner_mouth_left, Index.inner_mouth_right]],
+        color: '#FF0000',
+        width: 2.5,
+        draw_sequence: 4,
+      },
+      {
+        name: 'Mouth Height',
+        segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
+        color: '#00FFFF',
+        width: 1,
+        draw_sequence: 1,
+      },
+      {
+        name: 'Mouth Width',
+        segments: [[Index.outer_lip_right_middle, Index.outer_lip_left_middle]],
+        color: '#00FFFF',
+        width: 1,
+        draw_sequence: 2,
       },
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerMouthHeight = calcDistance(
+        faceLandmarks[Index.upper_lip_bottom_middle],
+        faceLandmarks[Index.lower_lip_top_middle],
+      )
+      let innerMouthWidth = calcDistance(
+        faceLandmarks[Index.inner_mouth_left],
+        faceLandmarks[Index.inner_mouth_right],
+      )
+      let outerMouthHeight = calcDistance(
+        faceLandmarks[Index.upper_lip_top_middle],
+        faceLandmarks[Index.lower_lip_bottom_middle],
+      )
+      let outerMouthWidth = calcDistance(
+        faceLandmarks[Index.outer_lip_right_middle],
+        faceLandmarks[Index.outer_lip_left_middle],
+      )
+
+      return (
+        1 -
+        (innerMouthHeight * innerMouthWidth) /
+          (outerMouthHeight * outerMouthWidth)
+      )
+    },
+  },
+
+  // pout v4
+  // use the eye distance and lipProtrusion
+  lip_protrusion_v4: {
+    action_id: Pout,
+    version: 'v4',
+    action_name: 'Lip protrusion',
+    description:
+      'use the inner eye distance and the distance between upper lip to nose middle',
+    lines: [
+      {
+        name: 'inner eye corner distance',
+        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#00FFFF',
+      },
+      {
+        name: 'upper lip to nose distance',
+        segments: [[Index.upper_lip_top_middle, Index.nose_middle]],
+        color: '#00FFFF',
+      },
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -499,7 +704,7 @@ export const ActionFormula = {
         faceLandmarks[Index.upper_lip_top_middle],
         faceLandmarks[Index.nose_middle],
       )
-      return lip2noseDistance / eyeInnerDistance
+      return lip2noseDistance / innerEyeDistance
     },
   },
 
@@ -507,21 +712,23 @@ export const ActionFormula = {
   frown_v4: {
     action_id: Frown,
     version: 'v4',
-    action_name: 'frown',
+    action_name: 'Frowning',
     description: 'use the eye distance and the eyebrow distance',
     lines: [
       {
         name: 'inner eye corner distance',
         segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#00FFFF',
       },
       {
         name: 'eyebrow distance',
         segments: [[Index.right_eyebrow_inner, Index.left_eyebrow_inner]],
+        color: '#00FFFF',
       },
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let eyeInnerDistance = calcDistance(
+      let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
@@ -529,7 +736,7 @@ export const ActionFormula = {
         faceLandmarks[Index.right_eyebrow_inner],
         faceLandmarks[Index.left_eyebrow_inner],
       )
-      return eyeInnerDistance / eyebrowDistance
+      return innerEyeDistance / eyebrowDistance
     },
   },
 
@@ -542,10 +749,12 @@ export const ActionFormula = {
       {
         name: 'Right Cheek Region',
         segments: expand3DPolygonLines(RegionIndex.right_cheek),
+        color: '#00FFFF',
       },
       {
         name: 'Left Cheek Region',
         segments: expand3DPolygonLines(RegionIndex.left_cheek),
+        color: '#00FFFF',
       },
     ],
     calcScore(faceLandmarkResult) {
@@ -564,7 +773,53 @@ export const ActionFormula = {
       return rightCheekArea + leftCheekArea
     },
   },
-  tongue_left_t1: {
+  // puff cheek v4
+  // use the eye distance and the cheek square
+  // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
+  puff_cheek_v4: {
+    action_id: PuffCheek,
+    version: 'v4',
+    action_name: 'Puff Cheek',
+    description:
+      'using the  sum of surface area of left and right cheek  divided by inner eye distance',
+    lines: [
+      {
+        name: 'Right Cheek Region',
+        segments: expand3DPolygonLines(RegionIndex.right_cheek),
+        color: '#00FFFF',
+      },
+      {
+        name: 'Left Cheek Region',
+        segments: expand3DPolygonLines(RegionIndex.left_cheek),
+        color: '#00FFFF',
+      },
+      {
+        name: 'inner eye corner distance',
+        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+        color: '#00FFFF',
+      },
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+
+      let rightCheekPoints = RegionIndex.right_cheek.map(
+        index => faceLandmarks[index],
+      )
+      let leftCheekPoints = RegionIndex.left_cheek.map(
+        index => faceLandmarks[index],
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      let rightCheekArea = calc3DPolygonArea(rightCheekPoints)
+      let leftCheekArea = calc3DPolygonArea(leftCheekPoints)
+
+      return (rightCheekArea + leftCheekArea) / innerEyeDistance
+    },
+  },
+
+  tongue_left_v1: {
     action_id: TongueLeft,
     version: 't1',
     action_name: 'Tongue Left',
@@ -817,26 +1072,26 @@ export function calcActionScore(args: {
     faceLandmarkResult.faceLandmarks[0][33],
     faceLandmarkResult.faceLandmarks[0][263],
   )
-  let eyeInnerDistance = calcDistance(
+  let innerEyeDistance = calcDistance(
     faceLandmarks[Index.right_eye_inner],
     faceLandmarks[Index.left_eye_inner],
   )
   // the whole cheek part including left and right cheek
-  let cheekDistance = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][367],
-    faceLandmarkResult.faceLandmarks[0][138],
+  let outerCheekDistance = calcDistance(
+    faceLandmarkResult.faceLandmarks[0][Index.left_cheek_outer],
+    faceLandmarkResult.faceLandmarks[0][Index.right_cheek_outer],
   )
   let mouthWidth = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][61],
-    faceLandmarkResult.faceLandmarks[0][291],
+    faceLandmarkResult.faceLandmarks[0][Index.outer_lip_right_middle],
+    faceLandmarkResult.faceLandmarks[0][Index.outer_lip_left_middle],
   )
   let mouthHeight = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][0],
-    faceLandmarkResult.faceLandmarks[0][17],
+    faceLandmarkResult.faceLandmarks[0][Index.upper_lip_top_middle],
+    faceLandmarkResult.faceLandmarks[0][Index.lower_lip_bottom_middle],
   )
   let insideMouthWidth = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][78],
-    faceLandmarkResult.faceLandmarks[0][308],
+    faceLandmarkResult.faceLandmarks[0][Index.inner_mouth_left],
+    faceLandmarkResult.faceLandmarks[0][Index.inner_mouth_right],
   )
   let insideMouthHeight = calcDistance(
     faceLandmarkResult.faceLandmarks[0][Index.upper_lip_bottom_middle],
@@ -853,8 +1108,8 @@ export function calcActionScore(args: {
   // )
 
   let lipProtrusion = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][0],
-    faceLandmarkResult.faceLandmarks[0][1],
+    faceLandmarkResult.faceLandmarks[0][Index.upper_lip_top_middle],
+    faceLandmarkResult.faceLandmarks[0][Index.nose_middle],
   )
 
   let elbrowDistance = calcDistance(
@@ -933,11 +1188,11 @@ export function calcActionScore(args: {
 
       // let score =
       //   rightCheekDistance > leftCheekDistance
-      //     ? abs(rightCheekDistance - leftCheekDistance) / cheekDistance
+      //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
       //     : 0
       // let version = 'v1'
 
-      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
@@ -960,11 +1215,11 @@ export function calcActionScore(args: {
       // use left cheek distance and right cheek distance
       // let score =
       //   leftCheekDistance > rightCheekDistance
-      //     ? abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      //     ? abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       //     : 0
       // let version = 'v1'
 
-      // score = abs(leftCheekDistance - rightCheekDistance) / cheekDistance
+      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
       // TODO detect mouth left/right
       // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
 
@@ -984,13 +1239,16 @@ export function calcActionScore(args: {
     case Grin: {
       // TODO detect grin degree
       // use mouth width and cheek distance
-      // let score = mouthWidth / cheekDistance
+      // let score = mouthWidth / outerCheekDistance
       // let version = 'v1'
 
       // grin v4
       // use the eye distance and the mouth width
-      let score = mouthWidth / eyeInnerDistance
-      let version = 'v4'
+      let formula = ActionFormula.lip_retraction_v4
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
+      // let score = mouthWidth / innerEyeDistance
+      // let version = 'v4'
       return { score, version }
     }
     case Pout: {
@@ -1006,8 +1264,11 @@ export function calcActionScore(args: {
 
       // pout v4
       // use the eye distance and the mouth height
-      let score = lipProtrusion / eyeInnerDistance
-      let version = 'v4'
+      let formula = ActionFormula.lip_protrusion_v4
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
+      // let score = lipProtrusion / innerEyeDistance
+      // let version = 'v4'
       return { score, version }
     }
     case Frown: {
@@ -1017,8 +1278,11 @@ export function calcActionScore(args: {
 
       // frown v4
       // use the eye distance and the elbrow distance
-      let score = eyeInnerDistance / elbrowDistance
-      let version = 'v4'
+      let formula = ActionFormula.frown_v4
+      let score = formula.calcScore(faceLandmarkResult)
+      let version = formula.version
+      // let score = innerEyeDistance / elbrowDistance
+      // let version = 'v4'
       return { score, version }
     }
 
@@ -1034,7 +1298,7 @@ export function calcActionScore(args: {
 
       // puff cheek v4
       // use the eye distance and the cheek square
-      // let score = (rightCheekSpace + leftCheekSpace) / eyeInnerDistance
+      // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
       // let version = 'v4'
 
       return { score, version }
