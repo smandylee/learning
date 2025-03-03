@@ -45,6 +45,10 @@ tasks.push({
               ],
             },
             {
+              name: 'Access Control',
+              desc: 'The clinician should be able to access only their patients. Not other patients.',
+            },
+            {
               name: 'Batch Export Patient Data',
               steps: [
                 {
@@ -82,10 +86,10 @@ tasks.push({
                 'the UI should be easy to operate',
               ],
               steps: [
-                { name: 'Which actions to train' },
-                { name: 'How many days per week' },
-                { name: 'How many times per day' },
-                { name: 'What is the target score' },
+                { name: 'Which actions to train', status: 'done' },
+                { name: 'How many days per week', status: 'todo' },
+                { name: 'How many times per day', status: 'done' },
+                { name: 'What is the target score', status: 'todo' },
               ],
             },
           ],
