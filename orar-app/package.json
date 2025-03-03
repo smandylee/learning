@@ -97,5 +97,11 @@
     "populate-env": "^2.3.1",
     "prettier": "^3.4.2",
     "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "argon2",
+      "better-sqlite3"
+    ]
   }
 }
