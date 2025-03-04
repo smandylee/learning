@@ -95,12 +95,14 @@ async function main() {
       }
 
       let id = proxy.video.push({
-        url,
+        url: null,
         path: file,
         original_path: file,
         person_id,
         action_id,
         seconds: null,
+        width: null,
+        height: null,
       })
       row = proxy.video[id]
       await scanVideoDuration(row)
@@ -124,6 +126,8 @@ async function main() {
         person_id,
         action_id,
         seconds: null,
+        width: null,
+        height: null,
       })
       row = proxy.video[id]
       await scanVideoDuration(row)
