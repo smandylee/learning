@@ -202,10 +202,32 @@ tasks.push({
           name: 'Patient View',
           desc: 'Need to confirm show what aspect of data',
           need_to_confirm_with_client: true,
+          steps: [
+            {
+              name: 'show training progress',
+              desc: ['for today', 'for this week'],
+              steps: [
+                { name: 'show days (done/total) of current week' },
+                { name: 'press start training will count today as participating' },
+                { name: 'show times (done/total) of current day' },
+              ],
+            },
+            { name: 'show target score', status: 'blocked' },
+            { name: 'show demo action', status: 'done' },
+          ],
         },
         {
           name: 'General Public View',
           desc: 'No need to keep record, only show result on website',
+          steps: [
+            { name: 'show training game' },
+            { name: 'ask gender, age, make them optional', desc: 'set the target score based on gender and age' },
+            { name: 'show result after game', desc: 'do not display historical score' },
+            {
+              name: 'store game stats',
+              desc: ['include device id, age, gender, timestamp, action id, score, time used'],
+            },
+          ],
         },
       ],
     },
