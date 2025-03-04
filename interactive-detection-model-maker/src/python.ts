@@ -22,16 +22,17 @@ function setup_requirements() {
   let lines = extract_lines(content)
 
   let code = `
-roboflow>=1.1.50
+# roboflow>=1.1.50
 ultralytics>=8.3.51
-sng4onnx>=1.0.1
-onnx_graphsurgeon>=0.3.26
-onnx>=1.12.0
-onnx2tf>1.17.5,<=1.22.3
-onnxslim>=0.1.31
+albumentations>=1.4.24
+# sng4onnx>=1.0.1
+# onnx_graphsurgeon>=0.3.26
+# onnx>=1.12.0
+# onnx2tf>1.17.5,<=1.22.3
+# onnxslim>=0.1.31
 # tflite_support>=0.4.4
 # onnxruntime>=1.20.1
-tensorflowjs>=4.22.0
+# tensorflowjs>=4.22.0
 `
 
   extract_lines(code).forEach(line => {
