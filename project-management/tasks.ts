@@ -14,13 +14,87 @@ let tasks: Task[] = []
 tasks.push({
   name: 'Orar App Ready to Launch',
   deadline: '2025-03-14',
+  desc: [
+    '(high priority)',
+    '1 open jaw',
+    '2 jaw left',
+    '3 jaw right',
+    '4 lip retraction',
+    '5 tongue right',
+    '6 tongue left',
+    '7 DDK',
+    '8 ah length',
+    '(lower priority)',
+    '9 face at rest',
+    '10 lip protrusion',
+  ],
   steps: [
-    { name: '1. Assessment' },
+    {
+      name: '1. Assessment',
+      steps: [
+        {
+          name: 'Tongue Detection',
+          steps: [
+            { name: 'detect tip of tongue' },
+            {
+              name: 'calculate tongue direction',
+              steps: [
+                {
+                  name: 'left/right v1',
+                  desc: 'tongue tip - inner eye line distance (far side)',
+                },
+                {
+                  name: 'up/down v1',
+                  desc: 'tongue tip - inner eye center',
+                },
+                {
+                  name: 'left/right/up/down v2',
+                  desc: 'tongue tip - inner eye center',
+                },
+                {
+                  name: 'left/right/up/down v3',
+                  desc: 'tongue tip - mouth region',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'try to make jaw bottom more accurate, otherwise need to find compensation points, or use combined score',
+        },
+        { name: 'try 3 vertical lines (face left, face middle, face right)' },
+        { name: 'Revise Formula of each actions' },
+        { name: 'Check if each action score is normal distribution' },
+        {
+          name: 'Find the score range for each action',
+          desc: 'min, max, standard deviation',
+        },
+        { name: 'Normalize each action score into Standard Score' },
+      ],
+    },
     {
       name: '2. Training Game',
       steps: [
-        { name: 'Game UI' },
+        {
+          name: 'Game UI',
+          steps: [
+            { name: 'open jaw wide - eat apple' },
+            { name: 'jaw left / right - push bacteria' },
+            { name: 'lip retraction - brush tooth' },
+            { name: 'tongue left / right - lick rice / candy on face' },
+            {
+              name: 'DDK',
+              steps: [
+                { name: '/pa/ - pop bubble paper' },
+                { name: '/ta/ gas stove' },
+                { name: '/ka/ - doll smile' },
+              ],
+            },
+            { name: 'vowel elongation - push coin' },
+          ],
+        },
         { name: 'Training Target Score Setting from DB' },
+        { name: 'Store training result into DB' },
       ],
     },
     {
@@ -102,6 +176,15 @@ tasks.push({
         {
           name: 'General Public View',
           desc: 'No need to keep record, only show result on website',
+        },
+      ],
+    },
+    {
+      name: '4. Deployment',
+      steps: [
+        {
+          name: 'check / plan storage fee',
+          desc: ['above 1.5w need quotation', 'below 1.5w can pay directly'],
         },
       ],
     },
