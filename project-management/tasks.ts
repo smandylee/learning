@@ -89,7 +89,11 @@ tasks.push({
               name: 'DDK',
               steps: [
                 { name: '/pa/ - pop bubble paper', status: 'in-progress' },
-                { name: '/ta/ gas stove', status: 'in-progress' },
+                {
+                  name: '/ta/ gas stove',
+                  status: 'in-progress',
+                  steps: [{ name: 'fix the flame position' }],
+                },
                 { name: '/ka/ - doll smile', status: 'todo' },
               ],
             },
