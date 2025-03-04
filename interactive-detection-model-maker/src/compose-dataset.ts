@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { basename, extname, join } from 'path'
 import { db } from './db'
 import { saveTextFile } from './fs'
-import { proxy } from './proxy'
+import { Class, Keypoint, proxy } from './proxy'
 import { env } from './env'
 import { count, filter, notNull, unProxy } from 'better-sqlite3-proxy'
 import { execSync } from 'child_process'
@@ -32,12 +32,13 @@ where bounding_box_id = :bounding_box_id
 `)
 
 // compose dataset in yolov8 format
-export async function composeDataset(options: { timer: Timer }) {
-  let { timer } = options
+export async function composeDataset(options: {
+  timer: Timer
+  object_class: ObjectClass
+}) {
+  let { timer, object_class } = options
 
   timer.next('compose dataset')
-
-  let object_class = getObjectClass()
 
   // data.yaml
   {
@@ -184,21 +185,35 @@ names: ${toString([class_name])} # Class names
   }
 }
 
-function getObjectClass() {
+export type ObjectClass = {
+  class: {
+    id: number
+    index: number
+    name: string
+  }
+  keypoints: {
+    id: number
+    index: number
+    flip_index: number
+    name: string | null
+  }[]
+}
+
+export function getObjectClass(): ObjectClass | null {
   for (let cls of proxy.class) {
     let keypoints = filter(proxy.keypoint_template, { class_id: cls.id! })
     if (keypoints.length != 0) {
       return {
         class: {
-          id: cls.id,
+          id: cls.id!,
           index: cls.index,
           name: cls.class_name,
         },
         keypoints: keypoints
           .map(point => ({
-            id: point.id,
+            id: point.id!,
             index: point.index,
-            flip_index: point.flip_index,
+            flip_index: point.flip_index ?? point.index,
             name: point.keypoint_name,
           }))
           .sort((a, b) => a.index - b.index),
@@ -206,6 +221,7 @@ function getObjectClass() {
     }
   }
 
+  return null
   throw new Error('No class with keypoints found')
 }
 

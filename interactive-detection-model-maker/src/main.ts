@@ -1,7 +1,7 @@
 import { startTimer } from '@beenotung/tslib'
 import { splitPerson } from './split-person'
 import { sampleVideoFrame } from './sample-video-frame'
-import { composeDataset } from './compose-dataset'
+import { composeDataset, getObjectClass } from './compose-dataset'
 import {
   annotateKeypoints,
   hasKeypointsToBeAnnotated,
@@ -26,7 +26,13 @@ async function main() {
 
   // background tasks
   scanDuration({ timer })
-  composeDataset({ timer })
+  {
+    // skip compose dataset if the class has not been setup
+    let object_class = getObjectClass()
+    if (object_class) {
+      composeDataset({ timer, object_class })
+    }
+  }
 
   await initializeModel({ timer })
   for (;;) {
@@ -65,7 +71,11 @@ async function main() {
       await annotateKeypoints({ timer, server })
     }
 
-    await composeDataset({ timer })
+    let object_class = getObjectClass()
+    if (!object_class) {
+      throw new Error('No object class found')
+    }
+    await composeDataset({ timer, object_class })
     await trainModel({ timer })
     timer.next('finish a round')
     await sleep(1000)
