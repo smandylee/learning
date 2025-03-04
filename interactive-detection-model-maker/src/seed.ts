@@ -1,5 +1,5 @@
 import { find } from 'better-sqlite3-proxy'
-import { array, object, string } from 'cast.ts'
+import { array, object, string, url } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
 import { basename, extname, join } from 'path'
@@ -95,7 +95,7 @@ async function main() {
       }
 
       let id = proxy.video.push({
-        url: null,
+        url,
         path: file,
         original_path: file,
         person_id,
