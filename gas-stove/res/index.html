@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <style></style>
+  </head>
+  <body>
+    <main>
+      <h1>/ta/ Training - Gas Stove - 撻煤氣爐</h1>
+      <div class="controls">
+        <button>Start</button>
+        <button onclick="addScore()">Add</button>
+        <button onclick="subScore()">Sub</button>
+        <button>Stop</button>
+      </div>
+      <div style="font-size: x-large; margin-top: 0.5rem">
+        Score: <span id="scoreSpan">0</span>
+      </div>
+      <div style="display: flex; margin: 1rem 0">
+        <canvas
+          id="canvas"
+          style="
+            margin: auto;
+            outline: 1px solid red;
+            filter: hue-rotate(200deg);
+          "
+        ></canvas>
+      </div>
+    </main>
+    <section style="width: fit-content">
+      <h2>Credit</h2>
+      <p>
+        <a href="https://www.flaticon.com/free-icons/fire" title="fire icons">
+          Fire icons created by Vectors Market - Flaticon
+        </a>
+      </p>
+      <div>
+        <a href="https://www.flaticon.com/free-icon/flame_426833">
+          <img
+            style="width: 3rem"
+            src="flame.png"
+            alt="Flame Icon"
+            id="flameImage"
+            onload="draw()"
+          />
+        </a>
+      </div>
+    </section>
+    <script>
+      let width = 360
+      let height = 360
+      canvas.width = width
+      canvas.height = height
+      let context = canvas.getContext('2d')
+
+      let score = 0
+
+      function draw() {
+        scoreSpan.textContent = score
+
+        context.clearRect(0, 0, width, height)
+
+        let x = width / 2
+        let y = height / 2
+
+        let size = Math.min(width, height)
+
+        let circleSize = size / 2 / 3.5
+
+        let flameSize = circleSize * 0.8
+
+        drawCircle({ x, y, radius: circleSize * 3, color: '#222' })
+        drawCircle({ x, y, radius: circleSize * 2, color: '#333' })
+        drawCircle({ x, y, radius: circleSize * 1, color: '#444' })
+
+        if (score == 0) {
+          return
+        }
+
+        let drawnFlames = 0
+
+        // inner circle 8 flame (total 8)
+        // middle circle 16 flame (total 24)
+        // outer circle 24 flame (total 48)
+
+        drawFlamesInCircle(circleSize * 1, 8)
+        drawFlamesInCircle(circleSize * 2, 8 * 2)
+        drawFlamesInCircle(circleSize * 3, 8 * 3)
+
+        function drawFlamesInCircle(radius, frameCount) {
+          // frameCount = Math.min(frameCount, score - drawnFlames)
+          let step = 360 / frameCount
+          for (
+            let degree = 0;
+            degree < 360 && drawnFlames < score;
+            degree += step
+          ) {
+            let degreeOffset = -90
+            let dx =
+              Math.cos((degree + degreeOffset) * (Math.PI / 180)) * radius
+            let dy =
+              Math.sin((degree + degreeOffset) * (Math.PI / 180)) * radius
+            drawImage({
+              x: x + dx,
+              y: y + dy,
+              image: flameImage,
+              width: flameSize,
+              height: flameSize,
+              rotation: (degree + degreeOffset + 90) * (Math.PI / 180),
+            })
+            drawnFlames++
+          }
+        }
+      }
+
+      function addScore() {
+        score++
+        draw()
+      }
+
+      function subScore() {
+        score--
+        draw()
+      }
+
+      function drawCircle({ x, y, radius, color }) {
+        context.beginPath()
+        context.arc(x, y, radius, 0, 2 * Math.PI)
+        context.fillStyle = color
+        context.fill()
+      }
+
+      function drawImage({ x, y, image, width, height, rotation }) {
+        context.translate(x, y)
+        context.rotate(rotation)
+        context.drawImage(image, -width / 2, -height / 2, width, height)
+        context.rotate(-rotation)
+        context.translate(-x, -y)
+      }
+
+      setInterval(() => {
+        addScore()
+      }, 500)
+
+      draw()
+    </script>
+  </body>
+</html>
