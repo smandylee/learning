@@ -1,14 +1,13 @@
-import { startTimer, Timer } from '@beenotung/tslib/timer'
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'fs'
+import { Timer } from '@beenotung/tslib/timer'
+import { existsSync, mkdirSync } from 'fs'
 import { basename, extname, join } from 'path'
 import { db } from './db'
 import { saveTextFile } from './fs'
-import { Class, Keypoint, proxy } from './proxy'
+import { proxy } from './proxy'
 import { env } from './env'
-import { count, filter, notNull, unProxy } from 'better-sqlite3-proxy'
-import { execSync } from 'child_process'
+import { filter } from 'better-sqlite3-proxy'
 import sharp from 'sharp'
-import { access, copyFile, writeFile } from 'fs/promises'
+import { writeFile } from 'fs/promises'
 import { populateImage } from './sample-video-frame'
 
 let dataset_dir = 'dataset'
@@ -35,8 +34,9 @@ where bounding_box_id = :bounding_box_id
 export async function composeDataset(options: {
   timer: Timer
   object_class: ObjectClass
+  task: 'pose' | 'detect' | 'classify' | 'segment'
 }) {
-  let { timer, object_class } = options
+  let { timer, object_class, task } = options
 
   timer.next('compose dataset')
 
@@ -68,21 +68,24 @@ export async function composeDataset(options: {
         -1,
     )
 
-    saveTextFile(
-      join(dataset_dir, 'data.yaml'),
-      `
+    let data_yaml = `
 train: ../train/images
 val: ../val/images
 test: ../test/images
 
+nc: 1 # Number of classes
+names: ${toString([class_name])} # Class names
+`
+
+    if (task == 'pose') {
+      data_yaml += `
 # Keypoints: ${toString(keypoints.map(keypoint => keypoint.name))}
 kpt_shape: [${num_keypoints}, ${num_dims}]
 flip_idx: ${toString(flip_idx)}
+`
+    }
 
-nc: 1 # Number of classes
-names: ${toString([class_name])} # Class names
-`,
-    )
+    saveTextFile(join(dataset_dir, 'data.yaml'), data_yaml)
   }
 
   // annotated data
@@ -163,26 +166,45 @@ names: ${toString([class_name])} # Class names
        * the coordinates are normalized to be 0..1
        */
 
-      let class_idx = 0
-      let center_x = 0.5
-      let center_y = 0.5
-      let width = 1
-      let height = 1
-
       if (env.ANNOTATE_VISIBILITY) {
         throw new Error('not implemented annotate visibility')
       }
 
-      // only support single object in each image
-      let label_content = `${class_idx} ${center_x} ${center_y} ${width} ${height} ${keypoints
-        .map(point => `${point.x} ${point.y}`)
-        .join(' ')}`
+      // TODO: support multiple objects in each image
+
+      // object detection format
+      let label_content = renderLabel()
+
+      function renderLabel() {
+        if (task == 'pose') {
+          let class_idx = 0
+          let center_x = 0.5
+          let center_y = 0.5
+          let width = 1
+          let height = 1
+          return `${class_idx} ${center_x} ${center_y} ${width} ${height} ${keypoints
+            .map(point => `${point.x} ${point.y}`)
+            .join(' ')}`
+        }
+        if (task == 'detect') {
+          for (let keypoint of keypoints) {
+            let class_idx = 0
+            let center_x = keypoint.x
+            let center_y = keypoint.y
+            let width = env.INFER_BOUNDING_BOX_WIDTH_RATE
+            let height = env.INFER_BOUNDING_BOX_HEIGHT_RATE
+            return `${class_idx} ${center_x} ${center_y} ${width} ${height}`
+          }
+        }
+        throw new Error(`unsupported task: "${task}"`)
+      }
 
       await writeFile(label_file, label_content)
     }
 
     timer.tick()
   }
+  return n
 }
 
 export type ObjectClass = {

@@ -7,6 +7,9 @@ import { fork } from './child_process'
  * The actual setup is done in the init.sh script instead.
  */
 export async function setup_env() {
+  // setup_requirements()
+  // await install_requirements()
+
   let result = await fork('yolo', ['-version'])
   if (result.code != 0) {
     console.log(result.stdout)

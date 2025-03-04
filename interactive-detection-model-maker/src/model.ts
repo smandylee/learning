@@ -2,41 +2,48 @@ import { Timer } from '@beenotung/tslib/timer'
 import { setup_env } from './python'
 import { join } from 'path'
 import { fork } from './child_process'
-import { readdirSync } from 'fs'
+import { existsSync, readdirSync } from 'fs'
 import { env } from './env'
-
-let base_model = 'yolo11n-pose.pt'
 
 let pwd = process.cwd()
 
-function find_model_path() {
+let base_model = env.YOLO_BASE_MODEL
+
+export function hasTrainedModel() {
+  return findModelPath().weight_path != base_model
+}
+
+export function findModelPath() {
   try {
-    let filename = readdirSync('runs/pose')
+    let list_dir = join('runs', env.YOLO_TASK)
+    let best = readdirSync(list_dir)
       .filter(filename => filename.startsWith('train'))
       .map(filename => {
         let version = +(filename.replace('train', '') || '0')
-        return { filename, version }
+        let dir = join(list_dir, filename)
+        let weight_path = join(dir, 'weights', 'best.pt')
+        let results_path = join(dir, 'results.csv')
+        return { dir, version, weight_path, results_path }
       })
+      .filter(model => existsSync(model.weight_path) && model.results_path)
       .sort((a, b) => a.version - b.version)
-      .pop()?.filename
-    if (filename) {
-      let dir = join('runs/pose', filename)
-      let weight_path = join(dir, 'weights', 'best.pt')
-      let results_path = join(dir, 'results.csv')
-      return { dir, weight_path, results_path }
+      .pop()
+    if (best) {
+      return best
     }
   } catch (error) {
     // not trained yet
   }
-  return { weight_path: base_model }
+  return { dir: '.', weight_path: base_model }
 }
 
 async function trainYoloModel(options: { model: string; epochs: number }) {
+  let task = env.YOLO_TASK
   let result = await fork('yolo', [
-    'task=pose',
+    `task=${task}`,
     `mode=train`,
     `model=${options.model}`,
-    `project=${pwd}/runs/pose`,
+    `project=${pwd}/runs/${task}`,
     `data=${pwd}/dataset/data.yaml`,
     `epochs=${options.epochs}`,
     `imgsz=${env.IMAGE_SIZE}`,
@@ -65,10 +72,10 @@ export async function initializeModel(options: { timer: Timer }) {
   await setup_env()
 
   let result = await fork('yolo', [
-    'task=pose',
+    `task=${env.YOLO_TASK}`,
     `mode=predict`,
     `model=${base_model}`,
-    `project=${pwd}/runs/pose`,
+    `project=${pwd}/runs/${env.YOLO_TASK}`,
     `source='https://pose-responsive-theme.myshopify.com/cdn/shop/collections/pose-ecommerce-responsive-men-women-fashion-shop-shopify-theme-collection-image-1-themetidy_1024x1024.jpg'`,
   ])
 
@@ -90,16 +97,16 @@ export async function trainModel(options: { timer: Timer }) {
   await trainYoloModel({
     model:
       // TODO avoid over-train
-      use_existing_model ? find_model_path().weight_path : base_model,
+      use_existing_model ? findModelPath().weight_path : base_model,
     epochs: env.TRAIN_EPOCHS,
   })
 
   // TODO extract accuracy
-  let model = find_model_path()
+  let model = findModelPath()
   // TODO show validation images
   let files = [
-    join(model.dir!, 'val_batch0_labels.jpg'),
-    join(model.dir!, 'val_batch0_pred.jpg'),
+    join(model.dir, 'val_batch0_labels.jpg'),
+    join(model.dir, 'val_batch0_pred.jpg'),
   ]
   console.log(files)
   for (let file of files) {

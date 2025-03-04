@@ -1,3 +1,4 @@
+import { isBetween } from '@beenotung/tslib/compare'
 import { config } from 'dotenv'
 import populateEnv from 'populate-env'
 
@@ -21,9 +22,47 @@ export let env = {
   AUTO_BOUND_MOUTH: 0,
   ANNOTATE_VISIBILITY: 0,
 
+  // auto infer bounding box based on keypoints
+  INFER_BOUNDING_BOX_WIDTH_RATE: 0.16,
+  INFER_BOUNDING_BOX_HEIGHT_RATE: 0.16,
+
   // yolo parameters
   TRAIN_EPOCHS: 1,
   IMAGE_SIZE: 128,
+  // e.g. keypoint detection model: 'yolo11n-pose.pt'
+  // e.g. bounding box detection model: 'yolo11n.pt'
+  // e.g. classification model: 'yolo11n-cls.pt'
+  YOLO_BASE_MODEL: 'yolo11n-pose.pt',
+  YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment',
 }
 
 populateEnv(env, { mode: 'halt' })
+
+if (!isBetween(0.0, env.INFER_BOUNDING_BOX_HEIGHT_RATE, 1.0)) {
+  throw new Error('INFER_BOUNDING_BOX_HEIGHT_RATE must be between 0.0 and 1.0')
+}
+if (!isBetween(0.0, env.INFER_BOUNDING_BOX_WIDTH_RATE, 1.0)) {
+  console.log(env)
+  throw new Error('INFER_BOUNDING_BOX_WIDTH_RATE must be between 0.0 and 1.0')
+}
+
+if (env.YOLO_TASK == 'auto') {
+  env.YOLO_TASK = parseModelTask(env.YOLO_BASE_MODEL)
+}
+
+function parseModelTask(base_model: string) {
+  if (base_model.endsWith('-pose.pt')) {
+    return 'pose' as const
+  }
+  if (base_model.endsWith('-cls.pt')) {
+    return 'classify' as const
+  }
+  if (base_model.endsWith('-seg.pt')) {
+    throw new Error(`Segment model is not supported yet`)
+    return 'segment' as const
+  }
+  if (base_model.endsWith('.pt')) {
+    return 'detect' as const
+  }
+  throw new Error(`Invalid base model: "${base_model}"`)
+}
