@@ -21,5 +21,11 @@
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.17.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "core-js",
+      "esbuild"
+    ]
   }
 }
