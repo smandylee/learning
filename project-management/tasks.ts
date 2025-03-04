@@ -2,7 +2,7 @@ export type Task = {
   id?: number
   name: string
   deadline?: string
-  status?: 'todo' | 'in-progress' | 'done'
+  status?: 'todo' | 'in-progress' | 'done' | 'blocked'
   need_to_confirm_with_client?: boolean
   estimated_duration?: number
   desc?: string | string[]
@@ -78,23 +78,26 @@ tasks.push({
         {
           name: 'Game UI',
           steps: [
-            { name: 'open jaw wide - eat apple' },
-            { name: 'jaw left / right - push bacteria' },
-            { name: 'lip retraction - brush tooth' },
-            { name: 'tongue left / right - lick rice / candy on face' },
+            { name: 'open jaw wide - eat apple', status: 'in-progress' },
+            { name: 'jaw left / right - push bacteria', status: 'todo' },
+            { name: 'lip retraction - brush tooth', status: 'todo' },
+            {
+              name: 'tongue left / right - lick rice / candy on face',
+              status: 'todo',
+            },
             {
               name: 'DDK',
               steps: [
-                { name: '/pa/ - pop bubble paper' },
-                { name: '/ta/ gas stove' },
-                { name: '/ka/ - doll smile' },
+                { name: '/pa/ - pop bubble paper', status: 'in-progress' },
+                { name: '/ta/ gas stove', status: 'in-progress' },
+                { name: '/ka/ - doll smile', status: 'todo' },
               ],
             },
-            { name: 'vowel elongation - push coin' },
+            { name: 'vowel elongation - push coin', status: 'todo' },
           ],
         },
-        { name: 'Training Target Score Setting from DB' },
-        { name: 'Store training result into DB' },
+        { name: 'Training Target Score Setting from DB', status: 'blocked' },
+        { name: 'Store training result into DB', status: 'todo' },
       ],
     },
     {
