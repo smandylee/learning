@@ -2,9 +2,17 @@ import { extract_lines } from '@beenotung/tslib/string'
 import { readFileSync, writeFileSync } from 'fs'
 import { fork } from './child_process'
 
+/**
+ * Only check if yolo is installed.
+ * The actual setup is done in the init.sh script instead.
+ */
 export async function setup_env() {
-  setup_requirements()
-  await install_requirements()
+  let result = await fork('yolo', ['-version'])
+  if (result.code != 0) {
+    console.log(result.stdout)
+    console.error(result.stderr)
+    throw new Error('yolo is not installed, please run `./scripts/init.sh`')
+  }
 }
 
 async function install_requirements() {

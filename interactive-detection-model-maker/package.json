@@ -11,7 +11,7 @@
     "dist"
   ],
   "scripts": {
-    "start": "ts-node-dev src/main.ts",
+    "start": "source python_modules/bin/activate && ts-node-dev src/main.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
