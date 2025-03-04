@@ -20,7 +20,7 @@ export async function sampleVideoFrame(options: { timer: Timer }) {
   let { timer } = options
 
   timer.next('count images by group')
-  let sample_count = Math.ceil(proxy.image.length * 0.2) || 1
+  let sample_count = Math.ceil(proxy.image.length * env.SAMPLE_GROWTH_RATE) || 1
 
   let ratio_total = env.RATIO_TRAIN + env.RATIO_VAL + env.RATIO_TEST
   let train_ratio = env.RATIO_TRAIN / ratio_total
