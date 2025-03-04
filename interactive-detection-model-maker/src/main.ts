@@ -30,11 +30,12 @@ async function main() {
     // skip compose dataset if the class has not been setup
     let object_class = getObjectClass()
     if (object_class) {
-      composeDataset({ timer, object_class })
+      await composeDataset({ timer, object_class })
     }
   }
 
-  await initializeModel({ timer })
+  let model_promise = initializeModel({ timer })
+
   for (;;) {
     await splitPerson({ timer })
 
@@ -76,6 +77,7 @@ async function main() {
       throw new Error('No object class found')
     }
     await composeDataset({ timer, object_class })
+    await model_promise
     await trainModel({ timer })
     timer.next('finish a round')
     await sleep(1000)

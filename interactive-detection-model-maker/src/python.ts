@@ -1,14 +1,19 @@
 import { extract_lines } from '@beenotung/tslib/string'
-import { execSync } from 'child_process'
 import { readFileSync, writeFileSync } from 'fs'
+import { fork } from './child_process'
 
-export function setup_env() {
+export async function setup_env() {
   setup_requirements()
-  install_requirements()
+  await install_requirements()
 }
 
-function install_requirements() {
-  execSync('pip install -r requirements.txt', { stdio: 'inherit' })
+async function install_requirements() {
+  let result = await fork('pip', ['install', '-r', 'requirements.txt'])
+  if (result.code != 0) {
+    console.log(result.stdout)
+    console.error(result.stderr)
+    throw new Error('Failed to install requirements')
+  }
 }
 
 function setup_requirements() {

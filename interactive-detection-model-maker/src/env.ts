@@ -13,6 +13,9 @@ export let env = {
   AUTO_BOUND_THROAT: 0,
   AUTO_BOUND_MOUTH: 0,
   ANNOTATE_VISIBILITY: 0,
+
+  TRAIN_EPOCHS: 1,
+  IMAGE_SIZE: 128,
 }
 
 populateEnv(env, { mode: 'halt' })
