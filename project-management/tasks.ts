@@ -107,7 +107,11 @@ tasks.push({
             {
               name: 'DDK',
               steps: [
-                { name: '/pa/ - pop bubble paper', status: 'in-progress' },
+                {
+                  name: '/pa/ - pop bubble paper',
+                  status: 'in-progress',
+                  steps: [{ name: 'make the bubble more visible', desc: 'in darker gray color' }],
+                },
                 {
                   name: '/ta/ gas stove',
                   status: 'in-progress',
