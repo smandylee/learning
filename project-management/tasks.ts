@@ -35,7 +35,26 @@ tasks.push({
         {
           name: 'Tongue Detection',
           steps: [
-            { name: 'detect tip of tongue' },
+            {
+              name: 'detect tip of tongue',
+              steps: [
+                { name: 'test if the idmm keypoint annotation is accurate' },
+                { name: 'make a keypoint dataset with tongue tip' },
+                {
+                  name: 'train a yolo pose model for tongue tip detection',
+                  steps: [
+                    {
+                      name: 'try nano model',
+                      desc: [
+                        'take cropped image with only mouth region as input',
+                        'try small image size, e.g. 128, if not accurate, try 256, try 384',
+                        'if not accurate, try small model',
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
             {
               name: 'calculate tongue direction',
               steps: [
