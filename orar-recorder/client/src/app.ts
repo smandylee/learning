@@ -119,6 +119,7 @@ import {
 } from './action-analyser'
 import {
   detectTongueLandmarks,
+  drawTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 
@@ -1140,6 +1141,11 @@ cameraControlBtn.addEventListener('click', () => {
             drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
               opacity: useTongue ? opacity * 0.2 : opacity,
             })
+            if (tongueLandmarker) {
+              drawTongueLandmarks(tongueLandmarkerResult, drawingUtils, {
+                opacity: useTongue ? opacity * 0.2 : opacity,
+              })
+            }
             if (formula) {
               drawActionFormula(
                 formula,
