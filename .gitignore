@@ -29,6 +29,8 @@ yolo/image/*.jpg
 yolo/test
 yolo/train
 yolo/valid
+yolo/test_images
+yolo/relabel_images
 
 # ai label
 yolo/label/*.txt
