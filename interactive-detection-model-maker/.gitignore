@@ -21,6 +21,7 @@ res/
 python_modules
 videos/
 images/
+boundingbox_image/
 dataset/data.yaml
 dataset/*/images/*.jpg
 dataset/*/labels/*.txt
