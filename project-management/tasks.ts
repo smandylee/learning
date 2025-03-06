@@ -32,6 +32,7 @@ tasks.push({
     {
       name: '1. Assessment',
       steps: [
+        { name: 'demo image / video for each actions' },
         {
           name: 'Tongue Detection',
           steps: [
