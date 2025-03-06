@@ -164,17 +164,37 @@ def process_image(image_path):
 # 处理所有图片
 def process_all_images():
     try:
+        # 清空或重新创建目标目录
+        if os.path.exists(target_dir):
+            shutil.rmtree(target_dir)
+            print(f"已删除现有目录: {target_dir}")
+        os.makedirs(target_dir)
+        print(f"重新创建目录: {target_dir}")
+        
         # 获取所有图片文件
         image_files = [f for f in os.listdir(source_dir) if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
         
         print(f"找到 {len(image_files)} 张图片需要处理")
         
+        # 初始化计数器
+        processed_count = 0
+        skipped_count = 0
+        
         # 顺序处理所有图片
         for file_name in image_files:
             image_path = os.path.join(source_dir, file_name)
+            
+            # 检查文件大小
+            file_size = os.path.getsize(image_path)
+            if file_size < 100 * 1024:  # 100KB = 100 * 1024字节
+                print(f"跳过图片 {file_name}，因为文件大小小于100KB: {file_size/1024:.2f}KB")
+                skipped_count += 1
+                continue
+                
             process_image(image_path)
+            processed_count += 1
         
-        print("所有图片处理完成！")
+        print(f"处理完成！共处理 {processed_count} 张图片，跳过 {skipped_count} 张图片（小于100KB）")
     except Exception as e:
         print(f"处理图片时发生错误: {e}")
 
