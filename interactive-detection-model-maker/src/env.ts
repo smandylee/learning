@@ -32,7 +32,7 @@ export let env = {
   // e.g. keypoint detection model: 'yolo11n-pose.pt'
   // e.g. bounding box detection model: 'yolo11n.pt'
   // e.g. classification model: 'yolo11n-cls.pt'
-  YOLO_BASE_MODEL: 'yolo11n-pose.pt',
+  YOLO_BASE_MODEL: '',
   YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment',
 }
 
