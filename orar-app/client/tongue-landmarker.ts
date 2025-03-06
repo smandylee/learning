@@ -321,6 +321,8 @@ export async function detectTongueLandmarks(
   }
 }
 
+// export async function detectTongueLandmarks_v4()
+
 function toType(data: unknown) {
   return Object.prototype.toString.apply(data)
 }
