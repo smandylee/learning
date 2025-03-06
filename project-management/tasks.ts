@@ -111,7 +111,12 @@ tasks.push({
                 {
                   name: '/pa/ - pop bubble paper',
                   status: 'in-progress',
-                  steps: [{ name: 'make the bubble more visible', desc: 'in darker gray color' }],
+                  steps: [
+                    {
+                      name: 'make the bubble more visible',
+                      desc: 'in darker gray color',
+                    },
+                  ],
                 },
                 {
                   name: '/ta/ gas stove',
@@ -209,7 +214,9 @@ tasks.push({
               desc: ['for today', 'for this week'],
               steps: [
                 { name: 'show days (done/total) of current week' },
-                { name: 'press start training will count today as participating' },
+                {
+                  name: 'press start training will count today as participating',
+                },
                 { name: 'show times (done/total) of current day' },
               ],
             },
@@ -222,8 +229,14 @@ tasks.push({
           desc: 'No need to keep record, only show result on website',
           steps: [
             { name: 'show training game' },
-            { name: 'ask gender, age, make them optional', desc: 'set the target score based on gender and age' },
-            { name: 'show result after game', desc: 'do not display historical score' },
+            {
+              name: 'ask gender, age, make them optional',
+              desc: 'set the target score based on gender and age',
+            },
+            {
+              name: 'show result after game',
+              desc: 'do not display historical score',
+            },
             {
               name: 'store game stats',
               desc: ['include device id, age, gender, timestamp, action id, score, time used'],
