@@ -328,8 +328,8 @@ def generate_overlap_visualization(image_path, model_path, conf_threshold=0.5, s
 
 if __name__ == "__main__":
     # Set input output paths
-    image_path = "test_images/Screenshot 2025-02-24 at 13.38.57.png"
-    model_path = "seg_best.pt"
+    image_path = "test_images/a2-p6-v156-s3-75_jpg.rf.0495a2a3c5bd9e8bb4f425d9a3308672.jpg"
+    model_path = "weights/mode_new.pt"
     output_dir = "output"
     
     # Create output directory

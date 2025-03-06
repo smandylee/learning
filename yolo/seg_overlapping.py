@@ -24,6 +24,30 @@ def resize_image(image, target_size=640):
     resized = cv2.resize(image, (new_width, new_height))
     return resized, scale
 
+def calculate_position_score(mask, expected_position='center'):
+    """计算遮罩位置的评分"""
+    height, width = mask.shape
+    moments = cv2.moments(mask)
+    if moments["m00"] == 0:
+        return 0
+    
+    # 计算质心
+    cx = moments["m10"] / moments["m00"]
+    cy = moments["m01"] / moments["m00"]
+    
+    # 归一化坐标 (0-1)
+    cx_norm = cx / width
+    cy_norm = cy / height
+    
+    if expected_position == 'center':
+        # 中心位置评分 (期望x=0.5, y=0.5)
+        score = 1 - (((cx_norm - 0.5) ** 2 + (cy_norm - 0.5) ** 2) ** 0.5)
+    elif expected_position == 'bottom_center':
+        # 下中位置评分 (期望x=0.5, y=0.7)
+        score = 1 - (((cx_norm - 0.5) ** 2 + (cy_norm - 0.7) ** 2) ** 0.5)
+    
+    return max(0, score)  # 确保分数在0-1之间
+
 def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_size=640):
     """
     Analyze the overlap area ratio between the highest confidence tongue and tongue tip segmentations
@@ -106,106 +130,86 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
     for idx, conf in tip_indices:
         print(f"  #{idx}: confidence {conf:.2%}")
     
-    # 首先尝试最高置信度的组合
+    # 在尝试组合之前，先计算位置得分
+    print("\nCalculating position scores:")
+    tongue_scores = []
+    tip_scores = []
+    
+    for tongue_idx, tongue_conf in tongue_indices:
+        tongue_mask = masks[tongue_idx].data.cpu().numpy()[0]
+        tongue_mask = cv2.resize(tongue_mask, (width, height))
+        tongue_mask = (tongue_mask > 0.5).astype(np.uint8)
+        score = calculate_position_score(tongue_mask, 'center')
+        tongue_scores.append((tongue_idx, tongue_conf, score))
+        print(f"  Tongue #{tongue_idx}: position score = {score:.2%}")
+    
+    for tip_idx, tip_conf in tip_indices:
+        tip_mask = masks[tip_idx].data.cpu().numpy()[0]
+        tip_mask = cv2.resize(tip_mask, (width, height))
+        tip_mask = (tip_mask > 0.5).astype(np.uint8)
+        score = calculate_position_score(tip_mask, 'bottom_center')
+        tip_scores.append((tip_idx, tip_conf, score))
+        print(f"  Tip #{tip_idx}: position score = {score:.2%}")
+    
+    # 按位置得分和置信度的加权和排序
+    position_weight = 0.6  # 位置权重
+    confidence_weight = 0.4  # 置信度权重
+    
+    tongue_scores.sort(key=lambda x: position_weight * x[2] + confidence_weight * x[1], reverse=True)
+    tip_scores.sort(key=lambda x: position_weight * x[2] + confidence_weight * x[1], reverse=True)
+    
+    print("\nTrying combinations with position consideration:")
+    found_match = False
     best_tongue_idx = None
     best_tip_idx = None
     best_overlap_area = 0
     
-    print("\nTrying highest confidence combination first:")
-    if tongue_indices and tip_indices:  # 确保有检测结果
-        # 获取最高置信度的舌头和舌尖
-        highest_tongue_idx, highest_tongue_conf = tongue_indices[0]
-        highest_tip_idx, highest_tip_conf = tip_indices[0]
-        
-        # 计算重叠
-        tongue_mask = masks[highest_tongue_idx].data.cpu().numpy()[0]
+    # 设置位置得分阈值
+    min_position_score = 0.5  # 最小位置得分要求
+    
+    for tongue_idx, tongue_conf, tongue_score in tongue_scores:
+        if tongue_score < min_position_score:
+            print(f"  Skipping Tongue #{tongue_idx} due to poor position (score: {tongue_score:.2%})")
+            continue
+            
+        tongue_mask = masks[tongue_idx].data.cpu().numpy()[0]
         tongue_mask = cv2.resize(tongue_mask, (width, height))
         tongue_mask = (tongue_mask > 0.5).astype(np.uint8)
-        
-        tip_mask = masks[highest_tip_idx].data.cpu().numpy()[0]
-        tip_mask = cv2.resize(tip_mask, (width, height))
-        tip_mask = (tip_mask > 0.5).astype(np.uint8)
-        
-        # 计算面积
         tongue_area = np.sum(tongue_mask)
-        tip_area = np.sum(tip_mask)
-        tip_ratio = tip_area / tongue_area
         
-        print(f"  Tongue area: {tongue_area} pixels")
-        print(f"  Tip area: {tip_area} pixels")
-        print(f"  Tip/Tongue ratio: {tip_ratio:.2%}")
-        
-        # 检查面积比例
-        if tip_ratio < 0.05:
-            print("  -> Tip area too small (< 5% of tongue area). Trying other combinations...")
-            found_match = False
-        else:
+        for tip_idx, tip_conf, tip_score in tip_scores:
+            if tip_score < min_position_score:
+                print(f"  Skipping Tip #{tip_idx} due to poor position (score: {tip_score:.2%})")
+                continue
+                
+            tip_mask = masks[tip_idx].data.cpu().numpy()[0]
+            tip_mask = cv2.resize(tip_mask, (width, height))
+            tip_mask = (tip_mask > 0.5).astype(np.uint8)
+            tip_area = np.sum(tip_mask)
+            
+            # 检查面积比例
+            tip_ratio = tip_area / tongue_area
+            if tip_ratio < 0.03:
+                print(f"  Skipping combination due to small tip ratio: {tip_ratio:.2%}")
+                continue
+            
             overlap_mask = cv2.bitwise_and(tongue_mask, tip_mask)
             overlap_area = np.sum(overlap_mask)
             
-            print(f"  Tongue #{highest_tongue_idx}({highest_tongue_conf:.2%}) + "
-                  f"Tip #{highest_tip_idx}({highest_tip_conf:.2%}): "
-                  f"overlap area = {overlap_area} pixels")
+            print(f"  Checking Tongue #{tongue_idx}({tongue_conf:.2%}, pos:{tongue_score:.2%}) + "
+                  f"Tip #{tip_idx}({tip_conf:.2%}, pos:{tip_score:.2%})")
+            print(f"    Overlap area: {overlap_area} pixels")
             
             if overlap_area > 0:
-                print("  -> Found overlap! Using this combination.")
-                best_tongue_idx = highest_tongue_idx
-                best_tip_idx = highest_tip_idx
                 best_overlap_area = overlap_area
+                best_tongue_idx = tongue_idx
+                best_tip_idx = tip_idx
+                print(f"    -> Found valid combination! Using this match.")
                 found_match = True
-            else:
-                print("  -> No overlap found. Trying other combinations...")
-                found_match = False
-
-        # 如果第一次组合不成功，尝试找到第一个有效的组合
-        if not found_match:
-            print("\nLooking for first valid combination:")
-            for tongue_idx, tongue_conf in tongue_indices:
-                tongue_mask = masks[tongue_idx].data.cpu().numpy()[0]
-                tongue_mask = cv2.resize(tongue_mask, (width, height))
-                tongue_mask = (tongue_mask > 0.5).astype(np.uint8)
-                tongue_area = np.sum(tongue_mask)
-                
-                for tip_idx, tip_conf in tip_indices:
-                    tip_mask = masks[tip_idx].data.cpu().numpy()[0]
-                    tip_mask = cv2.resize(tip_mask, (width, height))
-                    tip_mask = (tip_mask > 0.5).astype(np.uint8)
-                    tip_area = np.sum(tip_mask)
-                    
-                    # 检查面积比例
-                    tip_ratio = tip_area / tongue_area
-                    print(f"  Checking Tongue #{tongue_idx}({tongue_conf:.2%}) + "
-                          f"Tip #{tip_idx}({tip_conf:.2%})")
-                    print(f"    Tip/Tongue ratio: {tip_ratio:.2%}")
-                    
-                    if tip_ratio < 0.05:
-                        print("    -> Tip area too small. Skipping.")
-                        continue
-                    
-                    overlap_mask = cv2.bitwise_and(tongue_mask, tip_mask)
-                    overlap_area = np.sum(overlap_mask)
-                    
-                    print(f"    Overlap area: {overlap_area} pixels")
-                    
-                    if overlap_area > 0:
-                        best_overlap_area = overlap_area
-                        best_tongue_idx = tongue_idx
-                        best_tip_idx = tip_idx
-                        print(f"    -> Found valid combination! Using this match.")
-                        found_match = True
-                        break
-                
-                if found_match:
-                    break
-                    
-        # 如果没有找到任何有效组合，使用最高置信度的检测结果
-        if not found_match:
-            print("\nNo valid combinations found. Using highest confidence detections:")
-            print(f"  Tongue #{highest_tongue_idx}({highest_tongue_conf:.2%})")
-            print(f"  Tip #{highest_tip_idx}({highest_tip_conf:.2%})")
-            best_tongue_idx = highest_tongue_idx
-            best_tip_idx = highest_tip_idx
-            best_overlap_area = 0
+                break
+        
+        if found_match:
+            break
 
     print("\nSelected best matching detections:")
     if best_tongue_idx is not None:
@@ -663,7 +667,7 @@ if __name__ == "__main__":
     # Set input output paths
     script_dir = os.path.dirname(os.path.abspath(__file__))
     image_path = os.path.join(script_dir, "test_images", "a6-p1-v737-s4-01_jpg.rf.ad37ecb5eedaede2330acc572143392c.jpg")
-    model_path = os.path.join(script_dir, "weights", "seg_best.pt")
+    model_path = os.path.join(script_dir, "weights", "mode_new.pt")
     output_dir = os.path.join(script_dir, "output")
     
     # Create output directory
