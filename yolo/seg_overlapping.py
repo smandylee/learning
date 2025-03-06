@@ -4,49 +4,51 @@ from ultralytics import YOLO
 import matplotlib.pyplot as plt
 import os
 import time
+import argparse
+import shutil
 
 def resize_image(image, target_size=640):
     """
-    将图像调整到指定大小，保持宽高比
+    Resize image to specified size while maintaining aspect ratio
     
     Parameters:
-        image: 输入图像
-        target_size: 目标尺寸的较长边
+        image: Input image
+        target_size: Target size of the longer side
     """
     height, width = image.shape[:2]
     
-    # 计算缩放比例
+    # Calculate scaling ratio
     scale = target_size / max(height, width)
     new_height = int(height * scale)
     new_width = int(width * scale)
     
-    # 调整图像大小
+    # Resize image
     resized = cv2.resize(image, (new_width, new_height))
     return resized, scale
 
 def calculate_position_score(mask, expected_position='center'):
-    """计算遮罩位置的评分"""
+    """Calculate mask position score"""
     height, width = mask.shape
     moments = cv2.moments(mask)
     if moments["m00"] == 0:
         return 0
     
-    # 计算质心
+    # Calculate centroid
     cx = moments["m10"] / moments["m00"]
     cy = moments["m01"] / moments["m00"]
     
-    # 归一化坐标 (0-1)
+    # Normalized coordinates (0-1)
     cx_norm = cx / width
     cy_norm = cy / height
     
     if expected_position == 'center':
-        # 中心位置评分 (期望x=0.5, y=0.5)
+        # Center position score (expected x=0.5, y=0.5)
         score = 1 - (((cx_norm - 0.5) ** 2 + (cy_norm - 0.5) ** 2) ** 0.5)
     elif expected_position == 'bottom_center':
-        # 下中位置评分 (期望x=0.5, y=0.7)
+        # Bottom center position score (expected x=0.5, y=0.7)
         score = 1 - (((cx_norm - 0.5) ** 2 + (cy_norm - 0.7) ** 2) ** 0.5)
     
-    return max(0, score)  # 确保分数在0-1之间
+    return max(0, score)  # Ensure score is between 0-1
 
 def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_size=640):
     """
@@ -109,7 +111,7 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
         elif cls == 0:
             print(f"Tip #{i}: confidence {conf:.2%}")
     
-    # 分别获取舌头和舌尖的索引列表，按置信度排序
+    # Separate tongue and tip indices lists, sorted by confidence
     tongue_indices = []
     tip_indices = []
     for i, (cls, conf) in enumerate(zip(classes, confidences)):
@@ -118,7 +120,7 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
         elif cls == 0:  # tip
             tip_indices.append((i, conf))
     
-    # 按置信度排序（从高到低）
+    # Sort by confidence (from high to low)
     tongue_indices.sort(key=lambda x: x[1], reverse=True)
     tip_indices.sort(key=lambda x: x[1], reverse=True)
     
@@ -130,7 +132,7 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
     for idx, conf in tip_indices:
         print(f"  #{idx}: confidence {conf:.2%}")
     
-    # 在尝试组合之前，先计算位置得分
+    # Before trying combinations, calculate position scores
     print("\nCalculating position scores:")
     tongue_scores = []
     tip_scores = []
@@ -151,9 +153,9 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
         tip_scores.append((tip_idx, tip_conf, score))
         print(f"  Tip #{tip_idx}: position score = {score:.2%}")
     
-    # 按位置得分和置信度的加权和排序
-    position_weight = 0.6  # 位置权重
-    confidence_weight = 0.4  # 置信度权重
+    # Sort by position score and confidence weighted sum
+    position_weight = 0.6  # Position weight
+    confidence_weight = 0.4  # Confidence weight
     
     tongue_scores.sort(key=lambda x: position_weight * x[2] + confidence_weight * x[1], reverse=True)
     tip_scores.sort(key=lambda x: position_weight * x[2] + confidence_weight * x[1], reverse=True)
@@ -164,8 +166,8 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
     best_tip_idx = None
     best_overlap_area = 0
     
-    # 设置位置得分阈值
-    min_position_score = 0.5  # 最小位置得分要求
+    # Set position score threshold
+    min_position_score = 0.5  # Minimum position score requirement
     
     for tongue_idx, tongue_conf, tongue_score in tongue_scores:
         if tongue_score < min_position_score:
@@ -187,7 +189,7 @@ def analyze_tongue_overlap(image_path, model_path, conf_threshold=0.01, target_s
             tip_mask = (tip_mask > 0.5).astype(np.uint8)
             tip_area = np.sum(tip_mask)
             
-            # 检查面积比例
+            # Check area ratio
             tip_ratio = tip_area / tongue_area
             if tip_ratio < 0.03:
                 print(f"  Skipping combination due to small tip ratio: {tip_ratio:.2%}")
@@ -433,47 +435,47 @@ def generate_overlap_visualization(image_path, model_path, conf_threshold=0.01, 
     height, width = image.shape[:2]
     overlay = np.zeros((height, width, 3), dtype=np.uint8)
     
-    # 为每个检测创建单独的遮罩
+    # Create separate masks for each detection
     for i, (mask, cls, conf) in enumerate(zip(masks, classes, confidences)):
-        # 获取遮罩并调整大小
+        # Get mask and resize
         current_mask = mask.data.cpu().numpy()[0]
         current_mask = cv2.resize(current_mask, (width, height))
         current_mask = (current_mask > 0.5).astype(np.uint8)
         
-        # 根据类别设置颜色
+        # Set color based on class
         if cls == 1:  # tongue
-            color = [0, 0, 255]  # 红色
+            color = [0, 0, 255]  # Red
             class_name = "Tongue"
         else:  # tip
-            color = [255, 0, 0]  # 蓝色
+            color = [255, 0, 0]  # Blue
             class_name = "Tip"
         
-        # 在遮罩上应用颜色
+        # Apply color to mask
         overlay[current_mask > 0] = color
         
-        # 计算遮罩的质心以放置文本
+        # Calculate centroid for text placement
         moments = cv2.moments(current_mask)
         if moments["m00"] != 0:
             cx = int(moments["m10"] / moments["m00"])
             cy = int(moments["m01"] / moments["m00"])
             
-            # 添加置信度文本
+            # Add confidence text
             text = f"{class_name}: {conf:.1%}"
             font = cv2.FONT_HERSHEY_SIMPLEX
             font_scale = 0.7
             thickness = 2
             
-            # 获取文本大小
+            # Get text size
             (text_width, text_height), _ = cv2.getTextSize(text, font, font_scale, thickness)
             
-            # 添加文本背景
+            # Add text background
             cv2.rectangle(visualization, 
                         (cx - text_width//2 - 5, cy - text_height - 5),
                         (cx + text_width//2 + 5, cy + 5),
                         (255, 255, 255),
                         -1)
             
-            # 添加文本
+            # Add text
             cv2.putText(visualization, text,
                         (cx - text_width//2, cy),
                         font, font_scale, (0, 0, 0), thickness)
@@ -663,57 +665,189 @@ def test_frame_rate(image_path, model_path, num_frames=100, target_size=320):
         'processing_times': processing_times
     }
 
+def batch_process_and_sort_images(source_dir, model_path, output_dir='relabel_images', num_lowest_overlap=5, conf_threshold=0.01):
+    """
+    Batch process multiple images, sort by tongue and tip overlap ratio, and extract images with smallest overlap area
+    
+    Parameters:
+        source_dir: Source image directory
+        model_path: YOLO model path
+        output_dir: Output directory, default is 'relabel_images'
+        num_lowest_overlap: Number of images with smallest overlap area to extract, default is 5
+        conf_threshold: Confidence threshold, default is 0.01
+    
+    Returns:
+        List of sorted image analysis results
+    """
+    # Clear and recreate output directory
+    if os.path.exists(output_dir):
+        print(f"Clearing existing directory: {output_dir}")
+        shutil.rmtree(output_dir)
+    os.makedirs(output_dir)
+    print(f"Created directory: {output_dir}")
+    
+    # Get all image files
+    image_files = [f for f in os.listdir(source_dir) 
+                  if f.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp'))]
+    
+    if not image_files:
+        print(f"No image files found in {source_dir}")
+        return []
+    
+    print(f"Found {len(image_files)} images to process")
+    
+    # Load model (only once)
+    print("Loading model...")
+    model = YOLO(model_path)
+    
+    # Store analysis results
+    analysis_results = []
+    
+    # Process each image
+    for i, filename in enumerate(image_files, 1):
+        image_path = os.path.join(source_dir, filename)
+        print(f"\n[{i}/{len(image_files)}] Processing image: {filename}")
+        
+        try:
+            results = analyze_tongue_overlap(image_path, model_path, conf_threshold)
+            if results is not None:
+                # Add filename to results dictionary
+                results['filename'] = filename
+                results['image_path'] = image_path
+                analysis_results.append(results)
+                print(f"Tongue and tip overlap ratio: {results['overlap_ratio_to_tongue']:.2%}")
+            else:
+                print(f"Failed to process image {filename}")
+            
+        except Exception as e:
+            print(f"Error processing image {filename}: {str(e)}")
+    
+    if not analysis_results:
+        print("No images were successfully processed")
+        return []
+    
+    # Sort by tongue overlap ratio (ascending)
+    analysis_results.sort(key=lambda x: x['overlap_ratio_to_tongue'])
+    
+    # Print sorting results
+    print("\nImages sorted by tongue overlap ratio (ascending):")
+    for i, result in enumerate(analysis_results, 1):
+        print(f"{i}. {result['filename']}: {result['overlap_ratio_to_tongue']:.2%}")
+    
+    # Select N images with smallest overlap ratio
+    min_overlap_images = analysis_results[:num_lowest_overlap]
+    print(f"\n{num_lowest_overlap} images with smallest overlap ratio:")
+    
+    for i, result in enumerate(min_overlap_images, 1):
+        # Copy original image
+        src_path = result['image_path']
+        dst_path = os.path.join(output_dir, result['filename'])
+        shutil.copy2(src_path, dst_path)
+        
+        # Save visualization result
+        vis_filename = f"vis_{result['filename']}"
+        vis_path = os.path.join(output_dir, vis_filename)
+        cv2.imwrite(vis_path, result['visualization'])
+        
+        print(f"{i}. {result['filename']}: "
+              f"Overlap ratio: {result['overlap_ratio_to_tongue']:.2%}, "
+              f"Overlap area: {result['overlap_area']} pixels")
+    
+    print(f"\nCopied {num_lowest_overlap} images with smallest overlap ratio to {output_dir}")
+    print(f"Visualization results saved with 'vis_' prefix in the same directory")
+    
+    return analysis_results
+
 if __name__ == "__main__":
-    # Set input output paths
+    # Add command line argument parsing
+    parser = argparse.ArgumentParser(description='Tongue and Tip Overlap Analysis Tool')
+    parser.add_argument('--mode', type=str, default='batch', choices=['single', 'batch'],
+                      help='Processing mode: single(single image) or batch(batch processing)')
+    parser.add_argument('--source', type=str, default='test_images',    
+                      help='Input image path(single mode) or directory(batch mode)')
+    parser.add_argument('--model', type=str, default='weights/seg_best.pt',
+                      help='Model file path')
+    parser.add_argument('--output', type=str, default='relabel_images',
+                      help='Output directory path')
+    parser.add_argument('--num', type=int, default=5,
+                      help='Number of images with smallest overlap area to extract in batch mode')
+    
+    args = parser.parse_args()
+    
+    # Set paths
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    image_path = os.path.join(script_dir, "test_images", "a6-p1-v737-s4-01_jpg.rf.ad37ecb5eedaede2330acc572143392c.jpg")
-    model_path = os.path.join(script_dir, "weights", "mode_new.pt")
-    output_dir = os.path.join(script_dir, "output")
+    model_path = os.path.join(script_dir, args.model)
+    output_dir = os.path.join(script_dir, args.output)
     
     # Create output directory
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
+        print(f"Created output directory: {output_dir}")
     
-    # Create weights directory if not exists
+    # Check model file
     weights_dir = os.path.dirname(model_path)
     if not os.path.exists(weights_dir):
         os.makedirs(weights_dir)
-        print(f"please put 'seg_best.pt' in the following directory:")
+        print(f"Please put the model file in the following directory:")
         print(f"  {weights_dir}")
         exit(1)
         
-    # Check if model file exists
     if not os.path.exists(model_path):
-        print(f"error: cannot find model file: {model_path}")
-        print(f"please ensure the model file 'seg_best.pt' is in the correct location")
+        print(f"Error: Model file not found: {model_path}")
+        print(f"Please ensure the model file is in the correct location")
         exit(1)
     
     try:
-        # Test frame rate first
-        # fps, avg_time, std_time, perf_stats = test_frame_rate(image_path, model_path, num_frames=100)
-        
-        # Generate overlap visualization image
-        output_path = os.path.join(output_dir, "tongue_overlap_visualization.jpg")
-        result_image = generate_overlap_visualization(
-            image_path=image_path,
-            model_path=model_path,
-            save_path=output_path
-        )
-        
-        if result_image is not None:
-            # Display result
-            plt.figure(figsize=(12, 8))
-            plt.imshow(cv2.cvtColor(result_image, cv2.COLOR_BGR2RGB))
-            plt.axis('off')
-            # plt.title(f"Tongue and tip detection result\n" +
-            #          f"Average: {fps:.1f} FPS ({avg_time*1000:.1f}ms)\n" +
-            #          f"Range: {perf_stats['min_fps']:.1f}-{perf_stats['max_fps']:.1f} FPS")
-            plt.show()
-        
-        # Run original overlap analysis
-        results = analyze_tongue_overlap(image_path, model_path)
-        if results is not None:
-            visualize_results(results, image_path)
+        if args.mode == 'single':
+            # Single image processing mode
+            image_path = os.path.join(script_dir, args.source)
+            if not os.path.exists(image_path):
+                print(f"Error: Image file not found: {image_path}")
+                exit(1)
+            
+            # Generate overlap visualization image
+            output_path = os.path.join(output_dir, "tongue_overlap_visualization.jpg")
+            result_image = generate_overlap_visualization(
+                image_path=image_path,
+                model_path=model_path,
+                save_path=output_path
+            )
+            
+            if result_image is not None:
+                # Display result
+                plt.figure(figsize=(12, 8))
+                plt.imshow(cv2.cvtColor(result_image, cv2.COLOR_BGR2RGB))
+                plt.axis('off')
+                plt.show()
+            
+            # Run overlap analysis
+            results = analyze_tongue_overlap(image_path, model_path)
+            if results is not None:
+                visualize_results(results, image_path)
+                
+        else:
+            # Batch processing mode
+            source_dir = os.path.join(script_dir, args.source)
+            if not os.path.exists(source_dir):
+                print(f"Error: Source directory not found: {source_dir}")
+                exit(1)
+            
+            # Create relabel images directory
+            relabel_dir = os.path.join(output_dir, 'relabel_images')
+            if not os.path.exists(relabel_dir):
+                os.makedirs(relabel_dir)
+                print(f"Created relabel directory: {relabel_dir}")
+            
+            # Batch process images
+            results = batch_process_and_sort_images(
+                source_dir=source_dir,
+                model_path=model_path,
+                output_dir=relabel_dir,
+                num_lowest_overlap=args.num
+            )
+            
+            if not results:
+                print("No images found to process or errors occurred during processing")
             
     except Exception as e:
         print(f"Error occurred during processing: {str(e)}")
