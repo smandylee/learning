@@ -1,5 +1,7 @@
 import { isBetween } from '@beenotung/tslib/compare'
+import { randomUUID } from 'crypto'
 import { config } from 'dotenv'
+import { appendFileSync } from 'fs'
 import populateEnv from 'populate-env'
 
 config()
@@ -34,6 +36,14 @@ export let env = {
   // e.g. classification model: 'yolo11n-cls.pt'
   YOLO_BASE_MODEL: '',
   YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment',
+
+  SECRET: process.env.SECRET || '',
+}
+
+if (!env.SECRET) {
+  env.SECRET = randomUUID()
+  let line = `SECRET=${env.SECRET}`
+  appendFileSync('.env', '\n' + line + '\n')
 }
 
 populateEnv(env, { mode: 'halt' })

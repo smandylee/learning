@@ -17,6 +17,7 @@ import { postKeypointsAnnotation } from './annotate-keypoints'
 import { postBoundingBoxAnnotation } from './annotate-bounding-box'
 import { getClasses, postClassesParser, postClasses } from './model-classes'
 import { getAnnotationsForReview } from './review-annotation'
+import { join, resolve } from 'path'
 
 export type Page =
   | 'index'
@@ -36,6 +37,17 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   timer.next('start WebUI server')
 
   let app = express()
+
+  app.use((req, res, next) => {
+    let cookie = req.headers['cookie']
+    let secret = cookie?.match(/SECRET=([\w-]+)/)?.[1]
+    if (req.method == 'GET' && secret != env.SECRET) {
+      let file = resolve(join('public', 'access.html'))
+      res.sendFile(file)
+    } else {
+      next()
+    }
+  })
 
   app.use(express.static('public'))
   app.use('/images', express.static('images'))
