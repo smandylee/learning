@@ -207,7 +207,8 @@ export type TrainingPlan = {
   patient?: Patient
   action_id: number
   action?: Action
-  train_times: number
+  days_per_week: number
+  times_per_day: number
 }
 
 export type DBProxy = {
