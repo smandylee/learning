@@ -16,14 +16,16 @@ tasks.push({
   deadline: '2025-03-14',
   desc: [
     '(high priority)',
-    '1 open jaw',
-    '2 jaw left',
-    '3 jaw right',
+    '1 open jaw', // test using mouth, as jaw position is not accurate
+    // '2 jaw left',
+    // '3 jaw right',
+    '2 tongue right',
+    '3 tongue left',
     '4 lip retraction',
     '5 tongue right',
     '6 tongue left',
     '7 DDK',
-    '8 ah length',
+    '8 ah length', // test in app
     '(lower priority)',
     '9 face at rest',
     '10 lip protrusion',
@@ -98,9 +100,35 @@ tasks.push({
         {
           name: 'Game UI',
           steps: [
-            { name: 'open jaw wide - eat apple', status: 'in-progress' },
-            { name: 'jaw left / right - push bacteria', status: 'todo' },
-            { name: 'lip retraction - brush tooth', status: 'todo' },
+            {
+              name: 'open jaw wide - eat apple',
+              status: 'in-progress',
+              steps: [
+                {
+                  name: 'hold when mouth is big',
+                  steps: [
+                    { name: 'e.g. hold 1 second switch to next photo' },
+                    { name: 'total 5 second, 5 images', desc: 'the apple is bitten after each second' },
+                  ],
+                },
+                { name: 'show both size and duration to clinician' },
+              ],
+            },
+            {
+              name: 'jaw left / right - push bacteria',
+              status: 'todo',
+              desc: ["don't be too hard"],
+              steps: [{ name: 'bacteria move away after trigger' }],
+            },
+            {
+              name: 'lip retraction - brush tooth',
+              status: 'todo',
+              steps: [
+                { name: 'add sound effect' },
+                { name: 'move tooth brush' },
+                { name: 'add white bubble', desc: 'lower priority' },
+              ],
+            },
             {
               name: 'tongue left / right - lick rice / candy on face',
               status: 'todo',
@@ -116,14 +144,49 @@ tasks.push({
                       name: 'make the bubble more visible',
                       desc: 'in darker gray color',
                     },
+                    {
+                      name: 'show accuracy in color',
+                      steps: [
+                        { name: 'accurate -> colorful, like candy crush' },
+                        { name: 'not accurate -> plain color (black or gray)' },
+                      ],
+                    },
                   ],
                 },
                 {
                   name: '/ta/ gas stove',
                   status: 'in-progress',
-                  steps: [{ name: 'fix the flame position' }],
+                  steps: [
+                    { name: 'fix the flame position' },
+                    {
+                      name: 'show accuracy',
+                      steps: [{ name: 'in color' }, { name: 'in size' }],
+                    },
+                  ],
                 },
-                { name: '/ka/ - doll smile', status: 'todo' },
+                {
+                  name: '/ka/ - doll smile',
+                  status: 'todo',
+                  steps: [
+                    {
+                      name: 'make the doll more cartoon feel',
+                      desc: ['current one looks terrible', 'use simple doll', 'use emoji, 5 level, no sad face'],
+                    },
+                    { name: 'show total count to clinician' },
+                    { name: 'show average accuracy to clinician' },
+                  ],
+                },
+                {
+                  name: '/ah/ coin pusher',
+                  steps: [
+                    { name: 'make the coin shinny' },
+                    { name: 'make the coin looks more like 3D' },
+                    { name: 'add more coin, some overlap' },
+                    { name: 'make background more colorful, not plain color' },
+                    { name: 'allow mute' },
+                    { name: '3D perspective, bigger when closer', desc: 'lower priority' },
+                  ],
+                },
               ],
             },
             { name: 'vowel elongation - push coin', status: 'todo' },
