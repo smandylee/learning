@@ -296,6 +296,7 @@ tasks.push({
               name: 'ask gender, age, make them optional',
               desc: 'set the target score based on gender and age',
             },
+            { name: 'ask medical history', desc: 'like the demographic form' },
             {
               name: 'show result after game',
               desc: 'do not display historical score',
@@ -314,6 +315,25 @@ tasks.push({
         {
           name: 'check / plan storage fee',
           desc: ['above 1.5w need quotation', 'below 1.5w can pay directly'],
+        },
+      ],
+    },
+    {
+      name: '5. soft launch',
+      desc: ['in booth, helper ask demographic questions, help elderly setup account'],
+      steps: [
+        {
+          name: 'verify code (sms or code)',
+          desc: [
+            'allow 5 minutes expire',
+            'send sms before filling demographic form',
+            'sms for elderly',
+            'email for clinician',
+          ],
+        },
+        {
+          name: 'allow helper manually skip sms verify',
+          desc: 'helper call the phone number',
         },
       ],
     },
