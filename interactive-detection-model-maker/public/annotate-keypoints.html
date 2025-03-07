@@ -42,7 +42,11 @@
   <body>
     <div id="app">
       <h1>Annotate Keypoints</h1>
-      <div>Class: <span id="class-name"></span></div>
+      <div class="button-group">
+        <button id="reset-button">[ ] Reset Keypoints</button>
+        <button id="submit-no-button">[\] Submit Without Keypoints</button>
+        <button id="submit-with-button">[Enter] Submit Keypoints</button>
+      </div>
       <div class="keypoints-template-container">
         <div>
           <div class="keypoints-template--subtitle">Keypoint Template</div>
@@ -52,11 +56,7 @@
           <div class="keypoints-template--subtitle">Keypoint Names</div>
           <div class="keypoints-list"></div>
         </div>
-      </div>
-      <div class="button-group">
-        <button id="reset-button">[ ] Reset Keypoints</button>
-        <button id="submit-no-button">[\] Submit Without Keypoints</button>
-        <button id="submit-with-button">[Enter] Submit Keypoints</button>
+        <div>Class: <span id="class-name"></span></div>
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
