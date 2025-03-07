@@ -6,6 +6,8 @@ base_model: yolo11n-pose.pt
 dataset: res/tongue-boundingbox-low-res/dataset
 imgsz: 320
 
+total: 216 samples
+
 test: 14 samples
 train: 176 samples
 val: 26 samples
@@ -35,6 +37,12 @@ Looks coveraged.
 ## tongue-box-model-v1.2
 
 dataset: res/tongue-high-res-dataset.zip
+
+total: 293 samples
+
+test: 28 samples
+train: 210 samples
+val: 55 samples
 
 epoch: 1, box_loss: 3.274
 epoch: 20, box_loss: 1.4
