@@ -321,7 +321,220 @@ export async function detectTongueLandmarks(
   }
 }
 
-// export async function detectTongueLandmarks_v4()
+export async function detectTongueLandmarks_v4(
+  tongueModel: TongueLandmarker,
+  faceLandmarkerResult: FaceLandmarkerResult,
+  src: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement,
+  src_width: number,
+  src_height: number,
+): Promise<TongueLandmarkerResult> {
+  console.log('Using tongue segmentation model v4 for prediction')
+
+  // Check if face is detected
+  let faceLandmarks = faceLandmarkerResult.faceLandmarks[0]
+  if (!faceLandmarks) return { tongue_landmarks: [] }
+
+  // Crop mouth region
+  let crop_rect = cropMouthRegion(faceLandmarks)
+  let crop_top = crop_rect.min_y * src_height
+  let crop_left = crop_rect.min_x * src_width
+  let crop_height = (crop_rect.max_y - crop_rect.min_y) * src_height
+  let crop_width = (crop_rect.max_x - crop_rect.min_x) * src_width
+
+  // Prepare canvas for cropping
+  crop_canvas.width = crop_width
+  crop_canvas.height = crop_height
+  crop_context.clearRect(0, 0, crop_width, crop_height)
+
+  // Draw cropped region to canvas
+  crop_context.drawImage(
+    src,
+    crop_left,
+    crop_top,
+    crop_width,
+    crop_height,
+    0,
+    0,
+    crop_width,
+    crop_height,
+  )
+
+  // Preprocess image
+  console.time('Image preprocessing')
+  // Resize to model input dimensions
+  const targetSize = 640 // Model input size
+  const resizeCanvas = document.createElement('canvas')
+  resizeCanvas.width = targetSize
+  resizeCanvas.height = targetSize
+  const resizeContext = resizeCanvas.getContext('2d')
+
+  if (!resizeContext) {
+    console.error('Cannot create 2D context')
+    return { tongue_landmarks: [] }
+  }
+
+  // Resize image
+  resizeContext.drawImage(crop_canvas, 0, 0, targetSize, targetSize)
+
+  // Convert to tensor
+  const imageTensor = tf.browser.fromPixels(resizeCanvas)
+
+  // Normalize [0-255] -> [0-1]
+  const normalized = tf.div(imageTensor, 255)
+
+  // Add batch dimension
+  const batched = tf.expandDims(normalized, 0)
+  console.timeEnd('Image preprocessing')
+
+  // Run model prediction
+  console.time('Model prediction')
+  try {
+    const predictions = (await tongueModel.predict(batched)) as tf.Tensor[]
+    console.timeEnd('Model prediction')
+
+    // Print prediction tensor shapes for debugging
+    console.log('Number of prediction tensors:', predictions.length)
+    predictions.forEach((tensor, i) => {
+      console.log(`Prediction tensor ${i} shape:`, tensor.shape)
+    })
+
+    // Process prediction results
+    console.time('Processing prediction results')
+
+    // Get bounding box data
+    const boxesData = (await predictions[0].arraySync()) as number[][][]
+
+    // If there's a second tensor, it's mask data
+    let masksData: any[][][] = []
+    if (predictions.length > 1) {
+      masksData = (await predictions[1].arraySync()) as any[][][]
+    }
+
+    console.log('Number of detected bounding boxes:', boxesData[0]?.length || 0)
+
+    // Store tongue and tip detection results
+    let tongueDetection = null
+    let tipDetection = null
+    let tongueConfidence = 0
+    let tipConfidence = 0
+
+    // According to metadata.yaml, class IDs are: 0: tip, 1: tongue
+    if (boxesData[0] && boxesData[0].length > 0) {
+      for (let i = 0; i < boxesData[0].length; i++) {
+        const box = boxesData[0][i]
+
+        // According to YOLO format, first 4 elements are bounding box coordinates, 5th is confidence
+        const confidence = box[4] // Confidence
+        const confThreshold = 0.01 // Confidence threshold
+
+        // Get class ID (class probabilities start from the 6th element)
+        const classProbs = box.slice(5)
+        const classId = classProbs.indexOf(Math.max(...classProbs))
+
+        console.log(
+          `Bounding box ${i} class ID: ${classId}, confidence: ${confidence}`,
+        )
+
+        if (confidence < confThreshold) {
+          console.log(`Bounding box ${i} confidence below threshold, skipping`)
+          continue
+        }
+
+        // Process tip class (tip, ID=0)
+        if (classId === 0 && confidence > tipConfidence) {
+          tipConfidence = confidence
+
+          // Get bounding box coordinates (YOLO format: x_center, y_center, width, height)
+          const x_center = box[0] * targetSize
+          const y_center = box[1] * targetSize
+          const width = box[2] * targetSize
+          const height = box[3] * targetSize
+
+          // Convert to actual coordinates
+          const x =
+            ((x_center - width / 2) / targetSize) * crop_width + crop_left
+          const y =
+            ((y_center - height / 2) / targetSize) * crop_height + crop_top
+          const w = (width / targetSize) * crop_width
+          const h = (height / targetSize) * crop_height
+
+          tipDetection = {
+            x,
+            y,
+            width: w,
+            height: h,
+            confidence,
+            keypoints: [
+              { x: x + w / 2, y: y + h / 2 }, // Center point as keypoint
+            ],
+          }
+        }
+
+        // Process tongue class (tongue, ID=1)
+        else if (classId === 1 && confidence > tongueConfidence) {
+          tongueConfidence = confidence
+
+          // Get bounding box coordinates (YOLO format: x_center, y_center, width, height)
+          const x_center = box[0] * targetSize
+          const y_center = box[1] * targetSize
+          const width = box[2] * targetSize
+          const height = box[3] * targetSize
+
+          // Convert to actual coordinates
+          const x =
+            ((x_center - width / 2) / targetSize) * crop_width + crop_left
+          const y =
+            ((y_center - height / 2) / targetSize) * crop_height + crop_top
+          const w = (width / targetSize) * crop_width
+          const h = (height / targetSize) * crop_height
+
+          tongueDetection = {
+            x,
+            y,
+            width: w,
+            height: h,
+            confidence,
+            keypoints: [
+              { x: x + w / 2, y: y + h / 2 }, // Center point as keypoint
+            ],
+          }
+        }
+      }
+    }
+
+    console.timeEnd('Processing prediction results')
+
+    // Clean up memory
+    batched.dispose()
+    imageTensor.dispose()
+    normalized.dispose()
+    predictions.forEach(tensor => tensor.dispose())
+
+    // Return results
+    const result: TongueLandmarkerResult = {
+      tongue_landmarks: [],
+    }
+
+    if (tongueDetection) {
+      result.tongue_landmarks.push(tongueDetection)
+    }
+
+    if (tipDetection) {
+      result.tongue_landmarks.push(tipDetection)
+    }
+
+    return result
+  } catch (error) {
+    console.error('Error during model prediction:', error)
+
+    // Clean up memory
+    batched.dispose()
+    imageTensor.dispose()
+    normalized.dispose()
+
+    return { tongue_landmarks: [] }
+  }
+}
 
 function toType(data: unknown) {
   return Object.prototype.toString.apply(data)
