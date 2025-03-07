@@ -24,3 +24,5 @@ images/
 dataset/data.yaml
 dataset/*/images/*.jpg
 dataset/*/labels/*.txt
+dataset/*/labels.cache
+runs/
