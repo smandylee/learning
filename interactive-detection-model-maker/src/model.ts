@@ -67,6 +67,10 @@ async function trainYoloModel(options: { model: string; epochs: number }) {
 export async function initializeModel(options: { timer: Timer }) {
   let { timer } = options
 
+  if (base_model == 'skip') {
+    return
+  }
+
   timer.next('initialize model')
 
   await setup_env()
@@ -89,6 +93,10 @@ export async function initializeModel(options: { timer: Timer }) {
 // train mode
 export async function trainModel(options: { timer: Timer }) {
   let { timer } = options
+
+  if (base_model == 'skip') {
+    return
+  }
 
   timer.next('train model')
 

@@ -8,7 +8,7 @@ config()
 
 export let env = {
   // video source
-  SEED_FILE: '',
+  SEED_FILE: 'skip',
 
   // dataset parameters
   RATIO_TRAIN: 0.7,
@@ -34,8 +34,8 @@ export let env = {
   // e.g. keypoint detection model: 'yolo11n-pose.pt'
   // e.g. bounding box detection model: 'yolo11n.pt'
   // e.g. classification model: 'yolo11n-cls.pt'
-  YOLO_BASE_MODEL: '',
-  YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment',
+  YOLO_BASE_MODEL: 'skip',
+  YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment' | '',
 
   SECRET: process.env.SECRET || '',
 }
@@ -47,6 +47,10 @@ if (!env.SECRET) {
 }
 
 populateEnv(env, { mode: 'halt' })
+
+if (env.SEED_FILE == 'skip') {
+  env.SEED_FILE = ''
+}
 
 if (!isBetween(0.0, env.INFER_BOUNDING_BOX_HEIGHT_RATE, 1.0)) {
   throw new Error('INFER_BOUNDING_BOX_HEIGHT_RATE must be between 0.0 and 1.0')
@@ -61,6 +65,9 @@ if (env.YOLO_TASK == 'auto') {
 }
 
 function parseModelTask(base_model: string) {
+  if (base_model == 'skip') {
+    return ''
+  }
   if (base_model.endsWith('-pose.pt')) {
     return 'pose' as const
   }
