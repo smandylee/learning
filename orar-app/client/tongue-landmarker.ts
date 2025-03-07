@@ -48,6 +48,7 @@ export type TongueLandmarker = tf.GraphModel
 export async function createTongueLandmarker(): Promise<TongueLandmarker> {
   let modelPath = './saved_models/tongue_models/tongue_landmarker/v2/model.json'
   modelPath = '/saved_models/yolo-demo/yolo11n/model.json'
+  modelPath = './saved_models/tongue_models/tongue_landmarker/v3/model.json'
   // modelPath = './saved_models/seg_best_web_model/model.json'
   let tongueModel = await tf.loadGraphModel(modelPath)
   return tongueModel
