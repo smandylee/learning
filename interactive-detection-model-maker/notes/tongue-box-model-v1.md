@@ -31,3 +31,25 @@ epoch: 30, box_loss: 1.374
 quick test: it can detect 12/16 (0.75) val samples correctly
 
 Looks coveraged.
+
+## tongue-box-model-v1.2
+
+dataset: res/tongue-high-res-dataset.zip
+
+epoch: 1, box_loss: 3.274
+epoch: 20, box_loss: 1.4
+
+20 epochs completed in 0.236 hours (14 minutes).
+
+quick test: it can detect 13/16 (0.81) val samples correctly
+
+## tongue-box-model-v1.3
+
+based on v1.2, train 30 more epochs
+
+epoch: 1, box_loss: 1.46
+epoch: 30, box_loss: 1.154
+
+30 epochs completed in 0.357 hours (21.4 minutes).
+
+quick test: it can detect 14/16 (0.875) val samples correctly
