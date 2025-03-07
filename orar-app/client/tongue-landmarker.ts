@@ -29,13 +29,14 @@ let num_keypoints = 6
 
 /* tongue model v3, crop mouth portion from mediapipe face landmarker */
 let img_width = 320
-let img_height = 256
+// let img_height = 256
+let img_height = 320
 let num_classes = 1
 let num_boxes = 1334
 //  TODO train it, now using base model for the flow
-img_width = 640
-img_height = 640
-num_classes = 80
+// img_width = 640
+// img_height = 640
+// num_classes = 80
 
 export let config = {
   img_width,
