@@ -562,7 +562,10 @@ function Main(
             <ion-card data-action-id={action_id}>
               <ion-card-header>
                 <ion-card-title class="d-flex">
-                  <span class="flex-grow" style="flex-shrink: 0">
+                  <span
+                    class="flex-grow"
+                    style="flex-shrink: 0; max-width: 100%"
+                  >
                     <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
                     {index + 1}:{' '}
                     <Locale
