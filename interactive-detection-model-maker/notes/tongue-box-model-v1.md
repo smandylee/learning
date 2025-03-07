@@ -61,3 +61,24 @@ epoch: 30, box_loss: 1.154
 30 epochs completed in 0.357 hours (21.4 minutes).
 
 quick test: it can detect 14/16 (0.875) val samples correctly
+
+## tongue-box-model-v1.4
+
+mixed low and high res dataset
+
+total: 509 samples
+
+test: 42 samples
+train: 386 samples
+val: 81 samples
+
+epoch: 1, box_loss: 2.937
+epoch: 20, box_loss: 1.43
+
+20 epochs completed in 0.511 hours (30.7 minutes).
+
+quick test: it can detect 13/16 (0.8125) val samples correctly
+
+## tongue-box-model-v1.5
+
+based on v1.4, train 30 more epochs
