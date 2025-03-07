@@ -5,10 +5,10 @@ import { waitForAnnotation } from './annotate-utils'
 import { array, id, number, ParseResult } from 'cast.ts'
 import { object } from 'cast.ts'
 import { proxy } from './proxy'
-import { count, filter, find } from 'better-sqlite3-proxy'
+import { count, del, filter, find, pick, seedRow } from 'better-sqlite3-proxy'
 
 let select_image = db.prepare<
-  void[],
+  { bounding_box?: number | null },
   {
     path: string
     box_id: number
@@ -30,13 +30,14 @@ select
 from image
 inner join bounding_box on image.id = bounding_box.image_id
 where no_keypoint is null
+  or (bounding_box.id = :bounding_box)
 `)
 
 export function hasKeypointsToBeAnnotated() {
-  return select_image.all().length > 0
+  return select_image.all({ bounding_box: null }).length > 0
 }
 
-let select_keypoint = db.prepare<
+let select_keypoint_template = db.prepare<
   { class_id: number },
   { id: number; index: number; name: string; x: number; y: number }
 >(/* sql */ `
@@ -46,8 +47,13 @@ where class_id = :class_id
 order by "index" asc
 `)
 
-export function getKeypointsAnnotation(options: { timer: Timer }) {
-  let image = select_image.get()
+export function getKeypointsAnnotation(options: {
+  timer: Timer
+  query: { bounding_box?: string }
+}) {
+  let image = select_image.get({
+    bounding_box: +options.query.bounding_box! || null,
+  })
   if (!image) {
     throw new Error('no image for annotation')
   }
@@ -57,8 +63,11 @@ export function getKeypointsAnnotation(options: { timer: Timer }) {
   if (!cls) {
     throw new Error('class not found: ' + JSON.stringify(class_name))
   }
-  let keypoints = select_keypoint.all({ class_id: cls.id! })
-  return { image_url, keypoints, class_name, bounding_box }
+  let keypoint_templates = select_keypoint_template.all({ class_id: cls.id! })
+  let keypoints = pick(proxy.keypoint, ['x', 'y', 'visible', 'index'], {
+    bounding_box_id: bounding_box.box_id,
+  })
+  return { image_url, keypoint_templates, keypoints, class_name, bounding_box }
 }
 
 export let postKeypointsAnnotationParser = object({
@@ -92,17 +101,26 @@ export function postKeypointsAnnotation(options: {
     )
   }
   db.transaction(() => {
+    box.no_keypoint = body.keypoints.length === 0
+    if (body.keypoints.length == 0) {
+      del(proxy.keypoint, { bounding_box_id: box.id! })
+      return
+    }
     for (let i = 0; i < body.keypoints.length; i++) {
       let keypoint = body.keypoints[i]
-      proxy.keypoint.push({
-        bounding_box_id: box.id!,
-        index: i,
-        x: keypoint.x,
-        y: keypoint.y,
-        visible: null,
-      })
+      seedRow(
+        proxy.keypoint,
+        {
+          bounding_box_id: box.id!,
+          index: i,
+        },
+        {
+          x: keypoint.x,
+          y: keypoint.y,
+          visible: null,
+        },
+      )
     }
-    box.no_keypoint = body.keypoints.length === 0
   })()
 }
 
@@ -116,6 +134,6 @@ export async function annotateKeypoints(options: {
     timer,
     server,
     page: 'annotate-keypoints',
-    select_image,
+    select_image: { all: () => select_image.all({ bounding_box: null }) },
   })
 }
