@@ -215,6 +215,13 @@ tasks.push({
                   desc: 'phone, email, address, etc.',
                 },
                 { name: 'support optional remarks' },
+                {
+                  name: 'auto create corresponding user record',
+                  desc: 'not only patient record',
+                  steps: [
+                    { name: 'auto generate unique username', desc: 'do not link to personal data, e.g. nickname' },
+                  ],
+                },
               ],
             },
             {
