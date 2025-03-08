@@ -104,3 +104,12 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 ## tongue-box-model-v1.7
 
 based on v1.6, train 50 more epochs (150 epochs in total)
+
+epoch: 1, box_loss: 1.122
+epoch: 150, box_loss: 0.9164
+
+50 epochs completed in 1.343 hours (80.6 minutes).
+
+quick test: it can detect 16/16 (1.0) val samples correctly
+
+For the current dataset, the model seems well trained.
