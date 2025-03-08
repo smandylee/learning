@@ -113,3 +113,10 @@ epoch: 150, box_loss: 0.9164
 quick test: it can detect 16/16 (1.0) val samples correctly
 
 For the current dataset, the model seems well trained.
+
+Picking confidence threshold:
+
+- 0.446: Max F1 (0.88), for balanced performance (e.g., general tracking).
+- 0.823: Max precision (1.0), for precision-critical apps (e.g., animation). May skip 40% of frames. Need to apply interpolation for smooth animation.
+- 0.001: Max recall (0.93), for recall-critical apps (e.g., speech). Need to filter out outliers.
+- 0.25: yolo default
