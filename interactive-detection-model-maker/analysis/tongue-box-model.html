@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tongue Box Model Analysis</title>
+    <style>
+      img {
+        max-width: 100%;
+        max-height: calc(100% - 3rem);
+      }
+      .row {
+        display: flex;
+        background-color: violet;
+        gap: 1px;
+      }
+      .title {
+        text-align: center;
+      }
+      .col {
+        background-color: white;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div class="col">
+        <div class="title">tongue-box-model v1.4 (20 epochs)</div>
+        <img src="/res/tongue-box-model-v1.4/F1_curve.png" />
+        <img src="/res/tongue-box-model-v1.4/P_curve.png" />
+        <img src="/res/tongue-box-model-v1.4/R_curve.png" />
+      </div>
+      <div class="col">
+        <div class="title">tongue-box-model v1.5 (50 epochs)</div>
+        <img src="/res/tongue-box-model-v1.5/F1_curve.png" />
+        <img src="/res/tongue-box-model-v1.5/P_curve.png" />
+        <img src="/res/tongue-box-model-v1.5/R_curve.png" />
+      </div>
+      <div class="col">
+        <div class="title">tongue-box-model v1.6 (100 epochs)</div>
+        <img src="/res/tongue-box-model-v1.6/F1_curve.png" />
+        <img src="/res/tongue-box-model-v1.6/P_curve.png" />
+        <img src="/res/tongue-box-model-v1.6/R_curve.png" />
+      </div>
+      <div class="col">
+        <div class="title">tongue-box-model v1.7 (150 epochs)</div>
+        <img src="/res/tongue-box-model-v1.7/F1_curve.png" />
+        <img src="/res/tongue-box-model-v1.7/P_curve.png" />
+        <img src="/res/tongue-box-model-v1.7/R_curve.png" />
+      </div>
+    </div>
+  </body>
+</html>
