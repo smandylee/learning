@@ -529,6 +529,7 @@ async function submit(context: InputContext): Promise<Node> {
       nickname: null,
       fullname: null,
       gender: null,
+      is_muted: null,
     })
 
     let main: Node

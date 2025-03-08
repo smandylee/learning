@@ -124,6 +124,8 @@ export type Patient = {
   birthday_year: null | number
   birthday_month: null | number
   birthday_day: null | number
+  clinician_id: null | number
+  clinician?: Clinician
   address_id: null | number
   address?: Address
 }
@@ -271,6 +273,7 @@ export let proxy = proxySchema<DBProxy>({
     patient: [
       /* foreign references */
       ['user', { field: 'id', table: 'user' }],
+      ['clinician', { field: 'clinician_id', table: 'clinician' }],
       ['address', { field: 'address_id', table: 'address' }],
     ],
     diagnosis_report: [
