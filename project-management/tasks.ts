@@ -267,7 +267,11 @@ tasks.push({
               ],
               steps: [
                 { name: 'Which actions to train', status: 'done' },
-                { name: 'How many days per week', status: 'todo' },
+                {
+                  name: 'How many days per week',
+                  status: 'in-progress',
+                  desc: ['only specify how many days, not which days'],
+                },
                 { name: 'How many times per day', status: 'done' },
                 { name: 'What is the target score', status: 'todo' },
               ],
