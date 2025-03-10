@@ -5,7 +5,7 @@ import { db } from './db'
 import { saveTextFile } from './fs'
 import { proxy } from './proxy'
 import { env } from './env'
-import { filter, notNull } from 'better-sqlite3-proxy'
+import { filter, notNull, pick } from 'better-sqlite3-proxy'
 import sharp from 'sharp'
 import { writeFile } from 'fs/promises'
 import { populateImage } from './sample-video-frame'
@@ -20,15 +20,6 @@ function initDir(group: 'train' | 'val' | 'test') {
 initDir('test')
 initDir('val')
 initDir('train')
-
-let select_keypoints = db.prepare<
-  { bounding_box_id: number },
-  { index: number; x: number; y: number }
->(/* sql */ `
-select "index", x, y
-from keypoint
-where bounding_box_id = :bounding_box_id
-`)
 
 // compose dataset in yolov8 format
 export async function composeDataset(options: {
@@ -89,7 +80,7 @@ flip_idx: ${toString(flip_idx)}
   }
 
   // annotated data
-  let boxes = filter(proxy.bounding_box, { no_keypoint: notNull }) // TODO handle cases without keypoints
+  let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
   let n = boxes.length
   timer.setEstimateProgress(n)
   for (let bounding_box of boxes) {
@@ -136,7 +127,7 @@ flip_idx: ${toString(flip_idx)}
     }
 
     if (!existsSync(label_file)) {
-      let keypoints = select_keypoints.all({
+      let keypoints = pick(proxy.keypoint, ['x', 'y', 'index'], {
         bounding_box_id: bounding_box.id!,
       })
       if (
