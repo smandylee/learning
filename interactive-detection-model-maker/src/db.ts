@@ -6,8 +6,8 @@ function resolveFile(file: string) {
 }
 
 let database_file = 'db.sqlite3'
-// database_file = 'low-res-db.sqlite3'
-// database_file = 'high-res-db.sqlite3'
+// database_file = 'res/low-res.sqlite3'
+// database_file = 'res/high-res.sqlite3'
 export const dbFile = resolveFile(database_file)
 
 export const db: DBInstance = newDB({
