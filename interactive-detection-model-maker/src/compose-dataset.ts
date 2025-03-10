@@ -194,8 +194,14 @@ flip_idx: ${toString(flip_idx)}
           let center_x = (min_x + max_x) / 2
           let center_y = (min_y + max_y) / 2
 
-          let width = env.INFER_BOUNDING_BOX_WIDTH_RATE + (max_x - min_x)
-          let height = env.INFER_BOUNDING_BOX_HEIGHT_RATE + (max_y - min_y)
+          let width = Math.min(
+            1,
+            env.INFER_BOUNDING_BOX_WIDTH_RATE + (max_x - min_x),
+          )
+          let height = Math.min(
+            1,
+            env.INFER_BOUNDING_BOX_HEIGHT_RATE + (max_y - min_y),
+          )
 
           return `${class_idx} ${center_x} ${center_y} ${width} ${height} ${keypoints
             .map(point => `${point.x} ${point.y}`)
