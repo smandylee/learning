@@ -76,6 +76,11 @@ async function main() {
 
       let row = find(proxy.video, { url })
       if (row) {
+        if (!existsSync(row.path)) {
+          let tmp_file = row.path + '.tmp'
+          await download_file(url, tmp_file)
+          await rename(tmp_file, row.path)
+        }
         check_refs(row)
         if (!row.seconds) {
           await scanVideoDuration(row)
