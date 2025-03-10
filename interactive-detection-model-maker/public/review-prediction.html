@@ -15,6 +15,13 @@
         background-color: white;
         top: 0.5rem;
       }
+      .remark {
+        margin-bottom: 1rem;
+        width: fit-content;
+        border: 1px solid red;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+      }
       #sample-list {
         display: flex;
         flex-wrap: wrap;
@@ -49,6 +56,10 @@
       <button id="reload-button" style="margin-inline-start: 0.5rem">
         Reload
       </button>
+    </div>
+    <div class="remark">
+      Remark: green marker is the detected keypoint, red marker is the ground
+      truth.
     </div>
     <div id="sample-list">
       <div class="sample">
