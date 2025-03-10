@@ -1138,11 +1138,12 @@ cameraControlBtn.addEventListener('click', () => {
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
-              opacity: useTongue ? opacity * 0.2 : opacity,
-            })
             if (tongueLandmarker) {
               drawTongueLandmarks(tongueLandmarkerResult, drawingUtils, {
+                opacity: useTongue ? opacity * 0.2 : opacity,
+              })
+            } else {
+              drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
                 opacity: useTongue ? opacity * 0.2 : opacity,
               })
             }
