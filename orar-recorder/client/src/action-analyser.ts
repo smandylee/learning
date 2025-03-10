@@ -819,7 +819,7 @@ export const ActionFormula = {
     },
   },
 
-  tongue_left_v1: {
+  tongue_left_t1: {
     action_id: TongueLeft,
     version: 't1',
     action_name: 'Tongue Left',
