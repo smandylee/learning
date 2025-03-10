@@ -6,6 +6,8 @@ base_model: yolo11n-pose.pt
 dataset: res/tongue-boundingbox-low-res/dataset
 imgsz: 320
 
+total: 216 samples
+
 test: 14 samples
 train: 176 samples
 val: 26 samples
@@ -31,3 +33,90 @@ epoch: 30, box_loss: 1.374
 quick test: it can detect 12/16 (0.75) val samples correctly
 
 Looks coveraged.
+
+## tongue-box-model-v1.2
+
+dataset: res/tongue-high-res-dataset.zip
+
+total: 293 samples
+
+test: 28 samples
+train: 210 samples
+val: 55 samples
+
+epoch: 1, box_loss: 3.274
+epoch: 20, box_loss: 1.4
+
+20 epochs completed in 0.236 hours (14 minutes).
+
+quick test: it can detect 13/16 (0.81) val samples correctly
+
+## tongue-box-model-v1.3
+
+based on v1.2, train 30 more epochs
+
+epoch: 1, box_loss: 1.46
+epoch: 30, box_loss: 1.154
+
+30 epochs completed in 0.357 hours (21.4 minutes).
+
+quick test: it can detect 14/16 (0.875) val samples correctly
+
+## tongue-box-model-v1.4
+
+mixed low and high res dataset
+
+total: 509 samples
+
+test: 42 samples
+train: 386 samples
+val: 81 samples
+
+epoch: 1, box_loss: 2.937
+epoch: 20, box_loss: 1.43
+
+20 epochs completed in 0.511 hours (30.7 minutes).
+
+quick test: it can detect 13/16 (0.8125) val samples correctly
+
+## tongue-box-model-v1.5
+
+based on v1.4, train 30 more epochs
+
+epoch: 1, box_loss: 1.621
+epoch: 30, box_loss: 1.211
+
+30 epochs completed in 0.744 hours (44.6 minutes).
+
+quick test: it can detect 13/16 (0.8125) val samples correctly
+
+## tongue-box-model-v1.6
+
+based on v1.5, train 50 more epochs (100 epochs in total)
+
+epoch: 1, box_loss: 1.318
+epoch: 50, box_loss: 0.9899
+
+50 epochs completed in 1.334 hours (80 minutes).
+
+quick test: it can detect 15/16 (0.9375) val samples correctly
+
+## tongue-box-model-v1.7
+
+based on v1.6, train 50 more epochs (150 epochs in total)
+
+epoch: 1, box_loss: 1.122
+epoch: 150, box_loss: 0.9164
+
+50 epochs completed in 1.343 hours (80.6 minutes).
+
+quick test: it can detect 16/16 (1.0) val samples correctly
+
+For the current dataset, the model seems well trained.
+
+Picking confidence threshold:
+
+- 0.446: Max F1 (0.88), for balanced performance (e.g., general tracking).
+- 0.823: Max precision (1.0), for precision-critical apps (e.g., animation). May skip 40% of frames. Need to apply interpolation for smooth animation.
+- 0.001: Max recall (0.93), for recall-critical apps (e.g., speech). Need to filter out outliers.
+- 0.25: yolo default

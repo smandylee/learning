@@ -85,10 +85,10 @@ async function main() {
       throw new Error('No object class found')
     }
     await composeDataset({ timer, object_class, task })
-    await model_promise
-    await trainModel({ timer })
-    timer.next('finish a round')
-    await sleep(1000)
+    model_promise = model_promise.then(() => trainModel({ timer }))
+    // timer.next('finish a round')
+    // await sleep(1000)
+    await sleep(200)
   }
   timer.end()
 }

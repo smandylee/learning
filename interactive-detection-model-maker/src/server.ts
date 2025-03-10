@@ -1,5 +1,5 @@
 import { Timer } from '@beenotung/tslib/timer'
-import express, { Router } from 'express'
+import express, { Request, Router } from 'express'
 import { env } from './env'
 import { Server } from 'http'
 import { print } from 'listening-on'
@@ -16,6 +16,8 @@ import { postKeypointsAnnotationParser } from './annotate-keypoints'
 import { postKeypointsAnnotation } from './annotate-keypoints'
 import { postBoundingBoxAnnotation } from './annotate-bounding-box'
 import { getClasses, postClassesParser, postClasses } from './model-classes'
+import { getAnnotationsForReview } from './review-annotation'
+import { join, resolve } from 'path'
 
 export type Page =
   | 'index'
@@ -36,6 +38,17 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
 
   let app = express()
 
+  app.use((req, res, next) => {
+    let cookie = req.headers['cookie']
+    let secret = cookie?.match(/SECRET=([\w-]+)/)?.[1]
+    if (req.method == 'GET' && secret != env.SECRET) {
+      let file = resolve(join('public', 'access.html'))
+      res.sendFile(file)
+    } else {
+      next()
+    }
+  })
+
   app.use(express.static('public'))
   app.use('/images', express.static('images'))
   app.use('/videos', express.static('videos'))
@@ -49,10 +62,10 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
     page = name
   }
 
-  function defGet(url: string, loader: () => any) {
+  function defGet(url: string, loader: (req: Request) => any) {
     app.get(url, async (req, res) => {
       try {
-        let json = await loader()
+        let json = await loader(req)
         res.json(json)
       } catch (error) {
         res.json({ error: String(error).replace(/^Error: /, '') })
@@ -92,10 +105,14 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
     postBoundingBoxAnnotation({ timer, body }),
   )
 
-  defGet('/annotate-keypoints', () => getKeypointsAnnotation({ timer }))
+  defGet('/annotate-keypoints', req =>
+    getKeypointsAnnotation({ timer, query: req.query }),
+  )
   defPost('/annotate-keypoints', postKeypointsAnnotationParser, body =>
     postKeypointsAnnotation({ timer, body }),
   )
+
+  defGet('/annotations/review', () => getAnnotationsForReview({ timer }))
 
   let server = await new Promise<Server>((resolve, reject) => {
     let server = app

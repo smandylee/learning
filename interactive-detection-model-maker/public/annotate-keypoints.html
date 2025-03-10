@@ -42,7 +42,11 @@
   <body>
     <div id="app">
       <h1>Annotate Keypoints</h1>
-      <div>Class: <span id="class-name"></span></div>
+      <div class="button-group">
+        <button id="reset-button">[ ] Reset Keypoints</button>
+        <button id="submit-no-button">[\] Submit Without Keypoints</button>
+        <button id="submit-with-button">[Enter] Submit Keypoints</button>
+      </div>
       <div class="keypoints-template-container">
         <div>
           <div class="keypoints-template--subtitle">Keypoint Template</div>
@@ -52,11 +56,7 @@
           <div class="keypoints-template--subtitle">Keypoint Names</div>
           <div class="keypoints-list"></div>
         </div>
-      </div>
-      <div class="button-group">
-        <button id="reset-button">[ ] Reset Keypoints</button>
-        <button id="submit-no-button">[\] Submit Without Keypoints</button>
-        <button id="submit-with-button">[Enter] Submit Keypoints</button>
+        <div>Class: <span id="class-name"></span></div>
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
@@ -96,12 +96,16 @@
           dom.keypoints_list.textContent = ''
           dom.image.src = ''
           document.querySelector('.bounding-box')?.remove()
-          let { image_url, keypoints, class_name, bounding_box } = await get(
-            '/annotate-keypoints',
-          )
+          let {
+            image_url,
+            keypoint_templates,
+            keypoints,
+            class_name,
+            bounding_box,
+          } = await get('/annotate-keypoints' + location.search)
           box_id = bounding_box.box_id
           dom.class_name.textContent = class_name
-          for (let keypoint of keypoints) {
+          for (let keypoint of keypoint_templates) {
             /* add to template map */
             let keypoint_item = document.createElement('div')
             keypoint_item.classList.add('keypoint-item')
@@ -156,22 +160,37 @@
                 canvas.height,
               )
             }
-          }
-          canvas.onclick = event => {
-            let rect = canvas.getBoundingClientRect()
-            let x = event.clientX - rect.left
-            let y = event.clientY - rect.top
-            let index = getNextIndex()
 
+            /* show existing keypoints if any */
+            {
+              let rect = canvas.getBoundingClientRect()
+              for (let keypoint of keypoints) {
+                addKeypoint({
+                  x: keypoint.x,
+                  y: keypoint.y,
+                  index: keypoint.index + 1,
+                })
+              }
+            }
+          }
+          function addKeypoint({
+            x,
+            y,
+            index,
+            rect = canvas.getBoundingClientRect(),
+          }) {
             let keypoint_item = document.createElement('div')
             keypoint_item.classList.add('keypoint-item')
             keypoint_item.classList.add('rainbow-border')
-            keypoint_item.style.left = `${x + rect.left}px`
-            keypoint_item.style.top = `${y}px`
+            let left =
+              x * rect.width + rect.left - dom.image_container.offsetLeft
+            let top = y * rect.height
+            keypoint_item.style.left = `${left}px`
+            keypoint_item.style.top = `${top}px`
             keypoint_item.textContent = index
 
-            keypoint_item.dataset.x = x / rect.width
-            keypoint_item.dataset.y = y / rect.height
+            keypoint_item.dataset.x = x
+            keypoint_item.dataset.y = y
             keypoint_item.dataset.index = index
 
             keypoint_item.onclick = event => {
@@ -180,6 +199,18 @@
             }
 
             dom.image_container.appendChild(keypoint_item)
+          }
+          canvas.onclick = event => {
+            let rect = canvas.getBoundingClientRect()
+            let x = event.clientX - rect.left
+            let y = event.clientY - rect.top
+            let index = getNextIndex()
+            addKeypoint({
+              rect,
+              x: x / rect.width,
+              y: y / rect.height,
+              index,
+            })
           }
         }
         loadData().catch(showError)
@@ -228,6 +259,10 @@
               box_id,
               keypoints,
             })
+            if (location.search) {
+              window.close()
+              return
+            }
             resetKeypoints()
             await loadData()
           } catch (error) {
