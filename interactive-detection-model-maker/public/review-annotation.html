@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Review Annotation</title>
     <style>
+      .control-panel {
+        display: inline-flex;
+        align-items: center;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        gap: 0.5rem;
+        position: sticky;
+        background-color: white;
+        top: 0.5rem;
+      }
       #sample-list {
         display: flex;
         flex-wrap: wrap;
@@ -29,18 +39,7 @@
   </head>
   <body>
     <h1 style="margin-bottom: 0">Review Annotation</h1>
-    <div
-      style="
-        display: inline-flex;
-        align-items: center;
-        padding: 1rem;
-        border-radius: 0.5rem;
-        gap: 0.5rem;
-        position: sticky;
-        background-color: white;
-        top: 0.5rem;
-      "
-    >
+    <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
       <button id="reload-button" style="margin-inline-start: 0.5rem">
