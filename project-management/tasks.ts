@@ -35,6 +35,7 @@ tasks.push({
       name: '1. Assessment',
       steps: [
         { name: 'demo image / video for each actions' },
+        { name: 'store cannot detect cases', desc: ['show to clinicians'] },
         {
           name: 'Tongue Detection',
           steps: [
