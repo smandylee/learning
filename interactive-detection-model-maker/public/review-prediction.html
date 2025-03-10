@@ -58,8 +58,8 @@
       </button>
     </div>
     <div class="remark">
-      Remark: green marker is the detected keypoint, red marker is the ground
-      truth.
+      Remark: green marker is the ground truth keypoint, red marker is the
+      detected keypoint.
     </div>
     <div id="sample-list">
       <div class="sample">
@@ -134,7 +134,7 @@
                 canvas.width,
                 canvas.height,
               )
-              function drawKeypoint(keypoint, color) {
+              function drawKeypoint(keypoint, color, shape) {
                 let width = canvas.width * keypoint.width
                 let height = canvas.height * keypoint.height
                 let left = keypoint.x * canvas.width - width / 2
@@ -147,12 +147,22 @@
                 let size = Math.sqrt(width * height)
                 context.lineWidth = size / 10
                 context.beginPath()
-                context.moveTo(left, y)
-                context.lineTo(right, y)
-                context.moveTo(x, top)
-                context.lineTo(x, bottom)
+                if (shape == '+') {
+                  context.moveTo(left, y)
+                  context.lineTo(right, y)
+                  context.moveTo(x, top)
+                  context.lineTo(x, bottom)
+                } else if (shape == 'x') {
+                  context.moveTo(left, top)
+                  context.lineTo(right, bottom)
+                  context.moveTo(right, top)
+                  context.lineTo(left, bottom)
+                } else {
+                  throw new Error(`unknown shape: "${shape}"`)
+                }
                 context.stroke()
               }
+              let keypoints = await detectKeypoints(canvas)
               for (let keypoint of bounding_box.keypoints || []) {
                 drawKeypoint(
                   {
@@ -161,14 +171,14 @@
                     width: infer_box_width,
                     height: infer_box_height,
                   },
-                  '#FF00007F',
+                  '#00FF0080',
+                  '+',
                 )
               }
-              let keypoints = await detectKeypoints(canvas)
               for (let keypoint of keypoints) {
                 node.querySelector('.sample-confidence').textContent =
                   keypoint.confidence.toFixed(3)
-                drawKeypoint(keypoint, '#00FF007F')
+                drawKeypoint(keypoint, '#FF000080', 'x')
               }
               image.remove()
               canvas.onclick = () => {
