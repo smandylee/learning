@@ -26,5 +26,5 @@ export function clear_no_score_file(args: { version: string }) {
 }
 
 db.transaction(() => {
-  clear_no_score_file({ version: 'v4' })
+  clear_no_score_file({ version: 't1' })
 })()
