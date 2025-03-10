@@ -110,11 +110,11 @@
             let canvas = node.querySelector('canvas')
             let context = canvas.getContext('2d')
             await new Promise(resolve => {
-              image.onload = resolve
+              image.onload = () => onload().finally(resolve)
               image.onerror = resolve
               image.src = bounding_box.image
             })
-            if (image.naturalWidth) {
+            async function onload() {
               let x = bounding_box.x * image.naturalWidth
               let y = bounding_box.y * image.naturalHeight
               let width = bounding_box.width * image.naturalWidth
