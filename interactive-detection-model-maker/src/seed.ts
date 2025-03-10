@@ -3,7 +3,7 @@ import { array, object, string, url } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
 import { basename, extname, join } from 'path'
-import { existsSync, mkdirSync, readFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
@@ -105,6 +105,7 @@ async function main() {
         original_path: file,
         person_id,
         action_id,
+        size: statSync(file).size,
         seconds: null,
         width: null,
         height: null,
@@ -114,6 +115,9 @@ async function main() {
     } else {
       // filesystem path version
       let original_path = video.path
+      if (!existsSync(original_path)) {
+        throw new Error(`file not found: ${original_path}`)
+      }
       let row = find(proxy.video, { original_path })
       if (row) {
         check_refs(row)
@@ -130,6 +134,7 @@ async function main() {
         original_path: original_path,
         person_id,
         action_id,
+        size: statSync(original_path).size,
         seconds: null,
         width: null,
         height: null,

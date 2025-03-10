@@ -40,6 +40,7 @@ let videos = proxy.video.map(video => {
     url: video.url,
     original_path: video.original_path,
     path: video.path,
+    size: video.size,
     seconds: video.seconds,
     width: video.width,
     height: video.height,

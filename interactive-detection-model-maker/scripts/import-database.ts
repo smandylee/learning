@@ -126,6 +126,7 @@ db.transaction(() => {
         action_id: action_row.id!,
         original_path: video.original_path,
         path: video.path,
+        size: video.size,
         seconds: video.seconds,
         width: video.width,
         height: video.height,
@@ -154,6 +155,17 @@ db.transaction(() => {
         json: video.action,
       })
       throw new Error(`video.action mismatch`)
+    } else if (video_row.size != video.size) {
+      if (video_row.size == null || video.size == null) {
+        video_row.size ??= video.size
+      } else {
+        console.error('\n video.size mismatch:', {
+          video: video.url,
+          db: video_row.size,
+          json: video.size,
+        })
+        throw new Error(`video.size mismatch`)
+      }
     }
     video.images.forEach((image, index) => {
       process.stdout.write(
@@ -173,17 +185,21 @@ db.transaction(() => {
           no_bounding_box: image.no_bounding_box,
         })
         image_row = proxy.image[id]
-      } else if (
-        image_row.no_bounding_box != image.no_bounding_box &&
-        !(image_row.no_bounding_box == null || image.no_bounding_box == null)
-      ) {
-        console.error('\n image.no_bounding_box mismatch:', {
-          video: video.url,
-          seconds: image.seconds,
-          db: image_row.no_bounding_box,
-          json: image.no_bounding_box,
-        })
-        throw new Error(`image.no_bounding_box mismatch`)
+      } else if (image_row.no_bounding_box != image.no_bounding_box) {
+        if (
+          image_row.no_bounding_box == null ||
+          image.no_bounding_box == null
+        ) {
+          image_row.no_bounding_box ??= image.no_bounding_box
+        } else {
+          console.error('\n image.no_bounding_box mismatch:', {
+            video: video.url,
+            seconds: image.seconds,
+            db: image_row.no_bounding_box,
+            json: image.no_bounding_box,
+          })
+          throw new Error(`image.no_bounding_box mismatch`)
+        }
       }
       image.class_names.forEach(class_name => {
         let annotation_row = find(proxy.image_annotation, {
@@ -217,17 +233,18 @@ db.transaction(() => {
             no_keypoint: bounding_box.no_keypoint,
           })
           box_row = proxy.bounding_box[id]
-        } else if (
-          box_row.no_keypoint != bounding_box.no_keypoint &&
-          !(box_row.no_keypoint == null || bounding_box.no_keypoint == null)
-        ) {
-          console.error('\n bounding_box.no_keypoint mismatch:', {
-            video: video.url,
-            seconds: image.seconds,
-            db: box_row.no_keypoint,
-            json: bounding_box.no_keypoint,
-          })
-          throw new Error(`bounding_box.no_keypoint mismatch`)
+        } else if (box_row.no_keypoint != bounding_box.no_keypoint) {
+          if (box_row.no_keypoint == null || bounding_box.no_keypoint == null) {
+            box_row.no_keypoint ??= bounding_box.no_keypoint
+          } else {
+            console.error('\n bounding_box.no_keypoint mismatch:', {
+              video: video.url,
+              seconds: image.seconds,
+              db: box_row.no_keypoint,
+              json: bounding_box.no_keypoint,
+            })
+            throw new Error(`bounding_box.no_keypoint mismatch`)
+          }
         }
         bounding_box.keypoints.forEach(keypoint => {
           let point_row = find(proxy.keypoint, {

@@ -36,6 +36,7 @@ action_id integer FK >0- action.id
 url text NULL unique
 original_path text NULL unique
 path text unique
+size integer NULL
 seconds real NULL
 width integer NULL
 height integer NULL
