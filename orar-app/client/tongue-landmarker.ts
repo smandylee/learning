@@ -28,7 +28,7 @@ let num_boxes = 336
 let num_keypoints = 6
 
 /* tongue box model v3, crop mouth portion from mediapipe face landmarker */
-let model_path = '/saved_models/tongue_model/tongue_detector/v1.7/model.json'
+let model_path = '/saved_models/tongue_models/tongue_detector/v1.7/model.json'
 let img_width = 320
 let img_height = 256
 let num_classes = 1
