@@ -5,7 +5,7 @@ import { db } from './db'
 import { saveTextFile } from './fs'
 import { proxy } from './proxy'
 import { env } from './env'
-import { filter } from 'better-sqlite3-proxy'
+import { filter, notNull } from 'better-sqlite3-proxy'
 import sharp from 'sharp'
 import { writeFile } from 'fs/promises'
 import { populateImage } from './sample-video-frame'
@@ -48,7 +48,7 @@ export async function composeDataset(options: {
     let num_keypoints = keypoints.length
     let num_dims = env.ANNOTATE_VISIBILITY ? 3 : 2
 
-    let class_name = object_class.class.name
+    let class_names = getClassNames({ object_class, task })
 
     /**
      * flip_idx: array of index starting from 0
@@ -73,8 +73,8 @@ train: ../train/images
 val: ../val/images
 test: ../test/images
 
-nc: 1 # Number of classes
-names: ${toString([class_name])} # Class names
+nc: ${class_names.length} # Number of classes
+names: ${toString(class_names)} # Class names
 `
 
     if (task == 'pose') {
@@ -89,7 +89,7 @@ flip_idx: ${toString(flip_idx)}
   }
 
   // annotated data
-  let boxes = filter(proxy.bounding_box, { no_keypoint: false }) // TODO handle cases without keypoints
+  let boxes = filter(proxy.bounding_box, { no_keypoint: notNull }) // TODO handle cases without keypoints
   let n = boxes.length
   timer.setEstimateProgress(n)
   for (let bounding_box of boxes) {
@@ -139,7 +139,10 @@ flip_idx: ${toString(flip_idx)}
       let keypoints = select_keypoints.all({
         bounding_box_id: bounding_box.id!,
       })
-      if (keypoints.length != object_class.keypoints.length) {
+      if (
+        !bounding_box.no_keypoint &&
+        keypoints.length != object_class.keypoints.length
+      ) {
         console.debug('')
         console.debug('keypoints length mismatch:', {
           class_name: object_class.class.name,
@@ -175,7 +178,10 @@ flip_idx: ${toString(flip_idx)}
       // object detection format
       let label_content = renderLabel()
 
-      function renderLabel() {
+      function renderLabel(): string {
+        if (keypoints.length == 0) {
+          return ''
+        }
         if (task == 'pose') {
           let class_idx = 0
 
@@ -196,14 +202,16 @@ flip_idx: ${toString(flip_idx)}
             .join(' ')}`
         }
         if (task == 'detect') {
-          for (let keypoint of keypoints) {
-            let class_idx = 0
-            let center_x = keypoint.x
-            let center_y = keypoint.y
-            let width = env.INFER_BOUNDING_BOX_WIDTH_RATE
-            let height = env.INFER_BOUNDING_BOX_HEIGHT_RATE
-            return `${class_idx} ${center_x} ${center_y} ${width} ${height}`
-          }
+          return keypoints
+            .map(keypoint => {
+              let class_idx = keypoint.index
+              let center_x = keypoint.x
+              let center_y = keypoint.y
+              let width = env.INFER_BOUNDING_BOX_WIDTH_RATE
+              let height = env.INFER_BOUNDING_BOX_HEIGHT_RATE
+              return `${class_idx} ${center_x} ${center_y} ${width} ${height}`
+            })
+            .join('\n')
         }
         throw new Error(`unsupported task: "${task}"`)
       }
@@ -254,6 +262,26 @@ export function getObjectClass(): ObjectClass | null {
 
   return null
   throw new Error('No class with keypoints found')
+}
+
+function getClassNames(options: {
+  object_class: ObjectClass
+  task: 'pose' | 'detect' | 'classify' | 'segment'
+}): string[] {
+  let { object_class, task } = options
+  switch (task) {
+    case 'pose':
+      return [object_class.class.name]
+    case 'detect':
+      return object_class.keypoints.map(point => {
+        if (!point.name) {
+          throw new Error(`keypoint.name is not set for index ${point.index}`)
+        }
+        return point.name
+      })
+    default:
+      throw new Error(`unsupported task: "${task}"`)
+  }
 }
 
 function toString(data: unknown): string {
