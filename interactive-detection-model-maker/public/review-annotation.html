@@ -118,16 +118,22 @@
                 canvas.height,
               )
               for (let keypoint of keypoints) {
-                let { x, y } = keypoint
                 let width = canvas.width * infer_box_width
                 let height = canvas.height * infer_box_height
-                let left = x * canvas.width - width / 2
-                let top = y * canvas.height - height / 2
-                context.strokeStyle = '#0f0'
+                let left = keypoint.x * canvas.width - width / 2
+                let top = keypoint.y * canvas.height - height / 2
+                let right = left + width
+                let bottom = top + height
+                let x = left + width / 2
+                let y = top + height / 2
+                context.strokeStyle = '#00FF00'
                 let size = Math.sqrt(width * height)
                 context.lineWidth = size / 10
                 context.beginPath()
-                context.rect(left, top, width, height)
+                context.moveTo(left, y)
+                context.lineTo(right, y)
+                context.moveTo(x, top)
+                context.lineTo(x, bottom)
                 context.stroke()
               }
               image.remove()

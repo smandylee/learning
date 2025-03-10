@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review Prediction</title>
+    <style>
+      .control-panel {
+        display: inline-flex;
+        align-items: center;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        gap: 0.5rem;
+        position: sticky;
+        background-color: white;
+        top: 0.5rem;
+      }
+      #sample-list {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .sample {
+        width: fit-content;
+        max-width: 12rem;
+        max-height: 12rem;
+        display: flex;
+        flex-direction: column;
+      }
+      .sample-info {
+        border-top: 1px solid red;
+      }
+      .sample-image {
+        max-width: 100%;
+        max-height: 100%;
+        opacity: 0.5;
+      }
+      .sample-canvas {
+        max-width: 100%;
+        max-height: 100%;
+      }
+    </style>
+    <style id="canvas-style"></style>
+  </head>
+  <body>
+    <h1 style="margin-bottom: 0">Review Prediction</h1>
+    <div class="control-panel">
+      <label for="image-size">Preview Size:</label>
+      <input id="image-size" type="range" min="50" max="1024" value="192" />
+      <button id="reload-button" style="margin-inline-start: 0.5rem">
+        Reload
+      </button>
+    </div>
+    <div id="sample-list">
+      <div class="sample">
+        <div class="sample-info">
+          confidence: <span class="sample-confidence"></span>
+        </div>
+        <img class="sample-image" />
+        <canvas class="sample-canvas"></canvas>
+      </div>
+    </div>
+    <script type="module">
+      let { init, get, post, querySelector } = await import('./utils.js')
+      let { detectKeypoints } = await import('./plugins/detect-keypoint.js')
+
+      init(async () => {
+        let dom = {
+          canvas_style: querySelector('#canvas-style'),
+          image_size: querySelector('#image-size'),
+          reload_button: querySelector('#reload-button'),
+          sample_list: querySelector('#sample-list'),
+          sample_template: querySelector('#sample-list .sample'),
+        }
+        dom.sample_template.remove()
+
+        function updateSampleSize() {
+          let size = dom.image_size.value
+          dom.canvas_style.innerHTML = `
+.sample {
+  max-width: ${size}px;
+  max-height: ${size}px;
+}
+`
+        }
+        dom.image_size.oninput = updateSampleSize
+        updateSampleSize()
+
+        async function loadList({ mode }) {
+          let { samples, infer_box_width, infer_box_height } = await get(
+            '/predictions/review',
+          )
+          dom.sample_list.textContent = ''
+          for (let bounding_box of samples) {
+            let node = dom.sample_template.cloneNode(true)
+            let image = node.querySelector('img')
+            if (mode == 'reload') {
+              image.style.height = '0'
+            }
+            let canvas = node.querySelector('canvas')
+            let context = canvas.getContext('2d')
+            await new Promise(resolve => {
+              image.onload = resolve
+              image.onerror = resolve
+              image.src = bounding_box.image
+            })
+            if (image.naturalWidth) {
+              let x = bounding_box.x * image.naturalWidth
+              let y = bounding_box.y * image.naturalHeight
+              let width = bounding_box.width * image.naturalWidth
+              let height = bounding_box.height * image.naturalHeight
+              let left = x - width / 2
+              let top = y - height / 2
+              canvas.width = width
+              canvas.height = height
+              context.drawImage(
+                image,
+                left,
+                top,
+                width,
+                height,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+              )
+              function drawKeypoint(keypoint, color) {
+                let width = canvas.width * keypoint.width
+                let height = canvas.height * keypoint.height
+                let left = keypoint.x * canvas.width - width / 2
+                let top = keypoint.y * canvas.height - height / 2
+                let right = left + width
+                let bottom = top + height
+                let x = left + width / 2
+                let y = top + height / 2
+                context.strokeStyle = color
+                let size = Math.sqrt(width * height)
+                context.lineWidth = size / 10
+                context.beginPath()
+                context.moveTo(left, y)
+                context.lineTo(right, y)
+                context.moveTo(x, top)
+                context.lineTo(x, bottom)
+                context.stroke()
+              }
+              for (let keypoint of bounding_box.keypoints || []) {
+                drawKeypoint(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  '#FF00007F',
+                )
+              }
+              let keypoints = await detectKeypoints(canvas)
+              for (let keypoint of keypoints) {
+                node.querySelector('.sample-confidence').textContent =
+                  keypoint.confidence.toFixed(3)
+                drawKeypoint(keypoint, '#00FF007F')
+              }
+              image.remove()
+              canvas.onclick = () => {
+                canvas.toBlob(blob => {
+                  let url = URL.createObjectURL(blob)
+                  window.open(url)
+                  URL.revokeObjectURL(url)
+                }, 'image/jpeg')
+              }
+            }
+            dom.sample_list.appendChild(node)
+            sortByConfidence()
+          }
+        }
+
+        function sortByConfidence() {
+          Array.from(dom.sample_list.children, node => {
+            let confidence = +node.querySelector('.sample-confidence').innerText
+            return { node, confidence }
+          })
+            .sort((a, b) => b.confidence - a.confidence)
+            .forEach(({ node }) => {
+              dom.sample_list.appendChild(node)
+            })
+        }
+
+        dom.reload_button.onclick = () => loadList({ mode: 'reload' })
+        await loadList({ mode: 'init' })
+      })
+    </script>
+  </body>
+</html>

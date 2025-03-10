@@ -18,6 +18,7 @@ import { postBoundingBoxAnnotation } from './annotate-bounding-box'
 import { getClasses, postClassesParser, postClasses } from './model-classes'
 import { getAnnotationsForReview } from './review-annotation'
 import { join, resolve } from 'path'
+import { getPredictionsForReview } from './review-prediction'
 
 export type Page =
   | 'index'
@@ -113,6 +114,8 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   )
 
   defGet('/annotations/review', () => getAnnotationsForReview({ timer }))
+
+  defGet('/predictions/review', () => getPredictionsForReview({ timer }))
 
   let server = await new Promise<Server>((resolve, reject) => {
     let server = app
