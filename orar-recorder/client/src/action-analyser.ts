@@ -819,9 +819,9 @@ export const ActionFormula = {
     },
   },
 
-  tongue_left_t1: {
+  tongue_left_v0: {
     action_id: TongueLeft,
-    version: 't1',
+    version: 'v0',
     action_name: 'Tongue Left',
     description:
       '1) crop the mouth region using facial landmark, 2) detect the tongue keypoints, 3) calculate the tip of tongue and lip left/right edge position',
@@ -896,11 +896,18 @@ export const ActionFormula = {
       },
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // check faceLandmarkResult
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // check tongueLandmarkResult
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
-      if (!faceLandmarks) return 0
-      if (!tongueLandmarks) return 0
-      // throw new Error('TODO')
+
+      // check keypoints
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length === 0)
+        return 0
 
       let [
         left_tip, // point-1
@@ -922,6 +929,1156 @@ export const ActionFormula = {
       let root = middle_root.x
 
       return root - tip
+    },
+  },
+
+  tongue_left_t1: {
+    action_id: TongueLeft,
+    version: 't1',
+    action_name: 'Tongue Left',
+    description:
+      'Calculate the ratio of the distance from tongue tip to right inner eye corner divided by the distance between both inner eye corners to evaluate tongue leftward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Connect tongue tip to right inner eye corner
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to right inner eye */
+            [middle_tip, right_eye_inner],
+            /* right inner eye to left inner eye */
+            [right_eye_inner, left_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get right inner eye corner
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+
+      // Get left inner eye corner
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Calculate distance from tongue tip to right inner eye corner
+      let tongue_to_eye_distance = calcDistance(middle_tip, right_eye_inner)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      // Note: You may need to adjust this calculation method, such as taking the inverse or applying other transformations,
+      // depending on how you want the score to change
+      return tongue_to_eye_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_right_t1: {
+    action_id: TongueRight,
+    version: 't1',
+    action_name: 'Tongue Right',
+    description:
+      'Calculate the ratio of the distance from tongue tip to left inner eye corner divided by the distance between both inner eye corners to evaluate tongue rightward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Connect tongue tip to left inner eye corner
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to left inner eye */
+            [middle_tip, left_eye_inner],
+            /* left inner eye to right inner eye */
+            [left_eye_inner, right_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get left inner eye corner
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Get right inner eye corner
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+
+      // Calculate distance from tongue tip to left inner eye corner
+      let tongue_to_eye_distance = calcDistance(middle_tip, left_eye_inner)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      // Note: You may need to adjust this calculation method, such as taking the inverse or applying other transformations,
+      // depending on how you want the score to change
+      return tongue_to_eye_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_up_t2: {
+    action_id: TongueUp,
+    version: 't2',
+    action_name: 'Tongue Up',
+    description:
+      'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue upward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get inner eye corners
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          // Calculate midpoint between inner eye corners
+          let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to eyes midpoint */
+            [middle_tip, eyes_midpoint],
+            /* inner eye corners connection */
+            [right_eye_inner, left_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get inner eye corners
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Calculate midpoint between inner eye corners
+      let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+      // Calculate distance from tongue tip to eyes midpoint
+      let tongue_to_midpoint_distance = calcDistance(middle_tip, eyes_midpoint)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      // Note: You may need to adjust this calculation method, such as taking the inverse or applying other transformations,
+      // depending on how you want the score to change
+      return tongue_to_midpoint_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_down_t2: {
+    action_id: TongueDown,
+    version: 't2',
+    action_name: 'Tongue Down',
+    description:
+      'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue downward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get inner eye corners
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          // Calculate midpoint between inner eye corners
+          let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to eyes midpoint */
+            [middle_tip, eyes_midpoint],
+            /* inner eye corners connection */
+            [right_eye_inner, left_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get inner eye corners
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Calculate midpoint between inner eye corners
+      let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+      // Calculate distance from tongue tip to eyes midpoint
+      let tongue_to_midpoint_distance = calcDistance(middle_tip, eyes_midpoint)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      // For tongue down, we want a higher score when the tongue is lower
+      // So we might need to adjust this calculation
+      return tongue_to_midpoint_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_left_t2: {
+    action_id: TongueLeft,
+    version: 't2',
+    action_name: 'Tongue Left',
+    description:
+      'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue leftward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get inner eye corners
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          // Calculate midpoint between inner eye corners
+          let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to eyes midpoint */
+            [middle_tip, eyes_midpoint],
+            /* inner eye corners connection */
+            [right_eye_inner, left_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get inner eye corners
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Calculate midpoint between inner eye corners
+      let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+      // Calculate distance from tongue tip to eyes midpoint
+      let tongue_to_midpoint_distance = calcDistance(middle_tip, eyes_midpoint)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      return tongue_to_midpoint_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_right_t2: {
+    action_id: TongueRight,
+    version: 't2',
+    action_name: 'Tongue Right',
+    description:
+      'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue rightward movement',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get inner eye corners
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          // Calculate midpoint between inner eye corners
+          let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+          return [
+            /* tip */
+            [middle_tip, middle_tip],
+            /* tongue tip to eyes midpoint */
+            [middle_tip, eyes_midpoint],
+            /* inner eye corners connection */
+            [right_eye_inner, left_eye_inner],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get inner eye corners
+      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+      // Calculate midpoint between inner eye corners
+      let eyes_midpoint = calcMidpoint(right_eye_inner, left_eye_inner)
+
+      // Calculate distance from tongue tip to eyes midpoint
+      let tongue_to_midpoint_distance = calcDistance(middle_tip, eyes_midpoint)
+
+      // Calculate distance between both inner eye corners
+      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
+
+      // Calculate ratio as score
+      return tongue_to_midpoint_distance / eye_to_eye_distance
+    },
+  },
+
+  tongue_left_t3: {
+    action_id: TongueLeft,
+    version: 't3',
+    action_name: 'Tongue Left',
+    description:
+      'Calculate tongue leftward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get inner eye corners
+          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+          // Get mouth corners
+          let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+          let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+          // Calculate midpoint between mouth corners
+          let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+          return [
+            /* tip */
+            [middle_tip, mouth_midpoint],
+            /* reference lines */
+            [mouth_left, mouth_right],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+      // Get mouth corners
+      let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+      let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+      // Calculate midpoint between mouth corners
+      let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+      // Calculate horizontal distance from tongue tip to mouth midpoint
+      let offset = calcDistance(middle_tip, mouth_midpoint)
+
+      // Calculate mouth width as reference
+      let mouth_midpoint_to_edge_distance = calcDistance(
+        mouth_midpoint,
+        mouth_right,
+      )
+
+      // Normalize horizontal offset by average of mouth width and eye distance
+      // Negative value means tongue is to the left of mouth midpoint
+      let normalized_offset = offset / mouth_midpoint_to_edge_distance
+
+      // For left movement, we want a positive score when tongue moves left (negative offset)
+      // So we negate the normalized offset and apply a scaling factor
+      return -normalized_offset * 2
+    },
+  },
+
+  tongue_right_t3: {
+    action_id: TongueRight,
+    version: 't3',
+    action_name: 'Tongue Right',
+    description:
+      'Calculate tongue rightward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get mouth corners
+          let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+          let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+          // Calculate midpoint between mouth corners
+          let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+          return [
+            /* tip */
+            [middle_tip, mouth_midpoint],
+            /* reference lines */
+            [mouth_left, mouth_midpoint],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+      // Get mouth corners
+      let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+      let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+      // Calculate midpoint between mouth corners
+      let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+      // Calculate horizontal distance from tongue tip to mouth midpoint
+      let offset = calcDistance(middle_tip, mouth_midpoint)
+
+      // Calculate mouth width as reference
+      let mouth_midpoint_to_edge_distance = calcDistance(
+        mouth_midpoint,
+        mouth_left,
+      )
+
+      // Normalize horizontal offset by average of mouth width and eye distance
+      // Positive value means tongue is to the right of mouth midpoint
+      let normalized_offset = offset / mouth_midpoint_to_edge_distance
+
+      // For right movement, we want a positive score when tongue moves right (positive offset)
+      // So we directly use the normalized offset with a scaling factor
+      return normalized_offset * 2
+    },
+  },
+
+  tongue_up_t3: {
+    action_id: TongueUp,
+    version: 't3',
+    action_name: 'Tongue Up',
+    description:
+      'Calculate tongue upward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get mouth corners and lips
+          let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+          let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+          // Calculate midpoint between mouth corners
+          let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+          let lower_lip = faceLandmarks[Index.lower_lip_bottom_middle]
+
+          return [
+            /* tip */
+            [middle_tip, mouth_midpoint],
+            /* reference lines */
+            [lower_lip, mouth_midpoint],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get lips
+      let lower_lip = faceLandmarks[Index.lower_lip_bottom_middle]
+      let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+      let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+      let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+      // Calculate vertical distance from tongue tip to lip midpoint
+      // Negative value means tongue is above lip midpoint
+      let offset = calcDistance(middle_tip, mouth_midpoint)
+
+      // Calculate mouth height as reference
+      let mouth_height = calcDistance(lower_lip, mouth_midpoint)
+
+      // Normalize vertical offset by average of mouth height and eye distance
+      let normalized_offset = offset / mouth_height
+
+      // For up movement, we want a positive score when tongue moves up (negative offset)
+      // So we negate the normalized offset and apply a scaling factor
+      return -normalized_offset * 3
+    },
+  },
+
+  tongue_down_t3: {
+    action_id: TongueDown,
+    version: 't3',
+    action_name: 'Tongue Down',
+    description:
+      'Calculate tongue downward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
+    lines: [
+      {
+        name: 'mouth',
+        opacity: 0.5,
+        width: 0.5,
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let { top_left, top_right, bottom_left, bottom_right } =
+            cropMouthRegion(faceLandmarks)
+
+          return [
+            [top_left, top_right],
+            [bottom_left, bottom_right],
+            [top_left, bottom_left],
+            [top_right, bottom_right],
+          ]
+        },
+      },
+      {
+        name: 'tongue',
+        opacity: 1,
+        width: 0.8,
+        color: '#FF0000',
+        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          if (!faceLandmarks) return []
+
+          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+          if (!tongueLandmarks) return []
+
+          // Ensure keypoints exist and have enough points
+          if (
+            !tongueLandmarks.keypoints ||
+            tongueLandmarks.keypoints.length < 6
+          ) {
+            return []
+          }
+
+          let [middle_tip] = tongueLandmarks.keypoints.map(
+            (point): NormalizedLandmark => ({
+              x: point.x,
+              y: point.y,
+              z: 0,
+              visibility: 0,
+            }),
+          )
+
+          // Get mouth corners and lips
+          let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+          let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+          let upper_lip = faceLandmarks[Index.upper_lip_top_middle]
+          // Calculate midpoint between mouth corners
+          let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+          return [
+            /* tip */
+            [middle_tip, mouth_midpoint],
+            /* reference lines */
+            [upper_lip, mouth_midpoint],
+          ]
+        },
+      },
+    ],
+    calcScore(faceLandmarkResult, tongueLandmarkResult) {
+      // Check if facial landmarks exist
+      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
+
+      // Check if tongue landmarks exist
+      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
+
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
+
+      // Check if tongue keypoints exist
+      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
+        return 0
+
+      // Get tongue tip middle point
+      let middle_tip = {
+        x: tongueLandmarks.keypoints[1].x,
+        y: tongueLandmarks.keypoints[1].y,
+        z: 0,
+        visibility: 0,
+      }
+
+      // Get lips
+      let upper_lip = faceLandmarks[Index.upper_lip_top_middle]
+
+      let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+      let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+      let mouth_midpoint = calcMidpoint(mouth_left, mouth_right)
+
+      // Calculate vertical distance from tongue tip to lip midpoint
+      // Positive value means tongue is below lip midpoint
+      let offset = calcDistance(middle_tip, mouth_midpoint)
+
+      // Calculate mouth height as reference
+      let mouth_height = calcDistance(upper_lip, mouth_midpoint)
+
+      // Normalize vertical offset by average of mouth height and eye distance
+      let normalized_offset = offset / mouth_height
+
+      // For down movement, we want a positive score when tongue moves down (positive offset)
+      // So we directly use the normalized offset with a scaling factor
+      return normalized_offset * 3
     },
   },
 } satisfies Record<string, ActionFormula>
@@ -992,8 +2149,8 @@ export function cropMouthRegion(faceLandmarks: NormalizedLandmark[]) {
 
   let min_x = Math.min(top_left.x, bottom_left.x)
   let max_x = Math.max(top_right.x, bottom_right.x)
-  let min_y = Math.min(top_left.y, bottom_left.y)
-  let max_y = Math.max(top_right.y, bottom_right.y)
+  let min_y = Math.min(top_left.y, top_right.y) // modify: use top point's y as min_y
+  let max_y = Math.max(bottom_left.y, bottom_right.y) // modify: use bottom point's y as max_y
 
   top_left = {
     x: min_x,
@@ -1048,299 +2205,305 @@ export function calcActionScore(args: {
   faceLandmarkResult: FaceLandmarkerResult
   tongueLandmarkResult: TongueLandmarkerResult
 }): { score: number; version: string } {
-  let { action_id, faceLandmarkResult, tongueLandmarkResult } = args
+  // add try catch to handle the error "TypeError: Cannot read properties of undefined (reading 'x')"
+  try {
+    let { action_id, faceLandmarkResult, tongueLandmarkResult } = args
 
-  let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+    let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
 
-  let upperLip = calcMidpoint(
-    faceLandmarkResult.faceLandmarks[0][11],
-    faceLandmarkResult.faceLandmarks[0][12],
-  )
-  let lowerLip = calcMidpoint(
-    faceLandmarkResult.faceLandmarks[0][15],
-    faceLandmarkResult.faceLandmarks[0][16],
-  )
-  let leftCheekDistance = calcDistance(
-    faceLandmarks[Index.outer_lip_left_middle],
-    faceLandmarks[Index.left_cheek_outer],
-  )
-  let rightCheekDistance = calcDistance(
-    faceLandmarks[Index.outer_lip_right_middle],
-    faceLandmarks[Index.right_cheek_outer],
-  )
-  let eyesDistance = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][33],
-    faceLandmarkResult.faceLandmarks[0][263],
-  )
-  let innerEyeDistance = calcDistance(
-    faceLandmarks[Index.right_eye_inner],
-    faceLandmarks[Index.left_eye_inner],
-  )
-  // the whole cheek part including left and right cheek
-  let outerCheekDistance = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.left_cheek_outer],
-    faceLandmarkResult.faceLandmarks[0][Index.right_cheek_outer],
-  )
-  let mouthWidth = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.outer_lip_right_middle],
-    faceLandmarkResult.faceLandmarks[0][Index.outer_lip_left_middle],
-  )
-  let mouthHeight = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.upper_lip_top_middle],
-    faceLandmarkResult.faceLandmarks[0][Index.lower_lip_bottom_middle],
-  )
-  let insideMouthWidth = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.inner_mouth_left],
-    faceLandmarkResult.faceLandmarks[0][Index.inner_mouth_right],
-  )
-  let insideMouthHeight = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.upper_lip_bottom_middle],
-    faceLandmarkResult.faceLandmarks[0][Index.lower_lip_top_middle],
-  )
-  let mouthPiece = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.philtrum_top],
-    faceLandmarkResult.faceLandmarks[0][Index.jaw_middle],
-  )
+    let upperLip = calcMidpoint(
+      faceLandmarkResult.faceLandmarks[0][11],
+      faceLandmarkResult.faceLandmarks[0][12],
+    )
+    let lowerLip = calcMidpoint(
+      faceLandmarkResult.faceLandmarks[0][15],
+      faceLandmarkResult.faceLandmarks[0][16],
+    )
+    let leftCheekDistance = calcDistance(
+      faceLandmarks[Index.outer_lip_left_middle],
+      faceLandmarks[Index.left_cheek_outer],
+    )
+    let rightCheekDistance = calcDistance(
+      faceLandmarks[Index.outer_lip_right_middle],
+      faceLandmarks[Index.right_cheek_outer],
+    )
+    let eyesDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][33],
+      faceLandmarkResult.faceLandmarks[0][263],
+    )
+    let innerEyeDistance = calcDistance(
+      faceLandmarks[Index.right_eye_inner],
+      faceLandmarks[Index.left_eye_inner],
+    )
+    // the whole cheek part including left and right cheek
+    let outerCheekDistance = calcDistance(
+      faceLandmarks[Index.left_cheek_outer],
+      faceLandmarks[Index.right_cheek_outer],
+    )
+    let mouthWidth = calcDistance(
+      faceLandmarks[Index.outer_lip_right_middle],
+      faceLandmarks[Index.outer_lip_left_middle],
+    )
+    let mouthHeight = calcDistance(
+      faceLandmarks[Index.upper_lip_top_middle],
+      faceLandmarks[Index.lower_lip_bottom_middle],
+    )
+    let insideMouthWidth = calcDistance(
+      faceLandmarks[Index.inner_mouth_left],
+      faceLandmarks[Index.inner_mouth_right],
+    )
+    let insideMouthHeight = calcDistance(
+      faceLandmarks[Index.upper_lip_bottom_middle],
+      faceLandmarks[Index.lower_lip_top_middle],
+    )
+    let mouthPiece = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][Index.philtrum_top],
+      faceLandmarkResult.faceLandmarks[0][Index.jaw_middle],
+    )
 
-  // let lipDistance = calcDistance(
-  //   faceLandmarkResult.faceLandmarks[0][0],
-  //   faceLandmarkResult.faceLandmarks[0][17],
-  // )
+    // let lipDistance = calcDistance(
+    //   faceLandmarkResult.faceLandmarks[0][0],
+    //   faceLandmarkResult.faceLandmarks[0][17],
+    // )
 
-  let lipProtrusion = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][Index.upper_lip_top_middle],
-    faceLandmarkResult.faceLandmarks[0][Index.nose_middle],
-  )
+    let lipProtrusion = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][Index.upper_lip_top_middle],
+      faceLandmarkResult.faceLandmarks[0][Index.nose_middle],
+    )
 
-  let elbrowDistance = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][55],
-    faceLandmarkResult.faceLandmarks[0][285],
-  )
+    let elbrowDistance = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][55],
+      faceLandmarkResult.faceLandmarks[0][285],
+    )
 
-  let philtrumLength = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][2],
-    faceLandmarkResult.faceLandmarks[0][0],
-  )
+    let philtrumLength = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][2],
+      faceLandmarkResult.faceLandmarks[0][0],
+    )
 
-  let jawLength = calcDistance(
-    faceLandmarkResult.faceLandmarks[0][18],
-    faceLandmarkResult.faceLandmarks[0][152],
-  )
+    let jawLength = calcDistance(
+      faceLandmarkResult.faceLandmarks[0][18],
+      faceLandmarkResult.faceLandmarks[0][152],
+    )
 
-  let rightCheekPointsIndexList = [
-    36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203,
-  ]
-  expand3DPolygonLines(rightCheekPointsIndexList)
+    let rightCheekPointsIndexList = [
+      36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203,
+    ]
+    expand3DPolygonLines(rightCheekPointsIndexList)
 
-  let rightCheekPoints = RegionIndex.right_cheek.map(
-    index => faceLandmarkResult.faceLandmarks[0][index],
-  )
+    let rightCheekPoints = RegionIndex.right_cheek.map(
+      index => faceLandmarkResult.faceLandmarks[0][index],
+    )
 
-  let rightCheekSpace = calc3DPolygonArea(rightCheekPoints)
-  // for square version
-  // let rightCheekVolume = calcCheekVolume(rightCheekPoints)
+    let rightCheekSpace = calc3DPolygonArea(rightCheekPoints)
+    // for square version
+    // let rightCheekVolume = calcCheekVolume(rightCheekPoints)
 
-  let leftCheekSpace = calc3DPolygonArea([
-    faceLandmarkResult.faceLandmarks[0][423],
-    faceLandmarkResult.faceLandmarks[0][426],
-    faceLandmarkResult.faceLandmarks[0][322],
-    faceLandmarkResult.faceLandmarks[0][410],
-    faceLandmarkResult.faceLandmarks[0][287],
-    faceLandmarkResult.faceLandmarks[0][422],
-    faceLandmarkResult.faceLandmarks[0][430],
-    faceLandmarkResult.faceLandmarks[0][434],
-    faceLandmarkResult.faceLandmarks[0][416],
-    faceLandmarkResult.faceLandmarks[0][411],
-    faceLandmarkResult.faceLandmarks[0][425],
-    faceLandmarkResult.faceLandmarks[0][266],
-  ])
+    let leftCheekSpace = calc3DPolygonArea([
+      faceLandmarkResult.faceLandmarks[0][423],
+      faceLandmarkResult.faceLandmarks[0][426],
+      faceLandmarkResult.faceLandmarks[0][322],
+      faceLandmarkResult.faceLandmarks[0][410],
+      faceLandmarkResult.faceLandmarks[0][287],
+      faceLandmarkResult.faceLandmarks[0][422],
+      faceLandmarkResult.faceLandmarks[0][430],
+      faceLandmarkResult.faceLandmarks[0][434],
+      faceLandmarkResult.faceLandmarks[0][416],
+      faceLandmarkResult.faceLandmarks[0][411],
+      faceLandmarkResult.faceLandmarks[0][425],
+      faceLandmarkResult.faceLandmarks[0][266],
+    ])
 
-  switch (action_id) {
-    case OpenMouth: {
-      // mouth openness
+    switch (action_id) {
+      case OpenMouth: {
+        // mouth openness
 
-      // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
+        // TODO compare which way of calculation is better, in terms of robustness to varies angle and distance
 
-      // mouth openness v1
-      // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
-      // let baseLength = (jawLength + philtrumLength) / 2
+        // mouth openness v1
+        // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
+        // let baseLength = (jawLength + philtrumLength) / 2
 
-      // mouth openness v2
-      // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
-      // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
-      // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
-      // let mouthOpen = jawOpen.score - mouthClose.score
-      // let score = mouthOpen
-      // let version = 'v2'
+        // mouth openness v2
+        // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
+        // let jawOpen = getFaceBlendshape(faceLandmarkResult, 'jawOpen')!
+        // let mouthClose = getFaceBlendshape(faceLandmarkResult, 'mouthClose')!
+        // let mouthOpen = jawOpen.score - mouthClose.score
+        // let score = mouthOpen
+        // let version = 'v2'
 
-      let formula = ActionFormula.open_mouth_v3
-      // let formula = ActionFormula.open_mouth_v4
+        let formula = ActionFormula.open_mouth_v3
+        // let formula = ActionFormula.open_mouth_v4
 
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
 
-      return { score, version }
+        return { score, version }
+      }
+      case JawLeft: {
+        // TODO detect the mouth left/right distortion
+        // left and right distortion has same effect as the distortion degree in positive enlarge
+        // use left cheek distance and right cheek distance
+
+        // let score =
+        //   rightCheekDistance > leftCheekDistance
+        //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
+        //     : 0
+        // let version = 'v1'
+
+        // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
+        // TODO detect mouth left/right
+        // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+
+        // let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
+        // let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
+        // let score = jawLeft.score + mouthLeft.score
+        // let version = 'v2'
+
+        let formula = ActionFormula.jaw_left_v4
+        // let formula = ActionFormula.jaw_left_v5
+
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+
+        return { score, version }
+      }
+      case JawRight: {
+        // TODO detect the mouth left/right distortion
+        // left and right distortion has same effect as the distortion degree in positive enlarge
+        // use left cheek distance and right cheek distance
+        // let score =
+        //   leftCheekDistance > rightCheekDistance
+        //     ? abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
+        //     : 0
+        // let version = 'v1'
+
+        // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
+        // TODO detect mouth left/right
+        // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
+
+        // let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
+        // let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
+        // let score = jawRight.score + mouthRight.score
+        // let version = 'v2'
+
+        let formula = ActionFormula.jaw_right_v4
+        // let formula = ActionFormula.jaw_right_v5
+
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+
+        return { score, version }
+      }
+      case Grin: {
+        // TODO detect grin degree
+        // use mouth width and cheek distance
+        // let score = mouthWidth / outerCheekDistance
+        // let version = 'v1'
+
+        // grin v4
+        // use the eye distance and the mouth width
+        let formula = ActionFormula.lip_retraction_v4
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+        // let score = mouthWidth / innerEyeDistance
+        // let version = 'v4'
+        return { score, version }
+      }
+      case Pout: {
+        // TODO detect pout degree
+        // use inside mouth height and width, and mouth width and height
+        // let score =
+        //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
+        // let version = 'v1'
+
+        // let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
+        // let score = mouthPucker.score
+        // let version = 'v2'
+
+        // pout v4
+        // use the eye distance and the mouth height
+        let formula = ActionFormula.lip_protrusion_v4
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+        // let score = lipProtrusion / innerEyeDistance
+        // let version = 'v4'
+        return { score, version }
+      }
+      case Frown: {
+        // let frown = getFaceBlendshape(faceLandmarkResult, 'browInnerUp')!
+        // let score = 1 - frown.score
+        // let version = 'v1'
+
+        // frown v4
+        // use the eye distance and the elbrow distance
+        let formula = ActionFormula.frown_v4
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+        // let score = innerEyeDistance / elbrowDistance
+        // let version = 'v4'
+        return { score, version }
+      }
+
+      case PuffCheek: {
+        // let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
+        // let score = cheekPuff.score
+        // let version = 'v1'
+
+        let formula = ActionFormula.puff_cheek_v2
+
+        let score = formula.calcScore(faceLandmarkResult)
+        let version = formula.version
+
+        // puff cheek v4
+        // use the eye distance and the cheek square
+        // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
+        // let version = 'v4'
+
+        return { score, version }
+      }
+      case TongueUp: {
+        // TODO detect tongue up
+        let score = 0.5
+        let version = 'dummy'
+        return { score, version }
+      }
+      case TongueDown: {
+        // TODO detect tongue down
+        let score = 0.5
+        let version = 'dummy'
+        return { score, version }
+      }
+      case TongueLeft: {
+        // TODO detect tongue left
+        // tongueLandmarkResult.tongue_landmarks[3]
+        // let score = 0.5
+        // let version = 'dummy'
+
+        let formula = ActionFormula.tongue_left_t1
+        let score = formula.calcScore(faceLandmarkResult, tongueLandmarkResult)
+        let version = formula.version
+        return { score, version }
+      }
+      case TongueRight: {
+        // TODO detect tongue right
+        let score = 0.5
+        let version = 'dummy'
+        return { score, version }
+      }
+      case DDK_Pa: {
+        // TODO detect tongue right
+        let score = 0.5
+        let version = 'dummy'
+        return { score, version }
+      }
+      default: {
+        throw new Error(`Unknown action id: ${action_id}`)
+      }
     }
-    case JawLeft: {
-      // TODO detect the mouth left/right distortion
-      // left and right distortion has same effect as the distortion degree in positive enlarge
-      // use left cheek distance and right cheek distance
-
-      // let score =
-      //   rightCheekDistance > leftCheekDistance
-      //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
-      //     : 0
-      // let version = 'v1'
-
-      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
-      // TODO detect mouth left/right
-      // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
-
-      // let jawLeft = getFaceBlendshape(faceLandmarkResult, 'jawLeft')!
-      // let mouthLeft = getFaceBlendshape(faceLandmarkResult, 'mouthLeft')!
-      // let score = jawLeft.score + mouthLeft.score
-      // let version = 'v2'
-
-      let formula = ActionFormula.jaw_left_v4
-      // let formula = ActionFormula.jaw_left_v5
-
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-
-      return { score, version }
-    }
-    case JawRight: {
-      // TODO detect the mouth left/right distortion
-      // left and right distortion has same effect as the distortion degree in positive enlarge
-      // use left cheek distance and right cheek distance
-      // let score =
-      //   leftCheekDistance > rightCheekDistance
-      //     ? abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
-      //     : 0
-      // let version = 'v1'
-
-      // score = abs(leftCheekDistance - rightCheekDistance) / outerCheekDistance
-      // TODO detect mouth left/right
-      // reference: https://medium.com/studio-neiro-ai/mediapipe-blendshape-coefficients-visualization-e01e6295c087
-
-      // let jawRight = getFaceBlendshape(faceLandmarkResult, 'jawRight')!
-      // let mouthRight = getFaceBlendshape(faceLandmarkResult, 'mouthRight')!
-      // let score = jawRight.score + mouthRight.score
-      // let version = 'v2'
-
-      let formula = ActionFormula.jaw_right_v4
-      // let formula = ActionFormula.jaw_right_v5
-
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-
-      return { score, version }
-    }
-    case Grin: {
-      // TODO detect grin degree
-      // use mouth width and cheek distance
-      // let score = mouthWidth / outerCheekDistance
-      // let version = 'v1'
-
-      // grin v4
-      // use the eye distance and the mouth width
-      let formula = ActionFormula.lip_retraction_v4
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-      // let score = mouthWidth / innerEyeDistance
-      // let version = 'v4'
-      return { score, version }
-    }
-    case Pout: {
-      // TODO detect pout degree
-      // use inside mouth height and width, and mouth width and height
-      // let score =
-      //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
-      // let version = 'v1'
-
-      // let mouthPucker = getFaceBlendshape(faceLandmarkResult, 'mouthPucker')!
-      // let score = mouthPucker.score
-      // let version = 'v2'
-
-      // pout v4
-      // use the eye distance and the mouth height
-      let formula = ActionFormula.lip_protrusion_v4
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-      // let score = lipProtrusion / innerEyeDistance
-      // let version = 'v4'
-      return { score, version }
-    }
-    case Frown: {
-      // let frown = getFaceBlendshape(faceLandmarkResult, 'browInnerUp')!
-      // let score = 1 - frown.score
-      // let version = 'v1'
-
-      // frown v4
-      // use the eye distance and the elbrow distance
-      let formula = ActionFormula.frown_v4
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-      // let score = innerEyeDistance / elbrowDistance
-      // let version = 'v4'
-      return { score, version }
-    }
-
-    case PuffCheek: {
-      // let cheekPuff = getFaceBlendshape(faceLandmarkResult, 'cheekPuff')!
-      // let score = cheekPuff.score
-      // let version = 'v1'
-
-      let formula = ActionFormula.puff_cheek_v2
-
-      let score = formula.calcScore(faceLandmarkResult)
-      let version = formula.version
-
-      // puff cheek v4
-      // use the eye distance and the cheek square
-      // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
-      // let version = 'v4'
-
-      return { score, version }
-    }
-    case TongueUp: {
-      // TODO detect tongue up
-      let score = 0.5
-      let version = 'dummy'
-      return { score, version }
-    }
-    case TongueDown: {
-      // TODO detect tongue down
-      let score = 0.5
-      let version = 'dummy'
-      return { score, version }
-    }
-    case TongueLeft: {
-      // TODO detect tongue left
-      // tongueLandmarkResult.tongue_landmarks[3]
-      // let score = 0.5
-      // let version = 'dummy'
-
-      let formula = ActionFormula.tongue_left_t1
-      let score = formula.calcScore(faceLandmarkResult, tongueLandmarkResult)
-      let version = formula.version
-      return { score, version }
-    }
-    case TongueRight: {
-      // TODO detect tongue right
-      let score = 0.5
-      let version = 'dummy'
-      return { score, version }
-    }
-    case DDK_Pa: {
-      // TODO detect tongue right
-      let score = 0.5
-      let version = 'dummy'
-      return { score, version }
-    }
-    default: {
-      throw new Error(`Unknown action id: ${action_id}`)
-    }
+  } catch (error) {
+    console.error('Error in calcActionScore:', error)
+    return { score: 0, version: '1.0' }
   }
 }
 
