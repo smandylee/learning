@@ -68,7 +68,8 @@
     "onlyBuiltDependencies": [
       "@tensorflow/tfjs-node",
       "better-sqlite3",
-      "core-js"
+      "core-js",
+      "esbuild"
     ]
   }
 }
