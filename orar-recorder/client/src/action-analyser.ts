@@ -3,12 +3,9 @@ import {
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
-import {
-  detectTongueLandmarks,
-  TongueLandmarkerResult,
-} from './tongue-landmarker'
-import { getFaceBlendshape } from './face-landmarker'
-import { getCompletedActionIds } from './api/action'
+import { TongueLandmarkerResult } from './tongue-landmarker'
+import { FaceLandmarkerIndex as Index } from './face-landmarker'
+import { cropMouthRegion } from './mouth-landmarker'
 
 let { abs } = Math
 
@@ -87,44 +84,6 @@ export function actionClassify(action_id: ActionId) {
       return 'face' as const
   }
 }
-
-// reference image: https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
-// reference code: https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/web/vision/face_landmarker/face_landmarks_connections.ts
-const Index = {
-  right_eyebrow_inner: 285 as const,
-  left_eyebrow_inner: 55 as const,
-
-  right_eye_inner: 133 as const,
-  left_eye_inner: 362 as const,
-
-  nose_middle: 1 as const,
-
-  // philtrum_top is also nose_bottom
-  philtrum_top: 2 as const,
-  philtrum_middle: 164 as const,
-
-  jaw_middle: 152 as const,
-
-  upper_lip_top_middle: 0 as const,
-  upper_lip_bottom_middle: 13 as const,
-
-  lower_lip_top_middle: 14 as const,
-  lower_lip_bottom_middle: 17 as const,
-
-  outer_lip_right_middle: 61 as const,
-  outer_lip_left_middle: 291 as const,
-
-  inner_mouth_left: 78 as const,
-  inner_mouth_right: 308 as const,
-
-  right_cheek_outer: 138 as const,
-  left_cheek_outer: 367 as const,
-
-  // zygomatic bone (颧骨)
-  right_zygomatic: 50 as const,
-  left_zygomatic: 280 as const,
-}
-export const FaceLandmarkerIndex = Index
 
 const RegionIndex = {
   right_cheek: [36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203],
@@ -966,31 +925,13 @@ export const ActionFormula = {
         calc_lines(faceLandmarkResult, tongueLandmarkResult) {
           let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
           if (!faceLandmarks) return []
-
-          let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
-          if (!tongueLandmarks) return []
-
+          let tongue_tip = tongueLandmarkResult.tongue_tip
+          if (!tongue_tip) return []
           // Ensure keypoints exist and have enough points
-          if (
-            !tongueLandmarks.keypoints ||
-            tongueLandmarks.keypoints.length < 6
-          ) {
-            return []
-          }
-
-          let [middle_tip] = tongueLandmarks.keypoints.map(
-            (point): NormalizedLandmark => ({
-              x: point.x,
-              y: point.y,
-              z: 0,
-              visibility: 0,
-            }),
-          )
-
+          let middle_tip = tongue_tip.center
           // Connect tongue tip to right inner eye corner
           let right_eye_inner = faceLandmarks[Index.right_eye_inner]
           let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-
           return [
             /* tip */
             [middle_tip, middle_tip],
@@ -1003,43 +944,17 @@ export const ActionFormula = {
       },
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
-      // Check if facial landmarks exist
-      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
-
-      // Check if tongue landmarks exist
-      if (!tongueLandmarkResult?.tongue_landmarks?.[0]) return 0
-
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
-
-      // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
-
-      // Get tongue tip middle point
-      let middle_tip = {
-        x: tongueLandmarks.keypoints[1].x,
-        y: tongueLandmarks.keypoints[1].y,
-        z: 0,
-        visibility: 0,
-      }
-
-      // Get right inner eye corner
-      let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-
-      // Get left inner eye corner
-      let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-
-      // Calculate distance from tongue tip to right inner eye corner
-      let tongue_to_eye_distance = calcDistance(middle_tip, right_eye_inner)
-
-      // Calculate distance between both inner eye corners
-      let eye_to_eye_distance = calcDistance(right_eye_inner, left_eye_inner)
-
-      // Calculate ratio as score
-      // Note: You may need to adjust this calculation method, such as taking the inverse or applying other transformations,
-      // depending on how you want the score to change
-      return tongue_to_eye_distance / eye_to_eye_distance
+      let tongue_tip = tongueLandmarkResult.tongue_tip!
+      let tongueFarEyeDistance = calcDistance(
+        tongue_tip.center,
+        faceLandmarks[Index.right_eye_inner],
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      return tongueFarEyeDistance / innerEyeDistance
     },
   },
 
@@ -2082,112 +1997,6 @@ export const ActionFormula = {
     },
   },
 } satisfies Record<string, ActionFormula>
-
-export function cropMouthRegion(faceLandmarks: NormalizedLandmark[]) {
-  // the left-right is mirror because the user is facing the camera
-  let inner_left = faceLandmarks[Index.right_zygomatic]
-  let inner_right = faceLandmarks[Index.left_zygomatic]
-
-  // add buffer to left/right
-  let width_buffer_rate = 0.25
-  let top_left: NormalizedLandmark = {
-    x: inner_left.x - (inner_right.x - inner_left.x) * width_buffer_rate,
-    y: inner_left.y - (inner_right.y - inner_left.y) * width_buffer_rate,
-    z: inner_left.z - (inner_right.z - inner_left.z) * width_buffer_rate,
-    visibility: inner_left.visibility,
-  }
-  let top_right: NormalizedLandmark = {
-    x: inner_right.x + (inner_right.x - inner_left.x) * width_buffer_rate,
-    y: inner_right.y + (inner_right.y - inner_left.y) * width_buffer_rate,
-    z: inner_right.z + (inner_right.z - inner_left.z) * width_buffer_rate,
-    visibility: inner_right.visibility,
-  }
-
-  let top_middle: NormalizedLandmark = {
-    x: (top_right.x + top_left.x) / 2,
-    y: (top_right.y + top_left.y) / 2,
-    z: (top_right.z + top_left.z) / 2,
-    visibility: (top_left.visibility + top_right.visibility) / 2,
-  }
-
-  let inner_bottom_middle = faceLandmarks[Index.jaw_middle]
-
-  // add buffer to bottom
-  let height_buffer_rate = 1 / 8
-  let bottom_middle: NormalizedLandmark = {
-    x:
-      inner_bottom_middle.x +
-      (inner_bottom_middle.x - top_middle.x) * height_buffer_rate,
-    y:
-      inner_bottom_middle.y +
-      (inner_bottom_middle.y - top_middle.y) * height_buffer_rate,
-    z:
-      inner_bottom_middle.z +
-      (inner_bottom_middle.z - top_middle.z) * height_buffer_rate,
-    visibility: inner_bottom_middle.visibility,
-  }
-
-  let bottom_left: NormalizedLandmark = {
-    x: top_left.x + (bottom_middle.x - top_middle.x),
-    y: top_left.y + (bottom_middle.y - top_middle.y),
-    z: top_left.z + (bottom_middle.z - top_middle.z),
-    visibility: (top_left.visibility + bottom_middle.visibility) / 2,
-  }
-  let bottom_right: NormalizedLandmark = {
-    x: top_right.x + (bottom_middle.x - top_middle.x),
-    y: top_right.y + (bottom_middle.y - top_middle.y),
-    z: top_right.z + (bottom_middle.z - top_middle.z),
-    visibility: (top_right.visibility + bottom_middle.visibility) / 2,
-  }
-
-  // return [
-  //   [top_left, top_right],
-  //   [bottom_left, bottom_right],
-  //   [top_left, bottom_left],
-  //   [top_right, bottom_right],
-  // ]
-
-  let min_x = Math.min(top_left.x, bottom_left.x)
-  let max_x = Math.max(top_right.x, bottom_right.x)
-  let min_y = Math.min(top_left.y, top_right.y) // modify: use top point's y as min_y
-  let max_y = Math.max(bottom_left.y, bottom_right.y) // modify: use bottom point's y as max_y
-
-  top_left = {
-    x: min_x,
-    y: min_y,
-    z: top_left.z,
-    visibility: top_left.visibility,
-  }
-  top_right = {
-    x: max_x,
-    y: min_y,
-    z: top_right.z,
-    visibility: top_right.visibility,
-  }
-  bottom_left = {
-    x: min_x,
-    y: max_y,
-    z: bottom_left.z,
-    visibility: bottom_left.visibility,
-  }
-  bottom_right = {
-    x: max_x,
-    y: max_y,
-    z: bottom_right.z,
-    visibility: bottom_right.visibility,
-  }
-
-  return {
-    top_left,
-    top_right,
-    bottom_left,
-    bottom_right,
-    min_x,
-    max_x,
-    min_y,
-    max_y,
-  }
-}
 
 export function lookupActionFormula(args: {
   action_name: string

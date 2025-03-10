@@ -3,7 +3,6 @@ import {
   FaceLandmarker,
   FaceLandmarkerResult,
 } from '@mediapipe/tasks-vision'
-
 import { FilesetResolver } from '@mediapipe/tasks-vision'
 
 export async function createFaceLandmarker(options: {
@@ -31,6 +30,43 @@ export function detectFaceLandmarks(
 ): FaceLandmarkerResult {
   let results = faceLandmarker.detectForVideo(video, timestamp)
   return results
+}
+
+// reference image: https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
+// reference code: https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/web/vision/face_landmarker/face_landmarks_connections.ts
+export const FaceLandmarkerIndex = {
+  right_eyebrow_inner: 285 as const,
+  left_eyebrow_inner: 55 as const,
+
+  right_eye_inner: 133 as const,
+  left_eye_inner: 362 as const,
+
+  nose_middle: 1 as const,
+
+  // philtrum_top is also nose_bottom
+  philtrum_top: 2 as const,
+  philtrum_middle: 164 as const,
+
+  jaw_middle: 152 as const,
+
+  upper_lip_top_middle: 0 as const,
+  upper_lip_bottom_middle: 13 as const,
+
+  lower_lip_top_middle: 14 as const,
+  lower_lip_bottom_middle: 17 as const,
+
+  outer_lip_right_middle: 61 as const,
+  outer_lip_left_middle: 291 as const,
+
+  inner_mouth_left: 78 as const,
+  inner_mouth_right: 308 as const,
+
+  right_cheek_outer: 138 as const,
+  left_cheek_outer: 367 as const,
+
+  // zygomatic bone (颧骨)
+  right_zygomatic: 50 as const,
+  left_zygomatic: 280 as const,
 }
 
 export const faceBlendshapes = [
