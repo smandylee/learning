@@ -28,7 +28,7 @@ let num_boxes = 336
 let num_keypoints = 6
 
 /* tongue box model v3, crop mouth portion from mediapipe face landmarker */
-let model_path = '/saved_models/tongue_models/tongue_detector/v1.7/model.json'
+let model_path = '/saved_models/tongue_model/tongue_detector/v1.7/model.json'
 let img_width = 320
 let img_height = 256
 let num_classes = 1
@@ -139,8 +139,8 @@ export async function detectTongueLandmarks_v2(
 
   crop_context.drawImage(
     src,
-    crop_top,
     crop_left,
+    crop_top,
     crop_width,
     crop_height,
     0,
@@ -267,8 +267,8 @@ export async function detectTongueLandmarks(
 
   crop_context.drawImage(
     src,
-    crop_top,
     crop_left,
+    crop_top,
     crop_width,
     crop_height,
     0,
@@ -293,6 +293,25 @@ export async function detectTongueLandmarks(
   console.timeEnd('detect tongue')
 
   let box = result[0][0]
+
+  // Draw bounding box on the crop_canvas before generating the data URL
+  if (box) {
+    // Calculate bounding box coordinates relative to crop_canvas
+    let box_width = (box.width / img_width) * crop_width
+    let box_height = (box.height / img_height) * crop_height
+    let box_x = (box.x / img_width) * crop_width - box_width / 2
+    let box_y = (box.y / img_height) * crop_height - box_height / 2
+
+    // Set drawing styles
+    crop_context.strokeStyle = 'green'
+    crop_context.lineWidth = 3
+    crop_context.fillStyle = 'rgba(255, 0, 0, 0)' // transparent
+
+    // Draw rectangle
+    crop_context.fillRect(box_x, box_y, box_width, box_height)
+    crop_context.strokeRect(box_x, box_y, box_width, box_height)
+  }
+
   // FIXME, correct the crop box, looks like the x,y axis is inverted
   let input = crop_canvas.toDataURL('image/jpeg')
   window.open(input)
