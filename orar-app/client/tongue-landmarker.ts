@@ -8,7 +8,7 @@ import {
 } from 'yolo-helpers/dist/browser'
 import { ActionFormula, cropMouthRegion } from './action-analyser'
 
-/* tongue model v1 */
+/* tongue pose model v1 */
 /*
 let img_width = 640
 let img_height = 640
@@ -17,7 +17,7 @@ let num_keypoints = 5
 let num_boxes = 8400
 */
 
-/* tongue model v2, crop mouth portion from mediapipe face landmarker */
+/* tongue pose model v2, crop mouth portion from mediapipe face landmarker */
 /*
 let img_width = 128
 let img_height = 128
@@ -27,16 +27,12 @@ let num_boxes = 336
 */
 let num_keypoints = 6
 
-/* tongue model v3, crop mouth portion from mediapipe face landmarker */
+/* tongue box model v3, crop mouth portion from mediapipe face landmarker */
+let model_path = '/saved_models/tongue_models/tongue_detector/v1.7/model.json'
 let img_width = 320
-// let img_height = 256
-let img_height = 320
+let img_height = 256
 let num_classes = 1
 let num_boxes = 1334
-//  TODO train it, now using base model for the flow
-// img_width = 640
-// img_height = 640
-// num_classes = 80
 
 export let config = {
   img_width,
@@ -47,11 +43,7 @@ export let config = {
 export type TongueLandmarker = tf.GraphModel
 
 export async function createTongueLandmarker(): Promise<TongueLandmarker> {
-  let modelPath = './saved_models/tongue_models/tongue_landmarker/v2/model.json'
-  modelPath = '/saved_models/yolo-demo/yolo11n/model.json'
-  modelPath = './saved_models/tongue_models/tongue_landmarker/v3/model.json'
-  // modelPath = './saved_models/seg_best_web_model/model.json'
-  let tongueModel = await tf.loadGraphModel(modelPath)
+  let tongueModel = await tf.loadGraphModel(model_path)
   return tongueModel
 }
 
@@ -257,7 +249,10 @@ export async function detectTongueLandmarks(
   src_height: number,
 ): Promise<TongueLandmarkerResult> {
   let faceLandmarks = faceLandmarkerResult.faceLandmarks[0]
-  if (!faceLandmarks) return { tongue_landmarks: [] }
+  if (!faceLandmarks) {
+    // face landmarks not detected
+    return { tongue_landmarks: [] }
+  }
 
   // crop mouth
   let crop_rect = cropMouthRegion(faceLandmarks)
@@ -293,10 +288,19 @@ export async function detectTongueLandmarks(
     tf,
     num_classes,
     maxOutputSize: 1,
+    scoreThreshold: 0.5,
   })
   console.timeEnd('detect tongue')
 
   let box = result[0][0]
+  // FIXME, correct the crop box, looks like the x,y axis is inverted
+  let input = crop_canvas.toDataURL('image/jpeg')
+  window.open(input)
+  console.log({ box })
+  if (!box) {
+    // not high enough confidence
+    return { tongue_landmarks: [] }
+  }
 
   let box_width = (box.width / img_width) * crop_width
   let box_height = (box.height / img_height) * crop_height
