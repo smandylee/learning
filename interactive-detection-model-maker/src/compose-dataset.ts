@@ -178,10 +178,19 @@ flip_idx: ${toString(flip_idx)}
       function renderLabel() {
         if (task == 'pose') {
           let class_idx = 0
-          let center_x = 0.5
-          let center_y = 0.5
-          let width = 1
-          let height = 1
+
+          let min_x = Math.min(...keypoints.map(point => point.x))
+          let max_x = Math.max(...keypoints.map(point => point.x))
+
+          let min_y = Math.min(...keypoints.map(point => point.y))
+          let max_y = Math.max(...keypoints.map(point => point.y))
+
+          let center_x = (min_x + max_x) / 2
+          let center_y = (min_y + max_y) / 2
+
+          let width = env.INFER_BOUNDING_BOX_WIDTH_RATE + (max_x - min_x)
+          let height = env.INFER_BOUNDING_BOX_HEIGHT_RATE + (max_y - min_y)
+
           return `${class_idx} ${center_x} ${center_y} ${width} ${height} ${keypoints
             .map(point => `${point.x} ${point.y}`)
             .join(' ')}`
