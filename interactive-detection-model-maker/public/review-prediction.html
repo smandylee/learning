@@ -53,8 +53,11 @@
     <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
-      <button id="reload-button" style="margin-inline-start: 0.5rem">
-        Reload
+      <button id="annotated-button" style="margin-inline-start: 0.5rem">
+        Load Annotated
+      </button>
+      <button id="unannotated-button" style="margin-inline-start: 0.5rem">
+        Load Unannotated
       </button>
     </div>
     <div class="remark">
@@ -72,13 +75,15 @@
     </div>
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
+      let { detectMouth } = await import('./plugins/detect-mouth.js')
       let { detectKeypoints } = await import('./plugins/detect-keypoint.js')
 
       init(async () => {
         let dom = {
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
-          reload_button: querySelector('#reload-button'),
+          annotated_button: querySelector('#annotated-button'),
+          unannotated_button: querySelector('#unannotated-button'),
           sample_list: querySelector('#sample-list'),
           sample_template: querySelector('#sample-list .sample'),
         }
@@ -96,15 +101,19 @@
         dom.image_size.oninput = updateSampleSize
         updateSampleSize()
 
+        let global_epoch = 0
         async function loadList({ mode }) {
+          global_epoch++
+          let current_epoch = global_epoch
           let { samples, infer_box_width, infer_box_height } = await get(
             '/predictions/review',
+            { type: mode },
           )
           dom.sample_list.textContent = ''
           for (let bounding_box of samples) {
             let node = dom.sample_template.cloneNode(true)
             let image = node.querySelector('img')
-            if (mode == 'reload') {
+            if (mode != 'init') {
               image.style.height = '0'
             }
             let canvas = node.querySelector('canvas')
@@ -115,6 +124,13 @@
               image.src = bounding_box.image
             })
             async function onload() {
+              if (!bounding_box.width || !bounding_box.height) {
+                let mouth = await detectMouth(image)
+                bounding_box.width = mouth.width
+                bounding_box.height = mouth.height
+                bounding_box.x = mouth.left + mouth.width / 2
+                bounding_box.y = mouth.top + mouth.height / 2
+              }
               let x = bounding_box.x * image.naturalWidth
               let y = bounding_box.y * image.naturalHeight
               let width = bounding_box.width * image.naturalWidth
@@ -189,6 +205,9 @@
                 }, 'image/jpeg')
               }
             }
+            if (current_epoch != global_epoch) {
+              return
+            }
             dom.sample_list.appendChild(node)
             sortByConfidence()
           }
@@ -205,7 +224,8 @@
             })
         }
 
-        dom.reload_button.onclick = () => loadList({ mode: 'reload' })
+        dom.annotated_button.onclick = () => loadList({ mode: 'annotated' })
+        dom.unannotated_button.onclick = () => loadList({ mode: 'unannotated' })
         await loadList({ mode: 'init' })
       })
     </script>

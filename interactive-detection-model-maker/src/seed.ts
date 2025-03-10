@@ -9,6 +9,7 @@ import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
 import { scanVideoDuration } from './scan-duration'
 import { rename } from 'fs/promises'
+import { populateImage } from './sample-video-frame'
 
 let parser = object({
   videos: array(
@@ -141,6 +142,15 @@ async function main() {
       })
       row = proxy.video[id]
       await scanVideoDuration(row)
+    }
+    timer.tick()
+  }
+
+  timer.next('populate images')
+  timer.setEstimateProgress(proxy.image.length)
+  for (let image of proxy.image) {
+    if (!existsSync(image.path)) {
+      await populateImage(image)
     }
     timer.tick()
   }

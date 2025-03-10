@@ -115,7 +115,9 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
 
   defGet('/annotations/review', () => getAnnotationsForReview({ timer }))
 
-  defGet('/predictions/review', () => getPredictionsForReview({ timer }))
+  defGet('/predictions/review', req =>
+    getPredictionsForReview({ timer, query: req.query }),
+  )
 
   let server = await new Promise<Server>((resolve, reject) => {
     let server = app
