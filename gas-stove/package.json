@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/app.js",
+    "dev": "esbuild --watch src/app.ts --bundle --outfile=dist/ta.js",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo"

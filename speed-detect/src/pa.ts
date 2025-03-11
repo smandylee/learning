@@ -7,7 +7,9 @@ import {
   span,
   text,
 } from 'dom-proxy'
-import { fireConfetti, fireEmoji, fireStar } from './confetti'
+import { confettiConfig, fireConfetti, fireEmoji, fireStar } from './confetti'
+
+confettiConfig.rate = 0.1
 
 const levels = [
   [1.8, fireStar] as const,

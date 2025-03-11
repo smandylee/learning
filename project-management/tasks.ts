@@ -16,14 +16,16 @@ tasks.push({
   deadline: '2025-03-14',
   desc: [
     '(high priority)',
-    '1 open jaw',
-    '2 jaw left',
-    '3 jaw right',
+    '1 open jaw', // test using mouth, as jaw position is not accurate
+    // '2 jaw left',
+    // '3 jaw right',
+    '2 tongue right',
+    '3 tongue left',
     '4 lip retraction',
     '5 tongue right',
     '6 tongue left',
     '7 DDK',
-    '8 ah length',
+    '8 ah length', // test in app
     '(lower priority)',
     '9 face at rest',
     '10 lip protrusion',
@@ -32,6 +34,8 @@ tasks.push({
     {
       name: '1. Assessment',
       steps: [
+        { name: 'demo image / video for each actions' },
+        { name: 'store cannot detect cases', desc: ['show to clinicians'] },
         {
           name: 'Tongue Detection',
           steps: [
@@ -97,9 +101,35 @@ tasks.push({
         {
           name: 'Game UI',
           steps: [
-            { name: 'open jaw wide - eat apple', status: 'in-progress' },
-            { name: 'jaw left / right - push bacteria', status: 'todo' },
-            { name: 'lip retraction - brush tooth', status: 'todo' },
+            {
+              name: 'open jaw wide - eat apple',
+              status: 'in-progress',
+              steps: [
+                {
+                  name: 'hold when mouth is big',
+                  steps: [
+                    { name: 'e.g. hold 1 second switch to next photo' },
+                    { name: 'total 5 second, 5 images', desc: 'the apple is bitten after each second' },
+                  ],
+                },
+                { name: 'show both size and duration to clinician' },
+              ],
+            },
+            {
+              name: 'jaw left / right - push bacteria',
+              status: 'todo',
+              desc: ["don't be too hard"],
+              steps: [{ name: 'bacteria move away after trigger' }],
+            },
+            {
+              name: 'lip retraction - brush tooth',
+              status: 'todo',
+              steps: [
+                { name: 'add sound effect' },
+                { name: 'move tooth brush' },
+                { name: 'add white bubble', desc: 'lower priority' },
+              ],
+            },
             {
               name: 'tongue left / right - lick rice / candy on face',
               status: 'todo',
@@ -110,14 +140,54 @@ tasks.push({
                 {
                   name: '/pa/ - pop bubble paper',
                   status: 'in-progress',
-                  steps: [{ name: 'make the bubble more visible', desc: 'in darker gray color' }],
+                  steps: [
+                    {
+                      name: 'make the bubble more visible',
+                      desc: 'in darker gray color',
+                    },
+                    {
+                      name: 'show accuracy in color',
+                      steps: [
+                        { name: 'accurate -> colorful, like candy crush' },
+                        { name: 'not accurate -> plain color (black or gray)' },
+                      ],
+                    },
+                  ],
                 },
                 {
                   name: '/ta/ gas stove',
                   status: 'in-progress',
-                  steps: [{ name: 'fix the flame position' }],
+                  steps: [
+                    { name: 'fix the flame position' },
+                    {
+                      name: 'show accuracy',
+                      steps: [{ name: 'in color' }, { name: 'in size' }],
+                    },
+                  ],
                 },
-                { name: '/ka/ - doll smile', status: 'todo' },
+                {
+                  name: '/ka/ - doll smile',
+                  status: 'todo',
+                  steps: [
+                    {
+                      name: 'make the doll more cartoon feel',
+                      desc: ['current one looks terrible', 'use simple doll', 'use emoji, 5 level, no sad face'],
+                    },
+                    { name: 'show total count to clinician' },
+                    { name: 'show average accuracy to clinician' },
+                  ],
+                },
+                {
+                  name: '/ah/ coin pusher',
+                  steps: [
+                    { name: 'make the coin shinny' },
+                    { name: 'make the coin looks more like 3D' },
+                    { name: 'add more coin, some overlap' },
+                    { name: 'make background more colorful, not plain color' },
+                    { name: 'allow mute' },
+                    { name: '3D perspective, bigger when closer', desc: 'lower priority' },
+                  ],
+                },
               ],
             },
             { name: 'vowel elongation - push coin', status: 'todo' },
@@ -146,6 +216,13 @@ tasks.push({
                   desc: 'phone, email, address, etc.',
                 },
                 { name: 'support optional remarks' },
+                {
+                  name: 'auto create corresponding user record',
+                  desc: 'not only patient record',
+                  steps: [
+                    { name: 'auto generate unique username', desc: 'do not link to personal data, e.g. nickname' },
+                  ],
+                },
               ],
             },
             {
@@ -191,7 +268,11 @@ tasks.push({
               ],
               steps: [
                 { name: 'Which actions to train', status: 'done' },
-                { name: 'How many days per week', status: 'todo' },
+                {
+                  name: 'How many days per week',
+                  status: 'in-progress',
+                  desc: ['only specify how many days, not which days'],
+                },
                 { name: 'How many times per day', status: 'done' },
                 { name: 'What is the target score', status: 'todo' },
               ],
@@ -208,7 +289,9 @@ tasks.push({
               desc: ['for today', 'for this week'],
               steps: [
                 { name: 'show days (done/total) of current week' },
-                { name: 'press start training will count today as participating' },
+                {
+                  name: 'press start training will count today as participating',
+                },
                 { name: 'show times (done/total) of current day' },
               ],
             },
@@ -221,8 +304,15 @@ tasks.push({
           desc: 'No need to keep record, only show result on website',
           steps: [
             { name: 'show training game' },
-            { name: 'ask gender, age, make them optional', desc: 'set the target score based on gender and age' },
-            { name: 'show result after game', desc: 'do not display historical score' },
+            {
+              name: 'ask gender, age, make them optional',
+              desc: 'set the target score based on gender and age',
+            },
+            { name: 'ask medical history', desc: 'like the demographic form' },
+            {
+              name: 'show result after game',
+              desc: 'do not display historical score',
+            },
             {
               name: 'store game stats',
               desc: ['include device id, age, gender, timestamp, action id, score, time used'],
@@ -237,6 +327,25 @@ tasks.push({
         {
           name: 'check / plan storage fee',
           desc: ['above 1.5w need quotation', 'below 1.5w can pay directly'],
+        },
+      ],
+    },
+    {
+      name: '5. soft launch',
+      desc: ['in booth, helper ask demographic questions, help elderly setup account'],
+      steps: [
+        {
+          name: 'verify code (sms or code)',
+          desc: [
+            'allow 5 minutes expire',
+            'send sms before filling demographic form',
+            'sms for elderly',
+            'email for clinician',
+          ],
+        },
+        {
+          name: 'allow helper manually skip sms verify',
+          desc: 'helper call the phone number',
         },
       ],
     },
