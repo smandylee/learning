@@ -82,7 +82,7 @@ async function loadTongueModel() {
 
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
-    win.face_landmarker = await createFaceLandmarker()
+    win.face_landmarker = await createFaceLandmarker({ runningMode: 'VIDEO' })
   }
   return win.face_landmarker
 }

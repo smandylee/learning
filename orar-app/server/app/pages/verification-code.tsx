@@ -693,6 +693,7 @@ async function checkEmailVerificationCode(
             nickname: null,
             fullname: null,
             gender: null,
+            is_muted: null,
           })
         // update email after verification
         let user = proxy.user[user_id]
@@ -803,6 +804,7 @@ async function checkSMSVerificationCode(
             nickname: null,
             fullname: null,
             gender: null,
+            is_muted: null,
           })
         // update tel after verification
         let user = proxy.user[user_id]

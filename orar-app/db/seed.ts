@@ -644,7 +644,10 @@ for (let action_id = 1; action_id <= 5; action_id++) {
     seedRow(
       proxy.training_plan,
       { action_id, patient_id: patient.id! },
-      { train_times: 3 },
+      {
+        days_per_week: 5,
+        times_per_day: 3,
+      },
     )
   }
 }

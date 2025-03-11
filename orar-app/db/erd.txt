@@ -220,7 +220,8 @@ training_plan
 id integer PK
 patient_id integer FK >- patient.id
 action_id integer FK >- action.id
-train_times integer
+days_per_week integer
+times_per_day integer
 
 
 # zoom: 1.000

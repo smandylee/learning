@@ -13,9 +13,12 @@ import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
 import { Locale } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
-import { progressText } from '../format/progress.js'
+import {
+  formatWeeklyProgress,
+  formatDailyProgress,
+} from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
-import { getTrainingTimes, saveTrainingTimes } from '../store/training.js'
+import { getTrainingPlan, saveTrainingPlan } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { d2, number, object } from 'cast.ts'
@@ -26,6 +29,7 @@ import { formatActionDesc } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
+import { DAY } from '@beenotung/tslib/time.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -60,6 +64,17 @@ let style = Style(/* css */ `
   align-items: center;
   gap: 0.25rem;
   margin-bottom: 0.25rem;
+}
+
+ion-accordion[value="edit-training-plan"] {
+  border-radius: 0.5rem;
+}
+
+.edit-training-plan-form {
+  margin: 0.5rem;
+  outline: 0.5rem solid var(--ion-color-light);
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
 }
 
 [data-state="not-performed"] .diagnose--record-score-container ion-badge {
@@ -142,6 +157,21 @@ function updateModalMessage() {
       remark,
     })
   }, 500)
+}
+function updateTrainingPlan(event) {
+  let target = event.target
+  let patient_id = target.closest('[data-patient-id]').dataset.patientId
+  let action_id = target.closest('[data-action-id]').dataset.actionId
+  let list = target.closest('ion-list')
+  let days_per_week = list.querySelector('[name="days_per_week"]').value
+  let times_per_day = list.querySelector('[name="times_per_day"]').value
+  let url = target.closest('[data-url]').dataset.url
+  emit(url, {
+    patient_id,
+    action_id,
+    days_per_week,
+    times_per_day,
+  })
 }
 `)
 
@@ -293,62 +323,149 @@ where action_id = :action_id
 order by submit_time desc
 `)
 
-export let count_all_action_perform = db.prepare<
+// TODO weekly perform count should only include completed days?
+
+// used to count daily and weekly progress
+let count_all_action_perform = db.prepare<
   {
     patient_id: number
-    date_start_time: number
+    start_time: number
     is_training: number
     is_diagnosis: number
   },
   {
     action_id: number
-    perform_count: number
+    submit_time_json: string // e.g. [null] or [1738750639732, 1738750681645]
   }
 >(/* sql */ `
 select
-	action.id as action_id
-, count(action_perform.id) as perform_count
+  action.id as action_id
+, json_group_array(submit_time) as submit_time_json
 from action
 left join action_perform
  on action_perform.action_id = action.id
 and action_perform.is_training = :is_training
 and action_perform.is_diagnosis = :is_diagnosis
 and patient_id = :patient_id
-and submit_time >= :date_start_time
+and submit_time >= :start_time
 group by action.id
 `)
 
-export let count_action_perform = db
-  .prepare<
-    {
-      patient_id: number
-      date_start_time: number
-      is_training: number
-      is_diagnosis: number
-      action_id: number
-    },
-    number
-  >(
-    /* sql */ `
+// used to count daily and weekly progress
+let count_action_perform = db.prepare<
+  {
+    patient_id: number
+    start_time: number
+    is_training: number
+    is_diagnosis: number
+    action_id: number
+  },
+  {
+    submit_time_json: string // e.g. [null] or [1738750639732, 1738750681645]
+  }
+>(/* sql */ `
 select
-  count(action_perform.id) as perform_count
+  json_group_array(submit_time) as submit_time_json
 from action
 left join action_perform
  on action_perform.action_id = action.id
 and action_perform.is_training = :is_training
 and action_perform.is_diagnosis = :is_diagnosis
 and patient_id = :patient_id
-and submit_time >= :date_start_time
+and submit_time >= :start_time
 where action.id = :action_id
-`,
-  )
-  .pluck()
+`)
+
+export type ActionPerformCounts = {
+  // how many times performed today
+  daily_perform_count: number
+  // how many times performed each day in the week
+  times_performed: number[]
+}
+
+export function groupActionPerformByDay(
+  row: { submit_time_json: string } | undefined,
+): ActionPerformCounts {
+  let submit_times: number[] = JSON.parse(row?.submit_time_json || '[]')
+  let date_start_time = get_date_start_time()
+
+  let daily_perform_count = 0
+  let times_performed: number[] = []
+
+  for (let submit_time of submit_times) {
+    // skip null records
+    if (!submit_time) continue
+
+    let date = new TimezoneDate(submit_time)
+    date.timezone = +8
+    let day_of_week = date.getDay()
+    let count = times_performed[day_of_week] || 0
+    times_performed[day_of_week] = count + 1
+
+    if (submit_time >= date_start_time) {
+      daily_perform_count++
+    }
+  }
+
+  return {
+    daily_perform_count,
+    times_performed,
+  }
+}
+
+export function countActionPerform(args: {
+  patient_id: number
+  type: DetectionType
+  action_id: number
+}): ActionPerformCounts {
+  let { patient_id, type, action_id } = args
+
+  let row = count_action_perform.get({
+    patient_id,
+    is_training: type === 'training' ? 1 : 0,
+    is_diagnosis: type === 'diagnose' ? 1 : 0,
+    start_time: get_week_start_time(),
+    action_id,
+  })
+
+  return groupActionPerformByDay(row)
+}
+
+export function countAllActionPerform(args: {
+  patient_id: number
+  type: DetectionType
+}): Array<ActionPerformCounts & { action_id: number }> {
+  let { patient_id, type } = args
+
+  let rows = count_all_action_perform.all({
+    patient_id,
+    is_training: type === 'training' ? 1 : 0,
+    is_diagnosis: type === 'diagnose' ? 1 : 0,
+    start_time: get_week_start_time(),
+  })
+
+  return rows.map(row => {
+    let counts = groupActionPerformByDay(row)
+    return {
+      action_id: row.action_id,
+      ...counts,
+    }
+  })
+}
 
 export function get_date_start_time() {
   let date_start = new TimezoneDate()
   date_start.timezone = +8
   date_start.setHours(0, 0, 0, 0)
   return date_start.getTime()
+}
+
+export function get_week_start_time() {
+  let date_start = new TimezoneDate()
+  date_start.timezone = +8
+  date_start.setHours(0, 0, 0, 0)
+  let day_of_week = date_start.getDay()
+  return date_start.getTime() - day_of_week * DAY
 }
 
 function get_action_score_chart_data(query: {
@@ -373,14 +490,8 @@ function get_action_score_chart_data(query: {
     }))
     .sort((a, b) => a.submit_time - b.submit_time)
 
-  // Get training times required for this action
-  let train_times = getTrainingTimes({
-    patient_id: query.patient_id,
-    action_id: query.action_id,
-  })
-
-  // Only show chart if all attempts are completed
-  if (rows.length >= train_times) {
+  // Only defined if it has performed at least once
+  if (rows.length > 0) {
     for (let row of rows) {
       let date = new TimezoneDate(row.submit_time)
       date.timezone = +8
@@ -433,15 +544,13 @@ function Main(
       </div>
     )
   }
-  let actions = count_all_action_perform.all({
+  let actionPerforms = countAllActionPerform({
     patient_id,
-    date_start_time: get_date_start_time(),
-    is_training: type === 'training' ? 1 : 0,
-    is_diagnosis: type === 'diagnose' ? 1 : 0,
+    type,
   })
   return (
     <>
-      <ion-list>
+      <ion-list data-patient-id={patient_id}>
         <ion-list-header>
           <Locale
             en={title + ' Actions'}
@@ -450,318 +559,436 @@ function Main(
           />
         </ion-list-header>
         {ChartScript}
-        {mapArray(actions, ({ action_id, perform_count }, index) => {
-          let train_times = getTrainingTimes({
-            patient_id,
-            action_id,
-          })
-          if (type === 'training' && !train_times) {
-            /* skip actions that is not assigned with training times */
-            return null
-          }
-          let action = proxy.action[action_id]
-          let last_perform_id = select_last_perform.get({
-            action_id,
-            patient_id,
-            is_diagnosis: type === 'diagnose' ? 1 : 0,
-            is_training: type === 'training' ? 1 : 0,
-          })
-          let last_perform = last_perform_id
-            ? proxy.action_perform[last_perform_id]
-            : null
-
-          function renderDiagnoseRecord() {
-            let records = select_diagnose_record.all({
+        {mapArray(
+          actionPerforms,
+          ({ action_id, daily_perform_count, times_performed }, index) => {
+            let train_plan = getTrainingPlan({
+              patient_id,
+              action_id,
+            })
+            if (type === 'training' && !train_plan) {
+              /* skip actions that is not assigned with training plan */
+              return null
+            }
+            let weeklyProgress = !train_plan
+              ? null
+              : formatWeeklyProgress(
+                  {
+                    times_performed,
+                    days_per_week: train_plan.days_per_week,
+                    times_per_day: train_plan.times_per_day,
+                  },
+                  context,
+                )
+            let dailyProgress = !train_plan
+              ? null
+              : formatDailyProgress(
+                  {
+                    daily_perform_count,
+                    times_per_day: train_plan.times_per_day,
+                  },
+                  context,
+                )
+            let action = proxy.action[action_id]
+            let last_perform_id = select_last_perform.get({
               action_id,
               patient_id,
+              is_diagnosis: type === 'diagnose' ? 1 : 0,
+              is_training: type === 'training' ? 1 : 0,
             })
-            let url = toRouteUrl(routes, '/action-perform/final', {
-              params: {
-                id: records,
-              },
-            })
-            let selected_record =
-              records.find(record => record.is_final) ||
-              records[records.length - 1]
-            let state = getActionPerformState(
-              selected_record ? proxy.action_perform[selected_record.id] : null,
-            )
-            return (
-              /* 
+            let last_perform = last_perform_id
+              ? proxy.action_perform[last_perform_id]
+              : null
+
+            function renderDiagnoseRecord() {
+              let records = select_diagnose_record.all({
+                action_id,
+                patient_id,
+              })
+              let url = toRouteUrl(routes, '/action-perform/final', {
+                params: {
+                  id: records,
+                },
+              })
+              let selected_record =
+                records.find(record => record.is_final) ||
+                records[records.length - 1]
+              let state = getActionPerformState(
+                selected_record
+                  ? proxy.action_perform[selected_record.id]
+                  : null,
+              )
+              return (
+                /* 
                     - not performed
                     - performed: normal
                     - performed: abnormal
                     - performed: outlier
                   */
-              <div data-state={state}>
-                <div class="diagnose--record-score-container">
-                  <div>
-                    <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
-                    {action.min_score} - {action.max_score}){' '}
+                <div data-state={state}>
+                  <div class="diagnose--record-score-container">
+                    <div>
+                      <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
+                      {action.min_score} - {action.max_score}){' '}
+                    </div>
+                    <ion-badge
+                      color="primary"
+                      fill="outline"
+                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                    >
+                      <span data-word-state="not-performed">
+                        <Locale
+                          en="Not performed"
+                          zh_hk="未進行"
+                          zh_cn="未进行"
+                        />
+                      </span>
+                      <span data-word-state="normal">
+                        <Locale en="Normal" zh_hk="正常" zh_cn="正常" />
+                      </span>
+                      <span data-word-state="abnormal">
+                        <Locale en="Abnormal" zh_hk="異常" zh_cn="异常" />
+                      </span>
+                      <span data-word-state="outlier">
+                        <Locale en="Outlier" zh_hk="異常值" zh_cn="异常值" />
+                      </span>
+                    </ion-badge>
                   </div>
-                  <ion-badge
-                    color="primary"
-                    fill="outline"
-                    style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                  >
-                    <span data-word-state="not-performed">
+                  <div>
+                    <select
+                      class="diagnose--record-select"
+                      onchange={`emit("${url}", event.target.value)`}
+                    >
+                      {/* <option> - </option> */}
+                      {mapArray(records, record => {
+                        return (
+                          <option
+                            value={record.id}
+                            selected={
+                              record == selected_record ? '' : undefined
+                            }
+                          >
+                            {record.score} -{' '}
+                            {formatDateTimeText(
+                              {
+                                time: record.submit_time,
+                                options: {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
+                                },
+                              },
+                              context,
+                            )}
+                          </option>
+                        )
+                      })}
+                    </select>
+                  </div>
+                </div>
+              )
+            }
+            return (
+              <ion-card data-action-id={action_id}>
+                <ion-card-header>
+                  <ion-card-title class="d-flex">
+                    <span
+                      class="flex-grow"
+                      style="flex-shrink: 0; max-width: 100%"
+                    >
+                      <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                      {index + 1}:{' '}
                       <Locale
-                        en="Not performed"
-                        zh_hk="未進行"
-                        zh_cn="未进行"
+                        en={action.name_en}
+                        zh_hk={action.name_zh_hk}
+                        zh_cn={action.name_zh_cn}
                       />
                     </span>
-                    <span data-word-state="normal">
-                      <Locale en="Normal" zh_hk="正常" zh_cn="正常" />
-                    </span>
-                    <span data-word-state="abnormal">
-                      <Locale en="Abnormal" zh_hk="異常" zh_cn="异常" />
-                    </span>
-                    <span data-word-state="outlier">
-                      <Locale en="Outlier" zh_hk="異常值" zh_cn="异常值" />
-                    </span>
-                  </ion-badge>
-                </div>
-                <div>
-                  <select
-                    class="diagnose--record-select"
-                    onchange={`emit("${url}", event.target.value)`}
-                  >
-                    {/* <option> - </option> */}
-                    {mapArray(records, record => {
-                      return (
-                        <option
-                          value={record.id}
-                          selected={record == selected_record ? '' : undefined}
+                    {(type === 'diagnose' || role === 'clinician') &&
+                    !last_perform ? (
+                      <div>
+                        <ion-badge
+                          color="dark"
+                          fill="outline"
+                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                         >
-                          {record.score} -{' '}
-                          {formatDateTimeText(
-                            {
-                              time: record.submit_time,
-                              options: {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                second: '2-digit',
-                                hour12: true,
-                              },
-                            },
-                            context,
-                          )}
-                        </option>
-                      )
-                    })}
-                  </select>
-                </div>
-              </div>
-            )
-          }
-          return (
-            <ion-card data-action-id={action_id}>
-              <ion-card-header>
-                <ion-card-title class="d-flex">
-                  <span class="flex-grow" style="flex-shrink: 0">
-                    <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
-                    {index + 1}:{' '}
-                    <Locale
-                      en={action.name_en}
-                      zh_hk={action.name_zh_hk}
-                      zh_cn={action.name_zh_cn}
-                    />
-                  </span>
-                  {(type === 'diagnose' || role === 'clinician') &&
-                  !last_perform ? (
+                          <Locale
+                            en="Not performed today"
+                            zh_hk="今日未進行"
+                            zh_cn="今天未进行"
+                          />
+                        </ion-badge>
+                      </div>
+                    ) : null}
+                  </ion-card-title>
+                </ion-card-header>
+                <ion-card-content>
+                  <div>
+                    {role === 'clinician' ? (
+                      <>
+                        <div class="action--labels">
+                          {action.is_oral_motor ? (
+                            <ion-badge color="light">
+                              <Locale
+                                en="Oral motor"
+                                zh_hk="口肌"
+                                zh_cn="口肌"
+                              />
+                            </ion-badge>
+                          ) : null}
+                          {action.is_tongue ? (
+                            <ion-badge color="light">
+                              <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
+                            </ion-badge>
+                          ) : null}
+                          {action.is_speech ? (
+                            <ion-badge color="light">
+                              <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
+                            </ion-badge>
+                          ) : null}
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                  {type === 'training' ? (
                     <div>
                       <ion-badge
-                        color="dark"
-                        fill="outline"
+                        hidden={!weeklyProgress}
+                        class="progress-text"
+                        data-progress-type="weekly"
+                        color={
+                          weeklyProgress?.weekly_completed ? 'success' : 'light'
+                        }
                         style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                       >
-                        <Locale
-                          en="Not performed today"
-                          zh_hk="今日未進行"
-                          zh_cn="今天未进行"
-                        />
+                        {weeklyProgress?.text}
+                      </ion-badge>
+                      <ion-badge
+                        hidden={!dailyProgress}
+                        class="progress-text"
+                        data-progress-type="daily"
+                        color={
+                          dailyProgress?.daily_completed ? 'success' : 'light'
+                        }
+                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      >
+                        {dailyProgress?.text}
                       </ion-badge>
                     </div>
                   ) : null}
-                </ion-card-title>
-              </ion-card-header>
-              <ion-card-content>
-                <div>
+                  {role === 'clinician' ? (
+                    <p class="action--desc">
+                      {formatActionDesc(type, action, context)}
+                    </p>
+                  ) : null}
                   {role === 'clinician' ? (
                     <>
-                      <div class="action--labels">
-                        {action.is_oral_motor ? (
-                          <ion-badge color="light">
-                            <Locale en="Oral motor" zh_hk="口肌" zh_cn="口肌" />
-                          </ion-badge>
-                        ) : null}
-                        {action.is_tongue ? (
-                          <ion-badge color="light">
-                            <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
-                          </ion-badge>
-                        ) : null}
-                        {action.is_speech ? (
-                          <ion-badge color="light">
-                            <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
-                          </ion-badge>
-                        ) : null}
-                      </div>
+                      <ion-accordion-group>
+                        <ion-accordion value="edit-training-plan">
+                          <ion-item slot="header" color="light">
+                            <ion-label>
+                              <Locale
+                                en="Adjust Training Plan"
+                                zh_hk="調整訓練計劃"
+                                zh_cn="调整训练计划"
+                              />
+                            </ion-label>
+                          </ion-item>
+                          <div slot="content" class="edit-training-plan-form">
+                            <ion-list>
+                              <ion-item class="ion-margin-bottom">
+                                <ion-input
+                                  type="number"
+                                  name="days_per_week"
+                                  value={train_plan?.days_per_week}
+                                  label={Locale(
+                                    {
+                                      en: 'Days per week',
+                                      zh_hk: '每週訓練天數',
+                                      zh_cn: '每周训练天数',
+                                    },
+                                    context,
+                                  )}
+                                  min="0"
+                                  max="7"
+                                />
+                              </ion-item>
+                              <ion-item class="ion-margin-bottom">
+                                <ion-input
+                                  type="number"
+                                  name="times_per_day"
+                                  value={train_plan?.times_per_day}
+                                  label={Locale(
+                                    {
+                                      en: 'Times per day',
+                                      zh_hk: '每日訓練次數',
+                                      zh_cn: '每日训练次数',
+                                    },
+                                    context,
+                                  )}
+                                  min="0"
+                                />
+                              </ion-item>
+                              {/* TODO add training target score */}
+                            </ion-list>
+                            <div class="ion-padding-horizontal ion-padding-bottom">
+                              <ion-button
+                                expand="block"
+                                color="primary"
+                                shape="round"
+                                data-url={toRouteUrl(
+                                  routes,
+                                  '/training-plan/save',
+                                )}
+                                onclick={`updateTrainingPlan(event)`}
+                              >
+                                <Locale en="Save" zh_hk="保存" zh_cn="保存" />
+                              </ion-button>
+                            </div>
+                          </div>
+                        </ion-accordion>
+                      </ion-accordion-group>
                     </>
                   ) : null}
-                </div>
-                {type === 'training' ? (
-                  <div>
-                    <ion-badge
-                      class="progress-text"
-                      color={perform_count >= train_times ? 'success' : 'light'}
+                  {type === 'training' && daily_perform_count > 0 ? (
+                    <div class="daily-chart">
+                      {(() => {
+                        let chartData = get_action_score_chart_data({
+                          action_id,
+                          patient_id,
+                          date_start_time: get_date_start_time(),
+                        })
+                        let train_times = getTrainingPlan({
+                          action_id,
+                          patient_id,
+                        })
+                        if (!chartData) return null
+                        return (
+                          <>
+                            <Chart
+                              canvas_id={`action_${action_id}_daily_chart`}
+                              type="line"
+                              data_labels={chartData.labels}
+                              datasets={chartData.datasets}
+                            />
+                            <table class="score--table">
+                              <thead>
+                                <tr>
+                                  <th>
+                                    <Locale
+                                      en="Count"
+                                      zh_hk="次數"
+                                      zh_cn="次数"
+                                    />
+                                  </th>
+                                  <th>
+                                    <Locale
+                                      en="Max"
+                                      zh_hk="最高"
+                                      zh_cn="最高"
+                                    />
+                                  </th>
+                                  <th>
+                                    <Locale
+                                      en="Min"
+                                      zh_hk="最低"
+                                      zh_cn="最低"
+                                    />
+                                  </th>
+                                  <th>
+                                    <Locale
+                                      en="Avg"
+                                      zh_hk="平均"
+                                      zh_cn="平均"
+                                    />
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td
+                                    style={
+                                      !train_plan
+                                        ? undefined
+                                        : chartData.stats.count <
+                                            train_plan.times_per_day
+                                          ? 'color:red'
+                                          : 'color:green'
+                                    }
+                                  >
+                                    {chartData.stats.count}
+                                  </td>
+                                  <td>{chartData.stats.max?.toFixed(2)}</td>
+                                  <td>{chartData.stats.min?.toFixed(2)}</td>
+                                  <td>{chartData.stats.avg?.toFixed(2)}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </>
+                        )
+                      })()}
+                    </div>
+                  ) : null}
+                  {type === 'diagnose' ? renderDiagnoseRecord() : null}
+                  {type === 'training' &&
+                  role === 'clinician' &&
+                  last_perform ? (
+                    <div class="action-chart">
+                      <ActionChart
+                        patient_id={patient_id}
+                        action_id={action_id}
+                        height={250}
+                      />
+                    </div>
+                  ) : null}
+                  {type === 'training' &&
+                  role == 'clinician' &&
+                  false ? null : (
+                    <IonButton
+                      expand="block"
+                      class="ion-margin-top"
+                      color={
+                        /* FIXME show in gray color for demo, should be skipping it if not need to train */
+                        type === 'training' && !train_plan
+                          ? 'medium'
+                          : type === 'training' &&
+                              daily_perform_count >= train_plan!.times_per_day
+                            ? 'success'
+                            : 'primary'
+                      }
+                      url={detectionUrl({
+                        patient: patient_id,
+                        action: action.id!,
+                        type,
+                      })}
+                      shape="round"
                       style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                     >
-                      {progressText({ perform_count, train_times }, context)}
-                    </ion-badge>
-                  </div>
-                ) : null}
-                {role === 'clinician' ? (
-                  <p class="action--desc">
-                    {formatActionDesc(type, action, context)}
-                  </p>
-                ) : null}
-                {role === 'clinician' ? (
-                  <ion-item class="ion-margin-bottom">
-                    <ion-input
-                      type="number"
-                      value={train_times}
-                      label={Locale(
-                        {
-                          en: 'Number of training',
-                          zh_hk: '訓練次數',
-                          zh_cn: '训练次数',
-                        },
-                        context,
+                      <ion-icon name="play-outline" slot="start" />
+                      {type === 'training' ? (
+                        <Locale
+                          en="Start Training"
+                          zh_hk="開始練習"
+                          zh_cn="开始训练"
+                        />
+                      ) : (
+                        <Locale
+                          en="Start Diagnosis"
+                          zh_hk="開始診斷"
+                          zh_cn="开始诊断"
+                        />
                       )}
-                      min="0"
-                    />
-                    <ion-button
-                      slot="end"
-                      onclick={`
-emit(
-  ${toRouteUrl(routes, '/training-plan/save', { json: true })},
-  {
-    patient_id: ${patient_id},
-    action_id: ${action_id},
-    train_times: this.closest('ion-item').querySelector('ion-input').value,
-  }
-)`}
-                    >
-                      <Locale en="Save" zh_hk="保存" zh_cn="保存" />
-                    </ion-button>
-                  </ion-item>
-                ) : null}
-                {type === 'training' &&
-                perform_count >= train_times &&
-                perform_count > 0 ? (
-                  <div class="daily-chart">
-                    {(() => {
-                      let chartData = get_action_score_chart_data({
-                        action_id,
-                        patient_id,
-                        date_start_time: get_date_start_time(),
-                      })
-                      if (!chartData) return null
-                      return (
-                        <>
-                          <Chart
-                            canvas_id={`action_${action_id}_daily_chart`}
-                            type="line"
-                            data_labels={chartData.labels}
-                            datasets={chartData.datasets}
-                          />
-                          <table class="score--table">
-                            <thead>
-                              <tr>
-                                <th>
-                                  <Locale
-                                    en="Count"
-                                    zh_hk="次數"
-                                    zh_cn="次数"
-                                  />
-                                </th>
-                                <th>
-                                  <Locale en="Max" zh_hk="最高" zh_cn="最高" />
-                                </th>
-                                <th>
-                                  <Locale en="Min" zh_hk="最低" zh_cn="最低" />
-                                </th>
-                                <th>
-                                  <Locale en="Avg" zh_hk="平均" zh_cn="平均" />
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr>
-                                <td>{chartData.stats.count}</td>
-                                <td>{chartData.stats.max?.toFixed(2)}</td>
-                                <td>{chartData.stats.min?.toFixed(2)}</td>
-                                <td>{chartData.stats.avg?.toFixed(2)}</td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </>
-                      )
-                    })()}
-                  </div>
-                ) : null}
-                {type === 'diagnose' ? renderDiagnoseRecord() : null}
-                {type === 'training' && role === 'clinician' && last_perform ? (
-                  <div class="action-chart">
-                    <ActionChart
-                      patient_id={patient_id}
-                      action_id={action_id}
-                      height={250}
-                    />
-                  </div>
-                ) : null}
-                {type === 'training' && role == 'clinician' && false ? null : (
-                  <IonButton
-                    expand="block"
-                    class="ion-margin-top"
-                    color={
-                      type === 'training' && perform_count >= train_times
-                        ? 'success'
-                        : 'primary'
-                      // 'primary'
-                    }
-                    url={detectionUrl({
-                      patient: patient_id,
-                      action: action.id!,
-                      type,
-                    })}
-                    shape="round"
-                    style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                  >
-                    <ion-icon name="play-outline" slot="start" />
-                    {type === 'training' ? (
-                      <Locale
-                        en="Start Training"
-                        zh_hk="開始練習"
-                        zh_cn="开始训练"
-                      />
-                    ) : (
-                      <Locale
-                        en="Start Diagnosis"
-                        zh_hk="開始診斷"
-                        zh_cn="开始诊断"
-                      />
-                    )}
-                  </IonButton>
-                )}
-              </ion-card-content>
-            </ion-card>
-          )
-        })}
+                    </IonButton>
+                  )}
+                </ion-card-content>
+              </ion-card>
+            )
+          },
+        )}
       </ion-list>
     </>
   )
@@ -869,7 +1096,8 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
 let saveTrainingPlanParser = object({
   patient_id: number(),
   action_id: number(),
-  train_times: number(),
+  days_per_week: number(),
+  times_per_day: number(),
 })
 
 function SaveTrainingPlan(attrs: {}, context: WsContext) {
@@ -877,31 +1105,67 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   if (role !== 'clinician') {
     throw 'Only clinicians can save training plan.'
   }
-  let { patient_id, action_id, train_times } = saveTrainingPlanParser.parse(
-    context.args![0],
+  let { patient_id, action_id, days_per_week, times_per_day } =
+    saveTrainingPlanParser.parse(context.args![0])
+  saveTrainingPlan({
+    patient_id,
+    action_id,
+    days_per_week,
+    times_per_day,
+  })
+  let { daily_perform_count, times_performed } = countActionPerform({
+    action_id,
+    patient_id,
+    type: 'training',
+  })
+  let weeklyProgress = formatWeeklyProgress(
+    {
+      days_per_week,
+      times_per_day,
+      times_performed,
+    },
+    context,
   )
-  saveTrainingTimes({ patient_id, action_id, train_times })
-  let perform_count =
-    count_action_perform.get({
-      action_id,
-      patient_id,
-      is_training: 1,
-      is_diagnosis: 0,
-      date_start_time: get_date_start_time(),
-    }) || 0
+  let dailyProgress = formatDailyProgress(
+    {
+      daily_perform_count,
+      times_per_day,
+    },
+    context,
+  )
   throw new MessageException([
     'batch',
     [
       ['eval', `showToast('Saved','success', 'center-end')`],
+
+      /* update weekly progress */
       [
         'update-text',
-        `[data-action-id="${action_id}"] .progress-text`,
-        progressText({ perform_count, train_times }, context),
+        `[data-action-id="${action_id}"] .progress-text[data-progress-type="weekly"]`,
+        weeklyProgress.text,
       ],
       [
         'update-props',
-        `[data-action-id="${action_id}"] .progress-text`,
-        { color: perform_count >= train_times ? 'success' : 'light' },
+        `[data-action-id="${action_id}"] .progress-text[data-progress-type="weekly"]`,
+        {
+          color: weeklyProgress.weekly_completed ? 'success' : 'light',
+          hidden: !days_per_week,
+        },
+      ],
+
+      /* update daily progress */
+      [
+        'update-text',
+        `[data-action-id="${action_id}"] .progress-text[data-progress-type="daily"]`,
+        dailyProgress.text,
+      ],
+      [
+        'update-props',
+        `[data-action-id="${action_id}"] .progress-text[data-progress-type="daily"]`,
+        {
+          color: dailyProgress.daily_completed ? 'success' : 'light',
+          hidden: !times_per_day,
+        },
       ],
     ],
   ])

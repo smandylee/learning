@@ -10,12 +10,12 @@ import { Locale } from '../components/locale.js'
 import { BackToLink } from '../components/back-to-link.js'
 import {
   actionListUrl,
-  count_all_action_perform,
+  countAllActionPerform,
   get_date_start_time,
 } from './action-list.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { proxy, User } from '../../../db/proxy.js'
-import { getTrainingTimes } from '../store/training.js'
+import { getTrainingPlan } from '../store/training.js'
 import { toRouteUrl } from '../../url.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { profileUrl } from './app-profile.js'
@@ -74,8 +74,6 @@ function TrainingPage(
   context: DynamicContext,
 ) {
   let { title, patient } = attrs
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let patient_id = +params.get('patient')! || null
 
   function render_status(user: User) {
     let done_action_count = 0
@@ -84,22 +82,21 @@ function TrainingPage(
     let done_times_count = 0
     let incomplete_times_count = 0
 
-    let rows = count_all_action_perform.all({
+    let actionPerforms = countAllActionPerform({
       patient_id: user.id!,
-      date_start_time: get_date_start_time(),
-      is_training: 1,
-      is_diagnosis: 0,
+      type: 'training',
     })
-    for (let row of rows) {
-      let train_times = getTrainingTimes({
+    for (let actionPerform of actionPerforms) {
+      let train_plan = getTrainingPlan({
         patient_id: user.id!,
-        action_id: row.action_id,
+        action_id: actionPerform.action_id,
       })
-      let perform_count = row.perform_count
-      done_times_count += Math.min(perform_count, train_times)
-      if (perform_count < train_times) {
+      let perform_count = actionPerform.daily_perform_count
+      let times_per_day = train_plan?.times_per_day || 0
+      done_times_count += Math.min(perform_count, times_per_day)
+      if (perform_count < times_per_day) {
         incomplete_action_count++
-        incomplete_times_count += train_times - perform_count
+        incomplete_times_count += times_per_day - perform_count
       } else {
         done_action_count++
       }
@@ -201,9 +198,9 @@ function TrainingPage(
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
-          {patient_id ? (
+          {patient ? (
             <IonBackButton
-              href={profileUrl({ id: patient_id })}
+              href={profileUrl({ id: patient.id! })}
               color="light"
               backText={Locale(
                 { en: 'Patient Profile', zh_hk: '病人資料', zh_cn: '病人资料' },

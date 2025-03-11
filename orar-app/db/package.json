@@ -13,6 +13,7 @@
     "dev": "run-s migrate plan update",
     "update": "run-s migrate gen-proxy",
     "plan": "auto-migrate ../data/db.sqlite3 < erd.txt",
+    "rename": "auto-migrate --rename ../data/db.sqlite3 < erd.txt",
     "migrate": "knex migrate:latest",
     "seed": "ts-node seed.ts",
     "gen-proxy": "erd-to-proxy < erd.txt > proxy.ts"
