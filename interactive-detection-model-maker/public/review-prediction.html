@@ -69,7 +69,8 @@
     <div id="sample-list">
       <div class="sample">
         <div class="sample-info">
-          confidence: <span class="sample-confidence"></span>
+          <div>confidence: <span class="sample-confidence"></span></div>
+          <div>iou: <span class="sample-iou"></span></div>
         </div>
         <img class="sample-image" />
         <canvas class="sample-canvas"></canvas>
@@ -78,7 +79,9 @@
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
       let { detectMouth } = await import('./plugins/detect-mouth.js')
-      let { detectKeypoints } = await import('./plugins/detect-keypoint.js')
+      let { detectKeypoints, calcIoU } = await import(
+        './plugins/detect-keypoint.js'
+      )
 
       init(async () => {
         let dom = {
@@ -193,11 +196,38 @@
                   '+',
                 )
               }
+              let iou_acc = 0
+              let iou_count = 0
               for (let keypoint of keypoints) {
                 node.querySelector('.sample-confidence').textContent =
                   keypoint.confidence.toFixed(3)
                 drawKeypoint(keypoint, '#FF000080', 'x')
+
+                let index = keypoints.indexOf(keypoint)
+                let target = bounding_box.keypoints?.find(
+                  point => point.index == index,
+                )
+                if (!target) continue
+                let iou = calcIoU(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  {
+                    x: target.x,
+                    y: target.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                )
+                iou_acc += iou
+                iou_count++
               }
+              node.querySelector('.sample-iou').textContent = iou_count
+                ? (iou_acc / iou_count).toFixed(3)
+                : ' - '
               image.remove()
               canvas.onclick = () => {
                 canvas.toBlob(blob => {
