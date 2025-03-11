@@ -120,3 +120,16 @@ Picking confidence threshold:
 - 0.823: Max precision (1.0), for precision-critical apps (e.g., animation). May skip 40% of frames. Need to apply interpolation for smooth animation.
 - 0.001: Max recall (0.93), for recall-critical apps (e.g., speech). Need to filter out outliers.
 - 0.25: yolo default
+
+## tongue-box-model-v1.8
+
+based on v1.7, train with images without tongue tip for 20 more epochs
+
+total 537 samples
+
+train: 407 samples
+val: 86 samples
+test: 44 samples
+
+epoch: 1, box_loss: 1.139
+epoch: 20, box_loss:
