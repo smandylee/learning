@@ -88,6 +88,28 @@ export async function detectTongueLandmarks(
 
   let box = result[0][0]
 
+  // Draw bounding box on the crop_canvas before generating the data URL
+  if (box) {
+    // Calculate bounding box coordinates relative to crop_canvas
+    let box_width = (box.width / img_width) * crop_width
+    let box_height = (box.height / img_height) * crop_height
+    let box_x = (box.x / img_width) * crop_width - box_width / 2
+    let box_y = (box.y / img_height) * crop_height - box_height / 2
+
+    // Set drawing styles
+    crop_context.strokeStyle = 'green'
+    crop_context.lineWidth = 3
+    crop_context.fillStyle = 'rgba(255, 0, 0, 0)' // transparent
+
+    // Draw rectangle
+    crop_context.fillRect(box_x, box_y, box_width, box_height)
+    crop_context.strokeRect(box_x, box_y, box_width, box_height)
+  }
+
+  // FIXME, correct the crop box, looks like the x,y axis is inverted
+  let input = crop_canvas.toDataURL('image/jpeg')
+  // window.open(input)
+  console.log({ box })
   if (!box) {
     // not high enough confidence
     return { mouth_region }
