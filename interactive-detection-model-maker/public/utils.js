@@ -37,7 +37,7 @@ export function showError(error) {
   console.error(error)
   let message = String(error)
   alert(message)
-  if (message.includes('no image for annotation')) {
+  if (message.match(/no .+ for.+annotation/)) {
     location.href = '/'
   }
 }

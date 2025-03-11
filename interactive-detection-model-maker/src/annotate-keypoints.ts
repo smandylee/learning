@@ -6,11 +6,14 @@ import { array, id, number, ParseResult } from 'cast.ts'
 import { object } from 'cast.ts'
 import { proxy } from './proxy'
 import { count, del, filter, find, pick, seedRow } from 'better-sqlite3-proxy'
+import { populateImage } from './sample-video-frame'
+import { existsSync } from 'fs'
 
 let select_image = db.prepare<
   { bounding_box?: number | null },
   {
-    path: string
+    image_id: number
+    image_file: string
     box_id: number
     class_name: string
     x: number
@@ -20,7 +23,8 @@ let select_image = db.prepare<
   }
 >(/* sql */ `
 select
-  image.path
+  image.id as image_id
+, image.path as image_file
 , bounding_box.id as box_id
 , bounding_box.class_name
 , bounding_box.x
@@ -47,7 +51,7 @@ where class_id = :class_id
 order by "index" asc
 `)
 
-export function getKeypointsAnnotation(options: {
+export async function getKeypointsAnnotation(options: {
   timer: Timer
   query: { bounding_box?: string }
 }) {
@@ -55,10 +59,13 @@ export function getKeypointsAnnotation(options: {
     bounding_box: +options.query.bounding_box! || null,
   })
   if (!image) {
-    throw new Error('no image for annotation')
+    throw new Error('no bounding box for keypoint annotation')
   }
-  let { path, class_name, ...bounding_box } = image
-  let image_url = '/' + path
+  let { image_file, class_name, ...bounding_box } = image
+  if (!existsSync(image_file)) {
+    await populateImage(proxy.image[image.image_id])
+  }
+  let image_url = '/' + image_file
   let cls = find(proxy.class, { class_name })
   if (!cls) {
     throw new Error('class not found: ' + JSON.stringify(class_name))
