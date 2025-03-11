@@ -1,14 +1,30 @@
 import { extract_lines } from '@beenotung/tslib/string'
-import { execSync } from 'child_process'
 import { readFileSync, writeFileSync } from 'fs'
+import { fork } from './child_process'
 
-export function setup_env() {
-  setup_requirements()
-  install_requirements()
+/**
+ * Only check if yolo is installed.
+ * The actual setup is done in the init.sh script instead.
+ */
+export async function setup_env() {
+  // setup_requirements()
+  // await install_requirements()
+
+  let result = await fork('yolo', ['-version'])
+  if (result.code != 0) {
+    console.log(result.stdout)
+    console.error(result.stderr)
+    throw new Error('yolo is not installed, please run `./scripts/init.sh`')
+  }
 }
 
-function install_requirements() {
-  execSync('pip install -r requirements.txt', { stdio: 'inherit' })
+async function install_requirements() {
+  let result = await fork('pip', ['install', '-r', 'requirements.txt'])
+  if (result.code != 0) {
+    console.log(result.stdout)
+    console.error(result.stderr)
+    throw new Error('Failed to install requirements')
+  }
 }
 
 function setup_requirements() {
@@ -22,16 +38,17 @@ function setup_requirements() {
   let lines = extract_lines(content)
 
   let code = `
-roboflow>=1.1.50
+# roboflow>=1.1.50
 ultralytics>=8.3.51
-sng4onnx>=1.0.1
-onnx_graphsurgeon>=0.3.26
-onnx>=1.12.0
-onnx2tf>1.17.5,<=1.22.3
-onnxslim>=0.1.31
+albumentations>=1.4.24
+# sng4onnx>=1.0.1
+# onnx_graphsurgeon>=0.3.26
+# onnx>=1.12.0
+# onnx2tf>1.17.5,<=1.22.3
+# onnxslim>=0.1.31
 # tflite_support>=0.4.4
 # onnxruntime>=1.20.1
-tensorflowjs>=4.22.0
+# tensorflowjs>=4.22.0
 `
 
   extract_lines(code).forEach(line => {

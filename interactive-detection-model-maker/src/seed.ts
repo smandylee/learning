@@ -1,14 +1,15 @@
 import { find } from 'better-sqlite3-proxy'
-import { array, object, string } from 'cast.ts'
+import { array, object, string, url } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
 import { basename, extname, join } from 'path'
-import { existsSync, mkdirSync, readFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
 import { scanVideoDuration } from './scan-duration'
 import { rename } from 'fs/promises'
+import { populateImage } from './sample-video-frame'
 
 let parser = object({
   videos: array(
@@ -76,6 +77,11 @@ async function main() {
 
       let row = find(proxy.video, { url })
       if (row) {
+        if (!existsSync(row.path)) {
+          let tmp_file = row.path + '.tmp'
+          await download_file(url, tmp_file)
+          await rename(tmp_file, row.path)
+        }
         check_refs(row)
         if (!row.seconds) {
           await scanVideoDuration(row)
@@ -100,13 +106,19 @@ async function main() {
         original_path: file,
         person_id,
         action_id,
+        size: statSync(file).size,
         seconds: null,
+        width: null,
+        height: null,
       })
       row = proxy.video[id]
       await scanVideoDuration(row)
     } else {
       // filesystem path version
       let original_path = video.path
+      if (!existsSync(original_path)) {
+        throw new Error(`file not found: ${original_path}`)
+      }
       let row = find(proxy.video, { original_path })
       if (row) {
         check_refs(row)
@@ -123,10 +135,22 @@ async function main() {
         original_path: original_path,
         person_id,
         action_id,
+        size: statSync(original_path).size,
         seconds: null,
+        width: null,
+        height: null,
       })
       row = proxy.video[id]
       await scanVideoDuration(row)
+    }
+    timer.tick()
+  }
+
+  timer.next('populate images')
+  timer.setEstimateProgress(proxy.image.length)
+  for (let image of proxy.image) {
+    if (!existsSync(image.path)) {
+      await populateImage(image)
     }
     timer.tick()
   }

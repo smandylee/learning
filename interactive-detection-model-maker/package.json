@@ -11,10 +11,11 @@
     "dist"
   ],
   "scripts": {
-    "start": "ts-node-dev src/main.ts",
+    "start": "source python_modules/bin/activate && npm run build:lib && ts-node-dev src/main.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
     "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
+    "build:lib": "esbuild --bundle public/plugins/yolo-helpers-wrapper.js --outfile=public/plugins/yolo-helpers.js",
     "tsc": "tsc -p .",
     "seed": "ts-node src/seed.ts",
     "db:ui": "erd-ui erd.txt",
@@ -28,6 +29,7 @@
   },
   "dependencies": {
     "@beenotung/tslib": "^24.6.1",
+    "@tensorflow/tfjs": "^4.22.0",
     "better-sqlite3": "^11.8.1",
     "better-sqlite3-proxy": "^2.11.0",
     "better-sqlite3-schema": "^3.1.8",
@@ -40,7 +42,8 @@
     "listening-on": "^2.0.9",
     "npm-init-helper": "^1.6.3",
     "populate-env": "^2.3.1",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "yolo-helpers": "^1.4.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
@@ -50,6 +53,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.13.5",
     "chai": "^4.5.0",
+    "esbuild": "^0.25.0",
     "gen-env": "^1.0.1",
     "mocha": "^10.8.2",
     "npm-run-all": "^4.1.5",
@@ -62,7 +66,10 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "better-sqlite3"
+      "@tensorflow/tfjs-node",
+      "better-sqlite3",
+      "core-js",
+      "esbuild"
     ]
   }
 }

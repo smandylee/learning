@@ -119,6 +119,7 @@ import {
 } from './action-analyser'
 import {
   detectTongueLandmarks,
+  drawTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 
@@ -826,7 +827,8 @@ cameraControlBtn.addEventListener('click', () => {
   let plotAllBtn = querySelector('.plotAllBtn', actionViewer)
   let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
 
-  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
+  let drawingContext = createFaceLandmarksCanvas()
+  let { canvas, context, drawingUtils } = drawingContext
   canvas.onclick = () => {
     canvas.toBlob(blob => {
       if (!blob) return
@@ -1129,17 +1131,22 @@ cameraControlBtn.addEventListener('click', () => {
                     tongueLandmarker,
                     faceLandmarkerResult,
                     scoreImage,
-                    canvas.width,
-                    canvas.height,
+                    canvas,
                   )
-                : { tongue_landmarks: [] }
+                : {}
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
-              opacity: useTongue ? opacity * 0.2 : opacity,
-            })
+            if (tongueLandmarker) {
+              drawTongueLandmarks(tongueLandmarkerResult, drawingContext, {
+                opacity,
+              })
+            } else {
+              drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity,
+              })
+            }
             if (formula) {
               drawActionFormula(
                 formula,

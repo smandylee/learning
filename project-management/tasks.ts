@@ -63,19 +63,15 @@ tasks.push({
               name: 'calculate tongue direction',
               steps: [
                 {
-                  name: 'left/right v1',
+                  name: 'left/right t1',
                   desc: 'tongue tip - inner eye line distance (far side)',
                 },
                 {
-                  name: 'up/down v1',
+                  name: 'left/right/up/down t2',
                   desc: 'tongue tip - inner eye center',
                 },
                 {
-                  name: 'left/right/up/down v2',
-                  desc: 'tongue tip - inner eye center',
-                },
-                {
-                  name: 'left/right/up/down v3',
+                  name: 'left/right/up/down t3',
                   desc: 'tongue tip - mouth region',
                 },
               ],
@@ -353,4 +349,4 @@ tasks.push({
 })
 
 async function main() {}
-main().catch(e => console.error(e))
+main().catch((e) => console.error(e))

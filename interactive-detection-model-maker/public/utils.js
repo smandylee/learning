@@ -1,4 +1,7 @@
-export async function get(url) {
+export async function get(url, query) {
+  if (query) {
+    url += '?' + new URLSearchParams(query)
+  }
   let res = await fetch(url)
   let contentType = res.headers.get('content-type')
   if (!contentType.includes('application/json')) {
@@ -34,7 +37,7 @@ export function showError(error) {
   console.error(error)
   let message = String(error)
   alert(message)
-  if (message.includes('no image for annotation')) {
+  if (message.match(/no .+ for.+annotation/)) {
     location.href = '/'
   }
 }

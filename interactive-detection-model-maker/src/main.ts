@@ -1,7 +1,7 @@
 import { startTimer } from '@beenotung/tslib'
 import { splitPerson } from './split-person'
 import { sampleVideoFrame } from './sample-video-frame'
-import { composeDataset } from './compose-dataset'
+import { composeDataset, getObjectClass } from './compose-dataset'
 import {
   annotateKeypoints,
   hasKeypointsToBeAnnotated,
@@ -11,14 +11,17 @@ import {
   annotateBoundingBox,
   hasBoundingBoxToBeAnnotated,
 } from './annotate-bounding-box'
-import { trainModel } from './model'
+import { hasTrainedModel, trainModel } from './model'
 import { initializeModel } from './model'
 import { evaluateModel } from './model'
 import { startServer } from './server'
 import { sleep } from '@beenotung/tslib/async/wait'
 import { scanDuration } from './scan-duration'
+import { env } from './env'
 
 let debug_sample_video_frame = false
+
+let task = env.YOLO_TASK as 'pose'
 
 async function main() {
   let timer = startTimer('init')
@@ -26,9 +29,21 @@ async function main() {
 
   // background tasks
   scanDuration({ timer })
-  composeDataset({ timer })
+  let dataset_size = 0
+  {
+    // skip compose dataset if the class has not been setup
+    let object_class = getObjectClass()
+    if (object_class) {
+      dataset_size = await composeDataset({ timer, object_class, task })
+    }
+  }
 
-  await initializeModel({ timer })
+  let model_promise = initializeModel({ timer })
+
+  if (dataset_size > 0 && !hasTrainedModel()) {
+    model_promise = model_promise.then(() => trainModel({ timer }))
+  }
+
   for (;;) {
     await splitPerson({ timer })
 
@@ -65,10 +80,15 @@ async function main() {
       await annotateKeypoints({ timer, server })
     }
 
-    await composeDataset({ timer })
-    await trainModel({ timer })
-    timer.next('finish a round')
-    await sleep(1000)
+    let object_class = getObjectClass()
+    if (!object_class) {
+      throw new Error('No object class found')
+    }
+    await composeDataset({ timer, object_class, task })
+    model_promise = model_promise.then(() => trainModel({ timer }))
+    // timer.next('finish a round')
+    // await sleep(1000)
+    await sleep(200)
   }
   timer.end()
 }

@@ -106,8 +106,8 @@ export async function detectMouth(image) {
 
   let min_x = Math.min(top_left.x, bottom_left.x)
   let max_x = Math.max(top_right.x, bottom_right.x)
-  let min_y = Math.min(top_left.y, bottom_left.y)
-  let max_y = Math.max(top_right.y, bottom_right.y)
+  let min_y = Math.min(top_left.y, top_right.y)
+  let max_y = Math.max(bottom_left.y, bottom_right.y)
 
   let left = min_x
   let top = min_y

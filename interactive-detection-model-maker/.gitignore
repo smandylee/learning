@@ -21,8 +21,13 @@ res/
 python_modules
 videos/
 images/
+boundingbox_image/
+split_images/
 dataset/data.yaml
 dataset/*/images/*.jpg
 dataset/*/labels/*.txt
 dataset/*/labels.cache
 runs/
+pose-ecommerce-responsive-men-women-fashion-shop-shopify-theme-collection-image-1-themetidy_1024x1024.jpg
+public/plugins/yolo-helpers.js
+public/saved_models/box-model
