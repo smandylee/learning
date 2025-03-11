@@ -2,7 +2,7 @@
 
 ## tongue-box-model-v1
 
-base_model: yolo11n-pose.pt
+base_model: yolo11n.pt
 dataset: res/tongue-boundingbox-low-res/dataset
 imgsz: 320
 
@@ -123,7 +123,7 @@ Picking confidence threshold:
 
 ## tongue-box-model-v1.8
 
-based on v1.7, train with images without tongue tip for 20 more epochs
+based on v1.7, train with images without tongue tip for 20 more epochs (170 epochs in total)
 
 total 537 samples
 
@@ -135,3 +135,22 @@ epoch: 1, box_loss: 1.139
 epoch: 20, box_loss: 0.9227
 
 20 epochs completed in 0.341 hours (20.5 minutes).
+
+quick test: it can detect 14/16 (0.875) val samples correctly
+
+## tongue-box-model-v1.9
+
+based on v1.8, train 50 more epochs (220 epochs in total)
+
+epoch: 1, box_loss: 1.021
+epoch: 50, box_loss: 0.8377
+
+50 epochs completed in 0.842 hours (50.5 minutes).
+
+quick test: it can detect 15/16 (0.9375) val samples correctly
+
+## tongue-box-model-v1.10
+
+retrain new model from yolo11n.pt
+
+200 epochs
