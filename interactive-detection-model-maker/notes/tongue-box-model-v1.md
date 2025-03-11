@@ -153,4 +153,12 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 
 retrain new model from yolo11n.pt
 
+total 629 samples (combined with more high res samples)
+
+train: 474 samples
+val: 103 samples
+test: 52 samples
+
 200 epochs
+
+epoch: 1, box_loss: 2.819
