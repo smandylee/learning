@@ -74,6 +74,7 @@ function TrainingPage(
   context: DynamicContext,
 ) {
   let { title, patient } = attrs
+  let role = getAuthUserRole(context)
 
   function render_status(user: User) {
     let done_action_count = 0
@@ -198,7 +199,7 @@ function TrainingPage(
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
-          {patient ? (
+          {role === 'clinician' && patient ? (
             <IonBackButton
               href={profileUrl({ id: patient.id! })}
               color="light"
