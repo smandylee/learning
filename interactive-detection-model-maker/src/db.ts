@@ -5,9 +5,12 @@ function resolveFile(file: string) {
   return basename(process.cwd()) == 'dist' ? join('..', file) : file
 }
 
-let database_file = 'db.sqlite3'
-// database_file = 'res/low-res.sqlite3'
-// database_file = 'res/high-res.sqlite3'
+export let database_file = 'db.sqlite3'
+export let database_json_file = 'res/database.json'
+
+// database_file = 'res/mixed-res-2.sqlite3'
+// database_json_file = 'res/mixed-res-database.json'
+
 export const dbFile = resolveFile(database_file)
 
 export const db: DBInstance = newDB({

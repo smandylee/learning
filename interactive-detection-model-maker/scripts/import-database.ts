@@ -2,13 +2,10 @@ import { copyFileSync, existsSync, readFileSync } from 'fs'
 import type { Database } from './export-database'
 import { find, seedRow } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
-import { db } from '../src/db'
+import { db, database_json_file } from '../src/db'
 import { join } from 'path'
 
-let database_file = 'res/database.json'
-database_file = 'res/low-res-database.json'
-database_file = 'res/high-res-database.json'
-let database: Database = JSON.parse(readFileSync(database_file, 'utf-8'))
+let database: Database = JSON.parse(readFileSync(database_json_file, 'utf-8'))
 
 // for auto merge the images and videos from local file system
 let data_dir = ''
