@@ -42,7 +42,11 @@ let action_scores = [
 
   /* tongue */
   { action_id: 10, version: 't1' },
+  { action_id: 10, version: 't2' },
   { action_id: 11, version: 't1' },
+  { action_id: 8, version: 't2' },
+  { action_id: 9, version: 't2' },
+  { action_id: 6, version: 't2' },
 ]
 
 function reset_by_action_ids() {
