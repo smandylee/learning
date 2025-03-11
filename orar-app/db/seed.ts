@@ -74,6 +74,7 @@ function seedPatient(args: {
   name: string
   gender: Gender
   birthday: [year: number, month: number, day: number]
+  clinician_id: string
   relatives: { name: string; relationship: string; gender: Gender }[]
 }) {
   user_id++
@@ -106,6 +107,7 @@ function seedPatient(args: {
     birthday_year: args.birthday[0],
     birthday_month: args.birthday[1],
     birthday_day: args.birthday[2],
+    clinician_id: args.clinician_id,
     address_id: seedAddress(user_id),
   }
 
@@ -161,6 +163,7 @@ seedPatient({
   name: 'Chan Man Tan',
   gender: 'male',
   birthday: [1958, 12, 15],
+  clinician_id: '001',
   relatives: [
     { name: 'Chan Man Tim', relationship: 'Brother', gender: 'male' },
     { name: 'Wong Wing Sum', relationship: 'Carer', gender: 'female' },
@@ -172,6 +175,7 @@ seedPatient({
   name: 'Wong Wing Yee',
   gender: 'female',
   birthday: [1960, 1, 16],
+  clinician_id: '001',
   relatives: [
     { name: 'Wong Wing Sum', relationship: 'Sister', gender: 'female' },
   ],
@@ -182,6 +186,7 @@ seedPatient({
   name: 'Lee Man Yee',
   gender: 'female',
   birthday: [1976, 6, 13],
+  clinician_id: '001',
   relatives: [
     { name: 'Lee Man Wai', relationship: 'Brother', gender: 'male' },
     { name: 'Wong Wai Man', relationship: 'Husband', gender: 'male' },
@@ -193,6 +198,7 @@ function seedTrialUser(args: { code: string; name: string }) {
     code: args.code,
     name: args.name,
     gender: 'male',
+    clinician_id: '002',
     birthday: [1980, 1, 1],
     relatives: [],
   })
@@ -283,6 +289,7 @@ function seedClinicianTrial() {
         name: patient.name,
         gender: patient.gender,
         birthday: [year, month, day],
+        clinician_id: clinician_code.toString(),
         relatives: [],
       })
     }

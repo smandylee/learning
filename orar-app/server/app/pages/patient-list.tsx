@@ -1,7 +1,7 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
-import { filter, notNull } from 'better-sqlite3-proxy'
+import { filter, notNull, upsert } from 'better-sqlite3-proxy'
 import Style from '../components/style.js'
 import {
   Context,
@@ -11,7 +11,7 @@ import {
 } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { object, string } from 'cast.ts'
+import { email, object, string, values } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { Locale } from '../components/locale.js'
 import { renderError } from '../components/error.js'
@@ -21,6 +21,7 @@ import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { proxy } from '../../../db/proxy.js'
 import { getUserNickname } from '../format/nickname.js'
 import { profileUrl } from './app-profile.js'
+import { db } from '../../../db/db.js'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -73,7 +74,8 @@ function Main(attrs: {}, context: Context) {
       </p>
     )
   }
-  let patients = filter(proxy.patient, { code: notNull })
+  let clinician_id = user!.id!
+  let patients = filter(proxy.patient, { clinician_id })
   return (
     <>
       <ion-list>
@@ -119,6 +121,7 @@ function Main(attrs: {}, context: Context) {
   )
 }
 
+// TODO: all patient fields are optional, except a unique id from clinician organization. details refer to tasks.ts
 function AddPageContent(attrs: {}, context: Context) {
   return (
     <>
@@ -145,51 +148,136 @@ function AddPageContent(attrs: {}, context: Context) {
           <ion-list>
             <ion-item>
               <ion-input
-                name="title"
-                label={Locale(
-                  { en: 'Title*:', zh_hk: '稱呼*:', zh_cn: '称呼*:' },
-                  context,
-                )}
-                label-placement="floating"
-                required
-                minlength="3"
-                maxlength="50"
-              />
-            </ion-item>
-            <p class="hint">
-              {
-                <Locale
-                  en="(3-50 characters)"
-                  zh_hk="(3-50個字符)"
-                  zh_cn="(3-50个字符)"
-                />
-              }
-            </p>
-            <ion-item>
-              <ion-input
-                name="slug"
+                name="nickname"
                 label={Locale(
                   {
-                    en: 'Slug*: (unique url)',
-                    zh_hk: '標識符*: (特別定位符)',
-                    zh_cn: '标识符*: (特别定位符)',
+                    en: 'Nickname*:',
+                    zh_hk: '暱稱*:',
+                    zh_cn: '昵称*:',
                   },
                   context,
                 )}
                 label-placement="floating"
                 required
-                pattern="(\w|-|\.){1,32}"
+              />
+            </ion-item>
+            <ion-item>
+              <ion-select
+                name="gender"
+                label={Locale(
+                  {
+                    en: 'Gender:',
+                    zh_hk: '性別:',
+                    zh_cn: '性别:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+                required
+              >
+                <ion-select-option value="">
+                  <Locale en="Not Specified" zh_hk="不提供" zh_cn="不提供" />
+                </ion-select-option>
+                <ion-select-option value="male">
+                  <Locale en="Male" zh_hk="男" zh_cn="男" />
+                </ion-select-option>
+                <ion-select-option value="female">
+                  <Locale en="Female" zh_hk="女" zh_cn="女" />
+                </ion-select-option>
+                <ion-select-option value="non-binary">
+                  <Locale en="Non-binary" zh_hk="非二元" zh_cn="非二元" />
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+            {/* TODO take reference on the register.tsx to apply same validation */}
+            <ion-item>
+              <ion-input
+                name="username"
+                label={Locale(
+                  {
+                    en: 'Username*:',
+                    zh_hk: '使用者名稱*:',
+                    zh_cn: '用户名*:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+                required
+                pattern="[a-z0-9_]{1,32}"
+                oninput="this.value = this.value.toLowerCase()"
+                minlength="1"
+                maxlength="32"
               />
             </ion-item>
             <p class="hint">
               {
                 <Locale
-                  en="(1-32 characters of: a-z A-Z 0-9 - _ .)"
-                  zh_hk="(1-32個字符,包括: a-z A-Z 0-9 - _ .)"
-                  zh_cn="(3-50个字符,包括: a-z A-Z 0-9 - _ .)"
+                  en="(1-32 characters, only english letters, digits and underscore)"
+                  zh_hk="(1-32個字符, 只可用英文大小寫字母, 數字和底線)"
+                  zh_cn="(1-32个字符, 只可用英文大小写字母, 数字和下划线)"
                 />
               }
             </p>
+            <ion-item>
+              <ion-input
+                name="fullname"
+                label={Locale(
+                  {
+                    en: 'Fullname*:',
+                    zh_hk: '全名*:',
+                    zh_cn: '全名*:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+                required
+              />
+            </ion-item>
+            <ion-item>
+              <ion-input
+                name="email"
+                type="email"
+                label={Locale(
+                  {
+                    en: 'Email*:',
+                    zh_hk: '電子郵件*:',
+                    zh_cn: '电子邮件*:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+                required
+                pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"
+              />
+            </ion-item>
+            <ion-item>
+              <ion-input
+                name="tel"
+                label={Locale(
+                  {
+                    en: 'Tel*:',
+                    zh_hk: '電話*:',
+                    zh_cn: '电话*:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+              />
+            </ion-item>
+            <ion-item>
+              <ion-input
+                name="password"
+                label={Locale(
+                  {
+                    en: 'Password:',
+                    zh_hk: '密碼:',
+                    zh_cn: '密码:',
+                  },
+                  context,
+                )}
+                label-placement="floating"
+              />
+            </ion-item>
           </ion-list>
           <div style="margin-inline-start: 1rem">
             <ion-button type="submit">
@@ -221,21 +309,53 @@ function AddPage(attrs: {}, context: DynamicContext) {
 }
 
 let submitParser = object({
-  title: string({ minLength: 3, maxLength: 50 }),
-  slug: string({ match: /^[\w-]{1,32}$/ }),
+  gender: values([
+    '' as const,
+    'male' as const,
+    'female' as const,
+    'non-binary' as const,
+  ]),
+  username: string({ minLength: 3, maxLength: 50 }),
+  fullname: string(),
+  nickname: string(),
+  email: email(),
+  tel: string(),
 })
 
 function Submit(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
     if (!user) throw 'You must be logged in to submit ' + pageTitle
+    let role = getAuthUserRole(context)
+    if (role !== 'clinician')
+      throw 'You must be a clinician to submit ' + pageTitle
+    let clinician_id = user!.id!
     let body = getContextFormBody(context)
     let input = submitParser.parse(body)
-    let id = items.push({
-      title: input.title,
-      slug: input.slug,
+
+    let patient_id = proxy.user.push({
+      username: input.username,
+      email: input.email,
+      tel: input.tel,
+      password_hash: null,
+      avatar: null,
+      is_admin: false,
+      nickname: input.nickname,
+      fullname: input.fullname,
+      gender: input.gender || null,
+      is_muted: null,
     })
-    return <Redirect href={`/patient-list/result?id=${id}`} />
+    /* TODO handle date of birth input by clinician */
+    proxy.patient[patient_id] = {
+      code: genNextPatientCode(), // TODO input by clinician
+      birthday_year: null,
+      birthday_month: null,
+      birthday_day: null,
+      clinician_id,
+      address_id: null,
+    }
+    /* TODO highlight the patient in list */
+    return <Redirect href={`/patient-list/result?id=${patient_id}`} />
   } catch (error) {
     throwIfInAPI(error, '#add-message', context)
     return (
@@ -247,6 +367,20 @@ function Submit(attrs: {}, context: DynamicContext) {
       />
     )
   }
+}
+
+// TODO replace the code based auth with email/sms auth.
+let select_max_code = db
+  .prepare<void[], number>(
+    /* add zero to cast the result as number */
+    /* sql */ `
+select max(code) + 0 from patient
+`,
+  )
+  .pluck()
+function genNextPatientCode(): string {
+  let code = select_max_code.get() || 0
+  return (code + 1).toString().padStart(3, '0')
 }
 
 function SubmitResult(attrs: {}, context: DynamicContext) {
