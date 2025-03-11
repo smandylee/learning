@@ -24,6 +24,7 @@ export type WindowStub = {
   camera_round?: number
   camera_stream?: MediaStream
   camera_session?: CameraSession
+  tf?: typeof tf
 }
 
 export type CameraSession = {

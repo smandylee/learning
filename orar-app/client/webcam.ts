@@ -7,15 +7,25 @@ import {
   range,
   rgb_to_css_string,
 } from 'oklab.ts/dist/oklab'
-import { createFaceLandmarker, detectFaceLandmarks } from './face-landmarker'
+import {
+  createFaceLandmarker,
+  detectFaceLandmarks,
+  FaceLandmarkerIndex as Index,
+} from './face-landmarker'
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
-import { ActionId, calcActionScore, OpenMouth } from './action-analyser'
+import {
+  ActionId,
+  calcActionScore,
+  calcDistance,
+  OpenMouth,
+} from './action-analyser'
 import type * as tf from '@tensorflow/tfjs'
 import {
   createTongueLandmarker,
   detectTongueLandmarks,
-  Landmark as TongueLandmark,
+  TongueLandmarkerResult,
   config as tongueConfig,
+  drawTongueLandmarks,
 } from './tongue-landmarker'
 
 let win = window as any as WindowStub
@@ -85,6 +95,13 @@ async function loadFaceLandmarker() {
     win.face_landmarker = await createFaceLandmarker({ runningMode: 'VIDEO' })
   }
   return win.face_landmarker
+}
+
+async function loadTf() {
+  if (!win.tf) {
+    win.tf = await import('@tensorflow/tfjs')
+  }
+  return win.tf
 }
 
 function stopWebcam() {
@@ -207,9 +224,17 @@ async function startWebcam(args: StartWebcamArgs) {
   // warm up models and calibrating camera
   status.textContent = args.words.calibrating
   let calibratePromise = new Promise(resolve => setTimeout(resolve, 2000))
-  let faceLandmarkerPromise = detectFaceLandmarks(models.faceLandmarker, video)
-  let tongueLandmarkerPromise = models.tongueModel
-    ? detectTongueLandmarks(models.tongueModel, video)
+  let faceLandmarkerPromise = Promise.resolve().then(() =>
+    detectFaceLandmarks(models.faceLandmarker, video),
+  )
+  const tongueModel = models.tongueModel
+  let tongueLandmarkerPromise = tongueModel
+    ? loadTf().then(tf => {
+        let result = tongueModel.predict(tf.browser.fromPixels(video))
+        console.log({ tongueResult: result })
+        debugger
+        return (result as tf.Tensor).array()
+      })
     : null
   faceLandmarkerPromise.catch(err => {
     status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
@@ -285,6 +310,9 @@ function safeLoopWebcam(args: LoopWebcamArgs) {
   })
 }
 
+let buffer_canvas = document.createElement('canvas')
+let buffer_context = buffer_canvas.getContext('2d')!
+
 async function loopWebcam(args: LoopWebcamArgs) {
   let {
     current_round,
@@ -307,6 +335,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
     stopWebcam()
     return
   }
+
+  buffer_canvas.width = video.videoWidth
+  buffer_canvas.height = video.videoHeight
 
   canvas.width = video.videoWidth
   canvas.height = video.videoHeight
@@ -374,8 +405,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
     i++
     status.textContent = args.words.detecting
 
+    // draw video to buffer canvas, to snapshot for face landmarker and tongue landmarker
+    buffer_context.drawImage(
+      video,
+      0,
+      0,
+      buffer_canvas.width,
+      buffer_canvas.height,
+    )
+
     // detect face landmarks
-    let faceLandmarkResult = await detectFaceLandmarks(faceLandmarker, video)
+    let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, buffer_canvas)
     context.clearRect(0, 0, canvas.width, canvas.height)
 
     if (faceLandmarkResult.faceLandmarks.length === 0) {
@@ -385,13 +425,24 @@ async function loopWebcam(args: LoopWebcamArgs) {
       continue
     }
 
+    // detect tongue landmarks
+    let tongueLandmarkResult: TongueLandmarkerResult = tongueModel
+      ? await detectTongueLandmarks(
+          tongueModel,
+          faceLandmarkResult,
+          buffer_canvas,
+          buffer_canvas,
+        )
+      : {}
+
     startTimeMs ||= performance.now()
 
     let result = calcActionScore({
       action_id: args.action_id,
       faceLandmarkResult,
+      tongueLandmarkResult,
     })
-    let { score, upperLip, lowerLip, mouthPiece } = result
+    let { score } = result
 
     // store into buffer
     let currentTimeMs = performance.now()
@@ -467,6 +518,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
       // )
     }
 
+    drawTongueLandmarks(tongueLandmarkResult, {
+      canvas,
+      context,
+      drawingUtils,
+    })
+
     // reference: https://raw.githubusercontent.com/tensorflow/tfjs-models/646992fd7ab8237c0dc908f2526301414b417c95/face-landmarks-detection/mesh_map.jpg
 
     // philtrum (人中) top: 2
@@ -503,6 +560,18 @@ async function loopWebcam(args: LoopWebcamArgs) {
         // calc mouth openness score
         let percentage = onScore(score)
 
+        // [bio-feedback] get face landmarks
+        let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+        let upperLip = faceLandmarks[Index.upper_lip_bottom_middle]
+        if (!upperLip) {
+          debugger
+        }
+        let lowerLip = faceLandmarks[Index.lower_lip_top_middle]
+        let innerEyeDistance = calcDistance(
+          faceLandmarks[Index.left_eye_inner],
+          faceLandmarks[Index.right_eye_inner],
+        )
+
         // [bio-feedback] move to center of mouth, not top of lisp
         let x = (upperLip.x + lowerLip.x) / 2
         let y = (upperLip.y + lowerLip.y) / 2
@@ -510,9 +579,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
         apple.style.top = `${y * videoRect.height}px`
 
         // [bio-feedback] adjust height based on mouth openness
-        let height = lowerLip.y - upperLip.y
-        let size = mouthPiece * targetScore * videoRect.height
-        console.log(mouthPiece)
+        // TODO change to use the target set by clinician
+        let height = calcDistance(lowerLip, upperLip)
+        let size = innerEyeDistance * targetScore * videoRect.height
         apple.style.setProperty('--size', `${size}px`)
 
         // [bio-feedback] adjust color based on mouth openness
@@ -529,71 +598,6 @@ async function loopWebcam(args: LoopWebcamArgs) {
         onScore(score)
       // TODO add real-time bio feedback
       // throw new Error(`Unknown action id: ${args.action_id}`)
-    }
-
-    // detect tongue
-    if (tongueModel) {
-      let tongueLandmarkerResult = await detectTongueLandmarks(
-        tongueModel,
-        video,
-      )
-      // console.log('tongueLandmarkResults:', tongueLandmarkerResults)
-      for (let tongue_landmark of tongueLandmarkerResult.tongue_landmarks) {
-        drawTongueLandmark(tongue_landmark)
-      }
-      await new Promise(resolve => setTimeout(resolve, 500))
-    }
-
-    function rect(args: {
-      x: number
-      y: number
-      width: number
-      height: number
-      color: string
-      text: string
-      lineWidth: number
-    }) {
-      let { x, y, width, height, color, text, lineWidth } = args
-      let left = x - width / 2
-      let top = y - height / 2
-      context.strokeStyle = color
-      context.lineWidth = lineWidth
-      context.strokeRect(left, top, width, height)
-
-      let fontSize = 12
-      context.font = `${fontSize}px Arial`
-      context.fillStyle = 'cyan'
-      let spacing = lineWidth + fontSize / 2
-      if (top >= spacing) {
-        context.fillText(text, left, top - spacing)
-      } else {
-        context.fillText(text, left + spacing, top + spacing)
-      }
-    }
-
-    function drawTongueLandmark(tongueLandmark: TongueLandmark) {
-      let { width, height } = tongueLandmark
-      let x = (tongueLandmark.x * canvas.width) / tongueConfig.img_width
-      let y = (tongueLandmark.y * canvas.height) / tongueConfig.img_height
-      let text = `tongue (${tongueLandmark.confidence.toFixed(2)})`
-      rect({ x, y, width, height, color: 'red', text, lineWidth: 5 })
-
-      for (let i = 0; i < tongueLandmark.keypoints.length; i++) {
-        let keypoint = tongueLandmark.keypoints[i]
-        let x = (keypoint.x * canvas.width) / tongueConfig.img_width
-        let y = (keypoint.y * canvas.height) / tongueConfig.img_height
-        let text = `${i} (${keypoint.visibility.toFixed(2)})`
-        let size = 5
-        rect({
-          x,
-          y,
-          width: size,
-          height: size,
-          color: 'cyan',
-          text,
-          lineWidth: 3,
-        })
-      }
     }
 
     if (timestamp >= args.duration) {

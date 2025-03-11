@@ -2135,7 +2135,7 @@ function calcMidpoint(
   return { x, y, z, visibility }
 }
 
-function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
+export function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   let dx = p1.x - p2.x
   let dy = p1.y - p2.y
   let dz = p1.z - p2.z
