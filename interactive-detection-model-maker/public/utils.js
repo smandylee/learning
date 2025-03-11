@@ -1,5 +1,8 @@
 export async function get(url, query) {
-  let res = await fetch(url + '?' + new URLSearchParams(query))
+  if (query) {
+    url += '?' + new URLSearchParams(query)
+  }
+  let res = await fetch(url)
   let contentType = res.headers.get('content-type')
   if (!contentType.includes('application/json')) {
     throw new Error(`Expect json response, but got ${contentType}`)
