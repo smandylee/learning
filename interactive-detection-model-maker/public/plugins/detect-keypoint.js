@@ -2,7 +2,9 @@ await import('./yolo-helpers.js')
 
 let { detectBox, loadYoloModel } = window
 
-let model = await loadYoloModel('/saved_models/box-model/model.json')
+let modelUrl = '/saved_models/box-models/v1.7/model.json'
+modelUrl = '/saved_models/box-models/v1.8/model.json'
+let model = await loadYoloModel(modelUrl)
 
 export async function detectKeypoints(canvas) {
   let height = model.inputs[0].shape[1]

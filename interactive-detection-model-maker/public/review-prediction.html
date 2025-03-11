@@ -165,6 +165,7 @@
             '/predictions/review',
             { type: mode },
           )
+          console.log({ samples: samples.length })
           dom.sample_list.textContent = ''
           for (let sample of samples) {
             let { keypoints } = sample
