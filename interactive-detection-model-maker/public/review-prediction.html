@@ -15,6 +15,7 @@
         background-color: white;
         top: 0.5rem;
         box-shadow: 0 0 1rem 0 rgba(0, 0, 0, 0.2);
+        flex-wrap: wrap;
       }
       .remark {
         margin-bottom: 1rem;
@@ -81,12 +82,14 @@
         <option value="confidence" selected>Confidence</option>
         <option value="iou">IoU</option>
       </select>
-      <button id="annotated-button" style="margin-inline-start: 0.5rem">
-        Load Annotated
-      </button>
-      <button id="unannotated-button" style="margin-inline-start: 0.5rem">
-        Load Unannotated
-      </button>
+      <div>
+        <button id="annotated-button" style="margin-inline-start: 0.5rem">
+          Load Annotated
+        </button>
+        <button id="unannotated-button" style="margin-inline-start: 0.5rem">
+          Load Unannotated
+        </button>
+      </div>
     </div>
     <div class="remark">
       Remark: green marker is the ground truth keypoint, red marker is the
