@@ -56,6 +56,11 @@
     <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
+      <label for="sort-by">Sort By:</label>
+      <select id="sort-by">
+        <option value="confidence" selected>Confidence</option>
+        <option value="iou">IoU</option>
+      </select>
       <button id="annotated-button" style="margin-inline-start: 0.5rem">
         Load Annotated
       </button>
@@ -88,12 +93,15 @@
         let dom = {
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
+          sort_by: querySelector('#sort-by'),
           annotated_button: querySelector('#annotated-button'),
           unannotated_button: querySelector('#unannotated-button'),
           sample_list: querySelector('#sample-list'),
           sample_template: querySelector('#sample-list .sample'),
         }
         dom.sample_template.remove()
+
+        dom.sort_by.onchange = () => sortSamples()
 
         function updateSampleSize() {
           let size = dom.image_size.value
@@ -242,16 +250,28 @@
               return
             }
             dom.sample_list.appendChild(node)
-            sortByConfidence()
+            sortSamples()
           }
         }
 
-        function sortByConfidence() {
+        function sortSamples() {
+          let map =
+            dom.sort_by.value == 'confidence' ? a => a.confidence : a => a.iou
           Array.from(dom.sample_list.children, node => {
-            let confidence = +node.querySelector('.sample-confidence').innerText
-            return { node, confidence }
+            let confidence = node.querySelector('.sample-confidence').innerText
+            let iou = node.querySelector('.sample-iou').innerText
+            if (iou == '') iou = '-'
+            return { node, confidence, iou }
           })
-            .sort((a, b) => b.confidence - a.confidence)
+            .sort((a, b) => {
+              let a_value = map(a)
+              let b_value = map(b)
+              if (a_value == '-' && b_value == '-')
+                return b.confidence - a.confidence
+              if (a_value == '-') return +1
+              if (b_value == '-') return -1
+              return b_value - a_value
+            })
             .forEach(({ node }) => {
               dom.sample_list.appendChild(node)
             })
