@@ -884,10 +884,7 @@ export const ActionFormula = {
           if (!tongueLandmarks) return []
 
           // Ensure keypoints exist and have enough points
-          if (
-            !tongueLandmarks.keypoints ||
-            tongueLandmarks.keypoints.length < 6
-          ) {
+          if (!tongueLandmarks.keypoints) {
             return []
           }
 
@@ -925,8 +922,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middle_tip = {
@@ -994,10 +990,7 @@ export const ActionFormula = {
           if (!tongueLandmarks) return []
 
           // Ensure keypoints exist and have enough points
-          if (
-            !tongueLandmarks.keypoints ||
-            tongueLandmarks.keypoints.length < 6
-          ) {
+          if (!tongueLandmarks.keypoints) {
             return []
           }
 
@@ -1039,8 +1032,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1154,8 +1146,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1269,8 +1260,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1382,8 +1372,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1497,8 +1486,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1612,8 +1600,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1728,8 +1715,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
@@ -1844,8 +1830,7 @@ export const ActionFormula = {
       let tongueLandmarks = tongueLandmarkResult.tongue_landmarks[0]
 
       // Check if tongue keypoints exist
-      if (!tongueLandmarks.keypoints || tongueLandmarks.keypoints.length < 6)
-        return 0
+      if (!tongueLandmarks.keypoints) return 0
 
       // Get tongue tip middle point
       let middleTip = {
