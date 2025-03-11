@@ -7,6 +7,8 @@ import { startTimer } from '@beenotung/tslib/timer'
 let timer = startTimer('scan video list')
 timer.setEstimateProgress(proxy.video.length)
 
+export type VideoExport = (typeof videos)[number]
+
 let videos = proxy.video
   .map(video => {
     let file = video.path
