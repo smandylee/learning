@@ -132,4 +132,6 @@ val: 86 samples
 test: 44 samples
 
 epoch: 1, box_loss: 1.139
-epoch: 20, box_loss:
+epoch: 20, box_loss: 0.9227
+
+20 epochs completed in 0.341 hours (20.5 minutes).
