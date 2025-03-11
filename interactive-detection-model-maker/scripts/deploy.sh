@@ -20,6 +20,7 @@ if [ -z "$PM2_NAME" ]; then
 fi
 
 npm run build
+npm run build:lib
 
 rsync -SavLP \
   dist \
