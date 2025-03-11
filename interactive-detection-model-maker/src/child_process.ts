@@ -8,7 +8,9 @@ export function fork(
   let stdio: StdioOptions = options?.stdio ?? 'inherit'
   return new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (resolve, reject) => {
-      console.log('[fork]', command, args)
+      if (stdio !== 'ignore') {
+        console.log('[fork]', command, args)
+      }
       let childProcess = spawn(command, args, {
         stdio,
       })
