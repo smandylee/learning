@@ -314,7 +314,7 @@ export async function detectTongueLandmarks(
 
   // FIXME, correct the crop box, looks like the x,y axis is inverted
   let input = crop_canvas.toDataURL('image/jpeg')
-  window.open(input)
+  // window.open(input)
   console.log({ box })
   if (!box) {
     // not high enough confidence
