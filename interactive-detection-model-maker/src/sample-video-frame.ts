@@ -321,8 +321,6 @@ async function take_from_video(options: {
   seconds: number
   image_file: string
 }) {
-  let video_file = JSON.stringify(options.video_file)
-  let image_file = JSON.stringify(options.image_file)
   let timestamp = secondsToString(options.seconds)
   await fork(
     'ffmpeg',
@@ -330,7 +328,7 @@ async function take_from_video(options: {
       '-ss',
       timestamp,
       '-i',
-      video_file,
+      options.video_file,
       '-frames:v',
       '1',
       '-f',
@@ -338,7 +336,7 @@ async function take_from_video(options: {
       '-update',
       '1',
       '-y',
-      image_file,
+      options.image_file,
     ],
     { stdio: 'ignore' },
   )
