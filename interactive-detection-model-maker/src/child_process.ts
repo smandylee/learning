@@ -1,11 +1,16 @@
-import { spawn } from 'child_process'
+import { spawn, StdioOptions } from 'child_process'
 
-export function fork(command: string, args: string[]) {
+export function fork(
+  command: string,
+  args: string[],
+  options?: { stdio?: StdioOptions },
+) {
+  let stdio: StdioOptions = options?.stdio ?? 'inherit'
   return new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (resolve, reject) => {
       console.log('[fork]', command, args)
       let childProcess = spawn(command, args, {
-        stdio: 'inherit',
+        stdio,
       })
       let stdout = ''
       let stderr = ''

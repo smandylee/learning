@@ -10,6 +10,7 @@ import { scanVideoDuration } from './scan-duration'
 import { find } from 'better-sqlite3-proxy'
 import { copyFile, rename } from 'fs/promises'
 import { download_file } from '@beenotung/tslib/download-file'
+import { fork } from './child_process'
 
 let frame_interval_seconds = 1 / 30
 
@@ -272,12 +273,16 @@ async function sampleByGroup(options: {
     let seconds = sample.seconds
     let { person_id, action_id, video_id } = sample.video
 
+    if (!existsSync(video_file)) {
+      await populateVideo(proxy.video[video_id])
+    }
+
     for (; seconds >= 0; seconds -= frame_interval_seconds) {
       seconds = +seconds.toFixed(2)
       let image_file = `images/a${action_id}-p${person_id}-v${video_id}-s${seconds}.jpg`
 
       if (!existsSync(image_file)) {
-        take_from_video({ video_file, seconds, image_file })
+        await take_from_video({ video_file, seconds, image_file })
         if (!existsSync(image_file)) {
           // slicing after video ends, move backward a bit
           continue
@@ -311,7 +316,7 @@ async function sampleByGroup(options: {
   }
 }
 
-function take_from_video(options: {
+async function take_from_video(options: {
   video_file: string
   seconds: number
   image_file: string
@@ -319,8 +324,24 @@ function take_from_video(options: {
   let video_file = JSON.stringify(options.video_file)
   let image_file = JSON.stringify(options.image_file)
   let timestamp = secondsToString(options.seconds)
-  let cmd = `ffmpeg -ss ${timestamp} -i ${video_file} -frames:v 1 -f image2 -update 1 -y ${image_file}`
-  execSync(cmd, { stdio: 'ignore' })
+  await fork(
+    'ffmpeg',
+    [
+      '-ss',
+      timestamp,
+      '-i',
+      video_file,
+      '-frames:v',
+      '1',
+      '-f',
+      'image2',
+      '-update',
+      '1',
+      '-y',
+      image_file,
+    ],
+    { stdio: 'ignore' },
+  )
 }
 
 function count<T>(array: T[], fn: (item: T) => boolean) {
@@ -337,7 +358,7 @@ export async function populateImage(image: Image) {
   if (!existsSync(video_file)) {
     await populateVideo(video)
   }
-  take_from_video({
+  await take_from_video({
     video_file,
     seconds: image.seconds,
     image_file: image.path,
