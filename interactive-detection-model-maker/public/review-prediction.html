@@ -14,6 +14,7 @@
         position: sticky;
         background-color: white;
         top: 0.5rem;
+        box-shadow: 0 0 1rem 0 rgba(0, 0, 0, 0.2);
       }
       .remark {
         margin-bottom: 1rem;
@@ -31,7 +32,7 @@
         outline: 1px solid red;
         width: fit-content;
         max-width: 12rem;
-        max-height: 12rem;
+        /* max-height: 12rem; */
         display: flex;
         flex-direction: column;
       }
@@ -99,7 +100,7 @@
           dom.canvas_style.innerHTML = `
 .sample {
   max-width: ${size}px;
-  max-height: ${size}px;
+  /* max-height: ${size}px; */
 }
 `
         }
