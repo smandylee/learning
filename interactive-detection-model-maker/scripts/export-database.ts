@@ -2,6 +2,7 @@ import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
 import { writeFileSync } from 'fs'
 import { database_json_file } from '../src/db'
+import { saveJSONFile } from '../src/fs'
 
 let persons = proxy.person.map(person => {
   return {
@@ -89,16 +90,4 @@ let database = {
 
 export type Database = typeof database
 
-writeFileSync(database_json_file, JSON.stringify(database, null, 2))
-
-/**
- * before export
- * .dump | wc -l > 2471
- *
- * empty
- * .dump | wc -l > 41
- * .dump | wc -l > 51
- *
- * after import
- * .dump | wc -l > 2481
- */
+saveJSONFile(database_json_file, database, { verbose: true })
