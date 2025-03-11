@@ -1,6 +1,5 @@
 import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
-import { writeFileSync } from 'fs'
 import { database_json_file } from '../src/db'
 import { saveJSONFile } from '../src/fs'
 

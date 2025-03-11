@@ -1,4 +1,4 @@
-import { count, find } from 'better-sqlite3-proxy'
+import { count } from 'better-sqlite3-proxy'
 import { readdirSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { proxy } from '../src/proxy'

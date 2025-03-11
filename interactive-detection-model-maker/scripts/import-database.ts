@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, readFileSync } from 'fs'
 import type { Database } from './export-database'
-import { find, seedRow } from 'better-sqlite3-proxy'
+import { find } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
 import { db, database_json_file } from '../src/db'
 import { join } from 'path'
