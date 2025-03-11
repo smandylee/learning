@@ -22,6 +22,17 @@ export function getAnnotationsForReview(options: { timer: Timer }) {
       }
     },
   )
+  // show close keypoints together, sort by x-y coordinate using Diagonal Sweep
+  samples.sort((a, b) => {
+    let ax = a.keypoints[0]?.x ?? Number.MAX_SAFE_INTEGER
+    let ay = a.keypoints[0]?.y ?? Number.MAX_SAFE_INTEGER
+    let bx = b.keypoints[0]?.x ?? Number.MAX_SAFE_INTEGER
+    let by = b.keypoints[0]?.y ?? Number.MAX_SAFE_INTEGER
+    let a_index = ax + ay
+    let b_index = bx + by
+    if (a_index != b_index) return a_index - b_index
+    return ax - bx
+  })
   return {
     samples,
     infer_box_width: env.INFER_BOUNDING_BOX_WIDTH_RATE,
