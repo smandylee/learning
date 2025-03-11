@@ -138,7 +138,7 @@
             await new Promise(resolve => {
               image.onload = () => onload().finally(resolve)
               image.onerror = resolve
-              image.src = sample.image
+              image.src = '/' + sample.image_file
             })
             async function onload() {
               let x = bounding_box.x * image.naturalWidth

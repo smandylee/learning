@@ -101,7 +101,9 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
     postImageAnnotation({ timer, body }),
   )
 
-  defGet('/annotate-bounding-box', () => getBoundingBoxAnnotation({ timer }))
+  defGet('/annotate-bounding-box', req =>
+    getBoundingBoxAnnotation({ timer, query: req.query }),
+  )
   defPost('/annotate-bounding-box', postBoundingBoxAnnotationParser, body =>
     postBoundingBoxAnnotation({ timer, body }),
   )

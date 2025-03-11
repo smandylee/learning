@@ -153,7 +153,7 @@
           dom.image.src = ''
 
           let { class_names, image_url, image_classes, auto_bound } = await get(
-            '/annotate-bounding-box',
+            '/annotate-bounding-box' + location.search,
           )
 
           auto_bound = { mouth: true }
@@ -263,10 +263,18 @@
             }
             button.disabled = true
             button.textContent = 'Submitting Bounding Box Annotation...'
-            await post('/annotate-bounding-box', {
+            let { bounding_box_id } = await post('/annotate-bounding-box', {
               image_path,
               bounding_boxes,
             })
+            if (location.search) {
+              if (bounding_box_id) {
+                location.href = `/annotate-keypoints.html?bounding_box=${bounding_box_id}`
+              } else {
+                window.close()
+              }
+              return
+            }
             if (detectBoundingBox) {
               resetBoxes()
             }

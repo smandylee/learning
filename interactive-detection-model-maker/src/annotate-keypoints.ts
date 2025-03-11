@@ -10,7 +10,7 @@ import { populateImage } from './sample-video-frame'
 import { existsSync } from 'fs'
 
 let select_image = db.prepare<
-  { bounding_box?: number | null },
+  { bounding_box: number | null },
   {
     image_id: number
     image_file: string

@@ -166,7 +166,9 @@
             { type: mode },
           )
           dom.sample_list.textContent = ''
-          for (let bounding_box of samples) {
+          for (let sample of samples) {
+            let { keypoints } = sample
+            let bounding_box = sample
             let node = dom.sample_template.cloneNode(true)
             let image = node.querySelector('img')
             if (mode != 'init') {
@@ -177,7 +179,7 @@
             await new Promise(resolve => {
               image.onload = () => onload().finally(resolve)
               image.onerror = resolve
-              image.src = bounding_box.image
+              image.src = '/' + sample.image_file
             })
             async function onload() {
               if (!bounding_box.width || !bounding_box.height) {
@@ -234,8 +236,8 @@
                 }
                 context.stroke()
               }
-              let keypoints = await detectKeypoints(canvas)
-              for (let keypoint of bounding_box.keypoints || []) {
+              let prediction_keypoints = await detectKeypoints(canvas)
+              for (let keypoint of keypoints || []) {
                 drawKeypoint(
                   {
                     x: keypoint.x,
@@ -249,12 +251,12 @@
               }
               let iou_acc = 0
               let iou_count = 0
-              for (let keypoint of keypoints) {
+              for (let keypoint of prediction_keypoints) {
                 node.querySelector('.sample-confidence').textContent =
                   keypoint.confidence.toFixed(3)
                 drawKeypoint(keypoint, '#FF000080', 'x')
 
-                let index = keypoints.indexOf(keypoint)
+                let index = prediction_keypoints.indexOf(keypoint)
                 let target = bounding_box.keypoints?.find(
                   point => point.index == index,
                 )
@@ -281,11 +283,20 @@
                 : ' - '
               image.remove()
               canvas.onclick = () => {
-                canvas.toBlob(blob => {
-                  let url = URL.createObjectURL(blob)
-                  window.open(url)
-                  URL.revokeObjectURL(url)
-                }, 'image/jpeg')
+                if (sample.box_id) {
+                  window.open(
+                    `/annotate-keypoints.html?bounding_box=${sample.box_id}`,
+                  )
+                } else {
+                  window.open(
+                    `/annotate-bounding-box.html?image=${sample.image_id}`,
+                  )
+                }
+                // canvas.toBlob(blob => {
+                //   let url = URL.createObjectURL(blob)
+                //   window.open(url)
+                //   URL.revokeObjectURL(url)
+                // }, 'image/jpeg')
               }
             }
             if (current_epoch != global_epoch) {
