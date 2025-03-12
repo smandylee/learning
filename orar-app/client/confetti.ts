@@ -6,6 +6,10 @@ declare module 'canvas-confetti' {
   }
 }
 
+export let confettiConfig = {
+  rate: 1,
+}
+
 export function fireConfetti(count = 200) {
   let defaults: Options = {
     origin: { y: 0.9 },
@@ -14,7 +18,7 @@ export function fireConfetti(count = 200) {
     confetti({
       ...defaults,
       ...opts,
-      particleCount: Math.floor(count * particleRatio),
+      particleCount: Math.floor(count * particleRatio * confettiConfig.rate),
     })
   }
   fire(0.25, {
@@ -54,14 +58,14 @@ export function fireStar() {
   function shoot() {
     confetti({
       ...defaults,
-      particleCount: 60,
+      particleCount: 60 * confettiConfig.rate,
       scalar: 1.2,
       shapes: ['star'],
     })
 
     confetti({
       ...defaults,
-      particleCount: 20,
+      particleCount: 20 * confettiConfig.rate,
       scalar: 0.75,
       shapes: ['circle'],
     })
@@ -100,13 +104,13 @@ export function fireEmoji(emoji: string = '👄😄👅') {
       confetti({
         ...defaults,
         shapes,
-        particleCount: Math.ceil(30 / emojiShapes.length),
+        particleCount: Math.ceil(30 / emojiShapes.length) * confettiConfig.rate,
       })
 
       confetti({
         ...defaults,
         shapes,
-        particleCount: 2,
+        particleCount: 2 * confettiConfig.rate,
         flat: true,
       })
     }
@@ -116,7 +120,7 @@ export function fireEmoji(emoji: string = '👄😄👅') {
 
     confetti({
       ...defaults,
-      particleCount: 15,
+      particleCount: 15 * confettiConfig.rate,
       scalar: scalar / 2,
       shapes: ['circle'],
     })
