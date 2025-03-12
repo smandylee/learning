@@ -156,13 +156,11 @@
             '/annotate-bounding-box' + location.search,
           )
 
-          auto_bound = { mouth: true }
-          if (auto_bound.mouth) {
-            detectBoundingBox = detectMouth
-          }
-          if (auto_bound.throat) {
-            detectBoundingBox = detectThroat
-          }
+          detectBoundingBox = auto_bound.mouth
+            ? detectMouth
+            : auto_bound.throat
+            ? detectThroat
+            : null
 
           if (detectBoundingBox) {
             dom.auto_button.onclick = autoBoundBox
