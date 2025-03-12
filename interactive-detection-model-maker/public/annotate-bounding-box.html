@@ -201,10 +201,10 @@
         loadData().catch(showError)
 
         async function autoBoundBox() {
+          if (!detectBoundingBox) return
           let result = await detectBoundingBox(dom.image)
-          if (!result) {
-            return
-          }
+          if (!result) return
+
           let { left, top, width, height } = result
 
           let rect = dom.image.getBoundingClientRect()
