@@ -136,7 +136,9 @@ epoch: 20, box_loss: 0.9227
 
 20 epochs completed in 0.341 hours (20.5 minutes).
 
-quick test: it can detect 14/16 (0.875) val samples correctly
+quick test: it can detect 15/16 (0.9375) val samples correctly(batch_0)
+quick test: it can detect 14/16 (0.875) val samples correctly(batch_1)
+quick test: it can detect 15/16 (0.9375) val samples correctly(batch_2)
 
 ## tongue-box-model-v1.9
 
@@ -162,3 +164,10 @@ test: 52 samples
 200 epochs
 
 epoch: 1, box_loss: 2.819
+epoch: 200, box_loss: 0.761
+
+200 epochs completed in 3.893 hours (233.6 minutes).
+
+quick test: it can detect 15/16 (0.9375) val samples correctly(val_batch_0)
+quick test: it can detect 15/16 (0.9375) val samples correctly(val_batch_1)
+quick test: it can detect 16/16 (1.0) val samples correctly(val_batch_2)
