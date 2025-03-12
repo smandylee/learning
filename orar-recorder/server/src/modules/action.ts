@@ -815,6 +815,7 @@ action_mapping[8] = 8 // tongue up
 action_mapping[9] = 9 // tongue down
 action_mapping[10] = 10 // tongue left
 action_mapping[11] = 11 // tongue right
+action_mapping[1] = 13 // face at rest
 
 /* for local video analysis */
 defAPI('GET', '/actions/analysis', {
