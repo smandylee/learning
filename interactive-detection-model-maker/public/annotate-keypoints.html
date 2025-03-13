@@ -43,6 +43,7 @@
     <div id="app">
       <h1>Annotate Keypoints</h1>
       <div class="button-group">
+        <button id="change-class-button">[c] Change Class</button>
         <button id="reset-button">[ ] Reset Keypoints</button>
         <button id="submit-no-button">[\] Submit Without Keypoints</button>
         <button id="submit-with-button">[Enter] Submit Keypoints</button>
@@ -80,6 +81,7 @@
           class_name: querySelector('#class-name'),
           keypoints_template: querySelector('.keypoints-template'),
           keypoints_list: querySelector('.keypoints-list'),
+          change_class_button: querySelector('#change-class-button'),
           reset_button: querySelector('#reset-button'),
           submit_no_button: querySelector('#submit-no-button'),
           submit_with_button: querySelector('#submit-with-button'),
@@ -97,12 +99,16 @@
           dom.image.src = ''
           document.querySelector('.bounding-box')?.remove()
           let {
+            image_id,
             image_url,
             keypoint_templates,
             keypoints,
             class_name,
             bounding_box,
           } = await get('/annotate-keypoints' + location.search)
+          dom.change_class_button.onclick = () => {
+            location.href = `/annotate-bounding-box.html?image=${image_id}`
+          }
           box_id = bounding_box.box_id
           dom.class_name.textContent = class_name
           for (let keypoint of keypoint_templates) {

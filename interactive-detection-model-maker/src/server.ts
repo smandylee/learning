@@ -19,6 +19,7 @@ import { getClasses, postClassesParser, postClasses } from './model-classes'
 import { getAnnotationsForReview } from './review-annotation'
 import { join, resolve } from 'path'
 import { getPredictionsForReview } from './review-prediction'
+import { getConflict } from './review-conflict'
 
 export type Page =
   | 'index'
@@ -120,6 +121,8 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   defGet('/predictions/review', req =>
     getPredictionsForReview({ timer, query: req.query }),
   )
+
+  defGet('/conflict/review', () => getConflict({ timer }))
 
   let server = await new Promise<Server>((resolve, reject) => {
     let server = app

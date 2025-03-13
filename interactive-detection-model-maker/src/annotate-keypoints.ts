@@ -33,7 +33,7 @@ select
 , bounding_box.height
 from image
 inner join bounding_box on image.id = bounding_box.image_id
-where no_keypoint is null
+where (:bounding_box is null and no_keypoint is null)
   or (bounding_box.id = :bounding_box)
 `)
 
@@ -74,7 +74,14 @@ export async function getKeypointsAnnotation(options: {
   let keypoints = pick(proxy.keypoint, ['x', 'y', 'visible', 'index'], {
     bounding_box_id: bounding_box.box_id,
   })
-  return { image_url, keypoint_templates, keypoints, class_name, bounding_box }
+  return {
+    image_id: image.image_id,
+    image_url,
+    keypoint_templates,
+    keypoints,
+    class_name,
+    bounding_box,
+  }
 }
 
 export let postKeypointsAnnotationParser = object({
@@ -97,6 +104,7 @@ export function postKeypointsAnnotation(options: {
   if (!box) {
     throw new Error('bounding box not found')
   }
+  let bounding_box_id = box.id!
   let cls = find(proxy.class, { class_name: box.class_name })
   if (!cls) {
     throw new Error('class not found: ' + JSON.stringify(box.class_name))
@@ -110,22 +118,19 @@ export function postKeypointsAnnotation(options: {
   db.transaction(() => {
     box.no_keypoint = body.keypoints.length === 0
     if (body.keypoints.length == 0) {
-      del(proxy.keypoint, { bounding_box_id: box.id! })
+      del(proxy.keypoint, { bounding_box_id })
       return
     }
-    for (let i = 0; i < body.keypoints.length; i++) {
-      let keypoint = body.keypoints[i]
+    for (let index = 0; index < body.keypoints.length; index++) {
+      let keypoint = body.keypoints[index]
+      // delete duplicated keypoints
+      filter(proxy.keypoint, { bounding_box_id, index })
+        .slice(1)
+        .forEach(point => delete proxy.keypoint[point.id!])
       seedRow(
         proxy.keypoint,
-        {
-          bounding_box_id: box.id!,
-          index: i,
-        },
-        {
-          x: keypoint.x,
-          y: keypoint.y,
-          visible: null,
-        },
+        { bounding_box_id, index },
+        { x: keypoint.x, y: keypoint.y, visible: null },
       )
     }
   })()
