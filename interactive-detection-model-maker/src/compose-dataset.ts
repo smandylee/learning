@@ -17,10 +17,6 @@ function initDir(group: 'train' | 'val' | 'test') {
   mkdirSync(join(dataset_dir, group, 'labels'), { recursive: true })
 }
 
-initDir('test')
-initDir('val')
-initDir('train')
-
 // compose dataset in yolov8 format
 export async function composeDataset(options: {
   timer: Timer
@@ -30,6 +26,10 @@ export async function composeDataset(options: {
   let { timer, object_class, task } = options
 
   timer.next('compose dataset')
+
+  initDir('test')
+  initDir('val')
+  initDir('train')
 
   // data.yaml
   {

@@ -2,7 +2,9 @@
 set -e
 set -o pipefail
 
-name="dataset-tongue-single"
+if [ -z "$name" ]; then
+  read -p "name of dataset (e.g. dataset-tongue-single): " name
+fi
 
 rm -rf "$name.zip"
 zip -r "$name.zip" dataset
