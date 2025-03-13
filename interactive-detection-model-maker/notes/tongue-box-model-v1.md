@@ -194,3 +194,9 @@ based on model v1.10, train 200 more epochs (total 400 epochs)
 
 - tongue-box-model-v1.12-batch-2+200: using dataset-batch-2
 - tongue-box-model-v1.12-batch-3+200: using dataset-batch-3
+
+## tongue-box-model-v1.13
+
+based on tongue-box-model-v1.12-fresh
+
+- tongue-box-model-v1.13+150: train 150 more epochs (total 350 epochs)
