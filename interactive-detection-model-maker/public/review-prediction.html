@@ -82,6 +82,11 @@
         <option value="confidence" selected>Confidence</option>
         <option value="iou">IoU</option>
       </select>
+      <label for="sort-order">Sort Order:</label>
+      <select id="sort-order">
+        <option value="desc" selected>Descending</option>
+        <option value="asc">Ascending</option>
+      </select>
       <div>
         <button id="annotated-button" style="margin-inline-start: 0.5rem">
           Load Annotated
@@ -123,6 +128,7 @@
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           sort_by: querySelector('#sort-by'),
+          sort_order: querySelector('#sort-order'),
           annotated_button: querySelector('#annotated-button'),
           unannotated_button: querySelector('#unannotated-button'),
           sample_list: querySelector('#sample-list'),
@@ -324,6 +330,9 @@
             return { node, confidence, iou }
           })
             .sort((a, b) => {
+              if (dom.sort_order.value == 'asc') {
+                ;[a, b] = [b, a]
+              }
               let a_value = map(a)
               let b_value = map(b)
               if (a_value == '-' && b_value == '-')
