@@ -153,6 +153,8 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 
 retrain new model from yolo11n.pt
 
+dataset: dataset-tongue-mixed-res-patch-mar-12.zip (batch-2)
+
 total 629 samples (combined with more high res samples)
 
 train: 474 samples
@@ -173,6 +175,16 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 tested based on v1.10, with 10, 20, or 50 more epochs
 
 ## tongue-box-model-v1.12
+
+dataset: dataset-mixed-res-batch-3.zip
+
+added low confidence or low iou samples
+
+total: 1229 samples
+
+train: 989 samples
+val: 158 samples
+test: 82 samples
 
 retrain new model from yolo11n.pt with 200 epochs
 
