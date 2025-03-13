@@ -167,3 +167,18 @@ epoch: 200, box_loss: 0.761
 200 epochs completed in 3.893 hours (233.6 minutes).
 
 quick test: it can detect 15/16 (0.9375) val samples correctly
+
+## tongue-box-model-v1.11
+
+tested based on v1.10, with 10, 20, or 50 more epochs
+
+## tongue-box-model-v1.12
+
+retrain new model from yolo11n.pt with 200 epochs
+
+- tongue-box-model-v1.12-fresh: using dataset-batch-3
+
+based on model v1.10, train 200 more epochs (total 400 epochs)
+
+- tongue-box-model-v1.12-batch-2+200: using dataset-batch-2
+- tongue-box-model-v1.12-batch-3+200: using dataset-batch-3
