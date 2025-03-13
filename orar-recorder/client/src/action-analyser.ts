@@ -772,25 +772,6 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to right inner eye corner divided by the distance between both inner eye corners to evaluate tongue leftward movement',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -836,25 +817,6 @@ export const ActionFormula = {
     description:
       'Calculate the ratio of the distance from tongue tip to left inner eye corner divided by the distance between both inner eye corners to evaluate tongue rightward movement',
     lines: [
-      {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
       {
         name: 'tongue',
         opacity: 1,
@@ -923,25 +885,6 @@ export const ActionFormula = {
     description:
       'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue upward movement',
     lines: [
-      {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
       {
         name: 'tongue',
         opacity: 1,
@@ -1017,25 +960,6 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue downward movement',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -1110,25 +1034,6 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue leftward movement',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -1201,25 +1106,6 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to the midpoint between both inner eye corners divided by the distance between both inner eye corners to evaluate tongue rightward movement',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -1291,25 +1177,6 @@ export const ActionFormula = {
     description:
       'Calculate tongue leftward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
-      {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
       {
         name: 'tongue',
         opacity: 1,
@@ -1399,25 +1266,6 @@ export const ActionFormula = {
       'Calculate tongue rightward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -1506,25 +1354,6 @@ export const ActionFormula = {
       'Calculate tongue upward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
       {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
-      {
         name: 'tongue',
         opacity: 1,
         width: 0.5,
@@ -1609,25 +1438,6 @@ export const ActionFormula = {
     description:
       'Calculate tongue downward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
-      {
-        name: 'mouth',
-        opacity: 0.5,
-        width: 0.5,
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let { top_left, top_right, bottom_left, bottom_right } =
-            cropMouthRegion(faceLandmarks)
-
-          return [
-            [top_left, top_right],
-            [bottom_left, bottom_right],
-            [top_left, bottom_left],
-            [top_right, bottom_right],
-          ]
-        },
-      },
       {
         name: 'tongue',
         opacity: 1,
