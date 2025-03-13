@@ -85,7 +85,8 @@
             canvas.height = img.naturalHeight
             context.drawImage(img, 0, 0)
             context.strokeStyle = '#00FF00'
-            context.lineWidth = 3
+            let size = Math.sqrt(canvas.width * canvas.height) / 100
+            context.lineWidth = size
             for (let box of bounding_boxes) {
               let left = (box.x - box.width / 2) * canvas.width
               let top = (box.y - box.height / 2) * canvas.height
