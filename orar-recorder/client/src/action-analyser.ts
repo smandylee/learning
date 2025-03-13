@@ -140,6 +140,19 @@ export type Line = {
 
 export type LineSegment = [start: number, end: number]
 
+const innerEyeCornerLine: Line = {
+  name: 'inner eye corner distance',
+  segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+
+  /* face style */
+  // color: '#00FFFF',
+
+  /* tongue style */
+  // opacity: 1,
+  // width: 0.5,
+  // color: '#00FF00',
+}
+
 export const ActionFormula = {
   // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
   // let baseLength = (jawLength + philtrumLength) / 2
@@ -236,10 +249,7 @@ export const ActionFormula = {
         name: 'mouth height',
         segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
       },
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-      },
+      innerEyeCornerLine,
       // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
       // [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -378,11 +388,7 @@ export const ActionFormula = {
         segments: [[Index.outer_lip_left_middle, Index.left_cheek_outer]],
         color: '#00FFFF',
       },
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#00FFFF',
-      },
+      innerEyeCornerLine,
       // [Index.outer_lip_left_middle, Index.left_cheek_outer],
       // [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -411,11 +417,7 @@ export const ActionFormula = {
         segments: [[Index.outer_lip_right_middle, Index.right_cheek_outer]],
         color: '#00FFFF',
       },
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#00FFFF',
-      },
+      innerEyeCornerLine,
       // [Index.outer_lip_right_middle, Index.right_cheek_outer],
       // [Index.left_eye_inner, Index.right_eye_inner],
     ],
@@ -542,11 +544,7 @@ export const ActionFormula = {
     action_name: 'Lip retraction',
     description: 'use the eye distance and the mouth width',
     lines: [
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#FF0000',
-      },
+      innerEyeCornerLine,
       {
         name: 'mouth width',
         segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
@@ -642,11 +640,7 @@ export const ActionFormula = {
     description:
       'use the inner eye distance and the distance between upper lip to nose middle',
     lines: [
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#00FFFF',
-      },
+      innerEyeCornerLine,
       {
         name: 'upper lip to nose distance',
         segments: [[Index.upper_lip_top_middle, Index.nose_middle]],
@@ -674,11 +668,7 @@ export const ActionFormula = {
     action_name: 'Frowning',
     description: 'use the eye distance and the eyebrow distance',
     lines: [
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#00FFFF',
-      },
+      innerEyeCornerLine,
       {
         name: 'eyebrow distance',
         segments: [[Index.right_eyebrow_inner, Index.left_eyebrow_inner]],
@@ -752,11 +742,7 @@ export const ActionFormula = {
         segments: expand3DPolygonLines(RegionIndex.left_cheek),
         color: '#00FFFF',
       },
-      {
-        name: 'inner eye corner distance',
-        segments: [[Index.left_eye_inner, Index.right_eye_inner]],
-        color: '#00FFFF',
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -826,19 +812,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [[right_eye_inner, left_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -905,21 +879,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          // Connect left inner eye to right inner eye
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          return [[left_eye_inner, right_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       // Check if facial landmarks exist
@@ -1011,19 +971,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [[right_eye_inner, left_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       // Check if facial landmarks exist
@@ -1116,19 +1064,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [[right_eye_inner, left_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       // Check if facial landmarks exist
@@ -1221,19 +1157,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [[right_eye_inner, left_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       // Check if facial landmarks exist
@@ -1324,19 +1248,7 @@ export const ActionFormula = {
           ]
         },
       },
-      {
-        name: 'eye_connection',
-        opacity: 1,
-        width: 0.5,
-        color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [[right_eye_inner, left_eye_inner]]
-        },
-      },
+      innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
       // Check if facial landmarks exist
