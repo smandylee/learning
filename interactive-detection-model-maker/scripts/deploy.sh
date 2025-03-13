@@ -37,5 +37,6 @@ ssh "$SERVER" "
   cd '$PROJECT_DIR' && \
   pnpm install && \
   npx knex migrate:latest && \
-  pm2 reload '$PM2_NAME'
+  pm2 reload '$PM2_NAME' && \
+  pm2 log '$PM2_NAME'
 "

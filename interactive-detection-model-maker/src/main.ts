@@ -20,6 +20,7 @@ import { scanDuration } from './scan-duration'
 import { env } from './env'
 
 let debug_sample_video_frame = false
+// debug_sample_video_frame = true
 
 let task = env.YOLO_TASK as 'pose'
 

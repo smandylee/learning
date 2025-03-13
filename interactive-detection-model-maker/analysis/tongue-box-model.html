@@ -33,24 +33,35 @@
         <img src="/res/tongue-box-model-v1.4/P_curve.png" />
         <img src="/res/tongue-box-model-v1.4/R_curve.png" />
       </div>
-      <div class="col">
-        <div class="title">tongue-box-model v1.5 (50 epochs)</div>
-        <img src="/res/tongue-box-model-v1.5/F1_curve.png" />
-        <img src="/res/tongue-box-model-v1.5/P_curve.png" />
-        <img src="/res/tongue-box-model-v1.5/R_curve.png" />
-      </div>
-      <div class="col">
-        <div class="title">tongue-box-model v1.6 (100 epochs)</div>
-        <img src="/res/tongue-box-model-v1.6/F1_curve.png" />
-        <img src="/res/tongue-box-model-v1.6/P_curve.png" />
-        <img src="/res/tongue-box-model-v1.6/R_curve.png" />
-      </div>
-      <div class="col">
-        <div class="title">tongue-box-model v1.7 (150 epochs)</div>
-        <img src="/res/tongue-box-model-v1.7/F1_curve.png" />
-        <img src="/res/tongue-box-model-v1.7/P_curve.png" />
-        <img src="/res/tongue-box-model-v1.7/R_curve.png" />
-      </div>
     </div>
+    <script>
+      let row = document.querySelector('.row')
+      let col = row.querySelector('.col')
+      col.remove()
+      let versions = [
+        // ['v1.4', 20],
+        // ['v1.5', 50],
+        // ['v1.6', 100],
+        // ['v1.7', 150],
+        // ['v1.8', 170],
+        // ['v1.9', 220],
+        ['v1.10', 200],
+        ['v1.11', 205],
+        ['v1.11.10', 210],
+        ['v1.11.20', 220],
+        ['v1.11.50', 250],
+      ]
+      versions.forEach(([version, epochs]) => {
+        col = col.cloneNode(true)
+        col.querySelector(
+          '.title',
+        ).textContent = `tongue-box-model ${version} (${epochs} epochs)`
+        let imgs = col.querySelectorAll('img')
+        imgs[0].src = `/res/tongue-box-model-${version}/F1_curve.png`
+        imgs[1].src = `/res/tongue-box-model-${version}/P_curve.png`
+        imgs[2].src = `/res/tongue-box-model-${version}/R_curve.png`
+        row.appendChild(col)
+      })
+    </script>
   </body>
 </html>

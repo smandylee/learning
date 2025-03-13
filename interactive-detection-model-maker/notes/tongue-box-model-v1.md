@@ -2,7 +2,7 @@
 
 ## tongue-box-model-v1
 
-base_model: yolo11n-pose.pt
+base_model: yolo11n.pt
 dataset: res/tongue-boundingbox-low-res/dataset
 imgsz: 320
 
@@ -120,3 +120,65 @@ Picking confidence threshold:
 - 0.823: Max precision (1.0), for precision-critical apps (e.g., animation). May skip 40% of frames. Need to apply interpolation for smooth animation.
 - 0.001: Max recall (0.93), for recall-critical apps (e.g., speech). Need to filter out outliers.
 - 0.25: yolo default
+
+## tongue-box-model-v1.8
+
+based on v1.7, train with images without tongue tip for 20 more epochs (170 epochs in total)
+
+total 537 samples
+
+train: 407 samples
+val: 86 samples
+test: 44 samples
+
+epoch: 1, box_loss: 1.139
+epoch: 20, box_loss: 0.9227
+
+20 epochs completed in 0.341 hours (20.5 minutes).
+
+quick test: it can detect 14/16 (0.875) val samples correctly
+
+## tongue-box-model-v1.9
+
+based on v1.8, train 50 more epochs (220 epochs in total)
+
+epoch: 1, box_loss: 1.021
+epoch: 50, box_loss: 0.8377
+
+50 epochs completed in 0.842 hours (50.5 minutes).
+
+quick test: it can detect 15/16 (0.9375) val samples correctly
+
+## tongue-box-model-v1.10
+
+retrain new model from yolo11n.pt
+
+total 629 samples (combined with more high res samples)
+
+train: 474 samples
+val: 103 samples
+test: 52 samples
+
+200 epochs
+
+epoch: 1, box_loss: 2.819
+epoch: 200, box_loss: 0.761
+
+200 epochs completed in 3.893 hours (233.6 minutes).
+
+quick test: it can detect 15/16 (0.9375) val samples correctly
+
+## tongue-box-model-v1.11
+
+tested based on v1.10, with 10, 20, or 50 more epochs
+
+## tongue-box-model-v1.12
+
+retrain new model from yolo11n.pt with 200 epochs
+
+- tongue-box-model-v1.12-fresh: using dataset-batch-3
+
+based on model v1.10, train 200 more epochs (total 400 epochs)
+
+- tongue-box-model-v1.12-batch-2+200: using dataset-batch-2
+- tongue-box-model-v1.12-batch-3+200: using dataset-batch-3

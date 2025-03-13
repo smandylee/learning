@@ -2,23 +2,27 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import 'yolo-helpers/dist/browser'
 import { env } from './env'
+import { existsSync } from 'fs'
+import { populateImage } from './sample-video-frame'
+import { proxy } from './proxy'
 
-let select_annotated_sample = db.prepare<
-  void[],
-  {
-    id: number
-    image: string
-    class_name: string
-    x: number
-    y: number
-    width: number
-    height: number
-    keypoints: any
-  }
->(/* sql */ `
+type Sample = {
+  box_id: number | null
+  image_id: number
+  image_file: string
+  class_name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  keypoints?: any
+}
+
+let select_annotated_sample = db.prepare<void[], Sample>(/* sql */ `
 select
-  bounding_box.id
-, image.path as image
+  bounding_box.id as box_id
+, image.id as image_id
+, image.path as image_file
 , bounding_box.class_name
 , bounding_box.x
 , bounding_box.y
@@ -38,22 +42,11 @@ where person.group_type = 'val'
 group by bounding_box.id
 `)
 
-let select_unannotated_sample = db.prepare<
-  void[],
-  {
-    id: number
-    image: string
-    class_name: string
-    x: number
-    y: number
-    width: number
-    height: number
-    keypoints: any
-  }
->(/* sql */ `
+let select_unannotated_sample = db.prepare<void[], Sample>(/* sql */ `
 select
-  bounding_box.id
-, image.path as image
+  bounding_box.id as box_id
+, image.id as image_id
+, image.path as image_file
 , bounding_box.class_name
 , bounding_box.x
 , bounding_box.y
@@ -77,10 +70,16 @@ export async function getPredictionsForReview(options: {
     query.type == 'unannotated'
       ? select_unannotated_sample.all()
       : select_annotated_sample.all()
+
+  timer.setEstimateProgress(samples.length)
   for (let sample of samples) {
+    if (!existsSync(sample.image_file)) {
+      await populateImage(proxy.image[sample.image_id])
+    }
     if (sample.keypoints) {
       sample.keypoints = JSON.parse(sample.keypoints)
     }
+    timer.tick()
   }
 
   return {

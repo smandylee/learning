@@ -8,6 +8,7 @@ import { waitForAnnotation } from './annotate-utils'
 import { getClassNames } from './model-classes'
 import { existsSync } from 'fs'
 import { populateImage } from './sample-video-frame'
+import { saveImageAnnotation } from './store'
 
 let select_image = db.prepare<void[], { id: number; path: string }>(/* sql */ `
 select
@@ -51,10 +52,7 @@ export function postImageAnnotation(options: {
   if (!image) {
     throw new Error('image not found')
   }
-  proxy.image_annotation.push({
-    image_id: image.id!,
-    class_name: body.class_name,
-  })
+  saveImageAnnotation({ image_id: image.id!, class_name: body.class_name })
 }
 
 export async function annotateImage(options: { timer: Timer; server: WebUI }) {

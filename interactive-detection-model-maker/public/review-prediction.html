@@ -15,6 +15,7 @@
         background-color: white;
         top: 0.5rem;
         box-shadow: 0 0 1rem 0 rgba(0, 0, 0, 0.2);
+        flex-wrap: wrap;
       }
       .remark {
         margin-bottom: 1rem;
@@ -81,13 +82,21 @@
         <option value="confidence" selected>Confidence</option>
         <option value="iou">IoU</option>
       </select>
-      <button id="annotated-button" style="margin-inline-start: 0.5rem">
-        Load Annotated
-      </button>
-      <button id="unannotated-button" style="margin-inline-start: 0.5rem">
-        Load Unannotated
-      </button>
+      <label for="sort-order">Sort Order:</label>
+      <select id="sort-order">
+        <option value="desc" selected>Descending</option>
+        <option value="asc">Ascending</option>
+      </select>
+      <div>
+        <button id="annotated-button" style="margin-inline-start: 0.5rem">
+          Load Annotated
+        </button>
+        <button id="unannotated-button" style="margin-inline-start: 0.5rem">
+          Load Unannotated
+        </button>
+      </div>
     </div>
+    <p id="status">loading...</p>
     <div class="remark">
       Remark: green marker is the ground truth keypoint, red marker is the
       detected keypoint.
@@ -115,9 +124,11 @@
 
       init(async () => {
         let dom = {
+          status: querySelector('#status'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           sort_by: querySelector('#sort-by'),
+          sort_order: querySelector('#sort-order'),
           annotated_button: querySelector('#annotated-button'),
           unannotated_button: querySelector('#unannotated-button'),
           sample_list: querySelector('#sample-list'),
@@ -159,14 +170,18 @@
 
         let global_epoch = 0
         async function loadList({ mode }) {
+          dom.status.textContent = 'loading...'
           global_epoch++
           let current_epoch = global_epoch
           let { samples, infer_box_width, infer_box_height } = await get(
             '/predictions/review',
             { type: mode },
           )
+          dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
-          for (let bounding_box of samples) {
+          for (let sample of samples) {
+            let { keypoints } = sample
+            let bounding_box = sample
             let node = dom.sample_template.cloneNode(true)
             let image = node.querySelector('img')
             if (mode != 'init') {
@@ -177,7 +192,7 @@
             await new Promise(resolve => {
               image.onload = () => onload().finally(resolve)
               image.onerror = resolve
-              image.src = bounding_box.image
+              image.src = '/' + sample.image_file
             })
             async function onload() {
               if (!bounding_box.width || !bounding_box.height) {
@@ -234,8 +249,8 @@
                 }
                 context.stroke()
               }
-              let keypoints = await detectKeypoints(canvas)
-              for (let keypoint of bounding_box.keypoints || []) {
+              let prediction_keypoints = await detectKeypoints(canvas)
+              for (let keypoint of keypoints || []) {
                 drawKeypoint(
                   {
                     x: keypoint.x,
@@ -249,12 +264,12 @@
               }
               let iou_acc = 0
               let iou_count = 0
-              for (let keypoint of keypoints) {
+              for (let keypoint of prediction_keypoints) {
                 node.querySelector('.sample-confidence').textContent =
                   keypoint.confidence.toFixed(3)
                 drawKeypoint(keypoint, '#FF000080', 'x')
 
-                let index = keypoints.indexOf(keypoint)
+                let index = prediction_keypoints.indexOf(keypoint)
                 let target = bounding_box.keypoints?.find(
                   point => point.index == index,
                 )
@@ -281,11 +296,20 @@
                 : ' - '
               image.remove()
               canvas.onclick = () => {
-                canvas.toBlob(blob => {
-                  let url = URL.createObjectURL(blob)
-                  window.open(url)
-                  URL.revokeObjectURL(url)
-                }, 'image/jpeg')
+                if (sample.box_id) {
+                  window.open(
+                    `/annotate-keypoints.html?bounding_box=${sample.box_id}`,
+                  )
+                } else {
+                  window.open(
+                    `/annotate-bounding-box.html?image=${sample.image_id}`,
+                  )
+                }
+                // canvas.toBlob(blob => {
+                //   let url = URL.createObjectURL(blob)
+                //   window.open(url)
+                //   URL.revokeObjectURL(url)
+                // }, 'image/jpeg')
               }
             }
             if (current_epoch != global_epoch) {
@@ -306,6 +330,9 @@
             return { node, confidence, iou }
           })
             .sort((a, b) => {
+              if (dom.sort_order.value == 'asc') {
+                ;[a, b] = [b, a]
+              }
               let a_value = map(a)
               let b_value = map(b)
               if (a_value == '-' && b_value == '-')
