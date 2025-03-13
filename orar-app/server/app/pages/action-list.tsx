@@ -468,6 +468,87 @@ export function get_week_start_time() {
   return date_start.getTime() - day_of_week * DAY
 }
 
+let select_training_data = db.prepare(/* sql */ `
+with list as (
+  select
+    action_id
+  , max(submit_time)
+  from action_perform
+  where is_training = 1
+    and patient_id = :patient_id
+  group by action_id  
+)
+select
+  action_perform.action_id
+, action_perform.score
+from action_perform
+inner join list
+  on list.action_id = action_perform.action_id
+ and list.submit_time = action_perform.submit_time
+where is_training = 1
+  and patient_id = :patient_id
+group by action_id
+`)
+
+function get_final_score_chart_data(query: {
+  patient_id: number
+  date_start_time: number
+}) {
+  let labels: string[] = []
+  let scores: number[] = []
+  let latestScores: { [key: number]: { score: number; submit_time: number } } =
+    {}
+
+  // Filter the actions by patient_id
+  let filteredRows = filter(proxy.action_perform, {
+    score: notNull,
+    patient_id: query.patient_id,
+    is_training: true,
+  })
+
+  // Find the latest score for each action
+  filteredRows.forEach(row => {
+    if (
+      !latestScores[row.action_id] ||
+      latestScores[row.action_id].submit_time < row.submit_time
+    ) {
+      latestScores[row.action_id] = {
+        score: row.score!,
+        submit_time: row.submit_time,
+      }
+    }
+  })
+
+  // Extract labels (action names) and scores for each action
+  Object.keys(latestScores).forEach(actionId => {
+    let latestScore = latestScores[parseInt(actionId)]
+    let action = proxy.action[parseInt(actionId, 10)]
+    // let action = getActionById(parseInt(actionId)); // Assume there is a function to get action details by ID
+    let label = action
+      ? `${action.name_en} - ${action.name_zh_hk} - ${action.name_zh_cn}`
+      : `Action ${actionId}`
+    labels.push(label)
+    scores.push(latestScore.score)
+  })
+
+  return {
+    labels,
+    datasets: [
+      {
+        label: 'Latest Scores',
+        data: scores,
+        borderWidth: 1,
+      },
+    ],
+    stats: {
+      max: Math.max(...scores),
+      min: Math.min(...scores),
+      avg: scores.reduce((a, b) => a + b, 0) / scores.length,
+      count: scores.length,
+    },
+  }
+}
+
 function get_action_score_chart_data(query: {
   action_id: number
   patient_id: number
@@ -550,6 +631,26 @@ function Main(
   })
   return (
     <>
+      <ion-card data-radar-chart={patient_id}>
+        Daily Summary Radar Chart
+        {(() => {
+          let chartData = get_final_score_chart_data({
+            patient_id,
+            date_start_time: get_date_start_time(),
+          })
+          if (!chartData) return null
+          return (
+            <>
+              <Chart
+                canvas_id={`patient_${patient_id}_radar_chart`}
+                type="radar"
+                data_labels={chartData.labels}
+                datasets={chartData.datasets}
+              />
+            </>
+          )
+        })()}
+      </ion-card>
       <ion-list data-patient-id={patient_id}>
         <ion-list-header>
           <Locale
@@ -692,300 +793,304 @@ function Main(
                 </div>
               )
             }
+
             return (
-              <ion-card data-action-id={action_id}>
-                <ion-card-header>
-                  <ion-card-title class="d-flex">
-                    <span
-                      class="flex-grow"
-                      style="flex-shrink: 0; max-width: 100%"
-                    >
-                      <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
-                      {index + 1}:{' '}
-                      <Locale
-                        en={action.name_en}
-                        zh_hk={action.name_zh_hk}
-                        zh_cn={action.name_zh_cn}
-                      />
-                    </span>
-                    {(type === 'diagnose' || role === 'clinician') &&
-                    !last_perform ? (
+              <>
+                <ion-card data-action-id={action_id}>
+                  <ion-card-header>
+                    <ion-card-title class="d-flex">
+                      <span
+                        class="flex-grow"
+                        style="flex-shrink: 0; max-width: 100%"
+                      >
+                        <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                        {index + 1}:{' '}
+                        <Locale
+                          en={action.name_en}
+                          zh_hk={action.name_zh_hk}
+                          zh_cn={action.name_zh_cn}
+                        />
+                      </span>
+                      {(type === 'diagnose' || role === 'clinician') &&
+                      !last_perform ? (
+                        <div>
+                          <ion-badge
+                            color="dark"
+                            fill="outline"
+                            style={
+                              role === 'patient' ? 'font-size: 1.25rem' : ''
+                            }
+                          >
+                            <Locale
+                              en="Not performed today"
+                              zh_hk="今日未進行"
+                              zh_cn="今天未进行"
+                            />
+                          </ion-badge>
+                        </div>
+                      ) : null}
+                    </ion-card-title>
+                  </ion-card-header>
+                  <ion-card-content>
+                    <div>
+                      {role === 'clinician' ? (
+                        <>
+                          <div class="action--labels">
+                            {action.is_oral_motor ? (
+                              <ion-badge color="light">
+                                <Locale
+                                  en="Oral motor"
+                                  zh_hk="口肌"
+                                  zh_cn="口肌"
+                                />
+                              </ion-badge>
+                            ) : null}
+                            {action.is_tongue ? (
+                              <ion-badge color="light">
+                                <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
+                              </ion-badge>
+                            ) : null}
+                            {action.is_speech ? (
+                              <ion-badge color="light">
+                                <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
+                              </ion-badge>
+                            ) : null}
+                          </div>
+                        </>
+                      ) : null}
+                    </div>
+                    {type === 'training' ? (
                       <div>
                         <ion-badge
-                          color="dark"
-                          fill="outline"
+                          hidden={!weeklyProgress}
+                          class="progress-text"
+                          data-progress-type="weekly"
+                          color={
+                            weeklyProgress?.weekly_completed
+                              ? 'success'
+                              : 'light'
+                          }
                           style={role === 'patient' ? 'font-size: 1.25rem' : ''}
                         >
-                          <Locale
-                            en="Not performed today"
-                            zh_hk="今日未進行"
-                            zh_cn="今天未进行"
-                          />
+                          {weeklyProgress?.text}
+                        </ion-badge>
+                        <ion-badge
+                          hidden={!dailyProgress}
+                          class="progress-text"
+                          data-progress-type="daily"
+                          color={
+                            dailyProgress?.daily_completed ? 'success' : 'light'
+                          }
+                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                        >
+                          {dailyProgress?.text}
                         </ion-badge>
                       </div>
                     ) : null}
-                  </ion-card-title>
-                </ion-card-header>
-                <ion-card-content>
-                  <div>
+                    {role === 'clinician' ? (
+                      <p class="action--desc">
+                        {formatActionDesc(type, action, context)}
+                      </p>
+                    ) : null}
                     {role === 'clinician' ? (
                       <>
-                        <div class="action--labels">
-                          {action.is_oral_motor ? (
-                            <ion-badge color="light">
-                              <Locale
-                                en="Oral motor"
-                                zh_hk="口肌"
-                                zh_cn="口肌"
-                              />
-                            </ion-badge>
-                          ) : null}
-                          {action.is_tongue ? (
-                            <ion-badge color="light">
-                              <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
-                            </ion-badge>
-                          ) : null}
-                          {action.is_speech ? (
-                            <ion-badge color="light">
-                              <Locale en="Speech" zh_hk="說話" zh_cn="说话" />
-                            </ion-badge>
-                          ) : null}
-                        </div>
+                        <ion-accordion-group>
+                          <ion-accordion value="edit-training-plan">
+                            <ion-item slot="header" color="light">
+                              <ion-label>
+                                <Locale
+                                  en="Adjust Training Plan"
+                                  zh_hk="調整訓練計劃"
+                                  zh_cn="调整训练计划"
+                                />
+                              </ion-label>
+                            </ion-item>
+                            <div slot="content" class="edit-training-plan-form">
+                              <ion-list>
+                                <ion-item class="ion-margin-bottom">
+                                  <ion-input
+                                    type="number"
+                                    name="days_per_week"
+                                    value={train_plan?.days_per_week}
+                                    label={Locale(
+                                      {
+                                        en: 'Days per week',
+                                        zh_hk: '每週訓練天數',
+                                        zh_cn: '每周训练天数',
+                                      },
+                                      context,
+                                    )}
+                                    min="0"
+                                    max="7"
+                                  />
+                                </ion-item>
+                                <ion-item class="ion-margin-bottom">
+                                  <ion-input
+                                    type="number"
+                                    name="times_per_day"
+                                    value={train_plan?.times_per_day}
+                                    label={Locale(
+                                      {
+                                        en: 'Times per day',
+                                        zh_hk: '每日訓練次數',
+                                        zh_cn: '每日训练次数',
+                                      },
+                                      context,
+                                    )}
+                                    min="0"
+                                  />
+                                </ion-item>
+                                {/* TODO add training target score */}
+                              </ion-list>
+                              <div class="ion-padding-horizontal ion-padding-bottom">
+                                <ion-button
+                                  expand="block"
+                                  color="primary"
+                                  shape="round"
+                                  data-url={toRouteUrl(
+                                    routes,
+                                    '/training-plan/save',
+                                  )}
+                                  onclick={`updateTrainingPlan(event)`}
+                                >
+                                  <Locale en="Save" zh_hk="保存" zh_cn="保存" />
+                                </ion-button>
+                              </div>
+                            </div>
+                          </ion-accordion>
+                        </ion-accordion-group>
                       </>
                     ) : null}
-                  </div>
-                  {type === 'training' ? (
-                    <div>
-                      <ion-badge
-                        hidden={!weeklyProgress}
-                        class="progress-text"
-                        data-progress-type="weekly"
-                        color={
-                          weeklyProgress?.weekly_completed ? 'success' : 'light'
-                        }
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                      >
-                        {weeklyProgress?.text}
-                      </ion-badge>
-                      <ion-badge
-                        hidden={!dailyProgress}
-                        class="progress-text"
-                        data-progress-type="daily"
-                        color={
-                          dailyProgress?.daily_completed ? 'success' : 'light'
-                        }
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                      >
-                        {dailyProgress?.text}
-                      </ion-badge>
-                    </div>
-                  ) : null}
-                  {role === 'clinician' ? (
-                    <p class="action--desc">
-                      {formatActionDesc(type, action, context)}
-                    </p>
-                  ) : null}
-                  {role === 'clinician' ? (
-                    <>
-                      <ion-accordion-group>
-                        <ion-accordion value="edit-training-plan">
-                          <ion-item slot="header" color="light">
-                            <ion-label>
-                              <Locale
-                                en="Adjust Training Plan"
-                                zh_hk="調整訓練計劃"
-                                zh_cn="调整训练计划"
+                    {type === 'training' && daily_perform_count > 0 ? (
+                      <div class="daily-chart">
+                        {(() => {
+                          let chartData = get_action_score_chart_data({
+                            action_id,
+                            patient_id,
+                            date_start_time: get_date_start_time(),
+                          })
+
+                          if (!chartData) return null
+                          return (
+                            <>
+                              <Chart
+                                canvas_id={`action_${action_id}_daily_chart`}
+                                type="line"
+                                data_labels={chartData.labels}
+                                datasets={chartData.datasets}
                               />
-                            </ion-label>
-                          </ion-item>
-                          <div slot="content" class="edit-training-plan-form">
-                            <ion-list>
-                              <ion-item class="ion-margin-bottom">
-                                <ion-input
-                                  type="number"
-                                  name="days_per_week"
-                                  value={train_plan?.days_per_week}
-                                  label={Locale(
-                                    {
-                                      en: 'Days per week',
-                                      zh_hk: '每週訓練天數',
-                                      zh_cn: '每周训练天数',
-                                    },
-                                    context,
-                                  )}
-                                  min="0"
-                                  max="7"
-                                />
-                              </ion-item>
-                              <ion-item class="ion-margin-bottom">
-                                <ion-input
-                                  type="number"
-                                  name="times_per_day"
-                                  value={train_plan?.times_per_day}
-                                  label={Locale(
-                                    {
-                                      en: 'Times per day',
-                                      zh_hk: '每日訓練次數',
-                                      zh_cn: '每日训练次数',
-                                    },
-                                    context,
-                                  )}
-                                  min="0"
-                                />
-                              </ion-item>
-                              {/* TODO add training target score */}
-                            </ion-list>
-                            <div class="ion-padding-horizontal ion-padding-bottom">
-                              <ion-button
-                                expand="block"
-                                color="primary"
-                                shape="round"
-                                data-url={toRouteUrl(
-                                  routes,
-                                  '/training-plan/save',
-                                )}
-                                onclick={`updateTrainingPlan(event)`}
-                              >
-                                <Locale en="Save" zh_hk="保存" zh_cn="保存" />
-                              </ion-button>
-                            </div>
-                          </div>
-                        </ion-accordion>
-                      </ion-accordion-group>
-                    </>
-                  ) : null}
-                  {type === 'training' && daily_perform_count > 0 ? (
-                    <div class="daily-chart">
-                      {(() => {
-                        let chartData = get_action_score_chart_data({
-                          action_id,
-                          patient_id,
-                          date_start_time: get_date_start_time(),
-                        })
-                        let train_times = getTrainingPlan({
-                          action_id,
-                          patient_id,
-                        })
-                        if (!chartData) return null
-                        return (
-                          <>
-                            <Chart
-                              canvas_id={`action_${action_id}_daily_chart`}
-                              type="line"
-                              data_labels={chartData.labels}
-                              datasets={chartData.datasets}
-                            />
-                            <table class="score--table">
-                              <thead>
-                                <tr>
-                                  <th>
-                                    <Locale
-                                      en="Count"
-                                      zh_hk="次數"
-                                      zh_cn="次数"
-                                    />
-                                  </th>
-                                  <th>
-                                    <Locale
-                                      en="Max"
-                                      zh_hk="最高"
-                                      zh_cn="最高"
-                                    />
-                                  </th>
-                                  <th>
-                                    <Locale
-                                      en="Min"
-                                      zh_hk="最低"
-                                      zh_cn="最低"
-                                    />
-                                  </th>
-                                  <th>
-                                    <Locale
-                                      en="Avg"
-                                      zh_hk="平均"
-                                      zh_cn="平均"
-                                    />
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr>
-                                  <td
-                                    style={
-                                      !train_plan
-                                        ? undefined
-                                        : chartData.stats.count <
-                                            train_plan.times_per_day
-                                          ? 'color:red'
-                                          : 'color:green'
-                                    }
-                                  >
-                                    {chartData.stats.count}
-                                  </td>
-                                  <td>{chartData.stats.max?.toFixed(2)}</td>
-                                  <td>{chartData.stats.min?.toFixed(2)}</td>
-                                  <td>{chartData.stats.avg?.toFixed(2)}</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </>
-                        )
-                      })()}
-                    </div>
-                  ) : null}
-                  {type === 'diagnose' ? renderDiagnoseRecord() : null}
-                  {type === 'training' &&
-                  role === 'clinician' &&
-                  last_perform ? (
-                    <div class="action-chart">
-                      <ActionChart
-                        patient_id={patient_id}
-                        action_id={action_id}
-                        height={250}
-                      />
-                    </div>
-                  ) : null}
-                  {type === 'training' &&
-                  role == 'clinician' &&
-                  false ? null : (
-                    <IonButton
-                      expand="block"
-                      class="ion-margin-top"
-                      color={
-                        /* FIXME show in gray color for demo, should be skipping it if not need to train */
-                        type === 'training' && !train_plan
-                          ? 'medium'
-                          : type === 'training' &&
-                              daily_perform_count >= train_plan!.times_per_day
-                            ? 'success'
-                            : 'primary'
-                      }
-                      url={detectionUrl({
-                        patient: patient_id,
-                        action: action.id!,
-                        type,
-                      })}
-                      shape="round"
-                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
-                    >
-                      <ion-icon name="play-outline" slot="start" />
-                      {type === 'training' ? (
-                        <Locale
-                          en="Start Training"
-                          zh_hk="開始練習"
-                          zh_cn="开始训练"
+                              <table class="score--table">
+                                <thead>
+                                  <tr>
+                                    <th>
+                                      <Locale
+                                        en="Count"
+                                        zh_hk="次數"
+                                        zh_cn="次数"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Max"
+                                        zh_hk="最高"
+                                        zh_cn="最高"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Min"
+                                        zh_hk="最低"
+                                        zh_cn="最低"
+                                      />
+                                    </th>
+                                    <th>
+                                      <Locale
+                                        en="Avg"
+                                        zh_hk="平均"
+                                        zh_cn="平均"
+                                      />
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    <td
+                                      style={
+                                        !train_plan
+                                          ? undefined
+                                          : chartData.stats.count <
+                                              train_plan.times_per_day
+                                            ? 'color:red'
+                                            : 'color:green'
+                                      }
+                                    >
+                                      {chartData.stats.count}
+                                    </td>
+                                    <td>{chartData.stats.max?.toFixed(2)}</td>
+                                    <td>{chartData.stats.min?.toFixed(2)}</td>
+                                    <td>{chartData.stats.avg?.toFixed(2)}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </>
+                          )
+                        })()}
+                      </div>
+                    ) : null}
+                    {type === 'diagnose' ? renderDiagnoseRecord() : null}
+                    {type === 'training' &&
+                    role === 'clinician' &&
+                    last_perform ? (
+                      <div class="action-chart">
+                        <ActionChart
+                          patient_id={patient_id}
+                          action_id={action_id}
+                          height={250}
                         />
-                      ) : (
-                        <Locale
-                          en="Start Diagnosis"
-                          zh_hk="開始診斷"
-                          zh_cn="开始诊断"
-                        />
-                      )}
-                    </IonButton>
-                  )}
-                </ion-card-content>
-              </ion-card>
+                      </div>
+                    ) : null}
+                    {type === 'training' &&
+                    role == 'clinician' &&
+                    false ? null : (
+                      <IonButton
+                        expand="block"
+                        class="ion-margin-top"
+                        color={
+                          /* FIXME show in gray color for demo, should be skipping it if not need to train */
+                          type === 'training' && !train_plan
+                            ? 'medium'
+                            : type === 'training' &&
+                                daily_perform_count >= train_plan!.times_per_day
+                              ? 'success'
+                              : 'primary'
+                        }
+                        url={detectionUrl({
+                          patient: patient_id,
+                          action: action.id!,
+                          type,
+                        })}
+                        shape="round"
+                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      >
+                        <ion-icon name="play-outline" slot="start" />
+                        {type === 'training' ? (
+                          <Locale
+                            en="Start Training"
+                            zh_hk="開始練習"
+                            zh_cn="开始训练"
+                          />
+                        ) : (
+                          <Locale
+                            en="Start Diagnosis"
+                            zh_hk="開始診斷"
+                            zh_cn="开始诊断"
+                          />
+                        )}
+                      </IonButton>
+                    )}
+                  </ion-card-content>
+                </ion-card>
+              </>
             )
           },
         )}
