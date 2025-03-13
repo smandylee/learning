@@ -4,6 +4,8 @@ let { detectBox, loadYoloModel } = window
 
 let modelUrl = '/saved_models/box-models/v1.7/model.json'
 modelUrl = '/saved_models/box-models/v1.8/model.json'
+modelUrl = '/saved_models/box-models/v1.10/model.json'
+
 let model = await loadYoloModel(modelUrl)
 
 export async function detectKeypoints(canvas) {
