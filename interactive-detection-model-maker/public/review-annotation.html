@@ -68,6 +68,7 @@
         Reload
       </button>
     </div>
+    <p id="status">loading...</p>
     <div id="sample-list">
       <div class="sample">
         <img class="sample-image" />
@@ -83,6 +84,7 @@
 
       init(async () => {
         let dom = {
+          status: querySelector('#status'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           reload_button: querySelector('#reload-button'),
@@ -122,9 +124,11 @@
         updateSampleSize()
 
         async function loadList({ mode }) {
+          dom.status.textContent = 'loading...'
           let { samples, infer_box_width, infer_box_height } = await get(
             '/annotations/review',
           )
+          dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
           for (let sample of samples) {
             let { bounding_box, keypoints } = sample

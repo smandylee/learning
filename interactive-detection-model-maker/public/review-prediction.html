@@ -91,6 +91,7 @@
         </button>
       </div>
     </div>
+    <p id="status">loading...</p>
     <div class="remark">
       Remark: green marker is the ground truth keypoint, red marker is the
       detected keypoint.
@@ -118,6 +119,7 @@
 
       init(async () => {
         let dom = {
+          status: querySelector('#status'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           sort_by: querySelector('#sort-by'),
@@ -162,13 +164,14 @@
 
         let global_epoch = 0
         async function loadList({ mode }) {
+          dom.status.textContent = 'loading...'
           global_epoch++
           let current_epoch = global_epoch
           let { samples, infer_box_width, infer_box_height } = await get(
             '/predictions/review',
             { type: mode },
           )
-          console.log({ samples: samples.length })
+          dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
           for (let sample of samples) {
             let { keypoints } = sample
