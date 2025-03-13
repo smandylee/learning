@@ -94,10 +94,10 @@ flip_idx: ${toString(flip_idx)}
     let image_filename = basename(image_path)
     let label_filename = image_filename.replace(extname(image_filename), '.txt')
 
-    let image_file = join(dataset_dir, group, 'images', image_filename)
-    let label_file = join(dataset_dir, group, 'labels', label_filename)
+    let dataset_image_file = join(dataset_dir, group, 'images', image_filename)
+    let dataset_label_file = join(dataset_dir, group, 'labels', label_filename)
 
-    if (!existsSync(image_file)) {
+    if (!existsSync(dataset_image_file)) {
       if (!existsSync(image_path)) {
         await populateImage(image)
       }
@@ -123,10 +123,10 @@ flip_idx: ${toString(flip_idx)}
           width: Math.floor(width),
           height: Math.floor(height),
         })
-        .toFile(image_file)
+        .toFile(dataset_image_file)
     }
 
-    if (!existsSync(label_file)) {
+    if (!existsSync(dataset_label_file)) {
       let keypoints = pick(proxy.keypoint, ['x', 'y', 'index'], {
         bounding_box_id: bounding_box.id!,
       })
@@ -213,7 +213,7 @@ flip_idx: ${toString(flip_idx)}
         throw new Error(`unsupported task: "${task}"`)
       }
 
-      await writeFile(label_file, label_content)
+      await writeFile(dataset_label_file, label_content)
     }
 
     timer.tick()
