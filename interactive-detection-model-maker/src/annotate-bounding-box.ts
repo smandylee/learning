@@ -89,6 +89,10 @@ export function postBoundingBoxAnnotation(options: {
   return db.transaction(() => {
     // also auto annotate the class to image
     for (let box of body.bounding_boxes) {
+      // only set image.no_bounding_box if it is null
+      if (image.no_bounding_box != false) {
+        image.no_bounding_box = false
+      }
       saveImageAnnotation({ image_id, class_name: box.class_name })
       // merge duplicated bounding boxes
       let keypoints = filter(proxy.bounding_box, { image_id })
