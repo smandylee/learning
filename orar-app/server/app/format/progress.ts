@@ -99,13 +99,15 @@ export function formatWeeklyProgress(
   let text =
     status +
     ' ' +
-    times_performed.map(times =>
-      times == 0
-        ? not_performed_text
-        : times >= times_per_day
-          ? completed_text
-          : incomplete_text,
-    )
+    times_performed
+      .map(times =>
+        times == 0
+          ? not_performed_text
+          : times >= times_per_day
+            ? completed_text
+            : incomplete_text,
+      )
+      .join('')
 
   return { text, weekly_completed, weekly_perform_count, weekly_remaining }
 }
