@@ -854,9 +854,8 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
           let tongue_tip = tongueLandmarkResult.tongue_tip
           if (!tongue_tip) return []
@@ -928,12 +927,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
           let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
 
           let middle_tip = tongue_tip.center
 
@@ -1002,12 +999,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
           let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
 
           let middle_tip = tongue_tip.center
 
@@ -1074,14 +1069,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
 
           // Get inner eye corners
           let rightInnerEye = faceLandmarks[Index.right_eye_inner]
@@ -1091,10 +1082,8 @@ export const ActionFormula = {
           let eyesMidpoint = calcMidpoint(rightInnerEye, leftInnerEye)
 
           return [
-            /* tip */
-            [middle_tip, middle_tip],
             /* tongue tip to eyes midpoint */
-            [middle_tip, eyesMidpoint],
+            [tongue_tip, eyesMidpoint],
           ]
         },
       },
@@ -1146,14 +1135,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
 
           // Get mouth corners
           let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
@@ -1164,7 +1149,7 @@ export const ActionFormula = {
 
           return [
             /* tip */
-            [middle_tip, mouthMidpoint],
+            [tongue_tip, mouthMidpoint],
           ]
         },
       },
@@ -1173,9 +1158,8 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
           let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
           let mouthRight = faceLandmarks[Index.outer_lip_right_middle]
           let mouthMidpoint = calcMidpoint(mouthLeft, mouthRight)
@@ -1234,14 +1218,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
 
           // Get mouth corners
           let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
@@ -1252,7 +1232,7 @@ export const ActionFormula = {
 
           return [
             /* tip */
-            [middle_tip, mouthMidpoint],
+            [tongue_tip, mouthMidpoint],
           ]
         },
       },
@@ -1261,9 +1241,8 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
           let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
           let mouthRight = faceLandmarks[Index.outer_lip_right_middle]
           let mouthMidpoint = calcMidpoint(mouthLeft, mouthRight)
@@ -1322,14 +1301,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
 
           // Get mouth corners and lips
           let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
@@ -1339,7 +1314,7 @@ export const ActionFormula = {
 
           return [
             /* tip */
-            [middle_tip, mouthMidpoint],
+            [tongue_tip, mouthMidpoint],
           ]
         },
       },
@@ -1348,9 +1323,8 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
           let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
           let upperLip = faceLandmarks[Index.upper_lip_top_middle]
           let mouthMidpoint = calcMidpoint(lowerLip, upperLip)
@@ -1407,14 +1381,10 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
 
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
 
           // Get mouth corners and lips
           let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
@@ -1424,7 +1394,7 @@ export const ActionFormula = {
 
           return [
             /* tip */
-            [middle_tip, mouthMidpoint],
+            [tongue_tip, mouthMidpoint],
           ]
         },
       },
@@ -1433,9 +1403,7 @@ export const ActionFormula = {
         opacity: 1,
         width: 0.5,
         color: '#00FF00',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
           let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
           let upperLip = faceLandmarks[Index.upper_lip_top_middle]
           let mouthMidpoint = calcMidpoint(lowerLip, upperLip)
@@ -2089,10 +2057,7 @@ export function drawActionFormula(
       }
 
       if ('calc_lines' in line) {
-        let lines = line.calc_lines(
-          faceLandmarkerResult,
-          tongueLandmarkerResult,
-        )
+        let lines = line.calc_lines(landmarks, tongueLandmarkerResult)
         let points: NormalizedLandmark[] = []
         let connections: { start: number; end: number }[] = []
         let index = 0
