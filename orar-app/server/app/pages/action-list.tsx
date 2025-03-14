@@ -460,12 +460,15 @@ export function get_date_start_time() {
   return date_start.getTime()
 }
 
+// get the start time of the week (Monday)
 export function get_week_start_time() {
   let date_start = new TimezoneDate()
   date_start.timezone = +8
   date_start.setHours(0, 0, 0, 0)
-  let day_of_week = date_start.getDay()
-  return date_start.getTime() - day_of_week * DAY
+  while (date_start.getDay() != 1) {
+    date_start.setTime(date_start.getTime() - DAY)
+  }
+  return date_start.getTime()
 }
 
 let select_training_data = db.prepare(/* sql */ `
