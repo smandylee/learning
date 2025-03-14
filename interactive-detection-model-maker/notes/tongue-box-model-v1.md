@@ -186,9 +186,10 @@ train: 989 samples
 val: 158 samples
 test: 82 samples
 
-retrain new model from yolo11n.pt with 200 epochs
+retrain new model from yolo11n.pt, using dataset-batch-3
 
-- tongue-box-model-v1.12-fresh: using dataset-batch-3
+- tongue-box-model-v1.12-batch-3-fresh-200: train 200 epochs from scratch
+- tongue-box-model-v1.12-batch-3-fresh-300: train 300 epochs from scratch
 
 based on model v1.10, train 200 more epochs (total 400 epochs)
 
