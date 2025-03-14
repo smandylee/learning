@@ -61,26 +61,6 @@ function downloadImportTemplate() {
       date_of_birth: '',
       age: '65'
     }
-    {
-      code: '010',
-      nickname: 'Diana',
-      fullname: 'Diana Wong',
-      gender: 'female',
-      email: 'diana@gmail.com',
-      tel: '111',
-      date_of_birth: '1980-01-01',
-      age: '40'
-    }
-    {
-      code: '011',
-      nickname: 'Jack',
-      fullname: 'Jack Wong',  
-      gender: 'male',
-      email: 'jack@gmail.com',
-      tel: '222',
-      date_of_birth: '1980-01-01',
-      age: '40'
-    }
   ]
   let keys = Object.keys(samples[0])
   let rows = [keys]
@@ -99,7 +79,7 @@ function downloadImportTemplate() {
 }
 
 function importPatientData() {
-  // Create a hidden file input element
+  // 创建一个隐藏的文件输入元素
   let fileInput = document.createElement('input')
   fileInput.type = 'file'
   fileInput.accept = '.csv'
@@ -108,9 +88,9 @@ function importPatientData() {
     let file = e.target.files[0]
     if (!file) return
     
-    // Validate file type
+    // 验证文件类型
     if (file.type !== 'text/csv' && !file.name.toLowerCase().endsWith('.csv')) {
-      alert('Please upload a CSV format file');
+      alert('请上传CSV格式的文件');
       return;
     }
     
@@ -119,13 +99,13 @@ function importPatientData() {
       let content = e.target.result
       let lines = content.split('\\n')
       
-      // Validate CSV format
+      // 验证CSV格式
       if (lines.length < 2) {
-        alert('CSV file format is incorrect, it must contain at least a header row and one data row');
+        alert('CSV文件格式不正确，至少需要包含标题行和一行数据');
         return;
       }
       
-      // Parse CSV header
+      // 解析CSV头部
       let headers = lines[0].split(',')
       let codeIndex = headers.indexOf('code')
       let nicknameIndex = headers.indexOf('nickname')
@@ -133,7 +113,7 @@ function importPatientData() {
       let dateOfBirthIndex = headers.indexOf('date_of_birth')
       let ageIndex = headers.indexOf('age')
       
-      // Prepare data
+      // 准备数据
       let patients = []
       for (let i = 1; i < lines.length; i++) {
         if (!lines[i].trim()) continue
@@ -153,11 +133,11 @@ function importPatientData() {
       }
       
       if (patients.length === 0) {
-        alert('No valid patient data to import');
+        alert('没有有效的病人数据可导入');
         return;
       }
       
-      // Send to server
+      // 发送到服务器
       try {
         let response = await fetch('/api/import-patients', {
           method: 'POST',
@@ -169,38 +149,38 @@ function importPatientData() {
         })
         
         if (!response.ok) {
-          throw new Error('Server response error: ' + response.status);
+          throw new Error('服务器响应错误: ' + response.status);
         }
         
         let result = await response.json()
         if (result.success) {
-          let message = 'Import successful! Imported ' + result.count + ' patients.';
+          let message = '导入成功！共导入 ' + result.count + ' 名病人。';
           
           if (result.warnings && result.warnings.length > 0) {
-            message += '\\nWarnings:\\n' + result.warnings.join('\\n');
+            message += '\\n警告：\\n' + result.warnings.join('\\n');
           }
           
           alert(message);
-          // Refresh page to display newly imported patients
+          // 刷新页面以显示新导入的病人
           window.location.reload()
         } else {
-          alert('Import failed: ' + (result.error || 'Unknown error'))
+          alert('导入失败：' + (result.error || '未知错误'))
         }
       } catch (error) {
-        console.error('Import error:', error);
-        alert('Error during import: ' + error.message)
+        console.error('导入错误:', error);
+        alert('导入过程中发生错误：' + error.message)
       }
     }
     
     reader.readAsText(file)
   }
   
-  // Trigger file selection dialog
+  // 触发文件选择对话框
   fileInput.click()
 }
 
 function exportPatientData() {
-  // Get all patient data for the current clinician
+  // 获取当前临床医生的所有病人数据
   fetch('/api/export-patients', {
     method: 'POST',
     headers: {
@@ -211,21 +191,21 @@ function exportPatientData() {
   })
     .then(response => {
       if (!response.ok) {
-        throw new Error('Server response error: ' + response.status);
+        throw new Error('服务器响应错误: ' + response.status);
       }
       return response.json();
     })
     .then(data => {
       if (!data.success) {
-        throw new Error(data.error || 'Export failed');
+        throw new Error(data.error || '导出失败');
       }
       
       if (!data.patients || !data.patients.length) {
-        alert('No patient data to export');
+        alert('没有可导出的病人数据');
         return;
       }
       
-      // Prepare CSV data
+      // 准备CSV数据
       let headers = ['code', 'nickname', 'fullname', 'gender', 'email', 'tel', 'date_of_birth', 'age']
       let rows = [headers]
       
@@ -243,15 +223,15 @@ function exportPatientData() {
         rows.push(row)
       }
       
-      // Generate CSV text
+      // 生成CSV文本
       let csvContent = rows.map(row => row.join(',')).join('\\n')
       
-      // Create download link
+      // 创建下载链接
       let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
       let url = URL.createObjectURL(blob)
       let link = document.createElement('a')
       
-      // Set filename with current date
+      // 设置文件名，包含当前日期
       let date = new Date()
       let dateStr = date.getFullYear() + '-' + 
                    (date.getMonth() + 1).toString().padStart(2, '0') + '-' + 
@@ -260,15 +240,15 @@ function exportPatientData() {
       link.href = url
       link.download = 'patients_export_' + dateStr + '.csv'
       
-      // Trigger download
+      // 触发下载
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
     })
     .catch(error => {
-      console.error('Export error:', error);
-      alert('Export failed: ' + error.message);
+      console.error('导出错误:', error);
+      alert('导出失败：' + error.message);
     });
 }
 `)
@@ -684,7 +664,7 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
   )
 }
 
-// Import patient data API endpoint
+// 导入病人数据的API端点
 function ImportPatients(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
@@ -706,21 +686,21 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
     for (let i = 0; i < patients.length; i++) {
       let patientData = patients[i]
 
-      // Use default values or empty values for missing fields
+      // 使用默认值或空值处理缺少的字段
       const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
 
-      // Process gender field
+      // 处理性别字段
       let gender = null
       if (patientData.gender) {
         if (['male', 'female', 'non-binary', ''].includes(patientData.gender)) {
           gender = patientData.gender || null
         } else {
           gender = null
-          warnings.push(`Row ${i + 1}: Invalid gender value, set to empty`)
+          warnings.push(`第${i + 1}行：性别值无效，已设为空值`)
         }
       }
 
-      // Process birthday information
+      // 处理生日信息
       let birthday_year = null
       let birthday_month = null
       let birthday_day = null
@@ -732,38 +712,36 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           const month = parseInt(dateParts[1])
           const day = parseInt(dateParts[2])
 
-          // Validate date validity but don't skip records
+          // 验证日期有效性但不跳过记录
           if (year && year >= 1900 && year <= new Date().getFullYear()) {
             birthday_year = year
           } else if (year) {
-            warnings.push(`Row ${i + 1}: Invalid birth year, set to empty`)
+            warnings.push(`第${i + 1}行：出生年份无效，已设为空值`)
           }
 
           if (month && month >= 1 && month <= 12) {
             birthday_month = month
           } else if (month) {
-            warnings.push(`Row ${i + 1}: Invalid birth month, set to empty`)
+            warnings.push(`第${i + 1}行：出生月份无效，已设为空值`)
           }
 
           if (day && day >= 1 && day <= 31) {
             birthday_day = day
           } else if (day) {
-            warnings.push(`Row ${i + 1}: Invalid birth day, set to empty`)
+            warnings.push(`第${i + 1}行：出生日期无效，已设为空值`)
           }
         } else {
-          warnings.push(
-            `Row ${i + 1}: Invalid date of birth format, should be YYYY-MM-DD`,
-          )
+          warnings.push(`第${i + 1}行：出生日期格式无效，应为YYYY-MM-DD格式`)
         }
       }
 
-      // Generate username (if not provided)
+      // 生成用户名（如果没有提供）
       let username =
         patientData.username ||
         'patient_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
 
       try {
-        // Create user record
+        // 创建用户记录
         let patient_id = proxy.user.push({
           username: username,
           email: patientData.email || null,
@@ -777,7 +755,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           is_muted: null,
         })
 
-        // Create patient record
+        // 创建病人记录
         proxy.patient[patient_id] = {
           code: patientData.code || genNextPatientCode(),
           birthday_year,
@@ -790,7 +768,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
         importedCount++
       } catch (err) {
         warnings.push(
-          `Row ${i + 1}: Database error - ${(err as Error).message || String(err)}`,
+          `第${i + 1}行：数据库错误 - ${(err as Error).message || String(err)}`,
         )
       }
     }
@@ -809,7 +787,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
   }
 }
 
-// Export patient data API endpoint
+// 导出病人数据的API端点
 function ExportPatients(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
@@ -864,219 +842,6 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
   }
 }
 
-// Add Express routes to handle POST requests
-function attachRoutes(app: Router) {
-  // Handle import patient data POST request
-  app.post('/api/import-patients', async (req, res, next) => {
-    try {
-      let context = toExpressContext(req, res, next)
-      let user = getAuthUser(context)
-      if (!user) {
-        return res.status(401).json({
-          success: false,
-          error: 'You must be logged in to import patients',
-        })
-      }
-
-      let role = getAuthUserRole(context)
-      if (role !== 'clinician') {
-        return res.status(403).json({
-          success: false,
-          error: 'You must be a clinician to import patients',
-        })
-      }
-
-      let clinician_id = user.id!
-      let body = req.body
-
-      if (!body.patients || !Array.isArray(body.patients)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid patient data format',
-        })
-      }
-
-      let patients = body.patients
-      let importedCount = 0
-      let warnings = []
-
-      for (let i = 0; i < patients.length; i++) {
-        let patientData = patients[i]
-
-        // Use default values or empty values for missing fields
-        const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
-
-        // Process gender field
-        let gender = null
-        if (patientData.gender) {
-          if (
-            ['male', 'female', 'non-binary', ''].includes(patientData.gender)
-          ) {
-            gender = patientData.gender || null
-          } else {
-            gender = null
-            warnings.push(`Row ${i + 1}: Invalid gender value, set to empty`)
-          }
-        }
-
-        // Process birthday information
-        let birthday_year = null
-        let birthday_month = null
-        let birthday_day = null
-
-        if (patientData.date_of_birth) {
-          let dateParts = patientData.date_of_birth.split('-')
-          if (dateParts.length === 3) {
-            const year = parseInt(dateParts[0])
-            const month = parseInt(dateParts[1])
-            const day = parseInt(dateParts[2])
-
-            // Validate date validity but don't skip records
-            if (year && year >= 1900 && year <= new Date().getFullYear()) {
-              birthday_year = year
-            } else if (year) {
-              warnings.push(`Row ${i + 1}: Invalid birth year, set to empty`)
-            }
-
-            if (month && month >= 1 && month <= 12) {
-              birthday_month = month
-            } else if (month) {
-              warnings.push(`Row ${i + 1}: Invalid birth month, set to empty`)
-            }
-
-            if (day && day >= 1 && day <= 31) {
-              birthday_day = day
-            } else if (day) {
-              warnings.push(`Row ${i + 1}: Invalid birth day, set to empty`)
-            }
-          } else {
-            warnings.push(
-              `Row ${i + 1}: Invalid date of birth format, should be YYYY-MM-DD`,
-            )
-          }
-        }
-
-        // Generate username (if not provided)
-        let username =
-          patientData.username ||
-          'patient_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
-
-        try {
-          // Create user record
-          let patient_id = proxy.user.push({
-            username: username,
-            email: patientData.email || null,
-            tel: patientData.tel || null,
-            password_hash: null,
-            avatar: null,
-            is_admin: false,
-            nickname: nickname,
-            fullname: patientData.fullname || nickname,
-            gender: gender,
-            is_muted: null,
-          })
-
-          // Create patient record
-          proxy.patient[patient_id] = {
-            code: patientData.code || genNextPatientCode(),
-            birthday_year,
-            birthday_month,
-            birthday_day,
-            clinician_id,
-            address_id: null,
-          }
-
-          importedCount++
-        } catch (err) {
-          warnings.push(
-            `Row ${i + 1}: Database error - ${(err as Error).message || String(err)}`,
-          )
-        }
-      }
-
-      return res.json({
-        success: true,
-        count: importedCount,
-        warnings: warnings.length > 0 ? warnings : undefined,
-      })
-    } catch (error) {
-      console.error('Import error:', error)
-      return res.status(500).json({
-        success: false,
-        error: String(error),
-      })
-    }
-  })
-
-  // Handle export patient data POST request
-  app.post('/api/export-patients', (req, res, next) => {
-    try {
-      let context = toExpressContext(req, res, next)
-      let user = getAuthUser(context)
-      if (!user) {
-        return res.status(401).json({
-          success: false,
-          error: 'You must be logged in to export patients',
-        })
-      }
-
-      let role = getAuthUserRole(context)
-      if (role !== 'clinician') {
-        return res.status(403).json({
-          success: false,
-          error: 'You must be a clinician to export patients',
-        })
-      }
-
-      let clinician_id = user.id!
-      let patients = filter(proxy.patient, { clinician_id })
-
-      let patientData = patients.map(patient => {
-        let user = patient.user!
-
-        // Format birthday
-        let date_of_birth = ''
-        if (
-          patient.birthday_year &&
-          patient.birthday_month &&
-          patient.birthday_day
-        ) {
-          date_of_birth = `${patient.birthday_year}-${String(patient.birthday_month).padStart(2, '0')}-${String(patient.birthday_day).padStart(2, '0')}`
-        }
-
-        // Calculate age
-        let age = ''
-        if (patient.birthday_year) {
-          let currentYear = new Date().getFullYear()
-          age = String(currentYear - patient.birthday_year)
-        }
-
-        return {
-          code: patient.code,
-          nickname: user.nickname,
-          fullname: user.fullname,
-          gender: user.gender || '',
-          email: user.email || '',
-          tel: user.tel || '',
-          date_of_birth,
-          age,
-        }
-      })
-
-      return res.json({
-        success: true,
-        patients: patientData,
-      })
-    } catch (error) {
-      console.error('Export error:', error)
-      return res.status(500).json({
-        success: false,
-        error: String(error),
-      })
-    }
-  })
-}
-
 let routes = {
   '/patient-list': {
     title: title(pageTitle),
@@ -1114,5 +879,216 @@ let routes = {
     streaming: false,
   },
 } satisfies Routes
+
+// 添加Express路由处理POST请求
+function attachRoutes(app: Router) {
+  // 处理导入病人数据的POST请求
+  app.post('/api/import-patients', async (req, res, next) => {
+    try {
+      let context = toExpressContext(req, res, next)
+      let user = getAuthUser(context)
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          error: 'You must be logged in to import patients',
+        })
+      }
+
+      let role = getAuthUserRole(context)
+      if (role !== 'clinician') {
+        return res.status(403).json({
+          success: false,
+          error: 'You must be a clinician to import patients',
+        })
+      }
+
+      let clinician_id = user.id!
+      let body = req.body
+
+      if (!body.patients || !Array.isArray(body.patients)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid patient data format',
+        })
+      }
+
+      let patients = body.patients
+      let importedCount = 0
+      let warnings = []
+
+      for (let i = 0; i < patients.length; i++) {
+        let patientData = patients[i]
+
+        // 使用默认值或空值处理缺少的字段
+        const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
+
+        // 处理性别字段
+        let gender = null
+        if (patientData.gender) {
+          if (
+            ['male', 'female', 'non-binary', ''].includes(patientData.gender)
+          ) {
+            gender = patientData.gender || null
+          } else {
+            gender = null
+            warnings.push(`第${i + 1}行：性别值无效，已设为空值`)
+          }
+        }
+
+        // 处理生日信息
+        let birthday_year = null
+        let birthday_month = null
+        let birthday_day = null
+
+        if (patientData.date_of_birth) {
+          let dateParts = patientData.date_of_birth.split('-')
+          if (dateParts.length === 3) {
+            const year = parseInt(dateParts[0])
+            const month = parseInt(dateParts[1])
+            const day = parseInt(dateParts[2])
+
+            // 验证日期有效性但不跳过记录
+            if (year && year >= 1900 && year <= new Date().getFullYear()) {
+              birthday_year = year
+            } else if (year) {
+              warnings.push(`第${i + 1}行：出生年份无效，已设为空值`)
+            }
+
+            if (month && month >= 1 && month <= 12) {
+              birthday_month = month
+            } else if (month) {
+              warnings.push(`第${i + 1}行：出生月份无效，已设为空值`)
+            }
+
+            if (day && day >= 1 && day <= 31) {
+              birthday_day = day
+            } else if (day) {
+              warnings.push(`第${i + 1}行：出生日期无效，已设为空值`)
+            }
+          } else {
+            warnings.push(`第${i + 1}行：出生日期格式无效，应为YYYY-MM-DD格式`)
+          }
+        }
+
+        // 生成用户名（如果没有提供）
+        let username =
+          patientData.username ||
+          'patient_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+
+        try {
+          // 创建用户记录
+          let patient_id = proxy.user.push({
+            username: username,
+            email: patientData.email || null,
+            tel: patientData.tel || null,
+            password_hash: null,
+            avatar: null,
+            is_admin: false,
+            nickname: nickname,
+            fullname: patientData.fullname || nickname,
+            gender: gender,
+            is_muted: null,
+          })
+
+          // 创建病人记录
+          proxy.patient[patient_id] = {
+            code: patientData.code || genNextPatientCode(),
+            birthday_year,
+            birthday_month,
+            birthday_day,
+            clinician_id,
+            address_id: null,
+          }
+
+          importedCount++
+        } catch (err) {
+          warnings.push(
+            `第${i + 1}行：数据库错误 - ${(err as Error).message || String(err)}`,
+          )
+        }
+      }
+
+      return res.json({
+        success: true,
+        count: importedCount,
+        warnings: warnings.length > 0 ? warnings : undefined,
+      })
+    } catch (error) {
+      console.error('Import error:', error)
+      return res.status(500).json({
+        success: false,
+        error: String(error),
+      })
+    }
+  })
+
+  // 处理导出病人数据的POST请求
+  app.post('/api/export-patients', (req, res, next) => {
+    try {
+      let context = toExpressContext(req, res, next)
+      let user = getAuthUser(context)
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          error: 'You must be logged in to export patients',
+        })
+      }
+
+      let role = getAuthUserRole(context)
+      if (role !== 'clinician') {
+        return res.status(403).json({
+          success: false,
+          error: 'You must be a clinician to export patients',
+        })
+      }
+
+      let clinician_id = user.id!
+      let patients = filter(proxy.patient, { clinician_id })
+
+      let patientData = patients.map(patient => {
+        let user = patient.user!
+
+        // 格式化生日
+        let date_of_birth = ''
+        if (
+          patient.birthday_year &&
+          patient.birthday_month &&
+          patient.birthday_day
+        ) {
+          date_of_birth = `${patient.birthday_year}-${String(patient.birthday_month).padStart(2, '0')}-${String(patient.birthday_day).padStart(2, '0')}`
+        }
+
+        // 计算年龄
+        let age = ''
+        if (patient.birthday_year) {
+          let currentYear = new Date().getFullYear()
+          age = String(currentYear - patient.birthday_year)
+        }
+
+        return {
+          code: patient.code,
+          nickname: user.nickname,
+          fullname: user.fullname,
+          gender: user.gender || '',
+          email: user.email || '',
+          tel: user.tel || '',
+          date_of_birth,
+          age,
+        }
+      })
+
+      return res.json({
+        success: true,
+        patients: patientData,
+      })
+    } catch (error) {
+      console.error('Export error:', error)
+      return res.status(500).json({
+        success: false,
+        error: String(error),
+      })
+    }
+  })
+}
 
 export default { routes, attachRoutes }
