@@ -133,7 +133,7 @@ export type Line = {
     }
   | {
       calc_lines(
-        faceLandmarkResult: FaceLandmarkerResult,
+        faceLandmarks: FaceLandmarkerResult['faceLandmarks'][number],
         tongueLandmarkResult: TongueLandmarkerResult,
       ): [start: NormalizedLandmark, end: NormalizedLandmark][]
     }
@@ -152,6 +152,13 @@ const innerEyeCornerLine: Line = {
   // opacity: 1,
   // width: 0.5,
   // color: '#00FF00',
+}
+
+const tongueTipLine: Omit<Line, 'calc_lines'> = {
+  name: 'tongue tip line',
+  opacity: 1,
+  width: 0.5,
+  color: '#FF0000',
 }
 
 export const ActionFormula = {
@@ -773,25 +780,14 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to right inner eye corner divided by the distance between both inner eye corners to evaluate tongue leftward movement',
     lines: [
       {
-        name: 'tongue',
-        opacity: 1,
-        width: 0.5,
-        color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-          // Ensure keypoints exist and have enough points
-          let middle_tip = tongue_tip.center
-          // Connect tongue tip to right inner eye corner
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          // ensure tongue tip is detected
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
           let right_eye_inner = faceLandmarks[Index.right_eye_inner]
-          return [
-            /* tip */
-            [middle_tip, middle_tip],
-            /* tongue tip to right inner eye */
-            [middle_tip, right_eye_inner],
-          ]
+          // connect tongue tip to far side inner eye corner
+          return [[tongue_tip, right_eye_inner]]
         },
       },
       innerEyeCornerLine,
@@ -819,63 +815,30 @@ export const ActionFormula = {
       'Calculate the ratio of the distance from tongue tip to left inner eye corner divided by the distance between both inner eye corners to evaluate tongue rightward movement',
     lines: [
       {
-        name: 'tongue',
-        opacity: 1,
-        width: 0.5,
-        color: '#FF0000',
-        calc_lines(faceLandmarkResult, tongueLandmarkResult) {
-          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-          if (!faceLandmarks) return []
-
-          let tongue_tip = tongueLandmarkResult.tongue_tip
-          if (!tongue_tip) return []
-
-          let middle_tip = tongue_tip.center
-
-          // Connect tongue tip to left inner eye corner
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          // ensure tongue tip is detected
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
           let left_eye_inner = faceLandmarks[Index.left_eye_inner]
-          return [
-            /* tip */
-            [middle_tip, middle_tip],
-            /* tongue tip to left inner eye */
-            [middle_tip, left_eye_inner],
-          ]
+          // connect tongue tip to far side inner eye corner
+          return [[tongue_tip, left_eye_inner]]
         },
       },
       innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult, tongueLandmarkResult) {
-      // Check if facial landmarks exist
-      if (!faceLandmarkResult?.faceLandmarks?.[0]) return 0
-
-      // Check if tongue landmarks exist
-      if (!tongueLandmarkResult?.tongue_tip) return 0
-
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
       let tongue_tip = tongueLandmarkResult.tongue_tip!
-
-      // Check if tongue keypoints exist
-      if (!tongue_tip) return 0
-
-      // Get tongue tip middle point
-      let middle_tip = tongue_tip.center
-
-      // Get left inner eye corner
-      let leftInnerEye = faceLandmarks[Index.left_eye_inner]
-
-      // Get right inner eye corner
-      let rightInnerEye = faceLandmarks[Index.right_eye_inner]
-
-      // Calculate distance from tongue tip to left inner eye corner
-      let tipToInnerEyeDistance = calcDistance(middle_tip, leftInnerEye)
-
-      // Calculate distance between both inner eye corners
-      let innerEyeDistance = calcDistance(rightInnerEye, leftInnerEye)
-
-      // Calculate ratio as score
-      // Note: You may need to adjust this calculation method, such as taking the inverse or applying other transformations,
-      // depending on how you want the score to change
-      return tipToInnerEyeDistance / innerEyeDistance
+      let tongueFarEyeDistance = calcDistance(
+        tongue_tip.center,
+        faceLandmarks[Index.right_eye_inner],
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      return tongueFarEyeDistance / innerEyeDistance
     },
   },
 
