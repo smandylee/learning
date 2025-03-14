@@ -112,6 +112,7 @@ export type ActionFormula = {
     faceLandmarkResult: FaceLandmarkerResult,
     tongueLandmarkResult: TongueLandmarkerResult,
   ): number
+  active?: boolean
 }
 
 export type Line = {
@@ -1536,6 +1537,18 @@ export function calcActionScore(args: {
   // add try catch to handle the error "TypeError: Cannot read properties of undefined (reading 'x')"
   try {
     let { action_id, faceLandmarkResult, tongueLandmarkResult } = args
+
+    let formulas = Object.values(ActionFormula).filter(
+      formula => formula.action_id == action_id,
+    )
+    let formula =
+      formulas.length == 1
+        ? formulas[0]
+        : formulas.find(formula => 'active' in formula && formula.active)
+    if (formula) {
+      let score = formula.calcScore(faceLandmarkResult, tongueLandmarkResult)
+      return { score, version: formula.version }
+    }
 
     let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
 
