@@ -24,6 +24,7 @@ import { profileUrl } from './app-profile.js'
 import { db } from '../../../db/db.js'
 import { IonButton } from '../components/ion-button.js'
 import { toRouteUrl } from '../../url.js'
+import { Script } from '../components/script.js'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -31,6 +32,49 @@ let addPageTitle = 'Add Patient'
 let style = Style(/* css */ `
 #PatientList {
 
+}
+`)
+
+let script = Script(/* js */ `
+function downloadImportTemplate() {
+  let samples = [
+    {
+      code: '001',
+      nickname: 'John',
+      gender: 'male',
+      date_of_birth: '1960-01-13',
+      age: ''
+    },
+    {
+      code: '002',
+      nickname: 'Jane',
+      gender: 'female',
+      date_of_birth: '',
+      age: '65'
+    }
+  ]
+  let keys = Object.keys(samples[0])
+  let rows = [keys]
+  for (let sample of samples) {
+    let row = keys.map(key => sample[key])
+    rows.push(row)
+  }
+  let text = rows.map(row => row.join(',')).join('\\n')
+  let blob = new Blob([text], { type: 'text/csv' })
+  let url = URL.createObjectURL(blob)
+  let a = document.createElement('a')
+  a.href = url
+  a.download = 'patient_import_template.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function importPatientData() {
+  console.log('importPatientData')
+}
+
+function exportPatientData() {
+  console.log('exportPatientData')
 }
 `)
 
@@ -52,6 +96,7 @@ let page = (
       {selectIonTab('patients')}
     </ion-footer>
     {fitIonFooter}
+    {script}
   </>
 )
 
@@ -103,6 +148,30 @@ function Main(attrs: {}, context: Context) {
       <IonButton url={toRouteUrl(routes, '/patient-list/add')}>
         <Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />
       </IonButton>
+      <h2>
+        <Locale
+          en="Import / Export Patient Data"
+          zh_hk="导入/导出病人数据"
+          zh_cn="导入/导出病人数据"
+        />
+      </h2>
+      <ion-button onclick="downloadImportTemplate()">
+        <Locale en="Download Template" zh_hk="下载模板" zh_cn="下载模板" />
+      </ion-button>
+      <ion-button onclick="importPatientData()">
+        <Locale
+          en="Import Patient Data"
+          zh_hk="導入病人數據"
+          zh_cn="导入病人数据"
+        />
+      </ion-button>
+      <ion-button onclick="exportPatientData()">
+        <Locale
+          en="Export Patient Data"
+          zh_hk="導出病人數據"
+          zh_cn="导出病人数据"
+        />
+      </ion-button>
     </>
   )
 }
