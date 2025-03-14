@@ -7,7 +7,7 @@ import { DynamicContext, getContextTimezone, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
-import { ActionPerform, proxy } from '../../../db/proxy.js'
+import { Action, ActionPerform, proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
@@ -25,7 +25,7 @@ import { d2, number, object } from 'cast.ts'
 import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
-import { formatActionDesc } from '../format/action.js'
+import { formatActionDesc, formatActionName } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -471,82 +471,85 @@ export function get_week_start_time() {
   return date_start.getTime()
 }
 
-let select_training_data = db.prepare(/* sql */ `
-with list as (
-  select
-    action_id
-  , max(submit_time) as submit_time
-  from action_perform
-  where is_training = 1
-    and patient_id = :patient_id
-  group by action_id  
-)
+let select_training_data = db.prepare<
+  { patient_id: number },
+  { action_id: number; score: number }
+>(/* sql */ `
 select
-  action_perform.action_id
-, action_perform.score
-from action_perform
-inner join list
-  on list.action_id = action_perform.action_id
- and list.submit_time = action_perform.submit_time
-where is_training = 1
-  and patient_id = :patient_id
-group by action_perform.action_id
+  t1.action_id
+, t1.score
+from action_perform t1
+left join action_perform t2
+  on (t1.action_id = t2.action_id
+  and t1.patient_id = t2.patient_id
+  and t1.is_training = t2.is_training
+  and t1.submit_time < t2.submit_time)
+where t2.id is null
+  and t1.patient_id = :patient_id
+  and t1.is_training = 1
 `)
 
-function get_final_score_chart_data(query: {
-  patient_id: number
-  date_start_time: number
-}) {
+function map_action_type(action: Action) {
+  if (action.is_speech) return 1
+  if (action.is_tongue) return 2
+  if (action.is_oral_motor) return 3
+  return 4
+}
+
+function get_final_score_chart_data(
+  query: {
+    patient_id: number
+    date_start_time: number
+  },
+  context: DynamicContext,
+) {
+  let { patient_id } = query
+
   let labels: string[] = []
   let scores: number[] = []
-  let latestScores: { [key: number]: { score: number; submit_time: number } } =
-    {}
 
-  // Filter the actions by patient_id
-  let filteredRows = filter(proxy.action_perform, {
-    score: notNull,
-    patient_id: query.patient_id,
-    is_training: true,
-  })
-
-  // Find the latest score for each action
-  filteredRows.forEach(row => {
-    if (
-      !latestScores[row.action_id] ||
-      latestScores[row.action_id].submit_time < row.submit_time
-    ) {
-      latestScores[row.action_id] = {
-        score: row.score!,
-        submit_time: row.submit_time,
+  // TODO get last week average score
+  let rows = select_training_data
+    .all({ patient_id })
+    .map(row => {
+      let action = proxy.action[row.action_id]
+      let label = formatActionName(action, context)
+      return {
+        action_id: row.action_id,
+        label,
+        score: row.score,
+        type: map_action_type(action),
       }
-    }
-  })
+    })
+    // .filter(row => row.score !== 0)
+    .sort((a, b) => {
+      if (a.type != b.type) {
+        return a.type - b.type
+      }
+      return a.action_id - b.action_id
+    })
 
-  // Extract labels (action names) and scores for each action
-  Object.keys(latestScores).forEach(actionId => {
-    let latestScore = latestScores[parseInt(actionId)]
-    let action = proxy.action[parseInt(actionId, 10)]
-    // let action = getActionById(parseInt(actionId)); // Assume there is a function to get action details by ID
-    let label = action
-      ? `${action.name_en} - ${action.name_zh_hk} - ${action.name_zh_cn}`
-      : `Action ${actionId}`
-    labels.push(label)
-    scores.push(latestScore.score)
-  })
+  for (let row of rows) {
+    labels.push(row.label)
+    scores.push(row.score)
+  }
 
   return {
     labels,
     datasets: [
       {
-        label: 'Latest Scores',
+        label: Locale(
+          { en: 'Latest Scores', zh_hk: '最新分數', zh_cn: '最新分数' },
+          context,
+        ),
         data: scores,
         borderWidth: 1,
       },
     ],
     stats: {
-      max: Math.max(...scores),
-      min: Math.min(...scores),
-      avg: scores.reduce((a, b) => a + b, 0) / scores.length,
+      max: max(scores),
+      min: min(scores),
+      avg: average(scores),
       count: scores.length,
     },
   }
@@ -634,13 +637,16 @@ function Main(
   })
   return (
     <>
-      <ion-card data-radar-chart={patient_id}>
-        Daily Summary Radar Chart
+      <ion-card data-radar-chart={patient_id} class="ion-padding">
+        <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
         {(() => {
-          let chartData = get_final_score_chart_data({
-            patient_id,
-            date_start_time: get_date_start_time(),
-          })
+          let chartData = get_final_score_chart_data(
+            {
+              patient_id,
+              date_start_time: get_date_start_time(),
+            },
+            context,
+          )
           if (!chartData) return null
           return (
             <>
