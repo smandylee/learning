@@ -8,6 +8,7 @@ import {
   DynamicContext,
   getContextFormBody,
   throwIfInAPI,
+  toExpressContext,
 } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
@@ -25,6 +26,8 @@ import { db } from '../../../db/db.js'
 import { IonButton } from '../components/ion-button.js'
 import { toRouteUrl } from '../../url.js'
 import { Script } from '../components/script.js'
+import { array } from 'cast.ts'
+import { Router } from 'express'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -39,18 +42,44 @@ let script = Script(/* js */ `
 function downloadImportTemplate() {
   let samples = [
     {
-      code: '001',
-      nickname: 'John',
+      code: '006',
+      nickname: 'Frank',
+      fullname: 'Frank Smith',
       gender: 'male',
+      email: '123@gmail.com',
+      tel: '23456789',
       date_of_birth: '1960-01-13',
       age: ''
     },
     {
-      code: '002',
-      nickname: 'Jane',
+      code: '007',
+      nickname: 'Chloe',
+      fullname: 'Chloe Wong',
       gender: 'female',
+      email: '321@gmail.com',
+      tel: '98765432',
       date_of_birth: '',
       age: '65'
+    }
+    {
+      code: '010',
+      nickname: 'Diana',
+      fullname: 'Diana Wong',
+      gender: 'female',
+      email: 'diana@gmail.com',
+      tel: '111',
+      date_of_birth: '1980-01-01',
+      age: '40'
+    }
+    {
+      code: '011',
+      nickname: 'Jack',
+      fullname: 'Jack Wong',  
+      gender: 'male',
+      email: 'jack@gmail.com',
+      tel: '222',
+      date_of_birth: '1980-01-01',
+      age: '40'
     }
   ]
   let keys = Object.keys(samples[0])
@@ -70,11 +99,177 @@ function downloadImportTemplate() {
 }
 
 function importPatientData() {
-  console.log('importPatientData')
+  // Create a hidden file input element
+  let fileInput = document.createElement('input')
+  fileInput.type = 'file'
+  fileInput.accept = '.csv'
+  
+  fileInput.onchange = async function(e) {
+    let file = e.target.files[0]
+    if (!file) return
+    
+    // Validate file type
+    if (file.type !== 'text/csv' && !file.name.toLowerCase().endsWith('.csv')) {
+      alert('Please upload a CSV format file');
+      return;
+    }
+    
+    let reader = new FileReader()
+    reader.onload = async function(e) {
+      let content = e.target.result
+      let lines = content.split('\\n')
+      
+      // Validate CSV format
+      if (lines.length < 2) {
+        alert('CSV file format is incorrect, it must contain at least a header row and one data row');
+        return;
+      }
+      
+      // Parse CSV header
+      let headers = lines[0].split(',')
+      let codeIndex = headers.indexOf('code')
+      let nicknameIndex = headers.indexOf('nickname')
+      let genderIndex = headers.indexOf('gender')
+      let dateOfBirthIndex = headers.indexOf('date_of_birth')
+      let ageIndex = headers.indexOf('age')
+      
+      // Prepare data
+      let patients = []
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue
+        
+        let values = lines[i].split(',')
+        let patient = {
+          code: codeIndex >= 0 ? values[codeIndex] : '',
+          nickname: nicknameIndex >= 0 ? values[nicknameIndex] : '',
+          fullname: headers.indexOf('fullname') >= 0 ? values[headers.indexOf('fullname')] : '',
+          gender: genderIndex >= 0 ? values[genderIndex] : '',
+          email: headers.indexOf('email') >= 0 ? values[headers.indexOf('email')] : '',
+          tel: headers.indexOf('tel') >= 0 ? values[headers.indexOf('tel')] : '',
+          date_of_birth: dateOfBirthIndex >= 0 ? values[dateOfBirthIndex] : '',
+          age: ageIndex >= 0 ? values[ageIndex] : ''
+        }
+        patients.push(patient)
+      }
+      
+      if (patients.length === 0) {
+        alert('No valid patient data to import');
+        return;
+      }
+      
+      // Send to server
+      try {
+        let response = await fetch('/api/import-patients', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ patients })
+        })
+        
+        if (!response.ok) {
+          throw new Error('Server response error: ' + response.status);
+        }
+        
+        let result = await response.json()
+        if (result.success) {
+          let message = 'Import successful! Imported ' + result.count + ' patients.';
+          
+          if (result.warnings && result.warnings.length > 0) {
+            message += '\\nWarnings:\\n' + result.warnings.join('\\n');
+          }
+          
+          alert(message);
+          // Refresh page to display newly imported patients
+          window.location.reload()
+        } else {
+          alert('Import failed: ' + (result.error || 'Unknown error'))
+        }
+      } catch (error) {
+        console.error('Import error:', error);
+        alert('Error during import: ' + error.message)
+      }
+    }
+    
+    reader.readAsText(file)
+  }
+  
+  // Trigger file selection dialog
+  fileInput.click()
 }
 
 function exportPatientData() {
-  console.log('exportPatientData')
+  // Get all patient data for the current clinician
+  fetch('/api/export-patients', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({})
+  })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Server response error: ' + response.status);
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (!data.success) {
+        throw new Error(data.error || 'Export failed');
+      }
+      
+      if (!data.patients || !data.patients.length) {
+        alert('No patient data to export');
+        return;
+      }
+      
+      // Prepare CSV data
+      let headers = ['code', 'nickname', 'fullname', 'gender', 'email', 'tel', 'date_of_birth', 'age']
+      let rows = [headers]
+      
+      for (let patient of data.patients) {
+        let row = [
+          patient.code || '',
+          patient.nickname || '',
+          patient.fullname || '',
+          patient.gender || '',
+          patient.email || '',
+          patient.tel || '',
+          patient.date_of_birth || '',
+          patient.age || ''
+        ]
+        rows.push(row)
+      }
+      
+      // Generate CSV text
+      let csvContent = rows.map(row => row.join(',')).join('\\n')
+      
+      // Create download link
+      let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      let url = URL.createObjectURL(blob)
+      let link = document.createElement('a')
+      
+      // Set filename with current date
+      let date = new Date()
+      let dateStr = date.getFullYear() + '-' + 
+                   (date.getMonth() + 1).toString().padStart(2, '0') + '-' + 
+                   date.getDate().toString().padStart(2, '0')
+      
+      link.href = url
+      link.download = 'patients_export_' + dateStr + '.csv'
+      
+      // Trigger download
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    })
+    .catch(error => {
+      console.error('Export error:', error);
+      alert('Export failed: ' + error.message);
+    });
 }
 `)
 
@@ -489,6 +684,399 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
   )
 }
 
+// Import patient data API endpoint
+function ImportPatients(attrs: {}, context: DynamicContext) {
+  try {
+    let user = getAuthUser(context)
+    if (!user) throw 'You must be logged in to import patients'
+    let role = getAuthUserRole(context)
+    if (role !== 'clinician') throw 'You must be a clinician to import patients'
+
+    let clinician_id = user!.id!
+    let body = getContextFormBody(context) as any
+
+    if (!body.patients || !Array.isArray(body.patients)) {
+      throw 'Invalid patient data format'
+    }
+
+    let patients = body.patients
+    let importedCount = 0
+    let warnings = []
+
+    for (let i = 0; i < patients.length; i++) {
+      let patientData = patients[i]
+
+      // Use default values or empty values for missing fields
+      const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
+
+      // Process gender field
+      let gender = null
+      if (patientData.gender) {
+        if (['male', 'female', 'non-binary', ''].includes(patientData.gender)) {
+          gender = patientData.gender || null
+        } else {
+          gender = null
+          warnings.push(`Row ${i + 1}: Invalid gender value, set to empty`)
+        }
+      }
+
+      // Process birthday information
+      let birthday_year = null
+      let birthday_month = null
+      let birthday_day = null
+
+      if (patientData.date_of_birth) {
+        let dateParts = patientData.date_of_birth.split('-')
+        if (dateParts.length === 3) {
+          const year = parseInt(dateParts[0])
+          const month = parseInt(dateParts[1])
+          const day = parseInt(dateParts[2])
+
+          // Validate date validity but don't skip records
+          if (year && year >= 1900 && year <= new Date().getFullYear()) {
+            birthday_year = year
+          } else if (year) {
+            warnings.push(`Row ${i + 1}: Invalid birth year, set to empty`)
+          }
+
+          if (month && month >= 1 && month <= 12) {
+            birthday_month = month
+          } else if (month) {
+            warnings.push(`Row ${i + 1}: Invalid birth month, set to empty`)
+          }
+
+          if (day && day >= 1 && day <= 31) {
+            birthday_day = day
+          } else if (day) {
+            warnings.push(`Row ${i + 1}: Invalid birth day, set to empty`)
+          }
+        } else {
+          warnings.push(
+            `Row ${i + 1}: Invalid date of birth format, should be YYYY-MM-DD`,
+          )
+        }
+      }
+
+      // Generate username (if not provided)
+      let username =
+        patientData.username ||
+        'patient_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+
+      try {
+        // Create user record
+        let patient_id = proxy.user.push({
+          username: username,
+          email: patientData.email || null,
+          tel: patientData.tel || null,
+          password_hash: null,
+          avatar: null,
+          is_admin: false,
+          nickname: nickname,
+          fullname: patientData.fullname || nickname,
+          gender: gender,
+          is_muted: null,
+        })
+
+        // Create patient record
+        proxy.patient[patient_id] = {
+          code: patientData.code || genNextPatientCode(),
+          birthday_year,
+          birthday_month,
+          birthday_day,
+          clinician_id,
+          address_id: null,
+        }
+
+        importedCount++
+      } catch (err) {
+        warnings.push(
+          `Row ${i + 1}: Database error - ${(err as Error).message || String(err)}`,
+        )
+      }
+    }
+
+    return {
+      success: true,
+      count: importedCount,
+      warnings: warnings.length > 0 ? warnings : undefined,
+    }
+  } catch (error) {
+    console.error('Import error:', error)
+    return {
+      success: false,
+      error: String(error),
+    }
+  }
+}
+
+// Export patient data API endpoint
+function ExportPatients(attrs: {}, context: DynamicContext) {
+  try {
+    let user = getAuthUser(context)
+    if (!user) throw 'You must be logged in to export patients'
+    let role = getAuthUserRole(context)
+    if (role !== 'clinician') throw 'You must be a clinician to export patients'
+
+    let clinician_id = user!.id!
+    let patients = filter(proxy.patient, { clinician_id })
+
+    let patientData = patients.map(patient => {
+      let user = patient.user!
+
+      // 格式化生日
+      let date_of_birth = ''
+      if (
+        patient.birthday_year &&
+        patient.birthday_month &&
+        patient.birthday_day
+      ) {
+        date_of_birth = `${patient.birthday_year}-${String(patient.birthday_month).padStart(2, '0')}-${String(patient.birthday_day).padStart(2, '0')}`
+      }
+
+      // 计算年龄
+      let age = ''
+      if (patient.birthday_year) {
+        let currentYear = new Date().getFullYear()
+        age = String(currentYear - patient.birthday_year)
+      }
+
+      return {
+        code: patient.code,
+        nickname: user.nickname,
+        fullname: user.fullname,
+        gender: user.gender || '',
+        email: user.email || '',
+        tel: user.tel || '',
+        date_of_birth,
+        age,
+      }
+    })
+
+    return {
+      success: true,
+      patients: patientData,
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: String(error),
+    }
+  }
+}
+
+// Add Express routes to handle POST requests
+function attachRoutes(app: Router) {
+  // Handle import patient data POST request
+  app.post('/api/import-patients', async (req, res, next) => {
+    try {
+      let context = toExpressContext(req, res, next)
+      let user = getAuthUser(context)
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          error: 'You must be logged in to import patients',
+        })
+      }
+
+      let role = getAuthUserRole(context)
+      if (role !== 'clinician') {
+        return res.status(403).json({
+          success: false,
+          error: 'You must be a clinician to import patients',
+        })
+      }
+
+      let clinician_id = user.id!
+      let body = req.body
+
+      if (!body.patients || !Array.isArray(body.patients)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid patient data format',
+        })
+      }
+
+      let patients = body.patients
+      let importedCount = 0
+      let warnings = []
+
+      for (let i = 0; i < patients.length; i++) {
+        let patientData = patients[i]
+
+        // Use default values or empty values for missing fields
+        const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
+
+        // Process gender field
+        let gender = null
+        if (patientData.gender) {
+          if (
+            ['male', 'female', 'non-binary', ''].includes(patientData.gender)
+          ) {
+            gender = patientData.gender || null
+          } else {
+            gender = null
+            warnings.push(`Row ${i + 1}: Invalid gender value, set to empty`)
+          }
+        }
+
+        // Process birthday information
+        let birthday_year = null
+        let birthday_month = null
+        let birthday_day = null
+
+        if (patientData.date_of_birth) {
+          let dateParts = patientData.date_of_birth.split('-')
+          if (dateParts.length === 3) {
+            const year = parseInt(dateParts[0])
+            const month = parseInt(dateParts[1])
+            const day = parseInt(dateParts[2])
+
+            // Validate date validity but don't skip records
+            if (year && year >= 1900 && year <= new Date().getFullYear()) {
+              birthday_year = year
+            } else if (year) {
+              warnings.push(`Row ${i + 1}: Invalid birth year, set to empty`)
+            }
+
+            if (month && month >= 1 && month <= 12) {
+              birthday_month = month
+            } else if (month) {
+              warnings.push(`Row ${i + 1}: Invalid birth month, set to empty`)
+            }
+
+            if (day && day >= 1 && day <= 31) {
+              birthday_day = day
+            } else if (day) {
+              warnings.push(`Row ${i + 1}: Invalid birth day, set to empty`)
+            }
+          } else {
+            warnings.push(
+              `Row ${i + 1}: Invalid date of birth format, should be YYYY-MM-DD`,
+            )
+          }
+        }
+
+        // Generate username (if not provided)
+        let username =
+          patientData.username ||
+          'patient_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+
+        try {
+          // Create user record
+          let patient_id = proxy.user.push({
+            username: username,
+            email: patientData.email || null,
+            tel: patientData.tel || null,
+            password_hash: null,
+            avatar: null,
+            is_admin: false,
+            nickname: nickname,
+            fullname: patientData.fullname || nickname,
+            gender: gender,
+            is_muted: null,
+          })
+
+          // Create patient record
+          proxy.patient[patient_id] = {
+            code: patientData.code || genNextPatientCode(),
+            birthday_year,
+            birthday_month,
+            birthday_day,
+            clinician_id,
+            address_id: null,
+          }
+
+          importedCount++
+        } catch (err) {
+          warnings.push(
+            `Row ${i + 1}: Database error - ${(err as Error).message || String(err)}`,
+          )
+        }
+      }
+
+      return res.json({
+        success: true,
+        count: importedCount,
+        warnings: warnings.length > 0 ? warnings : undefined,
+      })
+    } catch (error) {
+      console.error('Import error:', error)
+      return res.status(500).json({
+        success: false,
+        error: String(error),
+      })
+    }
+  })
+
+  // Handle export patient data POST request
+  app.post('/api/export-patients', (req, res, next) => {
+    try {
+      let context = toExpressContext(req, res, next)
+      let user = getAuthUser(context)
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          error: 'You must be logged in to export patients',
+        })
+      }
+
+      let role = getAuthUserRole(context)
+      if (role !== 'clinician') {
+        return res.status(403).json({
+          success: false,
+          error: 'You must be a clinician to export patients',
+        })
+      }
+
+      let clinician_id = user.id!
+      let patients = filter(proxy.patient, { clinician_id })
+
+      let patientData = patients.map(patient => {
+        let user = patient.user!
+
+        // Format birthday
+        let date_of_birth = ''
+        if (
+          patient.birthday_year &&
+          patient.birthday_month &&
+          patient.birthday_day
+        ) {
+          date_of_birth = `${patient.birthday_year}-${String(patient.birthday_month).padStart(2, '0')}-${String(patient.birthday_day).padStart(2, '0')}`
+        }
+
+        // Calculate age
+        let age = ''
+        if (patient.birthday_year) {
+          let currentYear = new Date().getFullYear()
+          age = String(currentYear - patient.birthday_year)
+        }
+
+        return {
+          code: patient.code,
+          nickname: user.nickname,
+          fullname: user.fullname,
+          gender: user.gender || '',
+          email: user.email || '',
+          tel: user.tel || '',
+          date_of_birth,
+          age,
+        }
+      })
+
+      return res.json({
+        success: true,
+        patients: patientData,
+      })
+    } catch (error) {
+      console.error('Export error:', error)
+      return res.status(500).json({
+        success: false,
+        error: String(error),
+      })
+    }
+  })
+}
+
 let routes = {
   '/patient-list': {
     title: title(pageTitle),
@@ -513,6 +1101,18 @@ let routes = {
     node: <SubmitResult />,
     streaming: false,
   },
+  '/api/import-patients': {
+    title: apiEndpointTitle,
+    description: 'Import patients from CSV',
+    node: <ImportPatients />,
+    streaming: false,
+  },
+  '/api/export-patients': {
+    title: apiEndpointTitle,
+    description: 'Export patients to CSV',
+    node: <ExportPatients />,
+    streaming: false,
+  },
 } satisfies Routes
 
-export default { routes }
+export default { routes, attachRoutes }

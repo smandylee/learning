@@ -41,11 +41,11 @@ let crop_context = crop_canvas.getContext('2d')!
 // v3 using v11 nano detect model with a single class
 export async function detectTongueLandmarks(
   tongueModel: TongueLandmarker,
-  faceLandmarkerResult: FaceLandmarkerResult,
+  faceLandmarker: FaceLandmarkerResult,
   src: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement,
   srcSize: { width: number; height: number },
 ): Promise<TongueLandmarkerResult> {
-  let faceLandmarks = faceLandmarkerResult.faceLandmarks[0]
+  let faceLandmarks = faceLandmarker.faceLandmarks[0]
   if (!faceLandmarks) return {}
 
   // crop mouth
