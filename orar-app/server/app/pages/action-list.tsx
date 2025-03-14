@@ -472,7 +472,7 @@ let select_training_data = db.prepare(/* sql */ `
 with list as (
   select
     action_id
-  , max(submit_time)
+  , max(submit_time) as submit_time
   from action_perform
   where is_training = 1
     and patient_id = :patient_id
@@ -487,7 +487,7 @@ inner join list
  and list.submit_time = action_perform.submit_time
 where is_training = 1
   and patient_id = :patient_id
-group by action_id
+group by action_perform.action_id
 `)
 
 function get_final_score_chart_data(query: {
