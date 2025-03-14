@@ -19,8 +19,8 @@ tasks.push({
     '1 open jaw', // test using mouth, as jaw position is not accurate
     // '2 jaw left',
     // '3 jaw right',
-    '2 tongue right',
-    '3 tongue left',
+    '2 tongue up',
+    '3 tongue down',
     '4 lip retraction',
     '5 tongue right',
     '6 tongue left',
