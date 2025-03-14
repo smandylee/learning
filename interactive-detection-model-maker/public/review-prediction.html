@@ -73,7 +73,9 @@
     <style id="canvas-style"></style>
   </head>
   <body>
-    <h1 style="margin-bottom: 0">Review Prediction</h1>
+    <h1 style="margin-bottom: 0">
+      Review Prediction <span id="model-name"></span>
+    </h1>
     <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
@@ -118,12 +120,13 @@
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
       let { detectMouth } = await import('./plugins/detect-mouth.js')
-      let { detectKeypoints, calcIoU } = await import(
+      let { detectKeypoints, calcIoU, modelName } = await import(
         './plugins/detect-keypoint.js'
       )
 
       init(async () => {
         let dom = {
+          model_name: querySelector('#model-name'),
           status: querySelector('#status'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
@@ -137,6 +140,8 @@
           fab_down: querySelector('#fab-down'),
         }
         dom.sample_template.remove()
+
+        dom.model_name.textContent = `(${modelName})`
 
         dom.fab_up.onclick = () => {
           let sample = dom.sample_list.children[0]

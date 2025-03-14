@@ -2,9 +2,12 @@ await import('./yolo-helpers.js')
 
 let { detectBox, loadYoloModel } = window
 
-let modelUrl = '/saved_models/box-models/v1.7/model.json'
-modelUrl = '/saved_models/box-models/v1.8/model.json'
-modelUrl = '/saved_models/box-models/v1.10/model.json'
+export let modelName = 'v1.7'
+modelName = 'v1.8'
+modelName = 'v1.10'
+modelName = 'v1.12-batch-3-fresh-300'
+
+let modelUrl = `/saved_models/box-models/${modelName}/model.json`
 
 let model = await loadYoloModel(modelUrl)
 
