@@ -254,6 +254,38 @@ tasks.push({
               ],
             },
             {
+              name: 'Radar Chart Visualization',
+              desc: 'Interactive visualization of patient diagnosis/training data',
+              steps: [
+                { name: 'show last round diagnosis result of each action' },
+                {
+                  name: 'allow choose multiple round for comparison',
+                  desc: ['select by checkbox', 'display diagnose dates in descending order'],
+                },
+                {
+                  name: 'diagnose batch management',
+                  desc: [
+                    'support multi-day for each round',
+                    'in case not enough time to diagnose all in a single day',
+                    'support multiple diagnoses within short period (e.g. within a week)',
+                    'for urgent cases with quick recovery, will do diagnosis multiple times a week',
+                  ],
+                  steps: [
+                    { name: 'auto detect diagnoses within 7 days as same batch' },
+                    { name: 'allow clinician to manually combine diagnoses into batches' },
+                  ],
+                },
+                { name: 'each round use different color' },
+                {
+                  name: 'training mode visualization',
+                  desc: [
+                    'show weekly average score instead of last day result',
+                    'group by calendar week, not rolling 7-day window',
+                  ],
+                },
+              ],
+            },
+            {
               name: 'Customize Training Settings',
               desc: [
                 'support different setting for each action, each patient',
@@ -349,4 +381,4 @@ tasks.push({
 })
 
 async function main() {}
-main().catch((e) => console.error(e))
+main().catch(e => console.error(e))
