@@ -38,7 +38,12 @@ import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
+
 let dev = env.MODE === 'dev'
+
+let skip_patient_fullname = true
+let skip_patient_address = true
+let skip_patient_relative = true
 
 let style = Style(/* css */ `
 #AppProfile {
@@ -180,12 +185,14 @@ function PatientProfile(
           </b>
           : {getUserNickname(user, context)}
         </ion-item>
-        <ion-item>
-          <b>
-            <Locale en="Full Name" zh_hk="全名" zh_cn="全名" />
-          </b>
-          : {user.fullname}
-        </ion-item>
+        {skip_patient_fullname ? null : (
+          <ion-item>
+            <b>
+              <Locale en="Full Name" zh_hk="全名" zh_cn="全名" />
+            </b>
+            : {user.fullname}
+          </ion-item>
+        )}
         <ion-item>
           <b>
             <Locale en="Gender" zh_hk="性別" zh_cn="性别" />
@@ -199,7 +206,7 @@ function PatientProfile(
           : {patient.birthday_year}-{patient.birthday_month}-
           {patient.birthday_day}
         </ion-item>
-        {address ? (
+        {!skip_patient_address && address ? (
           <ion-item>
             <div>
               <b>
@@ -308,7 +315,7 @@ function PatientProfile(
           </IonItem>
         ) : null}
       </ion-list>
-      {env.MODE === 'SZ-demo' ? null : (
+      {skip_patient_relative ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Relatives" zh_hk="親屬" zh_cn="亲属" />
