@@ -648,11 +648,11 @@ seedAction({
   pass_score: 0,
 })
 
-for (let action_id = 1; action_id <= 5; action_id++) {
+for (let action of proxy.action) {
   for (let patient of proxy.patient) {
     seedRow(
       proxy.training_plan,
-      { action_id, patient_id: patient.id! },
+      { action_id: action.id!, patient_id: patient.id! },
       {
         days_per_week: 5,
         times_per_day: 3,
@@ -660,3 +660,21 @@ for (let action_id = 1; action_id <= 5; action_id++) {
     )
   }
 }
+
+function trainingProgress(args: { patient_id: number }) {
+  let score = 0.5
+  for (let action of proxy.action) {
+    seedRow(proxy.action_perform, {
+      action_id: action.id!,
+      patient_id: args.patient_id,
+      is_training: true,
+      is_diagnosis: false,
+      submit_time: 1715664000000,
+      score,
+    })
+  }
+}
+
+trainingProgress({
+  patient_id: find(proxy.patient, { code: '001' })!.id!,
+})
