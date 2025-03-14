@@ -22,6 +22,8 @@ import { proxy } from '../../../db/proxy.js'
 import { getUserNickname } from '../format/nickname.js'
 import { profileUrl } from './app-profile.js'
 import { db } from '../../../db/db.js'
+import { IonButton } from '../components/ion-button.js'
+import { toRouteUrl } from '../../url.js'
 
 let pageTitle = 'Patients'
 let addPageTitle = 'Add Patient'
@@ -98,25 +100,9 @@ function Main(attrs: {}, context: Context) {
           )
         })}
       </ion-list>
-      {user ? (
-        <Link href="/patient-list/add" tagName="ion-button">
-          {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
-        </Link>
-      ) : (
-        <p>
-          {
-            <Locale
-              en="You can add patient list after"
-              zh_hk="您可以在病人列表後"
-              zh_cn="您可以在病人列表后"
-            />
-          }{' '}
-          <Link href="/register">
-            {<Locale en="register" zh_hk="註冊" zh_cn="注册" />}
-          </Link>
-          .
-        </p>
-      )}
+      <IonButton url={toRouteUrl(routes, '/patient-list/add')}>
+        <Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />
+      </IonButton>
     </>
   )
 }
