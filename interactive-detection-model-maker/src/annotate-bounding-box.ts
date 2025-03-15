@@ -11,7 +11,7 @@ import { getClassNames } from './model-classes'
 import { env } from './env'
 import { populateImage } from './sample-video-frame'
 import { existsSync } from 'fs'
-import { deleteBoundingBox, saveImageAnnotation } from './store'
+import { saveImageAnnotation } from './store'
 
 let select_image = db.prepare<
   void[],
