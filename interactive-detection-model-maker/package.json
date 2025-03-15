@@ -69,7 +69,8 @@
       "@tensorflow/tfjs-node",
       "better-sqlite3",
       "core-js",
-      "esbuild"
+      "esbuild",
+      "sharp"
     ]
   }
 }
