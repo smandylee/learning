@@ -202,6 +202,13 @@ retrain new model from yolo11n.pt, using dataset-batch-3
 
 train 200 or 300 epochs from scratch
 
+- tongue-box-model-v1.12-5
+  - 5 epochs completed in 0.251 hours (15.1 minutes)
+  - epoch: 1, box_loss: 2.616
+  - epoch: 5, box_loss: 1.714
+  - all classes 0.76 f1 at 0.407 confidence
+  - all classes 1.00 precision at 0.938 confidence
+  - all classes 0.98 recall at 0.000 confidence
 - tongue-box-model-v1.12-50
   - 50 epochs completed in 1.327 hours (79.6 minutes)
   - epoch: 1, box_loss: 2.616
