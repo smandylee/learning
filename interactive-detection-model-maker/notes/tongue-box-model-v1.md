@@ -172,11 +172,19 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 
 ## tongue-box-model-v1.11
 
-tested based on v1.10, with 10, 20, or 50 more epochs
+base on model v1.10
 
-## tongue-box-model-v1.12
+dataset: dataset-tongue-mixed-res-patch-mar-12.zip (batch-2)
 
-dataset: dataset-mixed-res-batch-3.zip
+with 10, 20, or 50, 200 more epochs
+
+- tongue-box-model-v1.11+5
+- tongue-box-model-v1.11+10
+- tongue-box-model-v1.11+20
+- tongue-box-model-v1.11+50
+- tongue-box-model-v1.11+200
+
+dataset: dataset-mixed-res-batch-3.zip (batch-3)
 
 added low confidence or low iou samples
 
@@ -186,18 +194,41 @@ train: 989 samples
 val: 158 samples
 test: 82 samples
 
+- tongue-box-model-v1.11-batch-3+200 (200 more epochs, total 400 epochs)
+
+## tongue-box-model-v1.12
+
 retrain new model from yolo11n.pt, using dataset-batch-3
 
-- tongue-box-model-v1.12-batch-3-fresh-200: train 200 epochs from scratch
-- tongue-box-model-v1.12-batch-3-fresh-300: train 300 epochs from scratch
+train 200 or 300 epochs from scratch
 
-based on model v1.10, train 200 more epochs (total 400 epochs)
-
-- tongue-box-model-v1.12-batch-2+200: using dataset-batch-2
-- tongue-box-model-v1.12-batch-3+200: using dataset-batch-3
+- tongue-box-model-v1.12-200
+  - epoch: 1, box_loss: 2.64
+  - epoch: 200, box_loss: 0.82259
+  - all classes 0.93 f1 at 0.370 confidence
+  - all classes 1.00 precision at 0.676 confidence
+  - all classes 0.99 recall at 0.000 confidence
+- tongue-box-model-v1.12-300
+  - epoch: 1, box_loss: 2.64177
+  - epoch: 300, box_loss: 0.90992
+  - all classes 0.91 f1 at 0.437 confidence
+  - all classes 1.00 precision at 0.752 confidence
+  - all classes 0.99 recall at 0.000 confidence
 
 ## tongue-box-model-v1.13
 
-based on tongue-box-model-v1.12-fresh
+based on tongue-box-model-v1.12-200
 
 - tongue-box-model-v1.13+150: train 150 more epochs (total 350 epochs)
+  - epoch: 1, box_loss: 1.184
+  - epoch: 150, box_loss: 0.7683
+  - all classes 0.93 f1 at 0.236 confidence
+  - all classes 1.00 precision at 0.812 confidence
+  - all classes 0.96 recall at 0.000 confidence
+
+The train box_loss is dropping in all 150 epochs.
+But the val box_loss is stable after first two epochs.
+
+But the precious and recall are still improving:
+precision: 0.875 -> 0.925
+recall: 0.80 -> 0.90
