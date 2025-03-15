@@ -43,19 +43,19 @@ function downloadImportTemplate() {
   let samples = [
     {
       code: '',
-      nickname: 'Frank',
+      nickname: '陳伯',
       gender: 'male',
-      birthday_year: '2000',
+      birthday_year: '1960',
       birthday_month: '05',
       birthday_day: '',
       age: ''
     },
     {
       code: '',
-      nickname: 'Chloe',
+      nickname: '孫婆婆',
       gender: 'female',
-      birthday_year: '2000',
-      birthday_month: '01',
+      birthday_year: '',
+      birthday_month: '',
       birthday_day: '',
       age: '65'
     }
@@ -70,7 +70,6 @@ function downloadImportTemplate() {
   let blob = new Blob([text], { type: 'text/csv' })
   let url = URL.createObjectURL(blob)
   
-  // 创建下载链接并添加到文档中
   let a = document.createElement('a')
   a.href = url
   a.download = 'patient_import_template.csv'
@@ -79,7 +78,7 @@ function downloadImportTemplate() {
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
   
-  // 显示提示信息
+  // TODO move the hint to in-page display, with Locale
   alert('提示：\\n1. 出生年月日与年龄可以只填写一项\\n2. 出生年月日可以只填写部分信息\\n3. 如果提供了出生年份但没有年龄，系统会自动计算年龄\\n4. Code字段可以留空，系统会自动分配不重复的编号；\\n如果手动输入Code字段，系统会检查是否与现有病人编号重复，如果重复则该条记录导入失败')
 }
 
