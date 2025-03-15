@@ -39,21 +39,22 @@
         // ['v1.4', 20],
         // ['v1.5', 50],
         // ['v1.6', 100],
-        ['v1.7', 150],
-        ['v1.8', 170],
+        // ['v1.7', 150],
+        // ['v1.8', 170],
         // ['v1.9', 220],
-        ['v1.10', 200],
+        // ['v1.10', 200],
         // ['v1.11+5', 205],
         // ['v1.11+10', 210],
         // ['v1.11+20', 220],
         // ['v1.11+50', 250],
         // ['v1.11+200', 400],
-        ['v1.11-batch-3+200', 400],
+        // ['v1.11-batch-3+200', 400],
+        ['v1.12-50', 50],
         ['v1.12-100', 100],
         ['v1.12-150', 150],
         ['v1.12-200', 200],
         ['v1.12-300', 300],
-        ['v1.13+150', 350],
+        // ['v1.13+150', 350],
       ]
       versions.forEach(([version, epochs]) => {
         let col = colTemplate.cloneNode(true)
@@ -72,7 +73,7 @@
             continue
           }
           let img = document.createElement('img')
-          img.src = `/res/tongue-box-model-${version}/${name}`
+          img.src = `/res/models/tongue-box-model-${version}/${name}`
           col.appendChild(img)
         }
         row.appendChild(col)
