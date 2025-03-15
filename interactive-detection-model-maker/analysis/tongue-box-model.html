@@ -29,15 +29,12 @@
     <div class="row">
       <div class="col">
         <div class="title">tongue-box-model v1.4 (20 epochs)</div>
-        <img src="/res/tongue-box-model-v1.4/F1_curve.png" />
-        <img src="/res/tongue-box-model-v1.4/P_curve.png" />
-        <img src="/res/tongue-box-model-v1.4/R_curve.png" />
       </div>
     </div>
     <script>
       let row = document.querySelector('.row')
-      let col = row.querySelector('.col')
-      col.remove()
+      let colTemplate = row.querySelector('.col')
+      colTemplate.remove()
       let versions = [
         // ['v1.4', 20],
         // ['v1.5', 50],
@@ -58,14 +55,25 @@
         ['v1.13+150', 350],
       ]
       versions.forEach(([version, epochs]) => {
-        col = col.cloneNode(true)
-        col.querySelector(
-          '.title',
-        ).textContent = `tongue-box-model ${version} (${epochs} epochs)`
-        let imgs = col.querySelectorAll('img')
-        imgs[0].src = `/res/tongue-box-model-${version}/F1_curve.png`
-        imgs[1].src = `/res/tongue-box-model-${version}/P_curve.png`
-        imgs[2].src = `/res/tongue-box-model-${version}/R_curve.png`
+        let col = colTemplate.cloneNode(true)
+        let title = col.querySelector('.title')
+        title.textContent = `tongue-box-model ${version} (${epochs} epochs)`
+        let images = [
+          `F1_curve.png`,
+          `P_curve.png`,
+          `R_curve.png`,
+          'title',
+          `results.png`,
+        ]
+        for (let name of images) {
+          if (name == 'title') {
+            col.appendChild(title.cloneNode(true))
+            continue
+          }
+          let img = document.createElement('img')
+          img.src = `/res/tongue-box-model-${version}/${name}`
+          col.appendChild(img)
+        }
         row.appendChild(col)
       })
     </script>
