@@ -89,6 +89,71 @@ tasks.push({
           desc: 'min, max, standard deviation',
         },
         { name: 'Normalize each action score into Standard Score' },
+        {
+          name: 'Video Analysis',
+          desc: 'Collect and store video analysis data',
+          steps: [
+            { name: 'run statistics to find maximum confidence for each exp video' },
+            {
+              name: 'data collection during app usage',
+              steps: [
+                { name: 'collect maximum confidence of each in app detection' },
+                { name: 'record cannot-detect incidents' },
+                {
+                  name: 'store detection data',
+                  steps: [
+                    { name: 'store facelandmark positions', desc: "confirm if it's already done", status: 'todo' },
+                    { name: 'store tongue positions', status: 'todo' },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'face orientation check',
+              desc: 'ensure proper face positioning during training/diagnosis',
+              steps: [
+                { name: 'check if face is directly facing camera' },
+                { name: 'require 70% of time facing directly' },
+                { name: 'show warning when face not properly oriented' },
+              ],
+            },
+            {
+              name: 'DDK analysis improvements',
+              steps: [
+                {
+                  name: 'sample-based verification',
+                  desc: 'take 15% of samples to check DDK correctness',
+                },
+                {
+                  name: 'measurement metrics',
+                  steps: [
+                    { name: 'total rate count' },
+                    {
+                      name: 'correct rate check',
+                      desc: ['binary correct or incorrect', 'no partial correct'],
+                    },
+                    {
+                      name: 'store total count and duration',
+                      desc: 'the per minute rate is calculated by total count / duration',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'threshold review',
+              desc: 'get RA to review confidence thresholds',
+              steps: [
+                {
+                  name: 'review facelandmarker confidence threshold',
+                  status: 'todo',
+                  steps: [{ name: 'check from winsy review', desc: ['all non-marked cases are treated as accurate'] }],
+                },
+                { name: 'review DDK accuracy threshold', status: 'todo', desc: ['to be done by Ka Ming and Ines'] },
+              ],
+            },
+          ],
+        },
       ],
     },
     {
@@ -189,6 +254,30 @@ tasks.push({
             { name: 'vowel elongation - push coin', status: 'todo' },
           ],
         },
+        {
+          name: 'Game Content Creation',
+          steps: [
+            {
+              name: 'Game Description Text',
+              steps: [
+                {
+                  name: 'get Ka Ming to write game descriptions',
+                  desc: 'write descriptive text for each game/action',
+                  status: 'in-progress',
+                },
+                {
+                  name: "voice recording by Winsy's future PhD student",
+                  desc: ['record voice instructions for each game', 'use the text from Ka Ming'],
+                  status: 'blocked',
+                },
+                {
+                  name: 'implement instruction in games',
+                  desc: ['each game should show both text and audio instructions', 'allow replay audio instruction'],
+                },
+              ],
+            },
+          ],
+        },
         { name: 'Training Target Score Setting from DB', status: 'blocked' },
         { name: 'Store training result into DB', status: 'todo' },
       ],
@@ -251,6 +340,16 @@ tasks.push({
                     },
                   ],
                 },
+                {
+                  name: 'Weekly Performance Report',
+                  desc: ['Excel export of patient performance metrics', 'let clinician select which fields to export'],
+                  steps: [
+                    { name: 'show all patients weekly score averages' },
+                    { name: 'include completion rate' },
+                    { name: 'include performance metrics' },
+                    { name: 'show if target scores were reached' },
+                  ],
+                },
               ],
             },
             {
@@ -259,8 +358,14 @@ tasks.push({
               steps: [
                 { name: 'show last round diagnosis result of each action' },
                 {
-                  name: 'allow choose multiple round for comparison',
-                  desc: ['select by checkbox', 'display diagnose dates in descending order'],
+                  name: 'diagnosis comparison',
+                  desc: ['show before/after comparison', 'allow toggle between latest only or multiple diagnoses'],
+                  steps: [
+                    {
+                      name: 'allow choose multiple round for comparison',
+                      desc: ['select by checkbox', 'display diagnose dates in descending order'],
+                    },
+                  ],
                 },
                 {
                   name: 'diagnose batch management',
@@ -298,11 +403,96 @@ tasks.push({
                 { name: 'Which actions to train', status: 'done' },
                 {
                   name: 'How many days per week',
-                  status: 'in-progress',
+                  status: 'done',
                   desc: ['only specify how many days, not which days'],
                 },
                 { name: 'How many times per day', status: 'done' },
                 { name: 'What is the target score', status: 'todo' },
+                {
+                  name: 'track the training progress',
+                  status: 'todo',
+                  desc: 'each week start from monday, not sunday',
+                },
+              ],
+            },
+            {
+              name: 'Training Plan Overview Page',
+              desc: 'Dedicated page for efficient training plan management',
+              steps: [
+                {
+                  name: 'Table view of training plans',
+                  desc: [
+                    'compact view requiring minimal clicking and scrolling',
+                    'separate from diagnosis list page',
+                    'matrix layout with patients as rows and actions as columns',
+                  ],
+                  steps: [
+                    { name: 'show all actions and their settings in table format' },
+                    { name: 'allow inline editing of training parameters' },
+                    { name: 'show training frequency (days/week, times/day)' },
+                    { name: 'show target scores' },
+                    {
+                      name: 'customizable columns',
+                      desc: [
+                        'let clinician choose which fields to display',
+                        'default select all fields and patients',
+                        'use checkbox to select subset',
+                      ],
+                      steps: [
+                        { name: 'patient name/id' },
+                        { name: 'action names' },
+                        { name: 'target scores' },
+                        { name: 'training frequency' },
+                        { name: 'completion status' },
+                      ],
+                    },
+                    {
+                      name: 'batch operations',
+                      steps: [
+                        { name: 'support excel export of current settings' },
+                        { name: 'support excel import to update multiple patients/actions' },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'Patient Account Management',
+              steps: [
+                {
+                  name: 'demo patient accounts',
+                  desc: [
+                    'prepare demo patient account for each clinician to demo to their patients on how to use the app',
+                    'do not allow delete this demo account',
+                  ],
+                },
+                {
+                  name: 'patient status control',
+                  steps: [
+                    { name: 'allow clinician to disable patients' },
+                    { name: 'allow viewing disabled patients' },
+                    { name: 'allow restore disabled patients' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'Admin View',
+          steps: [
+            {
+              name: 'Clinician Account Management',
+              steps: [
+                {
+                  name: 'account deletion protection',
+                  desc: [
+                    'clinicians cannot delete their own account',
+                    'must contact admin for account deletion',
+                    'account deletion will disable all linked patient accounts',
+                  ],
+                },
               ],
             },
           ],
@@ -313,14 +503,88 @@ tasks.push({
           need_to_confirm_with_client: true,
           steps: [
             {
+              name: 'Patient Profile Management',
+              steps: [
+                {
+                  name: 'multi-clinician patient handling',
+                  desc: [
+                    'support patients being linked to multiple clinicians',
+                    'keep data separate between different clinician profiles',
+                  ],
+                  steps: [
+                    { name: 'show all linked clinicians in patient profile' },
+                    { name: 'allow selecting active clinician profile' },
+                    { name: 'maintain separate data views per clinician' },
+                  ],
+                },
+              ],
+            },
+            {
               name: 'show training progress',
               desc: ['for today', 'for this week'],
               steps: [
                 { name: 'show days (done/total) of current week' },
-                {
-                  name: 'press start training will count today as participating',
-                },
+                { name: 'press start training will count today as participating' },
                 { name: 'show times (done/total) of current day' },
+                { name: 'show weekly progress below daily progress' },
+              ],
+            },
+            {
+              name: 'home page improvements',
+              steps: [
+                {
+                  name: 'training history visualization',
+                  steps: [
+                    { name: 'show training completion time for last 14 days' },
+                    {
+                      name: 'flexible time interval selection',
+                      desc: ['lower priority'],
+                      steps: [
+                        { name: 'support per-day interval' },
+                        { name: 'support per-week interval' },
+                        { name: 'support per-month interval' },
+                        { name: 'support per-3-month interval' },
+                        { name: 'support per-year interval' },
+                      ],
+                    },
+                    { name: 'ensure weeks start from Monday' },
+                  ],
+                },
+                {
+                  name: 'UI improvements',
+                  steps: [
+                    { name: 'change "not started" to "start training" and link to training action list' },
+                    { name: 'hide booking functionality' },
+                    { name: 'add more spacing (compensate for removed booking list)' },
+                    { name: 'add banner image' },
+                    {
+                      name: 'add notice section at top',
+                      desc: ['for announcements like health talks', 'lower priority'],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'patient profile updates',
+              steps: [{ name: 'hide diagnosis report from patients' }, { name: 'show assigned clinician information' }],
+            },
+            {
+              name: 'account type selection',
+              desc: [
+                'when the user as both general public signup and registered as a patient',
+                'or when the user is patient of multiple clinician',
+                'only show data of that profile, not integrated',
+              ],
+              steps: [
+                {
+                  name: 'add mode selection on login',
+                  desc: [
+                    'choose between "personal" mode',
+                    'or select a clinician',
+                    'only when the user has multiple profile',
+                  ],
+                },
               ],
             },
             { name: 'show target score', status: 'blocked' },
@@ -353,15 +617,57 @@ tasks.push({
       name: '4. Deployment',
       steps: [
         {
-          name: 'check / plan storage fee',
-          desc: ['above 1.5w need quotation', 'below 1.5w can pay directly'],
+          name: 'identify high-cost spending',
+          desc: [
+            'identify any spending that will exceed $5000',
+            'get approval for high-cost items',
+            'above 5k need quotation',
+            'below 5k can pay directly',
+          ],
         },
       ],
     },
     {
-      name: '5. soft launch',
-      desc: ['in booth, helper ask demographic questions, help elderly setup account'],
+      name: '5. UAT',
       steps: [
+        {
+          name: 'prepare UAT checklist',
+          deadline: '2025-03-24',
+          steps: [
+            { name: 'create detailed checklist for clinician testing', status: 'todo' },
+            { name: 'let winsy create simplified checklist for patient testing', status: 'blocked' },
+          ],
+        },
+      ],
+    },
+    {
+      name: '6. soft launch',
+      desc: [
+        'in booth, helper ask demographic questions, help elderly setup account',
+        'April 8/10 soft launch with 30 people (general public)',
+        'each session 1.5 - 2 hours',
+      ],
+      steps: [
+        {
+          name: 'collect demographic data',
+          desc: ['all fields optional'],
+          steps: [
+            { name: 'name field' },
+            { name: 'gender field' },
+            { name: 'birthday field with year selector (roller or number input)' },
+            { name: 'optional phone number' },
+            {
+              name: 'medical history section',
+              desc: ['all fields optional', 'skip liquid field'],
+              steps: [
+                { name: 'stroke history' },
+                { name: 'diabetes history' },
+                { name: 'high blood fat history' },
+                { name: 'high blood pressure history' },
+              ],
+            },
+          ],
+        },
         {
           name: 'verify code (sms or code)',
           desc: [
