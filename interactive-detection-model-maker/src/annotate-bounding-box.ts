@@ -52,10 +52,7 @@ export async function getBoundingBoxAnnotation(options: {
     class_names,
     image_url,
     image_classes,
-    auto_bound: {
-      throat: env.AUTO_BOUND_THROAT,
-      mouth: env.AUTO_BOUND_MOUTH,
-    },
+    auto_bound: env.AUTO_BOUND,
   }
 }
 

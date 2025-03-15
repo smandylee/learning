@@ -32,6 +32,13 @@ const Index = {
   // zygomatic bone (颧骨)
   right_zygomatic: 50,
   left_zygomatic: 280,
+
+  jaw_bottom_middle: 152,
+  right_jaw_outer: 172,
+  left_jaw_outer: 397,
+  jaw_top_middle: 18,
+  nose_tip: 4,
+  brow_bottom_middle: 8,
 }
 
 export async function detectMouth(image) {
@@ -97,13 +104,6 @@ export async function detectMouth(image) {
     visibility: (top_right.visibility + bottom_middle.visibility) / 2,
   }
 
-  // return [
-  //   [top_left, top_right],
-  //   [bottom_left, bottom_right],
-  //   [top_left, bottom_left],
-  //   [top_right, bottom_right],
-  // ]
-
   let min_x = Math.min(top_left.x, bottom_left.x)
   let max_x = Math.max(top_right.x, bottom_right.x)
   let min_y = Math.min(top_left.y, top_right.y)
@@ -120,4 +120,41 @@ export async function detectMouth(image) {
     width,
     height,
   }
+}
+
+export async function detectThroat(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+  let jaw_down = faceLandmarks[Index.jaw_bottom_middle]
+  let nose = faceLandmarks[Index.nose_tip]
+  let brow = faceLandmarks[Index.brow_bottom_middle]
+  let height = jaw_down.y - brow.y
+  let left = faceLandmarks[Index.right_jaw_outer].x
+  let right = faceLandmarks[Index.left_jaw_outer].x
+  let width = right - left
+  let top = faceLandmarks[Index.jaw_top_middle].y
+  let bottom = top + height
+
+  return {
+    left,
+    top,
+    width,
+    height,
+  }
+}
+
+let detectors = {
+  mouth: detectMouth,
+  throat: detectThroat,
+}
+
+export function detectFaceRegion(region) {
+  let detect = detectors[region]
+  if (typeof detect !== 'function') {
+    throw new Error(`unknown region: "${region}"`)
+  }
+  return detect
 }

@@ -56,8 +56,7 @@
         cropImage,
       } = await import('./utils.js')
       let { detectFaceLandmarks } = await import('./plugins/face-landmarker.js')
-      let { detectMouth } = await import('./plugins/detect-mouth.js')
-      let { detectThroat } = await import('./plugins/detect-throat.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
 
       init(() => {
         let dom = {
@@ -156,11 +155,7 @@
             '/annotate-bounding-box' + location.search,
           )
 
-          detectBoundingBox = auto_bound.mouth
-            ? detectMouth
-            : auto_bound.throat
-            ? detectThroat
-            : null
+          detectBoundingBox = auto_bound ? detectFaceRegion(auto_bound) : null
 
           if (detectBoundingBox) {
             dom.auto_button.onclick = autoBoundBox

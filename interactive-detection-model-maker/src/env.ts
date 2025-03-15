@@ -20,8 +20,7 @@ export let env = {
   PORT: 3000,
 
   // annotation parameters
-  AUTO_BOUND_THROAT: 0,
-  AUTO_BOUND_MOUTH: 0,
+  AUTO_BOUND: 'none' as 'none' | 'throat' | 'mouth' | 'jaw',
   ANNOTATE_VISIBILITY: 0,
 
   // auto infer bounding box based on keypoints

@@ -82,6 +82,9 @@ export function setupKeyboardShortcuts() {
 
 export async function init(fn) {
   try {
+    window.addEventListener('unhandledrejection', event => {
+      showError(event.reason)
+    })
     await fn?.()
     setupKeyboardShortcuts()
   } catch (error) {
