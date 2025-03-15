@@ -40,6 +40,7 @@ import { WindowStub } from '../../client/internal.js'
 import { updateRequestSession } from '../../db/request-log.js'
 import { Link } from './components/router.js'
 import verificationCode from './pages/verification-code.js'
+import PatientList from './pages/patient-list.js'
 // import {
 //   FaceLandmarker,
 //   FilesetResolver,
@@ -151,6 +152,7 @@ export function attachRoutes(app: Router) {
   app.use(renewAuthCookieMiddleware)
   Profile.attachRoutes(app)
   Detection.attachRoutes(app)
+  PatientList.attachRoutes(app)
 
   // redirect routes
   Object.entries(redirectDict).forEach(([from, to]) =>
