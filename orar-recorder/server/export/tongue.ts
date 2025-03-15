@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'fs'
-import { addByActionName, SeedData } from './common'
+import { addByActionNames, SeedData } from './common'
 import { dirname } from 'path'
 
 let seedData: SeedData = {
@@ -7,13 +7,15 @@ let seedData: SeedData = {
 }
 
 // export videos
-addByActionName(seedData, 'Tongue Up')
-addByActionName(seedData, 'Tongue Down')
-addByActionName(seedData, 'Tongue Left')
-addByActionName(seedData, 'Tongue Right')
-addByActionName(seedData, 'Tongue sideways  movement')
-addByActionName(seedData, 'Tongue Up n down')
-addByActionName(seedData, 'Tongue rotary movement')
+addByActionNames(seedData, [
+  'Tongue Up',
+  'Tongue Down',
+  'Tongue Left',
+  'Tongue Right',
+  'Tongue sideways  movement',
+  'Tongue Up n down',
+  'Tongue rotary movement',
+])
 
 let file = './res/tongue.json'
 mkdirSync(dirname(file), { recursive: true })
