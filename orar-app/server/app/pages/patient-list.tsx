@@ -82,6 +82,7 @@ function downloadImportTemplate() {
   alert('提示：\\n1. 出生年月日与年龄可以只填写一项\\n2. 出生年月日可以只填写部分信息\\n3. 如果提供了出生年份但没有年龄，系统会自动计算年龄\\n4. Code字段可以留空，系统会自动分配不重复的编号；\\n如果手动输入Code字段，系统会检查是否与现有病人编号重复，如果重复则该条记录导入失败')
 }
 
+// TODO move this to server side
 function calculateExactAge(birthYear, birthMonth, birthDay) {
   const today = new Date();
   const currentYear = today.getFullYear();
@@ -110,7 +111,7 @@ function calculateExactAge(birthYear, birthMonth, birthDay) {
 }
 
 
-
+// TODO only do file upload on client side, do the processing on server side
 function importPatientData() {
   // 创建一个隐藏的文件输入元素
   let fileInput = document.createElement('input')
