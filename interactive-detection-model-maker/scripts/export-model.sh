@@ -2,6 +2,6 @@
 set -e
 set -o pipefail
 
-model="res/tongue-box-model-v1.13+150/weights/best.pt"
+model="res/models/jaw-box-model-v2+30/weights/best.pt"
 
 yolo model="${model}" mode=export format=tfjs
