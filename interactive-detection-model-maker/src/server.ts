@@ -20,6 +20,7 @@ import { getAnnotationsForReview } from './review-annotation'
 import { join, resolve } from 'path'
 import { getPredictionsForReview } from './review-prediction'
 import { getConflict } from './review-conflict'
+import { getModelUrl } from './model'
 
 export type Page =
   | 'index'
@@ -70,6 +71,7 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
         let json = await loader(req)
         res.json(json)
       } catch (error) {
+        res.status((error as any)?.status || 500)
         res.json({ error: String(error).replace(/^Error: /, '') })
       }
     })
@@ -123,6 +125,8 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   )
 
   defGet('/conflict/review', () => getConflict({ timer }))
+
+  defGet('/model-url', () => getModelUrl())
 
   let server = await new Promise<Server>((resolve, reject) => {
     let server = app

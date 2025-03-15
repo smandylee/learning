@@ -119,7 +119,7 @@
     </div>
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
-      let { detectMouth } = await import('./plugins/detect-mouth.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
       let { detectKeypoints, calcIoU, modelName } = await import(
         './plugins/detect-keypoint.js'
       )
@@ -178,10 +178,11 @@
           dom.status.textContent = 'loading...'
           global_epoch++
           let current_epoch = global_epoch
-          let { samples, infer_box_width, infer_box_height } = await get(
-            '/predictions/review',
-            { type: mode },
-          )
+          let { samples, infer_box_width, infer_box_height, auto_bound } =
+            await get('/predictions/review', { type: mode })
+          let detectBoundingBox = auto_bound
+            ? detectFaceRegion(auto_bound)
+            : null
           dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
           for (let sample of samples) {
@@ -201,11 +202,11 @@
             })
             async function onload() {
               if (!bounding_box.width || !bounding_box.height) {
-                let mouth = await detectMouth(image)
-                bounding_box.width = mouth.width
-                bounding_box.height = mouth.height
-                bounding_box.x = mouth.left + mouth.width / 2
-                bounding_box.y = mouth.top + mouth.height / 2
+                let crop_rect = await detectBoundingBox(image)
+                bounding_box.width = crop_rect.width
+                bounding_box.height = crop_rect.height
+                bounding_box.x = crop_rect.left + crop_rect.width / 2
+                bounding_box.y = crop_rect.top + crop_rect.height / 2
               }
               let x = bounding_box.x * image.naturalWidth
               let y = bounding_box.y * image.naturalHeight

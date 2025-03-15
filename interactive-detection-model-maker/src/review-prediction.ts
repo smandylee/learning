@@ -86,5 +86,6 @@ export async function getPredictionsForReview(options: {
     samples,
     infer_box_width: env.INFER_BOUNDING_BOX_WIDTH_RATE,
     infer_box_height: env.INFER_BOUNDING_BOX_HEIGHT_RATE,
+    auto_bound: env.AUTO_BOUND,
   }
 }

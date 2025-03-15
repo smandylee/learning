@@ -200,7 +200,7 @@
           let result = await detectBoundingBox(dom.image)
           if (!result) return
 
-          let { left, top, width, height } = result
+          let { left, top, width, height, inference_keypoints } = result
 
           let rect = dom.image.getBoundingClientRect()
 
@@ -210,6 +210,12 @@
             width * rect.width,
             height * rect.height,
           )
+
+          if (inference_keypoints) {
+            bounding_box.dataset.inference_keypoints =
+              JSON.stringify(inference_keypoints)
+          }
+
           dom.image_container.appendChild(bounding_box)
         }
 
@@ -237,12 +243,17 @@
                 let width = box_rect.width / image_rect.width
                 let height = box_rect.height / image_rect.height
 
+                let inference_keypoints = JSON.parse(
+                  bounding_box.dataset.inference_keypoints || 'null',
+                )
+
                 return {
                   class_name,
                   x,
                   y,
                   width,
                   height,
+                  inference_keypoints,
                 }
               },
             )

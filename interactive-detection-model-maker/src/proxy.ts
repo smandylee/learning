@@ -21,8 +21,8 @@ export type Video = {
   url: null | string
   original_path: null | string
   path: string
-  seconds: null | number
   size: null | number
+  seconds: null | number
   width: null | number
   height: null | number
 }
@@ -53,6 +53,7 @@ export type BoundingBox = {
   width: number
   height: number
   no_keypoint: null | boolean
+  inference_keypoints: null | string // json
 }
 
 export type Keypoint = {

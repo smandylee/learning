@@ -68,6 +68,7 @@ y integer
 width integer
 height integer
 no_keypoint boolean NULL
+inference_keypoints json NULL
 
 
 keypoint

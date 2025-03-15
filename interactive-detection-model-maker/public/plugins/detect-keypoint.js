@@ -2,12 +2,20 @@ await import('./yolo-helpers.js')
 
 let { detectBox, loadYoloModel } = window
 
-export let modelName = 'v1.7'
-modelName = 'v1.8'
-modelName = 'v1.10'
-modelName = 'v1.12-batch-3-fresh-300'
-
-let modelUrl = `/saved_models/box-models/${modelName}/model.json`
+export let { modelName, modelUrl } = await fetch('/model-url')
+  .then(res => res.json())
+  .catch(error => ({ error: String(error) }))
+  .then(json => {
+    if (json?.error) {
+      alert(json.error)
+      throw new Error(json.error)
+    }
+    let { modelUrl } = json
+    // e.g. '/saved_models/box-models/v1.12-batch-3-fresh-300/model.json'
+    let parts = modelUrl.split('/')
+    let modelName = parts[parts.length - 2]
+    return { modelName, modelUrl }
+  })
 
 let model = await loadYoloModel(modelUrl)
 

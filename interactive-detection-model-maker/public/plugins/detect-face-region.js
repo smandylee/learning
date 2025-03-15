@@ -211,11 +211,19 @@ export async function detectJaw(image) {
   let width = max_x - min_x
   let height = max_y - min_y
 
+  let inference_keypoints = [
+    {
+      x: (center.x - left) / width,
+      y: (center.y - top) / height,
+    },
+  ]
+
   return {
     left,
     top,
     width,
     height,
+    inference_keypoints,
   }
 }
 
