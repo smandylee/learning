@@ -13,6 +13,7 @@ type Sample = {
   image_id: number
   image_file: string
   confidence: number | null
+  iou: number | null
   class_name: string
   x: number
   y: number
@@ -31,6 +32,7 @@ select
 , image.id as image_id
 , image.path as image_file
 , sample_prediction.confidence
+, sample_prediction.iou
 , bounding_box.class_name
 , bounding_box.x
 , bounding_box.y
@@ -61,6 +63,7 @@ select
 , image.id as image_id
 , image.path as image_file
 , sample_prediction.confidence
+, sample_prediction.iou
 , bounding_box.class_name
 , bounding_box.x
 , bounding_box.y
