@@ -69,6 +69,15 @@
         align-items: center;
         justify-content: center;
       }
+      .team-work {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        width: fit-content;
+      }
+      [hidden] {
+        display: none !important;
+      }
     </style>
     <style id="canvas-style"></style>
   </head>
@@ -99,6 +108,18 @@
       </div>
     </div>
     <p id="status">loading...</p>
+    <fieldset class="team-work">
+      <legend>Team work</legend>
+      <div class="input-field">
+        <label>Total member: <input type="number" id="total-member" /></label>
+      </div>
+      <div class="input-field">
+        <label>Your sequence: <input type="number" id="your-sequence" /></label>
+      </div>
+      <div>
+        <button id="split-work">Split Work</button>
+      </div>
+    </fieldset>
     <div class="remark">
       Remark: green marker is the ground truth keypoint, red marker is the
       detected keypoint.
@@ -128,6 +149,9 @@
         let dom = {
           model_name: querySelector('#model-name'),
           status: querySelector('#status'),
+          total_member: querySelector('#total-member'),
+          your_sequence: querySelector('#your-sequence'),
+          split_work: querySelector('#split-work'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           sort_by: querySelector('#sort-by'),
@@ -142,6 +166,16 @@
         dom.sample_template.remove()
 
         dom.model_name.textContent = `(${modelName})`
+
+        dom.total_member.value = +localStorage.getItem('total_member') || 1
+        dom.your_sequence.value = +localStorage.getItem('your_sequence') || 1
+
+        dom.total_member.onchange = () => {
+          localStorage.setItem('total_member', dom.total_member.valueAsNumber)
+        }
+        dom.your_sequence.onchange = () => {
+          localStorage.setItem('your_sequence', dom.your_sequence.valueAsNumber)
+        }
 
         dom.fab_up.onclick = () => {
           let sample = dom.sample_list.children[0]
@@ -160,6 +194,8 @@
         }
 
         dom.sort_by.onchange = () => sortSamples()
+
+        dom.split_work.onclick = () => sortSamples()
 
         function updateSampleSize() {
           let size = dom.image_size.value
@@ -327,6 +363,8 @@
         }
 
         function sortSamples() {
+          let total_member = dom.total_member.valueAsNumber
+          let mod = dom.your_sequence.valueAsNumber % total_member
           let map =
             dom.sort_by.value == 'confidence' ? a => a.confidence : a => a.iou
           Array.from(dom.sample_list.children, node => {
@@ -347,8 +385,13 @@
               if (b_value == '-') return -1
               return b_value - a_value
             })
-            .forEach(({ node }) => {
+            .forEach(({ node }, index) => {
               dom.sample_list.appendChild(node)
+              if (total_member > 1) {
+                node.hidden = index % total_member != mod
+              } else {
+                node.hidden = false
+              }
             })
         }
 
