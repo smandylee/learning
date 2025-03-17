@@ -15,6 +15,7 @@ export let env = {
   RATIO_VAL: 0.2,
   RATIO_TEST: 0.1,
   SAMPLE_GROWTH_RATE: 0.2,
+  SAMPLE_CONFIDENCE_THRESHOLD: 1.0,
 
   // server parameters
   PORT: 3000,

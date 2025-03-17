@@ -215,7 +215,10 @@
           global_epoch++
           let current_epoch = global_epoch
           let { samples, infer_box_width, infer_box_height, auto_bound } =
-            await get('/predictions/review', { type: mode })
+            await get('/predictions/review', {
+              type: mode,
+              model_name: modelName,
+            })
           let detectBoundingBox = auto_bound
             ? detectFaceRegion(auto_bound)
             : null
@@ -309,12 +312,15 @@
                   '+',
                 )
               }
+              let confidence_acc = 0
+              let confidence_count = 0
               let iou_acc = 0
               let iou_count = 0
               for (let keypoint of prediction_keypoints) {
-                node.querySelector('.sample-confidence').textContent =
-                  keypoint.confidence.toFixed(3)
                 drawKeypoint(keypoint, '#FF000080', 'x')
+
+                confidence_acc += keypoint.confidence
+                confidence_count++
 
                 let index = prediction_keypoints.indexOf(keypoint)
                 let target = bounding_box.keypoints?.find(
@@ -337,6 +343,20 @@
                 )
                 iou_acc += iou
                 iou_count++
+              }
+              node.querySelector('.sample-confidence').textContent =
+                confidence_count
+                  ? (confidence_acc / confidence_count).toFixed(3)
+                  : ' - '
+              if (confidence_count) {
+                let confidence = confidence_acc / confidence_count
+                if (sample.confidence?.toFixed(3) != confidence.toFixed(3)) {
+                  await post('/predictions/result', {
+                    model_name: modelName,
+                    image_id: sample.image_id,
+                    confidence,
+                  })
+                }
               }
               node.querySelector('.sample-iou').textContent = iou_count
                 ? (iou_acc / iou_count).toFixed(3)

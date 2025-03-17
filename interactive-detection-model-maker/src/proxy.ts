@@ -36,6 +36,14 @@ export type Image = {
   no_bounding_box: null | boolean
 }
 
+export type SampleConfidence = {
+  id?: null | number
+  model_name: string
+  image_id: number
+  image?: Image
+  confidence: number
+}
+
 export type ImageAnnotation = {
   id?: null | number
   image_id: number
@@ -88,6 +96,7 @@ export type DBProxy = {
   action: Action[]
   video: Video[]
   image: Image[]
+  sample_confidence: SampleConfidence[]
   image_annotation: ImageAnnotation[]
   bounding_box: BoundingBox[]
   keypoint: Keypoint[]
@@ -108,6 +117,10 @@ export let proxy = proxySchema<DBProxy>({
     image: [
       /* foreign references */
       ['video', { field: 'video_id', table: 'video' }],
+    ],
+    sample_confidence: [
+      /* foreign references */
+      ['image', { field: 'image_id', table: 'image' }],
     ],
     image_annotation: [
       /* foreign references */

@@ -51,6 +51,14 @@ path text unique
 no_bounding_box boolean NULL
 
 
+sample_confidence
+-----------------
+id integer PK
+model_name text
+image_id integer FK >0- image.id
+confidence float
+
+
 image_annotation
 ----------------
 id integer PK
@@ -111,6 +119,7 @@ keypoint_name text NULL
 # action (113, 261)
 # video (350, 132)
 # image (684, 178)
+# sample_confidence (1077, -173)
 # image_annotation (1078, 58)
 # bounding_box (1068, 229)
 # keypoint (1058, 538)
