@@ -5,7 +5,7 @@ import { db } from './db'
 import { saveTextFile } from './fs'
 import { proxy } from './proxy'
 import { env } from './env'
-import { filter, notNull, pick } from 'better-sqlite3-proxy'
+import { filter, find, notNull, pick } from 'better-sqlite3-proxy'
 import sharp from 'sharp'
 import { writeFile } from 'fs/promises'
 import { populateImage } from './sample-video-frame'
@@ -79,8 +79,20 @@ flip_idx: ${toString(flip_idx)}
     saveTextFile(join(dataset_dir, 'data.yaml'), data_yaml)
   }
 
-  // annotated data
+  // select annotated data
   let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
+
+  // filter out low confidence data
+  if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0) {
+    boxes = boxes.filter(box => {
+      let sample = find(proxy.sample_prediction, {
+        model_name: env.SAMPLE_MODEL_NAME,
+        image_id: box.image_id,
+      })
+      return sample?.confidence! >= env.SAMPLE_CONFIDENCE_THRESHOLD
+    })
+  }
+
   let n = boxes.length
   timer.setEstimateProgress(n)
 

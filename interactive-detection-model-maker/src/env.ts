@@ -16,6 +16,7 @@ export let env = {
   RATIO_TEST: 0.1,
   SAMPLE_GROWTH_RATE: 0.2,
   SAMPLE_CONFIDENCE_THRESHOLD: 1.0,
+  SAMPLE_MODEL_NAME: 'none',
 
   // server parameters
   PORT: 3000,
@@ -50,6 +51,12 @@ populateEnv(env, { mode: 'halt' })
 
 if (env.SEED_FILE == 'skip') {
   env.SEED_FILE = ''
+}
+
+if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0 && env.SAMPLE_MODEL_NAME == 'none') {
+  throw new Error(
+    'SAMPLE_MODEL_NAME must be set when SAMPLE_CONFIDENCE_THRESHOLD < 1.0',
+  )
 }
 
 if (!isBetween(0.0, env.INFER_BOUNDING_BOX_HEIGHT_RATE, 1.0)) {
