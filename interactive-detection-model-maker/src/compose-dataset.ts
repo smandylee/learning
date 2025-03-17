@@ -82,14 +82,17 @@ flip_idx: ${toString(flip_idx)}
   // select annotated data
   let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
 
-  // filter out low confidence data
-  if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0) {
+  // filter poor performing samples
+  if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0 || env.SAMPLE_IOU_THRESHOLD < 1.0) {
     boxes = boxes.filter(box => {
       let sample = find(proxy.sample_prediction, {
         model_name: env.SAMPLE_MODEL_NAME,
         image_id: box.image_id,
       })
-      return sample?.confidence! >= env.SAMPLE_CONFIDENCE_THRESHOLD
+      return (
+        sample?.confidence! < env.SAMPLE_CONFIDENCE_THRESHOLD ||
+        sample?.iou! < env.SAMPLE_IOU_THRESHOLD
+      )
     })
   }
 

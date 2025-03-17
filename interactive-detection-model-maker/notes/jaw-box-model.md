@@ -48,7 +48,9 @@ test: 29 samples
 
 based on jaw-box-model-v1.2-80
 
-using dataset-jaw-v2-below-0.4-confidence (422 samples)
+using dataset-jaw-v2-above-0.4-confidence (422 samples)
+
+(the dataset was generated wrongly, should be below threshold, not above it)
 
 poor performing subset
 
