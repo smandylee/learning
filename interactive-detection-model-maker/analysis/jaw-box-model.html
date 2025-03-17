@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jaw Box Model Analysis</title>
+    <style>
+      img {
+        max-width: 100%;
+        max-height: calc(100% - 3rem);
+      }
+      .row {
+        display: flex;
+        background-color: violet;
+        gap: 1px;
+      }
+      .title {
+        text-align: center;
+      }
+      .col {
+        background-color: white;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="model-family">jaw-box-model</h1>
+    <div class="row">
+      <div class="col">
+        <div class="title">v1.0-50 (50 epochs)</div>
+      </div>
+    </div>
+    <script>
+      let modelFamily = document.querySelector('.model-family').innerText
+      let row = document.querySelector('.row')
+      let colTemplate = row.querySelector('.col')
+      colTemplate.remove()
+      let versions = [
+        // v1.0 trained from yolo11n.pt
+        ['v1.0-50', 50],
+      ]
+      versions.forEach(([version, epochs]) => {
+        let col = colTemplate.cloneNode(true)
+        let title = col.querySelector('.title')
+        title.textContent = `${version} (${epochs} epochs)`
+        let images = [
+          `F1_curve.png`,
+          `P_curve.png`,
+          `R_curve.png`,
+          'title',
+          `results.png`,
+        ]
+        for (let name of images) {
+          if (name == 'title') {
+            col.appendChild(title.cloneNode(true))
+            continue
+          }
+          let img = document.createElement('img')
+          img.src = `/res/models/${modelFamily}-${version}/${name}`
+          col.appendChild(img)
+        }
+        row.appendChild(col)
+      })
+    </script>
+  </body>
+</html>

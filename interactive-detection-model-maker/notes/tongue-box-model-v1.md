@@ -242,6 +242,16 @@ train 200 or 300 epochs from scratch
   - all classes 0.91 f1 at 0.437 confidence
   - all classes 1.00 precision at 0.752 confidence
   - all classes 0.99 recall at 0.000 confidence
+- tongue-box-model-v1.12-800
+  - 204 epochs completed in 9.376 hours (562.56 minutes)
+  - Training stopped early as no improvement observed in last 100 epochs
+  - Best results observed at epoch 104
+  - epoch: 1, box_loss: 2.82
+  - epoch: 104, box_loss: 1.252
+  - epoch: 204, box_loss: 1.112
+  - all classes 0.90 f1 at 0.354 confidence
+  - all classes 1.00 precision at 0.738 confidence
+  - all classes 0.98 recall at 0.000 confidence
 
 ## tongue-box-model-v1.13
 
