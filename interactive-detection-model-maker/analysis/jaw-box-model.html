@@ -38,9 +38,12 @@
       let colTemplate = row.querySelector('.col')
       colTemplate.remove()
       let versions = [
-        // v1.0 trained from yolo11n.pt
-        ['v1.0-50', 50],
-        ['v1.0-100', 100],
+        // v1.1 trained from yolo11n.pt with dataset-jaw-v1
+        ['v1.1-50', 50],
+        // ['v1.1-50-take2', 50],
+        ['v1.1-100', 100],
+        // v1.2 trained from yolo11n.pt with dataset-jaw-v2
+        ['v1.2-80', 80],
       ]
       versions.forEach(([version, epochs]) => {
         let col = colTemplate.cloneNode(true)
