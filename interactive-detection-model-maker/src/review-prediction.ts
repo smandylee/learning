@@ -50,7 +50,8 @@ inner join video on video.id = image.video_id
 inner join person on person.id = video.person_id
 left join keypoint on keypoint.bounding_box_id = bounding_box.id
 left join sample_prediction on sample_prediction.image_id = image.id and sample_prediction.model_name = :model_name
-where person.group_type = :group_type or :group_type = 'all'
+where bounding_box.no_keypoint is not null
+  and (person.group_type = :group_type or :group_type = 'all')
 group by bounding_box.id
 `)
 
