@@ -209,6 +209,13 @@ train 200 or 300 epochs from scratch
   - all classes 0.76 f1 at 0.407 confidence
   - all classes 1.00 precision at 0.938 confidence
   - all classes 0.98 recall at 0.000 confidence
+- tongue-box-model-v1.12-20
+  - 20 epochs completed in 0.929 hours (55.7 minutes)
+  - epoch: 1, box_loss: 2.579
+  - epoch: 20, box_loss: 1.342
+  - all classes 0.86 f1 at 0.417 confidence
+  - all classes 1.00 precision at 0.664 confidence
+  - all classes 0.97 recall at 0.000 confidence
 - tongue-box-model-v1.12-50
   - 50 epochs completed in 1.327 hours (79.6 minutes)
   - epoch: 1, box_loss: 2.616
