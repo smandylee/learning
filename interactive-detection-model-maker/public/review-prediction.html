@@ -88,6 +88,14 @@
     <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
+      <label for="group-type">Group Type:</label>
+      <select id="group-type">
+        <option value="default" selected>Default</option>
+        <option value="all">All</option>
+        <option value="train">Train</option>
+        <option value="val">Validation</option>
+        <option value="test">Test</option>
+      </select>
       <label for="sort-by">Sort By:</label>
       <select id="sort-by">
         <option value="confidence" selected>Confidence</option>
@@ -148,6 +156,7 @@
       init(async () => {
         let dom = {
           model_name: querySelector('#model-name'),
+          group_type: querySelector('#group-type'),
           status: querySelector('#status'),
           total_member: querySelector('#total-member'),
           your_sequence: querySelector('#your-sequence'),
@@ -218,6 +227,7 @@
             await get('/predictions/review', {
               type: mode,
               model_name: modelName,
+              group_type: dom.group_type.value,
             })
           let detectBoundingBox = auto_bound
             ? detectFaceRegion(auto_bound)
@@ -350,11 +360,16 @@
                   : ' - '
               if (confidence_count) {
                 let confidence = confidence_acc / confidence_count
-                if (sample.confidence?.toFixed(3) != confidence.toFixed(3)) {
+                let iou = iou_acc / iou_count
+                if (
+                  sample.confidence?.toFixed(3) != confidence.toFixed(3) ||
+                  sample.iou?.toFixed(3) != iou.toFixed(3)
+                ) {
                   await post('/predictions/result', {
                     model_name: modelName,
                     image_id: sample.image_id,
                     confidence,
+                    iou,
                   })
                 }
               }

@@ -51,12 +51,13 @@ path text unique
 no_bounding_box boolean NULL
 
 
-sample_confidence
+sample_prediction
 -----------------
 id integer PK
 model_name text
 image_id integer FK >0- image.id
 confidence float
+iou float NULL
 
 
 image_annotation
