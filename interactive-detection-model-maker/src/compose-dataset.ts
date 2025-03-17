@@ -83,6 +83,9 @@ flip_idx: ${toString(flip_idx)}
   let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
   let n = boxes.length
   timer.setEstimateProgress(n)
+
+  let overflow_count = 0
+
   for (let bounding_box of boxes) {
     let image = bounding_box.image!
     let video = image.video!
@@ -116,14 +119,47 @@ flip_idx: ${toString(flip_idx)}
       let left = x - width / 2
       let top = y - height / 2
 
+      /* round for image cropping */
+      left = Math.floor(left)
+      top = Math.floor(top)
+      width = Math.floor(width)
+      height = Math.floor(height)
+
+      // TODO adjust keypoint position after clipping crop box
+      if (left + width >= rect.width) {
+        // width = rect.width - left
+        overflow_count++
+        console.log()
+        console.log(`[${overflow_count}] overflowing width`)
+        timer.tick()
+        continue
+      }
+      if (top + height >= rect.height) {
+        // height = rect.height - top
+        overflow_count++
+        console.log()
+        console.log(`[${overflow_count}] overflowing height`)
+        timer.tick()
+        continue
+      }
+
       await imageSharp
-        .extract({
-          left: Math.floor(left),
-          top: Math.floor(top),
-          width: Math.floor(width),
-          height: Math.floor(height),
-        })
+        .extract({ left, top, width, height })
         .toFile(dataset_image_file)
+        .catch(err => {
+          console.error('Failed to extract image:', {
+            file: dataset_image_file,
+            extract: { left, top, width, height },
+            meta: { width: rect.width, height: rect.height },
+            bounding_box: {
+              x: bounding_box.x,
+              y: bounding_box.y,
+              width: bounding_box.width,
+              height: bounding_box.height,
+            },
+          })
+          throw err
+        })
     }
 
     if (!existsSync(dataset_label_file)) {
