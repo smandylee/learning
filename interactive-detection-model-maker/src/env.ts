@@ -54,9 +54,12 @@ if (env.SEED_FILE == 'skip') {
   env.SEED_FILE = ''
 }
 
-if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0 && env.SAMPLE_MODEL_NAME == 'none') {
+if (
+  (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0 || env.SAMPLE_IOU_THRESHOLD < 1.0) &&
+  env.SAMPLE_MODEL_NAME == 'none'
+) {
   throw new Error(
-    'SAMPLE_MODEL_NAME must be set when SAMPLE_CONFIDENCE_THRESHOLD < 1.0',
+    'SAMPLE_MODEL_NAME must be set when SAMPLE_CONFIDENCE_THRESHOLD < 1.0 or SAMPLE_IOU_THRESHOLD < 1.0',
   )
 }
 
