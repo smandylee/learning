@@ -241,6 +241,9 @@
             async function onload() {
               if (!bounding_box.width || !bounding_box.height) {
                 let crop_rect = await detectBoundingBox(image)
+                if (!crop_rect) {
+                  return
+                }
                 bounding_box.width = crop_rect.width
                 bounding_box.height = crop_rect.height
                 bounding_box.x = crop_rect.left + crop_rect.width / 2
