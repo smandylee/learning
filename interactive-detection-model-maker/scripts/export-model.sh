@@ -4,7 +4,16 @@ set -o pipefail
 
 source python_modules/bin/activate
 
-model="res/models"
+if [ $# == 1 ]; then
+  if [ -d "$1" ]; then
+    model="$1"
+  else
+    model="res/models/$1"
+  fi
+else
+  model="res/models"
+fi
+
 while [ ! -f "$model" ]; do
   if [ -f "$model/weights/best.pt" ]; then
     model="${model}/weights/best.pt"
@@ -20,7 +29,17 @@ echo "Exporting model: $model"
 
 yolo model="${model}" mode=export format=tfjs
 
-model="$(dirname "$model")/best_web_model"
+weights="$(dirname "$model")"
+
+model_name="$(basename "$(dirname "$weights")")"
+prefix="$(echo "$model_name" | awk -F '-model-' '{print $1}')"
+version="$(echo "$model_name" | awk -F '-model-' '{print $2}')"
+
+dest="public/saved_models/$prefix-models/$version"
+
+rm -rf "$dest"
+
+mv -v "$weights/best_web_model" "$dest"
 
 echo
-echo "Model exported to: $model"
+echo "Saved tfjs model to: $dest"
