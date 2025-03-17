@@ -221,10 +221,12 @@
             : null
           dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
-          for (let sample of samples) {
+          for (let i = 0; i < samples.length; i++) {
+            let sample = samples[i]
             let { keypoints } = sample
             let bounding_box = sample
             let node = dom.sample_template.cloneNode(true)
+            node.dataset.index = i
             let image = node.querySelector('img')
             if (mode != 'init') {
               image.style.height = '0'
@@ -385,9 +387,10 @@
               if (b_value == '-') return -1
               return b_value - a_value
             })
-            .forEach(({ node }, index) => {
+            .forEach(({ node }) => {
               dom.sample_list.appendChild(node)
               if (total_member > 1) {
+                let index = +node.dataset.index
                 node.hidden = index % total_member != mod
               } else {
                 node.hidden = false
