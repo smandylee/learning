@@ -149,6 +149,14 @@ export async function evaluateModel(options: {
 
 export function getModelUrl() {
   // e.g. '/saved_models/box-models/v1.12-200/model.json'
-  let modelUrl = readFileSync('model-url.txt', 'utf8').trim()
+  // lines starting with '#' are ignored
+  let modelUrl = readFileSync('model-url.txt', 'utf8')
+    .trim()
+    .split('\n')
+    .map(line => line.trim())
+    .find(line => !line.startsWith('#'))
+  if (!modelUrl) {
+    throw new Error('model-url.txt is empty or invalid')
+  }
   return { modelUrl }
 }
