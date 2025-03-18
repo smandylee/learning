@@ -40,6 +40,9 @@ dest="public/saved_models/$prefix-models/$version"
 rm -rf "$dest"
 
 mv -v "$weights/best_web_model" "$dest"
+rm -rf "$weights/best_saved_model"
+rm -f "$weights/best.pb"
+rm -f "$weights/best.onnx"
 
 echo
 echo "Saved tfjs model to: $dest"
