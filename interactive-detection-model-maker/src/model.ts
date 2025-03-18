@@ -154,7 +154,7 @@ export function getModelUrl() {
     .trim()
     .split('\n')
     .map(line => line.trim())
-    .find(line => !line.startsWith('#'))
+    .find(line => !line.startsWith('#') && line.length > 0)
   if (!modelUrl) {
     throw new Error('model-url.txt is empty or invalid')
   }
