@@ -76,7 +76,7 @@ export async function getKeypointsAnnotation(options: {
   let keypoints = pick(proxy.keypoint, ['x', 'y', 'visible', 'index'], {
     bounding_box_id: bounding_box.box_id,
   })
-  if (inference_keypoints) {
+  if (keypoints.length == 0 && inference_keypoints) {
     keypoints.push(
       ...(
         JSON.parse(inference_keypoints) as Array<{ x: number; y: number }>
