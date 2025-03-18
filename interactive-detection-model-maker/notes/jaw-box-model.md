@@ -42,7 +42,17 @@ test: 29 samples
   - all classes 0.88 f1 at 0.319 confidence
   - all classes 1.00 precision at 0.719 confidence
   - all classes 0.96 recall at 0.000 confidence
+- jaw-box-model-v1.2-150
+  - 150 epochs completed in 5.285 hours.
+  - epoch: 1, box_loss: 2.705
+  - epoch: 150, box_loss: 1.069
+  - all classes 0.85 f1 at 0.261 confidence
+  - all classes 1.00 precision at 0.852 confidence
+  - all classes 0.92 recall at 0.000 confidence
 - jaw-box-model-v1.2-200
+  - 200 epochs completed in 0.221 hours (13.3 minutes)
+  - epoch: 1, box_loss: 2.897
+  - epoch: 200, box_loss: 0.9675
 
 ## jaw-box-model-v1.3
 
@@ -93,3 +103,44 @@ using dataset-jaw-v2-all (622 samples)
   - all classes 0.88 f1 at 0.388 confidence
   - all classes 1.00 precision at 0.764 confidence
   - all classes 0.92 recall at 0.000 confidence
+
+## jaw-box-model-v1.5
+
+based on jaw-box-model-v1.2-150
+
+using dataset-jaw-v2 poor performing subset
+
+confidence: below 0.45
+iou: below 0.6
+
+total: 466 samples
+
+train: 362 samples
+val: 82 samples
+test: 22 samples
+
+- jaw-box-model-v1.5+50 (200 epochs in total)
+  - 50 epochs completed in 0.711 hours (42.6 minutes) (Kaggle CPU)
+  - 50 epochs completed in 1.268 hours (76.1 minutes) (Colab CPU)
+  - epoch: 1, box_loss: 1.486
+  - epoch: 50, box_loss: 1.154
+
+## jaw-box-model-v1.6
+
+based on jaw-box-model-v1.5+50
+
+- jaw-box-model-v1.6+80 (280 epochs in total)
+  - 80 epochs completed in 0.070 hours (4.2 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 1.343
+  - epoch: 80, box_loss: 1.154
+
+## jaw-box-model-v1.7
+
+based on jaw-box-model-v1.6+80
+
+using dataset-jaw-v2-all (622 samples)
+
+- jaw-box-model-v1.7+80 (360 epochs in total)
+  - 80 epochs completed in 0.097 hours (5.8 minutes) (Kaggle GPU P100)
+  - epoch: 1, box_loss: 1.391
+  - epoch: 80, box_loss: 0.9954

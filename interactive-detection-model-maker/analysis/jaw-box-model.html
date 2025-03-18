@@ -44,13 +44,20 @@
         ['v1.1-100', 100],
         /* v1.2 trained from yolo11n.pt with dataset-jaw-v2-all */
         ['v1.2-80', 80],
-        /* v1.3 trained from v1.2-80 with dataset-jaw-v2-below-0.4-confidence */
+        ['v1.2-150', 150],
+        ['v1.2-200', 200],
+        /* v1.3 trained from v1.2-80 with dataset-jaw-v2-above-0.4-confidence subset */
         // ['v1.3+20', 100],
         // ['v1.3+30', 110],
-        ['v1.3+50', 130],
+        // ['v1.3+50', 130],
         /* v1.4 trained from v1.3+50 with dataset-jaw-v2-all */
-        ['v1.4+50', 180],
+        // ['v1.4+50', 180],
         ['v1.4+100', 230],
+        /* v1.5 trained from v1.2-150 with dataset-jaw-v2-below-0.45-confidence-below-0.6-iou subset */
+        // ['v1.5+50', 200],
+        // ['v1.6+80', 280],
+        /* v1.7 trained from v1.6+80 with dataset-jaw-v2-all */
+        ['v1.7+80', 360],
       ]
       versions.forEach(([version, epochs]) => {
         let col = colTemplate.cloneNode(true)
