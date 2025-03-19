@@ -141,15 +141,10 @@
           if (!iouImage) {
             continue
           }
-          let rect = confidenceRow.getBoundingClientRect()
           if (iouRow.childElementCount == 0) {
             iouRow.appendChild(iouImage)
-            iouImage.style.height = ''
-            confidenceImage.style.height = ''
           } else {
             confidenceRow.appendChild(iouImage)
-            iouImage.style.height = rect.height / 2 + 'px'
-            confidenceImage.style.height = rect.height / 2 + 'px'
           }
         }
       }
