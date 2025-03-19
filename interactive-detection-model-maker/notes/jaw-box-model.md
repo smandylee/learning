@@ -164,3 +164,15 @@ test: 99 samples
   - epoch: 1, box_loss: 2.393
   - epoch: 200, box_loss: 1.152
   - the val box loss rebound after 80 epochs, over-trained
+
+## jaw-box-model-v1.9
+
+based on yolo11n
+
+using dataset-jaw-v4-all (2136 samples)
+
+train: 1763 samples
+val: 264 samples
+test: 109 samples
+
+- jaw-box-model-v1.9-200
