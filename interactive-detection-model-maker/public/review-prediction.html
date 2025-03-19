@@ -376,7 +376,16 @@
               node.querySelector('.sample-iou').textContent = iou_count
                 ? (iou_acc / iou_count).toFixed(3)
                 : ' - '
-              image.remove()
+              // check for extreme aspect ratio
+              let ratio = Math.max(width / height, height / width)
+              if (ratio >= 10) {
+                image.style.height = ''
+                let rect = image.getBoundingClientRect()
+                canvas.style.maxWidth = rect.width + 'px'
+                canvas.style.maxHeight = rect.height + 'px'
+              } else {
+                image.remove()
+              }
               canvas.onclick = () => {
                 if (sample.box_id) {
                   window.open(
