@@ -144,3 +144,23 @@ using dataset-jaw-v2-all (622 samples)
   - 80 epochs completed in 0.097 hours (5.8 minutes) (Kaggle GPU P100)
   - epoch: 1, box_loss: 1.391
   - epoch: 80, box_loss: 0.9954
+
+## jaw-box-model-v1.8
+
+based on yolo11n
+
+using dataset-jaw-v3-all (1858 samples)
+
+train: 1515 samples
+val: 244 samples
+test: 99 samples
+
+- jaw-box-model-v1.8-100
+  - 100 epochs completed in 0.763 hours (45.8 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 2.393
+  - epoch: 100, box_loss: 1.238
+- jaw-box-model-v1.8-200
+  - 200 epochs completed in 0.653 hours (39.2 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 2.393
+  - epoch: 200, box_loss: 1.152
+  - the val box loss rebound after 80 epochs, over-trained
