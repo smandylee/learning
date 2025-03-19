@@ -27,7 +27,14 @@ done
 
 echo "Exporting model: $model"
 
-yolo model="${model}" mode=export format=tfjs
+imgsz=320
+width=$(($imgsz))
+height=$(($imgsz * 3 / 4))
+echo "image width: $width"
+echo "image height: $height"
+imgsz="[$height,$width]"
+
+yolo model="$model" mode=export format=tfjs imgsz="$imgsz"
 
 weights="$(dirname "$model")"
 
