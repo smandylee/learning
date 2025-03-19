@@ -176,3 +176,16 @@ val: 264 samples
 test: 109 samples
 
 - jaw-box-model-v1.9-200
+  - 176 epochs completed in 1.407 hours (84.4 minutes) (Colab GPU T4)
+  - Training stopped early as no improvement observed in last 100 epochs.
+  - Best results observed at epoch 76
+  - epoch: 1, box_loss: 2.35657
+  - epoch: 176, box_loss: 1.2682
+- jaw-box-model-v1.9-80
+  - 80 epochs completed in 0.3 hours (17.3 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 2.35657
+  - epoch: 80, box_loss: 1.24714
+- jaw-box-model-v1.9-50
+  - 50 epochs completed in 0.2 hours (10.9 minutes) (Colab GPU T4 x 2)
+  - epoch: 1, box_loss: 2.35657
+  - epoch: 50, box_loss: 1.28495

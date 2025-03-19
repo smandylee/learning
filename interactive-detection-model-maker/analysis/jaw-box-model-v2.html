@@ -61,8 +61,12 @@
         /* v1.7 trained from v1.6+80 with dataset-jaw-v2-all */
         ['v1.7+80', 360],
         /* v1.8 trained from yolo11n with dataset-jaw-v3 */
-        ['v1.8-100', 100],
         ['v1.8-200', 200],
+        ['v1.8-100', 100],
+        /* v1.9 trained from yolo11n with dataset-jaw-v4-all */
+        ['v1.9-200', 176],
+        ['v1.9-50', 50],
+        ['v1.9-80', 80],
       ]
       versions.forEach(([version, epochs]) => {
         let row = document.createElement('tr')
