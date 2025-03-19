@@ -143,8 +143,11 @@
           }
           if (iouRow.childElementCount == 0) {
             iouRow.appendChild(iouImage)
+            confidenceRow.style.display = ''
           } else {
             confidenceRow.appendChild(iouImage)
+            confidenceRow.style.display = 'flex'
+            confidenceRow.style.flexDirection = 'column'
           }
         }
       }
