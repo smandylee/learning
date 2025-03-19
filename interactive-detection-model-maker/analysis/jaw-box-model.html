@@ -72,6 +72,8 @@
           `R_curve.png`,
           'title',
           `results.png`,
+          `confidence.png`,
+          `iou.png`,
         ]
         for (let name of images) {
           if (name == 'title') {
@@ -79,6 +81,11 @@
             continue
           }
           let img = document.createElement('img')
+          img.onerror = () => {
+            // img.remove()
+            img.alt = `no ${name}`
+            img.style.opacity = '0.5'
+          }
           img.src = `/res/models/${modelFamily}-${version}/${name}`
           col.appendChild(img)
         }
