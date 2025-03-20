@@ -3,6 +3,7 @@ import {
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
 import {
+  BoundingBox,
   BoxModel,
   BoxModelConfig,
   createBoxModel,
@@ -30,11 +31,7 @@ export async function createJawLandmarker(): Promise<JawLandmarker> {
 
 export type JawLandmarkerResult = {
   jaw_region?: CropRegion
-  jaw_bottom?: {
-    center: NormalizedLandmark
-    width: number
-    height: number
-  }
+  jaw_bottom?: BoundingBox
 }
 
 export async function detectJawLandmarks(

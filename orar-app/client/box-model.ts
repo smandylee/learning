@@ -29,12 +29,14 @@ export async function createBoxModel(
 
 export type BoxModelResult = {
   crop_region?: CropRegion
-  box?: {
-    center: NormalizedLandmark
-    confidence: number
-    width: number
-    height: number
-  }
+  box?: BoundingBox
+}
+
+export type BoundingBox = {
+  center: NormalizedLandmark
+  confidence: number
+  width: number
+  height: number
 }
 
 let crop_canvas = document.createElement('canvas')

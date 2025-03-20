@@ -5,6 +5,7 @@ import {
 import { cropMouthRegion, CropRegion } from './detect-face-region'
 import { DrawingContext, drawKeypoint } from './canvas'
 import {
+  BoundingBox,
   BoxModel,
   BoxModelConfig,
   createBoxModel,
@@ -32,11 +33,7 @@ export async function createTongueLandmarker(): Promise<TongueLandmarker> {
 
 export type TongueLandmarkerResult = {
   mouth_region?: CropRegion
-  tongue_tip?: {
-    center: NormalizedLandmark
-    width: number
-    height: number
-  }
+  tongue_tip?: BoundingBox
 }
 
 export async function detectTongueLandmarks(
