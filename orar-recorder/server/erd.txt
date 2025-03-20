@@ -133,6 +133,29 @@ fps real NULL
 is_final boolean NULL
 
 
+action_sample_no_confidence
+---------------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+model text
+
+
+action_sample_confidence
+------------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+model text
+confidence_min real
+confidence_max real
+confidence_avg real
+confidence_median real
+confidence_min_file_id integer FK >0- file.id
+confidence_max_file_id integer FK >0- file.id
+confidence_avg_file_id integer FK >0- file.id
+confidence_median_file_id integer FK >0- file.id
+frames integer
+
+
 action_sample_score_check
 -------------------------
 id integer PK

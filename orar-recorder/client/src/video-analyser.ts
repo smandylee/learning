@@ -1,16 +1,7 @@
-import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import { actionClassify, ActionId, calcActionScore } from './action-analyser'
-import {
-  getAnalysisResult,
-  getJawVideoForAlternativeAnalysis,
-  getVideoForAnalysis,
-  saveAnalysisResult,
-} from './api/action'
-import { checkAdminPassword } from './api/auth'
+import { getVideoForScoreAnalysis, saveScoreAnalysisResult } from './api/action'
 import { uploadFiles } from './api/upload-files'
-import { switchToLocalServer, switchToRemoteServer } from './api/utils'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
-import { check_admin_password_for_sync } from './utils'
 import { getFaceLandmarker } from './singleton'
 import { createFaceLandmarksCanvas, DrawingContext } from './canvas'
 import {
@@ -340,7 +331,7 @@ async function local_analysis(input: {
 }) {
   for (;;) {
     console.log('getting video for analysis:', input)
-    let json = await getVideoForAnalysis({
+    let json = await getVideoForScoreAnalysis({
       query: { recorder_action_id: input.recorder_action_id },
     })
     if (!json.video) {
@@ -365,7 +356,7 @@ async function local_analysis(input: {
       ])
       return files.files[0].id
     }
-    await saveAnalysisResult({
+    await saveScoreAnalysisResult({
       body: {
         action_sample_id: json.video.action_sample_id,
         frames,

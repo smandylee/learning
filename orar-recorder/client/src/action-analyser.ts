@@ -5,7 +5,7 @@ import {
 } from '@mediapipe/tasks-vision'
 import { TongueLandmarkerResult } from './tongue-landmarker'
 import { FaceLandmarkerIndex as Index } from './face-landmarker'
-import { cropMouthRegion } from './mouth-landmarker'
+import { cropMouthRegion } from './detect-face-region'
 
 let { abs } = Math
 

@@ -99,6 +99,7 @@ import { getAvailableVideoSizes, Size } from './camera-size'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
+import './confidence-analyser'
 // import './audio-analyser'
 import { d2 } from 'cast.ts'
 import {

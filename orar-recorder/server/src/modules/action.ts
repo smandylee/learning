@@ -36,8 +36,7 @@ import { download_file } from '@beenotung/tslib/download-file'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
 import { TaskQueue } from '@beenotung/tslib/task/task-queue'
 import { calcFileChecksum } from '../fs'
-
-let downloadFileQueue = new TaskQueue()
+import { getVideoPath } from '../sample'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -511,11 +510,6 @@ where sampler_demographic.date_of_birth is not null
   )
 `)
 
-let videosDir = 'public/videos'
-if (!existsSync(videosDir)) {
-  mkdirSync(videosDir)
-}
-
 let select_action_with_score = db.prepare<
   { checker: string },
   {
@@ -818,11 +812,12 @@ action_mapping[11] = 11 // tongue right
 action_mapping[1] = 13 // face at rest
 
 /* for local video analysis */
-defAPI('GET', '/actions/analysis', {
-  name: 'getVideoForAnalysis',
+defAPI('GET', '/actions/score/analysis', {
+  name: 'getVideoForScoreAnalysis',
   inputParser: object({
     query: object({
       recorder_action_id: id(),
+      // TODO specify the formula version
     }),
   }),
   outputParser: object({
@@ -871,60 +866,19 @@ defAPI('GET', '/actions/analysis', {
       return { video: null }
     }
     let fileRow = proxy.file[sample.file_id!]
-    let filename = fileRow.filename
-    let filePath = join(videosDir, filename)
-    let localFilePath = join('uploads/sample', filename)
-    if (existsSync(localFilePath)) {
-      return {
-        video: {
-          action_id: app_action_id,
-          action_sample_id: sample.action_sample_id,
-          filename: '/uploads/sample/' + filename,
-        },
-      }
-    }
-    if (env.NODE_ENV === 'development' && !existsSync(filePath)) {
-      // download video
-      let url = `${env.REMOTE_ORIGIN}/uploads/sample/${filename}`
-      console.log()
-      await downloadFileQueue.runTask(() =>
-        download_file(url, filePath, progress => {
-          process.stdout.write(
-            `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
-          )
-        }).catch((res: Response) => {
-          throw new Error(
-            `Failed to download file: ${url}, status: ${res.status}`,
-          )
-        }),
-      )
-      console.log()
-    }
-    let ext = extname(filename)
-    if (ext !== '.mp4') {
-      // convert mov to mp4
-      console.log()
-      console.log('converting:', filePath)
-      let src = filePath
-      let dest = filePath.replace(ext, '.mp4')
-      await convertFile({ inFile: src, outFile: dest })
-      console.log('converted:', dest)
-      filename = filename.replace(ext, '.mp4')
-      fileRow.filename = filename
-    }
     return {
       video: {
         action_id: app_action_id,
         action_sample_id: sample.action_sample_id,
-        filename: filename,
+        filename: await getVideoPath(fileRow),
       },
     }
   },
 })
 
 /* for local video analysis */
-defAPI('POST', '/actions/analysis', {
-  name: 'saveAnalysisResult',
+defAPI('POST', '/actions/score', {
+  name: 'saveScoreAnalysisResult',
   inputParser: object({
     body: object({
       action_sample_id: id(),
@@ -983,6 +937,152 @@ defAPI('POST', '/actions/analysis', {
           score_max_file_id: score.max_file_id,
           frames: input.body.frames,
           fps: input.body.fps,
+        },
+      )
+    })()
+    return {}
+  },
+})
+
+/* for local video analysis */
+defAPI('GET', '/actions/confidence/analysis', {
+  name: 'getVideoForConfidenceAnalysis',
+  inputParser: object({
+    query: object({
+      action_name: string(),
+      model: string(),
+    }),
+  }),
+  outputParser: object({
+    video: nullable(
+      object({
+        action_sample_id: id(),
+        filename: string(),
+      }),
+    ),
+  }),
+  jwt: true,
+  role: 'admin',
+  async fn(input, jwt) {
+    let action = find(proxy.action, { name: input.query.action_name })
+    if (!action) {
+      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action not found')
+    }
+    let action_id = action.id!
+    let app_action_id = action_mapping[action_id]
+    if (!app_action_id) {
+      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
+    }
+    let rows = select_action_for_analysis.all({ action_id })
+    let groups = groupFinalSamples(rows)
+    function pickRow() {
+      for (let rows of groups) {
+        let row = getFinalSamples(rows)
+        if (!row) {
+          console.debug('non final samples:', {
+            action_id,
+            sampler_id: rows[0].sampler_id,
+            rows: rows,
+          })
+          continue
+        }
+        if (!row.file_id) {
+          // aborted action
+          continue
+        }
+        if (
+          count(proxy.action_sample_no_confidence, {
+            action_sample_id: row.action_sample_id,
+            model: input.query.model,
+          }) ||
+          count(proxy.action_sample_confidence, {
+            action_sample_id: row.action_sample_id,
+            model: input.query.model,
+          })
+        ) {
+          // already analyzed
+          continue
+        }
+        return row
+      }
+    }
+    let sample = pickRow()
+    if (!sample) {
+      return { video: null }
+    }
+    let fileRow = proxy.file[sample.file_id!]
+    return {
+      video: {
+        action_id: app_action_id,
+        action_sample_id: sample.action_sample_id,
+        filename: await getVideoPath(fileRow),
+      },
+    }
+  },
+})
+
+/* for local video analysis */
+defAPI('POST', '/actions/confidence', {
+  name: 'saveConfidenceAnalysisResult',
+  inputParser: object({
+    body: object({
+      action_sample_id: id(),
+      model: string(),
+      confidence: nullable(
+        object({
+          min: float(),
+          max: float(),
+          avg: float(),
+          median: float(),
+          min_file_id: id(),
+          max_file_id: id(),
+          avg_file_id: id(),
+          median_file_id: id(),
+          frames: int(),
+        }),
+      ),
+    }),
+  }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  fn(input, jwt) {
+    let { action_sample_id, model, confidence } = input.body
+    let sample = proxy.action_sample[action_sample_id]
+    if (!sample) throw new HttpError(404, 'record not found')
+    db.transaction(() => {
+      if (!confidence) {
+        seedRow(proxy.action_sample_no_confidence, { action_sample_id, model })
+        del(proxy.action_sample_confidence, { action_sample_id, model })
+        return
+      }
+      let min_file = proxy.file[confidence.min_file_id]
+      let max_file = proxy.file[confidence.max_file_id]
+      let avg_file = proxy.file[confidence.avg_file_id]
+      let median_file = proxy.file[confidence.median_file_id]
+      let filename = sample.file!.filename
+      renameFile(min_file, 'uploads/sample', `${filename}-confidence-min.jpg`)
+      renameFile(max_file, 'uploads/sample', `${filename}-confidence-max.jpg`)
+      renameFile(avg_file, 'uploads/sample', `${filename}-confidence-avg.jpg`)
+      renameFile(
+        median_file,
+        'uploads/sample',
+        `${filename}-confidence-median.jpg`,
+      )
+      del(proxy.action_sample_no_confidence, { action_sample_id, model })
+      seedRow(
+        proxy.action_sample_confidence,
+        { action_sample_id, model },
+        {
+          confidence_min: confidence.min,
+          confidence_max: confidence.max,
+          confidence_avg: confidence.avg,
+          confidence_median: confidence.median,
+          confidence_min_file_id: confidence.min_file_id,
+          confidence_max_file_id: confidence.max_file_id,
+          confidence_avg_file_id: confidence.avg_file_id,
+          confidence_median_file_id: confidence.median_file_id,
+          frames: confidence.frames,
         },
       )
     })()

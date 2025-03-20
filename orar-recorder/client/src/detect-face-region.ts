@@ -1,7 +1,7 @@
 import { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { FaceLandmarkerIndex as Index } from './face-landmarker'
 
-export type MouthRegion = {
+export type CropRegion = {
   top_left: NormalizedLandmark
   top_right: NormalizedLandmark
   bottom_left: NormalizedLandmark
@@ -14,7 +14,7 @@ export type MouthRegion = {
 
 export function cropMouthRegion(
   faceLandmarks: NormalizedLandmark[],
-): MouthRegion {
+): CropRegion {
   // the left-right is mirror because the user is facing the camera
   let inner_left = faceLandmarks[Index.right_zygomatic]
   let inner_right = faceLandmarks[Index.left_zygomatic]

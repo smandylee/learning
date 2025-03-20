@@ -4,11 +4,11 @@ import {
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
 import { detectBox } from 'yolo-helpers/dist/browser'
-import { cropMouthRegion, MouthRegion } from './mouth-landmarker'
+import { cropMouthRegion, CropRegion } from './detect-face-region'
 import { DrawingContext, drawKeypoint } from './canvas'
 
-/* tongue box model v3, crop mouth portion from mediapipe face landmarker */
-let model_path = '/saved_models/tongue_models/tongue_detector/v1.7/model.json'
+/* tongue box model, crop mouth portion from mediapipe face landmarker */
+let model_path = '/saved_models/tongue-box-models/v1.12-100/model.json'
 let img_width = 320
 let img_height = 256
 let num_classes = 1
@@ -27,7 +27,7 @@ export async function createTongueLandmarker(): Promise<TongueLandmarker> {
 }
 
 export type TongueLandmarkerResult = {
-  mouth_region?: MouthRegion
+  mouth_region?: CropRegion
   tongue_tip?: {
     center: NormalizedLandmark
     width: number

@@ -300,16 +300,16 @@ export type MarkActionSampleVideoWrongInput = {
 export type MarkActionSampleVideoWrongOutput = {
 }
 
-// GET /api/actions/analysis
-export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/analysis?` + toParams(input.query))
+// GET /api/actions/score/analysis
+export function getVideoForScoreAnalysis(input: GetVideoForScoreAnalysisInput): Promise<GetVideoForScoreAnalysisOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/score/analysis?` + toParams(input.query))
 }
-export type GetVideoForAnalysisInput = {
+export type GetVideoForScoreAnalysisInput = {
   query: {
     recorder_action_id: number
   }
 }
-export type GetVideoForAnalysisOutput = {
+export type GetVideoForScoreAnalysisOutput = {
   video: null | ({
     action_id: number
     action_sample_id: number
@@ -317,11 +317,11 @@ export type GetVideoForAnalysisOutput = {
   })
 }
 
-// POST /api/actions/analysis
-export function saveAnalysisResult(input: SaveAnalysisResultInput): Promise<SaveAnalysisResultOutput & { error?: string }> {
-  return call('POST', api_origin + `/actions/analysis`, input.body)
+// POST /api/actions/score
+export function saveScoreAnalysisResult(input: SaveScoreAnalysisResultInput): Promise<SaveScoreAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/score`, input.body)
 }
-export type SaveAnalysisResultInput = {
+export type SaveScoreAnalysisResultInput = {
   body: {
     action_sample_id: number
     score: null | ({
@@ -335,7 +335,48 @@ export type SaveAnalysisResultInput = {
     fps: number
   }
 }
-export type SaveAnalysisResultOutput = {
+export type SaveScoreAnalysisResultOutput = {
+}
+
+// GET /api/actions/confidence/analysis
+export function getVideoForConfidenceAnalysis(input: GetVideoForConfidenceAnalysisInput): Promise<GetVideoForConfidenceAnalysisOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/confidence/analysis?` + toParams(input.query))
+}
+export type GetVideoForConfidenceAnalysisInput = {
+  query: {
+    action_name: string
+    model: string
+  }
+}
+export type GetVideoForConfidenceAnalysisOutput = {
+  video: null | ({
+    action_sample_id: number
+    filename: string
+  })
+}
+
+// POST /api/actions/confidence
+export function saveConfidenceAnalysisResult(input: SaveConfidenceAnalysisResultInput): Promise<SaveConfidenceAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/confidence`, input.body)
+}
+export type SaveConfidenceAnalysisResultInput = {
+  body: {
+    action_sample_id: number
+    model: string
+    confidence: null | ({
+      min: number
+      max: number
+      avg: number
+      median: number
+      min_file_id: number
+      max_file_id: number
+      avg_file_id: number
+      median_file_id: number
+      frames: number
+    })
+  }
+}
+export type SaveConfidenceAnalysisResultOutput = {
 }
 
 // GET /api/actions/:action_id/samples/id

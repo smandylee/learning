@@ -122,6 +122,33 @@ export type ActionSampleScore = {
   is_final: null | boolean
 }
 
+export type ActionSampleNoConfidence = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  model: string
+}
+
+export type ActionSampleConfidence = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  model: string
+  confidence_min: number
+  confidence_max: number
+  confidence_avg: number
+  confidence_median: number
+  confidence_min_file_id: number
+  confidence_min_file?: File
+  confidence_max_file_id: number
+  confidence_max_file?: File
+  confidence_avg_file_id: number
+  confidence_avg_file?: File
+  confidence_median_file_id: number
+  confidence_median_file?: File
+  frames: number
+}
+
 export type ActionSampleScoreCheck = {
   id?: null | number
   action_sample_score_id: number
@@ -420,6 +447,8 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   action_sample_score: ActionSampleScore[]
+  action_sample_no_confidence: ActionSampleNoConfidence[]
+  action_sample_confidence: ActionSampleConfidence[]
   action_sample_score_check: ActionSampleScoreCheck[]
   sampler_demographic: SamplerDemographic[]
   a2_form: A2Form[]
@@ -485,6 +514,30 @@ export let proxy = proxySchema<DBProxy>({
       ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
       ['score_min_file', { field: 'score_min_file_id', table: 'file' }],
       ['score_max_file', { field: 'score_max_file_id', table: 'file' }],
+    ],
+    action_sample_no_confidence: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+    ],
+    action_sample_confidence: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      [
+        'confidence_min_file',
+        { field: 'confidence_min_file_id', table: 'file' },
+      ],
+      [
+        'confidence_max_file',
+        { field: 'confidence_max_file_id', table: 'file' },
+      ],
+      [
+        'confidence_avg_file',
+        { field: 'confidence_avg_file_id', table: 'file' },
+      ],
+      [
+        'confidence_median_file',
+        { field: 'confidence_median_file_id', table: 'file' },
+      ],
     ],
     action_sample_score_check: [
       /* foreign references */
