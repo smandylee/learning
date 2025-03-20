@@ -956,6 +956,8 @@ defAPI('GET', '/actions/confidence/analysis', {
   outputParser: object({
     video: nullable(
       object({
+        action_id: id(),
+        action_name: string(),
         action_sample_id: id(),
         filename: string(),
       }),
@@ -969,10 +971,6 @@ defAPI('GET', '/actions/confidence/analysis', {
       throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action not found')
     }
     let action_id = action.id!
-    let app_action_id = action_mapping[action_id]
-    if (!app_action_id) {
-      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
-    }
     let rows = select_action_for_analysis.all({ action_id })
     let groups = groupFinalSamples(rows)
     function pickRow() {
@@ -1013,7 +1011,8 @@ defAPI('GET', '/actions/confidence/analysis', {
     let fileRow = proxy.file[sample.file_id!]
     return {
       video: {
-        action_id: app_action_id,
+        action_id,
+        action_name: action.name,
         action_sample_id: sample.action_sample_id,
         filename: await getVideoPath(fileRow),
       },

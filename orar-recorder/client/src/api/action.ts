@@ -350,6 +350,8 @@ export type GetVideoForConfidenceAnalysisInput = {
 }
 export type GetVideoForConfidenceAnalysisOutput = {
   video: null | ({
+    action_id: number
+    action_name: string
     action_sample_id: number
     filename: string
   })

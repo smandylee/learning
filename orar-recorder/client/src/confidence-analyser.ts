@@ -47,6 +47,11 @@ let tongue_action_names = [
 ]
 let action_names = [...jaw_action_names, ...tongue_action_names]
 
+// let different runner process different videos in parallel
+if (navigator.platform.includes('Mac')) {
+  action_names.reverse()
+}
+
 async function main() {
   jaw_config.confidence_threshold = Number.NEGATIVE_INFINITY
   tongue_config.confidence_threshold = Number.NEGATIVE_INFINITY
