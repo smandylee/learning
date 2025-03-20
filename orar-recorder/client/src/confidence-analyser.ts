@@ -185,6 +185,8 @@ async function main() {
       clearInterval(timer)
 
       /* analyze video */
+      let no_crop_region_frames = 0
+      let no_keypoint_frames = 0
       let frames: {
         timestamp: number
         confidence: number
@@ -196,14 +198,22 @@ async function main() {
         let percentage = f2((video.currentTime / video.duration) * 100)
         text.textContent = `Analyzing video: ${filename}: ${i}/${n} (${percentage}%) ${frames.length} frames`
       }, 500)
+      let last_timestamp = 0
       for (
         ;
         video.currentTime < video.duration;
         await new Promise(resolve => requestAnimationFrame(resolve))
       ) {
+        if (video.currentTime <= last_timestamp) {
+          continue
+        }
+        last_timestamp = video.currentTime
         let frameTime = video.currentTime
         let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
-        if (faceLandmarkResult.faceLandmarks.length == 0) continue
+        if (faceLandmarkResult.faceLandmarks.length == 0) {
+          no_crop_region_frames++
+          continue
+        }
         let boxResult = await detectBoxLandmarks(
           config,
           box_model,
@@ -211,7 +221,10 @@ async function main() {
           video,
           { width: video.videoWidth, height: video.videoHeight },
         )
-        if (!boxResult.box) continue
+        if (!boxResult.box) {
+          no_keypoint_frames++
+          continue
+        }
         frames.push({
           timestamp: frameTime,
           confidence: boxResult.box.confidence,
@@ -261,7 +274,9 @@ async function main() {
               max_file_id: await to_file(max_frame.timestamp),
               avg_file_id: await to_file(avg_timestamp),
               median_file_id: await to_file(median_timestamp),
-              frames: frames.length,
+              no_crop_region_frames,
+              no_keypoint_frames,
+              recognized_frames: frames.length,
             },
           },
         })

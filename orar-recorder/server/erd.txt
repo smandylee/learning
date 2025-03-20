@@ -153,7 +153,9 @@ confidence_min_file_id integer FK >0- file.id
 confidence_max_file_id integer FK >0- file.id
 confidence_avg_file_id integer FK >0- file.id
 confidence_median_file_id integer FK >0- file.id
-frames integer
+no_crop_region_frames integer
+no_keypoint_frames integer
+recognized_frames integer
 
 
 action_sample_score_check

@@ -372,7 +372,9 @@ export type SaveConfidenceAnalysisResultInput = {
       max_file_id: number
       avg_file_id: number
       median_file_id: number
-      frames: number
+      no_crop_region_frames: number
+      no_keypoint_frames: number
+      recognized_frames: number
     })
   }
 }

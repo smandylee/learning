@@ -146,7 +146,9 @@ export type ActionSampleConfidence = {
   confidence_avg_file?: File
   confidence_median_file_id: number
   confidence_median_file?: File
-  frames: number
+  no_crop_region_frames: number
+  no_keypoint_frames: number
+  recognized_frames: number
 }
 
 export type ActionSampleScoreCheck = {

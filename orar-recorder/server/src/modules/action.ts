@@ -1038,7 +1038,9 @@ defAPI('POST', '/actions/confidence', {
           max_file_id: id(),
           avg_file_id: id(),
           median_file_id: id(),
-          frames: int(),
+          no_crop_region_frames: int(),
+          no_keypoint_frames: int(),
+          recognized_frames: int(),
         }),
       ),
     }),
@@ -1082,7 +1084,9 @@ defAPI('POST', '/actions/confidence', {
           confidence_max_file_id: confidence.max_file_id,
           confidence_avg_file_id: confidence.avg_file_id,
           confidence_median_file_id: confidence.median_file_id,
-          frames: confidence.frames,
+          no_crop_region_frames: confidence.no_crop_region_frames,
+          no_keypoint_frames: confidence.no_keypoint_frames,
+          recognized_frames: confidence.recognized_frames,
         },
       )
     })()
