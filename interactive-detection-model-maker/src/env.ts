@@ -18,6 +18,8 @@ export let env = {
   SAMPLE_CONFIDENCE_THRESHOLD: 1.0,
   SAMPLE_IOU_THRESHOLD: 1.0,
   SAMPLE_MODEL_NAME: 'none',
+  // e.g. 0 for all images, 500 for mid-res images, 2000 for high-res images
+  SAMPLE_MIN_IMAGE_WIDTH: 0,
 
   // server parameters
   PORT: 3000,

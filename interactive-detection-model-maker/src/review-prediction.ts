@@ -110,6 +110,14 @@ export async function getPredictionsForReview(options: {
           group_type: query.group_type == 'default' ? 'val' : query.group_type,
         })
 
+  if (env.SAMPLE_MIN_IMAGE_WIDTH) {
+    samples = samples.filter(
+      sample =>
+        proxy.image[sample.image_id].video!.width! >=
+        env.SAMPLE_MIN_IMAGE_WIDTH,
+    )
+  }
+
   timer.setEstimateProgress(samples.length)
   for (let sample of samples) {
     if (!existsSync(sample.image_file)) {

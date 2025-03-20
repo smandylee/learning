@@ -82,6 +82,13 @@ flip_idx: ${toString(flip_idx)}
   // select annotated data
   let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
 
+  // filter high-res samples
+  if (env.SAMPLE_MIN_IMAGE_WIDTH) {
+    boxes = boxes.filter(
+      box => box.image!.video!.width! >= env.SAMPLE_MIN_IMAGE_WIDTH,
+    )
+  }
+
   // filter poor performing samples
   if (env.SAMPLE_CONFIDENCE_THRESHOLD < 1.0 || env.SAMPLE_IOU_THRESHOLD < 1.0) {
     boxes = boxes.filter(box => {
