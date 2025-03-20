@@ -62,6 +62,21 @@ async function main() {
   canvas.style.position = 'fixed'
   canvas.style.pointerEvents = 'none'
 
+  let snapshot_canvas = document.createElement('canvas')
+  let snapshot_context = snapshot_canvas.getContext('2d')!
+  let snapshot_timestamp = 0
+
+  function takeSnapshot(video: HTMLVideoElement) {
+    if (snapshot_canvas.width != video.videoWidth) {
+      snapshot_canvas.width = video.videoWidth
+    }
+    if (snapshot_canvas.height != video.videoHeight) {
+      snapshot_canvas.height = video.videoHeight
+    }
+    snapshot_context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight)
+    snapshot_timestamp = video.currentTime
+  }
+
   let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
   let jawLandmarker = await getJawLandmarker()
   let tongueLandmarker = await getTongueLandmarker()
@@ -113,7 +128,11 @@ async function main() {
         return
       }
 
-      let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+      takeSnapshot(video)
+      let faceLandmarkResult = detectFaceLandmarks(
+        faceLandmarker,
+        snapshot_canvas,
+      )
       if (faceLandmarkResult.faceLandmarks.length == 0) {
         // face not detected
         requestAnimationFrame(tick)
@@ -124,7 +143,7 @@ async function main() {
         config,
         box_model,
         faceLandmarkResult,
-        video,
+        snapshot_canvas,
         { width: video.videoWidth, height: video.videoHeight },
       )
 
@@ -136,10 +155,20 @@ async function main() {
       canvas.style.width = `${rect.width}px`
       canvas.style.height = `${rect.height}px`
 
+      context.drawImage(
+        snapshot_canvas,
+        0,
+        0,
+        video.videoWidth,
+        video.videoHeight,
+      )
       drawFaceLandmarks(faceLandmarkResult, drawingUtils, { opacity: 0.6 })
       drawBoxLandmarks(boxResult, drawingContext)
 
-      if (boxResult.box && boxResult.box?.confidence! >= max_confidence) {
+      if (
+        (boxResult.box && boxResult.box?.confidence! >= max_confidence) ||
+        true
+      ) {
         max_confidence = boxResult.box!.confidence!
         let crop_region = boxResult.crop_region!
         let rect = canvas.getBoundingClientRect()
@@ -246,7 +275,11 @@ async function main() {
           return
         }
 
-        let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+        takeSnapshot(video)
+        let faceLandmarkResult = detectFaceLandmarks(
+          faceLandmarker,
+          snapshot_canvas,
+        )
         if (faceLandmarkResult.faceLandmarks.length == 0) {
           drawTimer = requestAnimationFrame(detectAndDraw)
           return
@@ -256,7 +289,7 @@ async function main() {
           config,
           box_model,
           faceLandmarkResult,
-          video,
+          snapshot_canvas,
           { width: video.videoWidth, height: video.videoHeight },
         )
 
@@ -268,6 +301,13 @@ async function main() {
         canvas.style.width = `${rect.width}px`
         canvas.style.height = `${rect.height}px`
 
+        context.drawImage(
+          snapshot_canvas,
+          0,
+          0,
+          video.videoWidth,
+          video.videoHeight,
+        )
         drawFaceLandmarks(faceLandmarkResult, drawingUtils, { opacity: 0.6 })
         drawBoxLandmarks(boxResult, drawingContext)
 
@@ -342,9 +382,12 @@ async function main() {
         if (video.currentTime <= last_timestamp) {
           continue
         }
-        last_timestamp = video.currentTime
-        let frameTime = video.currentTime
-        let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+        takeSnapshot(video)
+        last_timestamp = snapshot_timestamp
+        let faceLandmarkResult = detectFaceLandmarks(
+          faceLandmarker,
+          snapshot_canvas,
+        )
         if (faceLandmarkResult.faceLandmarks.length == 0) {
           no_crop_region_frames++
           continue
@@ -353,7 +396,7 @@ async function main() {
           config,
           box_model,
           faceLandmarkResult,
-          video,
+          snapshot_canvas,
           { width: video.videoWidth, height: video.videoHeight },
         )
         if (!boxResult.box) {
@@ -361,7 +404,7 @@ async function main() {
           continue
         }
         frames.push({
-          timestamp: frameTime,
+          timestamp: snapshot_timestamp,
           confidence: boxResult.box.confidence,
         })
       }
