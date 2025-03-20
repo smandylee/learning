@@ -14,4 +14,6 @@ from action_sample_confidence
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = action_sample.file_id
 inner join action on action.id = action_id
+-- where model like 'jaw-box-model-%'
+where model like 'tongue-box-model-%'
 order by confidence_max asc
