@@ -24,7 +24,6 @@ import {
   createTongueLandmarker,
   detectTongueLandmarks,
   TongueLandmarkerResult,
-  config as tongueConfig,
   drawTongueLandmarks,
 } from './tongue-landmarker'
 
