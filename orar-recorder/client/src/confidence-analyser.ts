@@ -167,10 +167,7 @@ async function main() {
       drawFaceLandmarks(faceLandmarkResult, drawingUtils, { opacity: 0.6 })
       drawBoxLandmarks(boxResult, drawingContext)
 
-      if (
-        (boxResult.box && boxResult.box?.confidence! >= max_confidence) ||
-        true
-      ) {
+      if (boxResult.box && boxResult.box?.confidence! >= max_confidence) {
         max_confidence = boxResult.box!.confidence!
         let crop_region = boxResult.crop_region!
         let rect = canvas.getBoundingClientRect()
