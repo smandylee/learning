@@ -100,6 +100,8 @@ async function main() {
 
     let max_canvas = document.createElement('canvas')
     max_canvas.style.position = 'fixed'
+    max_canvas.style.maxWidth = '50dvw'
+    max_canvas.style.maxHeight = 'calc(100dvh - 2rem)'
     document.body.appendChild(max_canvas)
     let max_context = max_canvas.getContext('2d')!
     let max_confidence = 0
