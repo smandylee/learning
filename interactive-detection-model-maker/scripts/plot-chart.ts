@@ -148,8 +148,14 @@ export function plot_chart(options: {
   }
 }
 
-let model_family = 'jaw-box-model'
+// e.g. 'jaw-box-model'
+let model_family = process.argv[2]
 let group_type: GroupType = 'all'
+
+if (!model_family) {
+  console.error('Error: missing model_family in argument')
+  process.exit(1)
+}
 
 let select_model_name = db
   .prepare<void[], string>(
