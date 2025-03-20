@@ -2,6 +2,15 @@ import { createCanvas } from 'canvas'
 import { db } from '../src/db'
 import { writeFileSync } from 'fs'
 
+// e.g. 'jaw-box-model'
+let model_family = process.argv[2]
+let group_type: GroupType = (process.argv[3] as GroupType) || 'all'
+
+if (!model_family) {
+  console.error('Error: missing model_family in argument')
+  process.exit(1)
+}
+
 let select_data = db.prepare<
   {
     model_name: string
@@ -146,15 +155,6 @@ export function plot_chart(options: {
     let file = `res/models/${model_family}-${model_name}/${name}.png`
     writeFileSync(file, buffer)
   }
-}
-
-// e.g. 'jaw-box-model'
-let model_family = process.argv[2]
-let group_type: GroupType = 'all'
-
-if (!model_family) {
-  console.error('Error: missing model_family in argument')
-  process.exit(1)
 }
 
 let select_model_name = db
