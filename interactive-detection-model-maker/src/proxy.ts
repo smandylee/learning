@@ -21,8 +21,8 @@ export type Video = {
   url: null | string
   original_path: null | string
   path: string
-  seconds: null | number
   size: null | number
+  seconds: null | number
   width: null | number
   height: null | number
 }
@@ -34,6 +34,15 @@ export type Image = {
   seconds: number
   path: string
   no_bounding_box: null | boolean
+}
+
+export type SamplePrediction = {
+  id?: null | number
+  model_name: string
+  image_id: number
+  image?: Image
+  confidence: number
+  iou: null | number
 }
 
 export type ImageAnnotation = {
@@ -53,6 +62,7 @@ export type BoundingBox = {
   width: number
   height: number
   no_keypoint: null | boolean
+  inference_keypoints: null | string // json
 }
 
 export type Keypoint = {
@@ -87,6 +97,7 @@ export type DBProxy = {
   action: Action[]
   video: Video[]
   image: Image[]
+  sample_prediction: SamplePrediction[]
   image_annotation: ImageAnnotation[]
   bounding_box: BoundingBox[]
   keypoint: Keypoint[]
@@ -107,6 +118,10 @@ export let proxy = proxySchema<DBProxy>({
     image: [
       /* foreign references */
       ['video', { field: 'video_id', table: 'video' }],
+    ],
+    sample_prediction: [
+      /* foreign references */
+      ['image', { field: 'image_id', table: 'image' }],
     ],
     image_annotation: [
       /* foreign references */

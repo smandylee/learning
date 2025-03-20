@@ -3,15 +3,7 @@ export async function get(url, query) {
     url += '?' + new URLSearchParams(query)
   }
   let res = await fetch(url)
-  let contentType = res.headers.get('content-type')
-  if (!contentType.includes('application/json')) {
-    throw new Error(`Expect json response, but got ${contentType}`)
-  }
-  let json = await res.json()
-  if (json.error) {
-    throw new Error(json.error)
-  }
-  return json
+  return await decode(res)
 }
 
 export async function post(url, body) {
@@ -22,9 +14,16 @@ export async function post(url, body) {
     },
     body: JSON.stringify(body),
   })
+  return await decode(res)
+}
+
+async function decode(res) {
   let contentType = res.headers.get('content-type')
   if (!contentType.includes('application/json')) {
-    throw new Error(`Expect json response, but got ${contentType}`)
+    let status = res.statusText || res.status
+    throw new Error(
+      `Expect json response, but got ${contentType}, status: ${status}`,
+    )
   }
   let json = await res.json()
   if (json.error) {
@@ -82,6 +81,9 @@ export function setupKeyboardShortcuts() {
 
 export async function init(fn) {
   try {
+    window.addEventListener('unhandledrejection', event => {
+      showError(event.reason)
+    })
     await fn?.()
     setupKeyboardShortcuts()
   } catch (error) {

@@ -228,6 +228,7 @@ db.transaction(() => {
             width: bounding_box.width,
             height: bounding_box.height,
             no_keypoint: bounding_box.no_keypoint,
+            inference_keypoints: bounding_box.inference_keypoints,
           })
           box_row = proxy.bounding_box[id]
         } else if (box_row.no_keypoint != bounding_box.no_keypoint) {

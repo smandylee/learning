@@ -69,14 +69,33 @@
         align-items: center;
         justify-content: center;
       }
+      .team-work {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        width: fit-content;
+      }
+      [hidden] {
+        display: none !important;
+      }
     </style>
     <style id="canvas-style"></style>
   </head>
   <body>
-    <h1 style="margin-bottom: 0">Review Prediction</h1>
+    <h1 style="margin-bottom: 0">
+      Review Prediction <span id="model-name"></span>
+    </h1>
     <div class="control-panel">
       <label for="image-size">Preview Size:</label>
       <input id="image-size" type="range" min="50" max="1024" value="192" />
+      <label for="group-type">Group Type:</label>
+      <select id="group-type">
+        <option value="default" selected>Default</option>
+        <option value="all">All</option>
+        <option value="train">Train</option>
+        <option value="val">Validation</option>
+        <option value="test">Test</option>
+      </select>
       <label for="sort-by">Sort By:</label>
       <select id="sort-by">
         <option value="confidence" selected>Confidence</option>
@@ -97,6 +116,18 @@
       </div>
     </div>
     <p id="status">loading...</p>
+    <fieldset class="team-work">
+      <legend>Team work</legend>
+      <div class="input-field">
+        <label>Total member: <input type="number" id="total-member" /></label>
+      </div>
+      <div class="input-field">
+        <label>Your sequence: <input type="number" id="your-sequence" /></label>
+      </div>
+      <div>
+        <button id="split-work">Split Work</button>
+      </div>
+    </fieldset>
     <div class="remark">
       Remark: green marker is the ground truth keypoint, red marker is the
       detected keypoint.
@@ -117,14 +148,19 @@
     </div>
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
-      let { detectMouth } = await import('./plugins/detect-mouth.js')
-      let { detectKeypoints, calcIoU } = await import(
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
+      let { detectKeypoints, calcIoU, modelName } = await import(
         './plugins/detect-keypoint.js'
       )
 
       init(async () => {
         let dom = {
+          model_name: querySelector('#model-name'),
+          group_type: querySelector('#group-type'),
           status: querySelector('#status'),
+          total_member: querySelector('#total-member'),
+          your_sequence: querySelector('#your-sequence'),
+          split_work: querySelector('#split-work'),
           canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           sort_by: querySelector('#sort-by'),
@@ -137,6 +173,18 @@
           fab_down: querySelector('#fab-down'),
         }
         dom.sample_template.remove()
+
+        dom.model_name.textContent = `(${modelName})`
+
+        dom.total_member.value = +localStorage.getItem('total_member') || 1
+        dom.your_sequence.value = +localStorage.getItem('your_sequence') || 1
+
+        dom.total_member.onchange = () => {
+          localStorage.setItem('total_member', dom.total_member.valueAsNumber)
+        }
+        dom.your_sequence.onchange = () => {
+          localStorage.setItem('your_sequence', dom.your_sequence.valueAsNumber)
+        }
 
         dom.fab_up.onclick = () => {
           let sample = dom.sample_list.children[0]
@@ -156,6 +204,8 @@
 
         dom.sort_by.onchange = () => sortSamples()
 
+        dom.split_work.onclick = () => sortSamples()
+
         function updateSampleSize() {
           let size = dom.image_size.value
           dom.canvas_style.innerHTML = `
@@ -173,16 +223,23 @@
           dom.status.textContent = 'loading...'
           global_epoch++
           let current_epoch = global_epoch
-          let { samples, infer_box_width, infer_box_height } = await get(
-            '/predictions/review',
-            { type: mode },
-          )
+          let { samples, infer_box_width, infer_box_height, auto_bound } =
+            await get('/predictions/review', {
+              type: mode,
+              model_name: modelName,
+              group_type: dom.group_type.value,
+            })
+          let detectBoundingBox = auto_bound
+            ? detectFaceRegion(auto_bound)
+            : null
           dom.status.textContent = `total ${samples.length} samples`
           dom.sample_list.textContent = ''
-          for (let sample of samples) {
+          for (let i = 0; i < samples.length; i++) {
+            let sample = samples[i]
             let { keypoints } = sample
             let bounding_box = sample
             let node = dom.sample_template.cloneNode(true)
+            node.dataset.index = i
             let image = node.querySelector('img')
             if (mode != 'init') {
               image.style.height = '0'
@@ -196,11 +253,14 @@
             })
             async function onload() {
               if (!bounding_box.width || !bounding_box.height) {
-                let mouth = await detectMouth(image)
-                bounding_box.width = mouth.width
-                bounding_box.height = mouth.height
-                bounding_box.x = mouth.left + mouth.width / 2
-                bounding_box.y = mouth.top + mouth.height / 2
+                let crop_rect = await detectBoundingBox(image)
+                if (!crop_rect) {
+                  return
+                }
+                bounding_box.width = crop_rect.width
+                bounding_box.height = crop_rect.height
+                bounding_box.x = crop_rect.left + crop_rect.width / 2
+                bounding_box.y = crop_rect.top + crop_rect.height / 2
               }
               let x = bounding_box.x * image.naturalWidth
               let y = bounding_box.y * image.naturalHeight
@@ -262,12 +322,15 @@
                   '+',
                 )
               }
+              let confidence_acc = 0
+              let confidence_count = 0
               let iou_acc = 0
               let iou_count = 0
               for (let keypoint of prediction_keypoints) {
-                node.querySelector('.sample-confidence').textContent =
-                  keypoint.confidence.toFixed(3)
                 drawKeypoint(keypoint, '#FF000080', 'x')
+
+                confidence_acc += keypoint.confidence
+                confidence_count++
 
                 let index = prediction_keypoints.indexOf(keypoint)
                 let target = bounding_box.keypoints?.find(
@@ -291,10 +354,38 @@
                 iou_acc += iou
                 iou_count++
               }
+              node.querySelector('.sample-confidence').textContent =
+                confidence_count
+                  ? (confidence_acc / confidence_count).toFixed(3)
+                  : ' - '
+              if (confidence_count) {
+                let confidence = confidence_acc / confidence_count
+                let iou = iou_acc / iou_count
+                if (
+                  sample.confidence?.toFixed(3) != confidence.toFixed(3) ||
+                  sample.iou?.toFixed(3) != iou.toFixed(3)
+                ) {
+                  await post('/predictions/result', {
+                    model_name: modelName,
+                    image_id: sample.image_id,
+                    confidence,
+                    iou,
+                  })
+                }
+              }
               node.querySelector('.sample-iou').textContent = iou_count
                 ? (iou_acc / iou_count).toFixed(3)
                 : ' - '
-              image.remove()
+              // check for extreme aspect ratio
+              let ratio = Math.max(width / height, height / width)
+              if (ratio >= 10) {
+                image.style.height = ''
+                let rect = image.getBoundingClientRect()
+                canvas.style.maxWidth = rect.width + 'px'
+                canvas.style.maxHeight = rect.height + 'px'
+              } else {
+                image.remove()
+              }
               canvas.onclick = () => {
                 if (sample.box_id) {
                   window.open(
@@ -321,6 +412,8 @@
         }
 
         function sortSamples() {
+          let total_member = dom.total_member.valueAsNumber
+          let mod = dom.your_sequence.valueAsNumber % total_member
           let map =
             dom.sort_by.value == 'confidence' ? a => a.confidence : a => a.iou
           Array.from(dom.sample_list.children, node => {
@@ -343,6 +436,12 @@
             })
             .forEach(({ node }) => {
               dom.sample_list.appendChild(node)
+              if (total_member > 1) {
+                let index = +node.dataset.index
+                node.hidden = index % total_member != mod
+              } else {
+                node.hidden = false
+              }
             })
         }
 

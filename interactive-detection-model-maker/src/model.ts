@@ -2,7 +2,7 @@ import { Timer } from '@beenotung/tslib/timer'
 import { setup_env } from './python'
 import { join } from 'path'
 import { fork } from './child_process'
-import { existsSync, readdirSync } from 'fs'
+import { existsSync, readdirSync, readFileSync } from 'fs'
 import { env } from './env'
 
 let pwd = process.cwd()
@@ -145,4 +145,18 @@ export async function evaluateModel(options: {
         continue
     }
   }
+}
+
+export function getModelUrl() {
+  // e.g. '/saved_models/box-models/v1.12-200/model.json'
+  // lines starting with '#' are ignored
+  let modelUrl = readFileSync('model-url.txt', 'utf8')
+    .trim()
+    .split('\n')
+    .map(line => line.trim())
+    .find(line => !line.startsWith('#') && line.length > 0)
+  if (!modelUrl) {
+    throw new Error('model-url.txt is empty or invalid')
+  }
+  return { modelUrl }
 }

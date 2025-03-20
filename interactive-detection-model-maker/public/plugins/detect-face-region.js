@@ -32,6 +32,13 @@ const Index = {
   // zygomatic bone (颧骨)
   right_zygomatic: 50,
   left_zygomatic: 280,
+
+  jaw_bottom_middle: 152,
+  right_jaw_outer: 172,
+  left_jaw_outer: 397,
+  jaw_top_middle: 18,
+  nose_tip: 4,
+  brow_bottom_middle: 8,
 }
 
 export async function detectMouth(image) {
@@ -97,13 +104,6 @@ export async function detectMouth(image) {
     visibility: (top_right.visibility + bottom_middle.visibility) / 2,
   }
 
-  // return [
-  //   [top_left, top_right],
-  //   [bottom_left, bottom_right],
-  //   [top_left, bottom_left],
-  //   [top_right, bottom_right],
-  // ]
-
   let min_x = Math.min(top_left.x, bottom_left.x)
   let max_x = Math.max(top_right.x, bottom_right.x)
   let min_y = Math.min(top_left.y, top_right.y)
@@ -120,4 +120,123 @@ export async function detectMouth(image) {
     width,
     height,
   }
+}
+
+export async function detectThroat(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+  let jaw_down = faceLandmarks[Index.jaw_bottom_middle]
+  let nose = faceLandmarks[Index.nose_tip]
+  let brow = faceLandmarks[Index.brow_bottom_middle]
+  let height = jaw_down.y - brow.y
+  let left = faceLandmarks[Index.right_jaw_outer].x
+  let right = faceLandmarks[Index.left_jaw_outer].x
+  let width = right - left
+  let top = faceLandmarks[Index.jaw_top_middle].y
+  let bottom = top + height
+
+  return {
+    left,
+    top,
+    width,
+    height,
+  }
+}
+
+export async function detectJaw(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  let jaw_bottom = faceLandmarks[Index.jaw_bottom_middle]
+  let jaw_top = faceLandmarks[Index.jaw_top_middle]
+  let jaw_left = faceLandmarks[Index.right_jaw_outer]
+  let jaw_right = faceLandmarks[Index.left_jaw_outer]
+
+  let center = jaw_bottom
+  let bottom = {
+    x: center.x + (jaw_bottom.x - jaw_top.x) * 3,
+    y: center.y + (jaw_bottom.y - jaw_top.y) * 3,
+    z: center.z + (jaw_bottom.z - jaw_top.z) * 3,
+  }
+  let top = {
+    x: center.x - (jaw_bottom.x - jaw_top.x) * 1.5,
+    y: center.y - (jaw_bottom.y - jaw_top.y) * 1.5,
+    z: center.z - (jaw_bottom.z - jaw_top.z) * 1.5,
+  }
+  let left = {
+    x: center.x - ((jaw_right.x - jaw_left.x) / 2) * 1.5,
+    y: center.y - ((jaw_right.y - jaw_left.y) / 2) * 1.5,
+    z: center.z - ((jaw_right.z - jaw_left.z) / 2) * 1.5,
+  }
+  let right = {
+    x: center.x + ((jaw_right.x - jaw_left.x) / 2) * 1.5,
+    y: center.y + ((jaw_right.y - jaw_left.y) / 2) * 1.5,
+    z: center.z + ((jaw_right.z - jaw_left.z) / 2) * 1.5,
+  }
+
+  let top_left = {
+    x: top.x - (right.x - left.x) / 2,
+    y: top.y - (right.y - left.y) / 2,
+    z: top.z - (right.z - left.z) / 2,
+  }
+  let top_right = {
+    x: top.x + (right.x - left.x) / 2,
+    y: top.y + (right.y - left.y) / 2,
+    z: top.z + (right.z - left.z) / 2,
+  }
+  let bottom_left = {
+    x: bottom.x - (right.x - left.x) / 2,
+    y: bottom.y - (right.y - left.y) / 2,
+    z: bottom.z - (right.z - left.z) / 2,
+  }
+  let bottom_right = {
+    x: bottom.x + (right.x - left.x) / 2,
+    y: bottom.y + (right.y - left.y) / 2,
+    z: bottom.z + (right.z - left.z) / 2,
+  }
+
+  let min_x = Math.min(top_left.x, bottom_left.x)
+  let max_x = Math.max(top_right.x, bottom_right.x)
+  let min_y = Math.min(top_left.y, top_right.y)
+  let max_y = Math.max(bottom_left.y, bottom_right.y)
+
+  left = min_x
+  top = min_y
+  let width = max_x - min_x
+  let height = max_y - min_y
+
+  let inference_keypoints = [
+    {
+      x: (center.x - left) / width,
+      y: (center.y - top) / height,
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
+let detectors = {
+  mouth: detectMouth,
+  throat: detectThroat,
+  jaw: detectJaw,
+}
+
+export function detectFaceRegion(region) {
+  let detect = detectors[region]
+  if (typeof detect !== 'function') {
+    throw new Error(`unknown region: "${region}"`)
+  }
+  return detect
 }

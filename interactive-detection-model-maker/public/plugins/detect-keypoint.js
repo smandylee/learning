@@ -2,11 +2,32 @@ await import('./yolo-helpers.js')
 
 let { detectBox, loadYoloModel } = window
 
-let modelUrl = '/saved_models/box-models/v1.7/model.json'
-modelUrl = '/saved_models/box-models/v1.8/model.json'
-modelUrl = '/saved_models/box-models/v1.10/model.json'
-
-let model = await loadYoloModel(modelUrl)
+export let { modelName, modelUrl, model } = await fetch('/model-url')
+  .then(res => res.json())
+  .then(json => {
+    let { modelUrl } = json
+    if (!modelUrl) {
+      throw new Error(json.error || 'missing modelUrl')
+    }
+    // e.g. '/saved_models/box-models/v1.12-300/model.json'
+    let parts = modelUrl.split('/')
+    let modelName = parts[parts.length - 2]
+    return loadYoloModel(modelUrl).then(model => {
+      return {
+        modelName,
+        modelUrl,
+        model,
+      }
+    })
+  })
+  .catch(error => ({ error: String(error) }))
+  .then(json => {
+    if (json?.error) {
+      alert(json.error)
+      throw new Error(json.error)
+    }
+    return json
+  })
 
 export async function detectKeypoints(canvas) {
   let height = model.inputs[0].shape[1]

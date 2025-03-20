@@ -62,6 +62,7 @@ let videos = proxy.video.map(video => {
               width: bounding_box.width,
               height: bounding_box.height,
               no_keypoint: bounding_box.no_keypoint,
+              inference_keypoints: bounding_box.inference_keypoints,
               keypoints: filter(proxy.keypoint, {
                 bounding_box_id: bounding_box.id!,
               }).map(keypoint => {

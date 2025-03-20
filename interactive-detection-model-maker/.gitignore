@@ -31,3 +31,5 @@ runs/
 pose-ecommerce-responsive-men-women-fashion-shop-shopify-theme-collection-image-1-themetidy_1024x1024.jpg
 public/plugins/yolo-helpers.js
 public/saved_models/
+*.ipynb
+model-url.txt

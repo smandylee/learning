@@ -153,6 +153,8 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 
 retrain new model from yolo11n.pt
 
+dataset: dataset-tongue-mixed-res-patch-mar-12.zip (batch-2)
+
 total 629 samples (combined with more high res samples)
 
 train: 474 samples
@@ -170,15 +172,108 @@ quick test: it can detect 15/16 (0.9375) val samples correctly
 
 ## tongue-box-model-v1.11
 
-tested based on v1.10, with 10, 20, or 50 more epochs
+base on model v1.10
+
+dataset: dataset-tongue-mixed-res-patch-mar-12.zip (batch-2)
+
+with 10, 20, or 50, 200 more epochs
+
+- tongue-box-model-v1.11+5
+- tongue-box-model-v1.11+10
+- tongue-box-model-v1.11+20
+- tongue-box-model-v1.11+50
+- tongue-box-model-v1.11+200
+
+dataset: dataset-mixed-res-batch-3.zip (batch-3)
+
+added low confidence or low iou samples
+
+total: 1229 samples
+
+train: 989 samples
+val: 158 samples
+test: 82 samples
+
+- tongue-box-model-v1.11-batch-3+200 (200 more epochs, total 400 epochs)
 
 ## tongue-box-model-v1.12
 
-retrain new model from yolo11n.pt with 200 epochs
+retrain new model from yolo11n.pt, using dataset-batch-3
 
-- tongue-box-model-v1.12-fresh: using dataset-batch-3
+train 200 or 300 epochs from scratch
 
-based on model v1.10, train 200 more epochs (total 400 epochs)
+- tongue-box-model-v1.12-5
+  - 5 epochs completed in 0.251 hours (15.1 minutes)
+  - epoch: 1, box_loss: 2.616
+  - epoch: 5, box_loss: 1.714
+  - all classes 0.76 f1 at 0.407 confidence
+  - all classes 1.00 precision at 0.938 confidence
+  - all classes 0.98 recall at 0.000 confidence
+- tongue-box-model-v1.12-20
+  - 20 epochs completed in 0.929 hours (55.7 minutes)
+  - epoch: 1, box_loss: 2.579
+  - epoch: 20, box_loss: 1.342
+  - all classes 0.86 f1 at 0.417 confidence
+  - all classes 1.00 precision at 0.664 confidence
+  - all classes 0.97 recall at 0.000 confidence
+- tongue-box-model-v1.12-50
+  - 50 epochs completed in 1.327 hours (79.6 minutes)
+  - epoch: 1, box_loss: 2.616
+  - epoch: 50, box_loss: 1.168
+  - all classes 0.90 f1 at 0.205 confidence
+  - all classes 1.00 precision at 0.710 confidence
+  - all classes 0.98 recall at 0.000 confidence
+- tongue-box-model-v1.12-100
+  - 100 epochs completed in 0.448 hours (26.9 minutes)
+  - epoch: 1, box_loss: 2.64
+  - epoch: 100, box_loss: 0.9394
+  - all classes 0.92 f1 at 0.310 confidence
+  - all classes 1.00 precision at 0.804 confidence
+  - all classes 0.97 recall at 0.000 confidence
+- tongue-box-model-v1.12-150
+  - 150 epochs completed in 0.703 hours (42 minutes)
+  - epoch: 1, box_loss: 2.64
+  - epoch: 150, box_loss: 0.8774
+  - all classes 0.91 f1 at 0.511 confidence
+  - all classes 1.00 precision at 0.720 confidence
+  - all classes 1.00 recall at 0.000 confidence
+- tongue-box-model-v1.12-200
+  - epoch: 1, box_loss: 2.64
+  - epoch: 200, box_loss: 0.82259
+  - all classes 0.93 f1 at 0.370 confidence
+  - all classes 1.00 precision at 0.676 confidence
+  - all classes 0.99 recall at 0.000 confidence
+- tongue-box-model-v1.12-300
+  - epoch: 1, box_loss: 2.64177
+  - epoch: 300, box_loss: 0.90992
+  - all classes 0.91 f1 at 0.437 confidence
+  - all classes 1.00 precision at 0.752 confidence
+  - all classes 0.99 recall at 0.000 confidence
+- tongue-box-model-v1.12-800
+  - 204 epochs completed in 9.376 hours (562.56 minutes)
+  - Training stopped early as no improvement observed in last 100 epochs
+  - Best results observed at epoch 104
+  - epoch: 1, box_loss: 2.82
+  - epoch: 104, box_loss: 1.252
+  - epoch: 204, box_loss: 1.112
+  - all classes 0.90 f1 at 0.354 confidence
+  - all classes 1.00 precision at 0.738 confidence
+  - all classes 0.98 recall at 0.000 confidence
 
-- tongue-box-model-v1.12-batch-2+200: using dataset-batch-2
-- tongue-box-model-v1.12-batch-3+200: using dataset-batch-3
+## tongue-box-model-v1.13
+
+based on tongue-box-model-v1.12-200
+
+- tongue-box-model-v1.13+150: train 150 more epochs (total 350 epochs)
+  - epoch: 1, box_loss: 1.184
+  - epoch: 150, box_loss: 0.7683
+  - all classes 0.93 f1 at 0.236 confidence
+  - all classes 1.00 precision at 0.812 confidence
+  - all classes 0.96 recall at 0.000 confidence
+
+The train box_loss is dropping in all 150 epochs.
+But the val box_loss is stable after first two epochs.
+
+But the precious and recall are still improving:
+precision: 0.875 -> 0.925
+recall: 0.80 -> 0.90

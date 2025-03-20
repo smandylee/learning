@@ -2,7 +2,7 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import { waitForAnnotation } from './annotate-utils'
 import type { WebUI } from './server'
-import { ParseResult } from 'cast.ts'
+import { nullable, ParseResult } from 'cast.ts'
 import { array, number, string } from 'cast.ts'
 import { object } from 'cast.ts'
 import { count, del, filter, find, seedRow } from 'better-sqlite3-proxy'
@@ -11,7 +11,7 @@ import { getClassNames } from './model-classes'
 import { env } from './env'
 import { populateImage } from './sample-video-frame'
 import { existsSync } from 'fs'
-import { deleteBoundingBox, saveImageAnnotation } from './store'
+import { saveImageAnnotation } from './store'
 
 let select_image = db.prepare<
   void[],
@@ -52,10 +52,7 @@ export async function getBoundingBoxAnnotation(options: {
     class_names,
     image_url,
     image_classes,
-    auto_bound: {
-      throat: env.AUTO_BOUND_THROAT,
-      mouth: env.AUTO_BOUND_MOUTH,
-    },
+    auto_bound: env.AUTO_BOUND,
   }
 }
 
@@ -68,6 +65,14 @@ export let postBoundingBoxAnnotationParser = object({
       y: number(),
       width: number(),
       height: number(),
+      inference_keypoints: nullable(
+        array(
+          object({
+            x: number(),
+            y: number(),
+          }),
+        ),
+      ),
     }),
   ),
 })
@@ -123,6 +128,9 @@ export function postBoundingBoxAnnotation(options: {
           width: box.width,
           height: box.height,
           no_keypoint: null,
+          inference_keypoints: box.inference_keypoints?.length
+            ? JSON.stringify(box.inference_keypoints)
+            : null,
         },
       )
       for (let keypoint of keypoints) {

@@ -20,6 +20,7 @@ let select_image = db.prepare<
     y: number
     width: number
     height: number
+    inference_keypoints: string | null
   }
 >(/* sql */ `
 select
@@ -31,6 +32,7 @@ select
 , bounding_box.y
 , bounding_box.width
 , bounding_box.height
+, bounding_box.inference_keypoints
 from image
 inner join bounding_box on image.id = bounding_box.image_id
 where (:bounding_box is null and no_keypoint is null)
@@ -61,7 +63,7 @@ export async function getKeypointsAnnotation(options: {
   if (!image) {
     throw new Error('no bounding box for keypoint annotation')
   }
-  let { image_file, class_name, ...bounding_box } = image
+  let { image_file, class_name, inference_keypoints, ...bounding_box } = image
   if (!existsSync(image_file)) {
     await populateImage(proxy.image[image.image_id])
   }
@@ -74,6 +76,18 @@ export async function getKeypointsAnnotation(options: {
   let keypoints = pick(proxy.keypoint, ['x', 'y', 'visible', 'index'], {
     bounding_box_id: bounding_box.box_id,
   })
+  if (keypoints.length == 0 && inference_keypoints) {
+    keypoints.push(
+      ...(
+        JSON.parse(inference_keypoints) as Array<{ x: number; y: number }>
+      ).map(({ x, y }, index) => ({
+        x,
+        y,
+        visible: null,
+        index,
+      })),
+    )
+  }
   return {
     image_id: image.image_id,
     image_url,
