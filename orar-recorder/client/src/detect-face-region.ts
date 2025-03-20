@@ -2,10 +2,10 @@ import { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { FaceLandmarkerIndex as Index } from './face-landmarker'
 
 export type CropRegion = {
-  top_left: NormalizedLandmark
-  top_right: NormalizedLandmark
-  bottom_left: NormalizedLandmark
-  bottom_right: NormalizedLandmark
+  // top_left: NormalizedLandmark
+  // top_right: NormalizedLandmark
+  // bottom_left: NormalizedLandmark
+  // bottom_right: NormalizedLandmark
   left: number
   right: number
   top: number
@@ -76,39 +76,105 @@ export function cropMouthRegion(
   let top = Math.min(top_left.y, top_right.y)
   let bottom = Math.max(bottom_left.y, bottom_right.y)
 
-  top_left = {
-    x: left,
-    y: top,
-    z: top_left.z,
-    visibility: top_left.visibility,
-  }
-  top_right = {
-    x: right,
-    y: top,
-    z: top_right.z,
-    visibility: top_right.visibility,
-  }
-  bottom_left = {
-    x: left,
-    y: bottom,
-    z: bottom_left.z,
-    visibility: bottom_left.visibility,
-  }
-  bottom_right = {
-    x: right,
-    y: bottom,
-    z: bottom_right.z,
-    visibility: bottom_right.visibility,
-  }
+  // top_left = {
+  //   x: left,
+  //   y: top,
+  //   z: top_left.z,
+  //   visibility: top_left.visibility,
+  // }
+  // top_right = {
+  //   x: right,
+  //   y: top,
+  //   z: top_right.z,
+  //   visibility: top_right.visibility,
+  // }
+  // bottom_left = {
+  //   x: left,
+  //   y: bottom,
+  //   z: bottom_left.z,
+  //   visibility: bottom_left.visibility,
+  // }
+  // bottom_right = {
+  //   x: right,
+  //   y: bottom,
+  //   z: bottom_right.z,
+  //   visibility: bottom_right.visibility,
+  // }
 
   return {
-    top_left,
-    top_right,
-    bottom_left,
-    bottom_right,
+    // top_left,
+    // top_right,
+    // bottom_left,
+    // bottom_right,
     left,
     right,
     top,
     bottom,
+  }
+}
+
+export function cropJawRegion(faceLandmarks: NormalizedLandmark[]): CropRegion {
+  let jaw_bottom = faceLandmarks[Index.jaw_bottom_middle]
+  let jaw_top = faceLandmarks[Index.jaw_top_middle]
+  let jaw_left = faceLandmarks[Index.right_jaw_outer]
+  let jaw_right = faceLandmarks[Index.left_jaw_outer]
+
+  let center = jaw_bottom
+  let bottom = {
+    x: center.x + (jaw_bottom.x - jaw_top.x) * 3,
+    y: center.y + (jaw_bottom.y - jaw_top.y) * 3,
+    z: center.z + (jaw_bottom.z - jaw_top.z) * 3,
+  }
+  let top = {
+    x: center.x - (jaw_bottom.x - jaw_top.x) * 1.5,
+    y: center.y - (jaw_bottom.y - jaw_top.y) * 1.5,
+    z: center.z - (jaw_bottom.z - jaw_top.z) * 1.5,
+  }
+  let left = {
+    x: center.x - ((jaw_right.x - jaw_left.x) / 2) * 1.5,
+    y: center.y - ((jaw_right.y - jaw_left.y) / 2) * 1.5,
+    z: center.z - ((jaw_right.z - jaw_left.z) / 2) * 1.5,
+  }
+  let right = {
+    x: center.x + ((jaw_right.x - jaw_left.x) / 2) * 1.5,
+    y: center.y + ((jaw_right.y - jaw_left.y) / 2) * 1.5,
+    z: center.z + ((jaw_right.z - jaw_left.z) / 2) * 1.5,
+  }
+
+  let top_left = {
+    x: top.x - (right.x - left.x) / 2,
+    y: top.y - (right.y - left.y) / 2,
+    z: top.z - (right.z - left.z) / 2,
+  }
+  let top_right = {
+    x: top.x + (right.x - left.x) / 2,
+    y: top.y + (right.y - left.y) / 2,
+    z: top.z + (right.z - left.z) / 2,
+  }
+  let bottom_left = {
+    x: bottom.x - (right.x - left.x) / 2,
+    y: bottom.y - (right.y - left.y) / 2,
+    z: bottom.z - (right.z - left.z) / 2,
+  }
+  let bottom_right = {
+    x: bottom.x + (right.x - left.x) / 2,
+    y: bottom.y + (right.y - left.y) / 2,
+    z: bottom.z + (right.z - left.z) / 2,
+  }
+
+  let min_x = Math.min(top_left.x, bottom_left.x)
+  let max_x = Math.max(top_right.x, bottom_right.x)
+  let min_y = Math.min(top_left.y, top_right.y)
+  let max_y = Math.max(bottom_left.y, bottom_right.y)
+
+  return {
+    // top_left,
+    // top_right,
+    // bottom_left,
+    // bottom_right,
+    left: min_x,
+    right: max_x,
+    top: min_y,
+    bottom: max_y,
   }
 }

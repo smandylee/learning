@@ -11,6 +11,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import { showError } from './alert'
+import { captureVideoFrame, uploadSnapshot } from './video'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -297,32 +298,6 @@ function f2(x: number): string {
   return x.toFixed(2)
 }
 
-async function captureVideoFrame(input: {
-  video: HTMLVideoElement
-  canvas: HTMLCanvasElement
-  context: CanvasRenderingContext2D
-  timestamp: number
-}) {
-  let { video, canvas, context, timestamp } = input
-  return new Promise<Blob>((resolve, reject) => {
-    video.onseeked = () => {
-      video.onseeked = null
-      canvas.width = video.videoWidth
-      canvas.height = video.videoHeight
-      context.drawImage(video, 0, 0, canvas.width, canvas.height)
-      canvas.toBlob(blob => {
-        if (!blob) {
-          reject(new Error('image/jpeg is not supported'))
-        } else {
-          resolve(blob)
-        }
-      }, 'image/jpeg')
-    }
-    video.playbackRate = 0.25
-    video.currentTime = timestamp
-  })
-}
-
 // let checking_recorder_action_id = 3
 
 async function local_analysis(input: {
@@ -350,12 +325,6 @@ async function local_analysis(input: {
       frames,
       fps,
     })
-    async function uploadSnapshot(blob: Blob) {
-      let files = await uploadFiles('sample', [
-        new File([blob], 'snapshot.jpg', { type: 'image/jpeg' }),
-      ])
-      return files.files[0].id
-    }
     await saveScoreAnalysisResult({
       body: {
         action_sample_id: json.video.action_sample_id,

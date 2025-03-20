@@ -67,6 +67,13 @@ export const FaceLandmarkerIndex = {
   // zygomatic bone (颧骨)
   right_zygomatic: 50 as const,
   left_zygomatic: 280 as const,
+
+  jaw_bottom_middle: 152,
+  right_jaw_outer: 172,
+  left_jaw_outer: 397,
+  jaw_top_middle: 18,
+  nose_tip: 4,
+  brow_bottom_middle: 8,
 }
 
 export const faceBlendshapes = [
