@@ -17,9 +17,12 @@ import { captureVideoFrame, uploadSnapshot } from './video'
 import { average, median } from '@beenotung/tslib/array'
 import { MINUTE } from '@beenotung/tslib/time'
 
+let params = new URLSearchParams(location.search)
+let mode = params.get('mode')
+let inspect_filename = params.get('filename')
+
 let isActivated =
-  location.origin.includes('localhost') &&
-  location.search.includes('mode=confidence-analyser')
+  location.origin.includes('localhost') && mode == 'confidence-analyser'
 
 let tongue_box_model_name = 'tongue-box-model-v1.12-100'
 let jaw_box_model_name = 'jaw-box-model-v1.9-80'
@@ -57,6 +60,122 @@ async function main() {
   let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
   let jawLandmarker = await getJawLandmarker()
   let tongueLandmarker = await getTongueLandmarker()
+
+  if (inspect_filename) {
+    // analyze a single video
+
+    let config = jaw_config
+    let box_model = jawLandmarker
+
+    let video = document.createElement('video')
+    video.style.maxWidth = 'calc(100dvw - 1rem)'
+    video.style.maxHeight = 'calc(100dvh - 2rem)'
+    video.muted = true
+    video.playsInline = true
+    video.controls = true
+    video.loop = true
+    document.body.prepend(video)
+    video.src = inspect_filename
+    video.play()
+
+    let max_canvas = document.createElement('canvas')
+    max_canvas.style.position = 'fixed'
+    document.body.appendChild(max_canvas)
+    let max_context = max_canvas.getContext('2d')!
+    let max_confidence = 0
+
+    max_canvas.onclick = () => {
+      if (config == jaw_config) {
+        config = tongue_config
+        box_model = tongueLandmarker
+      } else {
+        config = jaw_config
+        box_model = jawLandmarker
+      }
+      max_confidence = 0
+      setTimeout(() => {
+        max_confidence = 0
+      }, 500)
+    }
+
+    let confidence_text = document.createElement('div')
+    document.body.prepend(confidence_text)
+
+    async function tick() {
+      if (video.videoWidth == 0) {
+        // still loading
+        requestAnimationFrame(tick)
+        return
+      }
+
+      let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+      if (faceLandmarkResult.faceLandmarks.length == 0) {
+        // face not detected
+        requestAnimationFrame(tick)
+        return
+      }
+
+      let boxResult = await detectBoxLandmarks(
+        config,
+        box_model,
+        faceLandmarkResult,
+        video,
+        { width: video.videoWidth, height: video.videoHeight },
+      )
+
+      let rect = video.getBoundingClientRect()
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      canvas.style.left = `${rect.left}px`
+      canvas.style.top = `${rect.top}px`
+      canvas.style.width = `${rect.width}px`
+      canvas.style.height = `${rect.height}px`
+
+      drawFaceLandmarks(faceLandmarkResult, drawingUtils, { opacity: 0.6 })
+      drawBoxLandmarks(boxResult, drawingContext)
+
+      if (boxResult.box && boxResult.box?.confidence! >= max_confidence) {
+        max_confidence = boxResult.box!.confidence!
+        let crop_region = boxResult.crop_region!
+        let rect = canvas.getBoundingClientRect()
+        let width = (crop_region?.right! - crop_region?.left!) * canvas.width
+        let height = (crop_region?.bottom! - crop_region?.top!) * canvas.height
+        max_canvas.width = width
+        max_canvas.height = height
+        max_canvas.style.left = `${rect.right}px`
+        max_canvas.style.top = `${rect.top}px`
+
+        max_context.drawImage(
+          video,
+          crop_region.left * canvas.width,
+          crop_region.top * canvas.height,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        )
+        max_context.drawImage(
+          canvas,
+          crop_region.left * canvas.width,
+          crop_region.top * canvas.height,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        )
+      }
+
+      confidence_text.textContent = `Confidence | current: ${boxResult.box!.confidence} | max: ${max_confidence}`
+
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+    return
+  }
 
   let startTime = Date.now()
   for (let action_name of action_names) {
@@ -140,7 +259,7 @@ async function main() {
         canvas.style.width = `${rect.width}px`
         canvas.style.height = `${rect.height}px`
 
-        drawFaceLandmarks(faceLandmarkResult, drawingUtils)
+        drawFaceLandmarks(faceLandmarkResult, drawingUtils, { opacity: 0.6 })
         drawBoxLandmarks(boxResult, drawingContext)
 
         framesDrawn++
