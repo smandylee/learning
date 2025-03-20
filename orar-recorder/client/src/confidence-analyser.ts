@@ -15,7 +15,7 @@ import { showError } from './alert'
 import { detectBoxLandmarks, drawBoxLandmarks } from './box-model'
 import { captureVideoFrame, uploadSnapshot } from './video'
 import { average, median } from '@beenotung/tslib/array'
-import { uploadFiles } from './api/upload-files'
+import { MINUTE } from '@beenotung/tslib/time'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -58,6 +58,7 @@ async function main() {
   let jawLandmarker = await getJawLandmarker()
   let tongueLandmarker = await getTongueLandmarker()
 
+  let startTime = Date.now()
   for (let action_name of action_names) {
     let loadModel = () => {
       if (jaw_action_names.includes(action_name)) {
@@ -78,6 +79,12 @@ async function main() {
     }
     let { model_name, config, box_model } = loadModel()
     for (;;) {
+      // refresh to release memory
+      let time_passed = Date.now() - startTime
+      if (time_passed > 5 * MINUTE) {
+        location.reload()
+        return
+      }
       let json = await getVideoForConfidenceAnalysis({
         query: {
           action_name,
