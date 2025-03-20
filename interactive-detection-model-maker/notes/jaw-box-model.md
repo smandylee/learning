@@ -189,3 +189,42 @@ test: 109 samples
   - 50 epochs completed in 0.2 hours (10.9 minutes) (Colab GPU T4 x 2)
   - epoch: 1, box_loss: 2.35657
   - epoch: 50, box_loss: 1.28495
+
+After review
+
+- 80 epochs seems ideal
+
+- Ines (v1.9-200)
+  - confidence threshold is 0.39
+  - iou threshold is 0.48
+- Ka Ming (v1.9-80)
+  - confidence threshold is 0.45
+  - iou threshold is 0.55
+  - most low confidence samples are from low-res images
+  - 40% images are low-res
+
+## jaw-box-model-v1.10
+
+based on jaw-box-model-v1.9-80
+
+using dataset-jaw-v5-high-res (1431 samples)
+
+train: 1213 samples
+val: 162 samples
+test: 56 samples
+
+- jaw-box-model-v1.10+60 (total 140 epochs)
+  - 60 epochs completed in 0.2 hours (9.5 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 1.36269
+  - epoch: 60, box_loss: 1.1867
+
+## jaw-box-model-v1.11
+
+based on yolo11n
+
+using dataset-jaw-v5-high-res
+
+- jaw-box-model-v1.11-80
+  - 80 epochs completed in 0.2 hours (12.6 minutes) (Kaggle GPU T4 x 2)
+  - epoch: 1, box_loss: 2.42261
+  - epoch: 80, box_loss: 1.22083
