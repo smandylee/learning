@@ -15,7 +15,7 @@ import { showError } from './alert'
 import { detectBoxLandmarks, drawBoxLandmarks } from './box-model'
 import { captureVideoFrame, uploadSnapshot } from './video'
 import { average, median } from '@beenotung/tslib/array'
-import { MINUTE } from '@beenotung/tslib/time'
+import { MINUTE, SECOND } from '@beenotung/tslib/time'
 
 let params = new URLSearchParams(location.search)
 let mode = params.get('mode')
@@ -200,8 +200,12 @@ async function main() {
     for (;;) {
       // refresh to release memory
       let time_passed = Date.now() - startTime
-      if (time_passed > 5 * MINUTE) {
-        location.reload()
+      let refresh_interval = 1 * MINUTE
+      refresh_interval = 10 * SECOND
+      if (time_passed > refresh_interval) {
+        // location.reload()
+        window.open(location.href)
+        window.close()
         return
       }
       let json = await getVideoForConfidenceAnalysis({
