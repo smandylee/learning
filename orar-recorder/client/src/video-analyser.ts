@@ -403,7 +403,7 @@ async function main(args: { drawingContext: DrawingContext }) {
   // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
   // tongue actions
   // let recorder_action_ids = [10]
-  let recorder_action_ids = [11]
+  let recorder_action_ids = [3, 4, 5, 6, 8, 9, 10, 11]
 
   // e.g. "MacIntel", "Win32", "Linux x86_64", "Linux armv81".
   let runner = navigator.platform
