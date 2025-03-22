@@ -273,6 +273,34 @@ export const ActionFormula = {
       return outerMouthHeight / innerEyeDistance
     },
   },
+  open_mouth_v5: {
+    action_id: OpenMouth,
+    version: 'v5',
+    action_name: 'Open jaw wide',
+    description:
+      'using the ratio of a mouth height and distance between inner eye corners',
+    lines: [
+      {
+        name: 'mouth height',
+        segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
+      },
+      innerEyeCornerLine,
+      // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
+      // [Index.left_eye_inner, Index.right_eye_inner],
+    ],
+    calcScore(faceLandmarkResult) {
+      let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+      let outerMouthHeight = calcDistance(
+        faceLandmarks[Index.upper_lip_top_middle],
+        faceLandmarks[Index.lower_lip_bottom_middle],
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      return outerMouthHeight / innerEyeDistance
+    },
+  },
   // let score =
   //   rightCheekDistance > leftCheekDistance
   //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
@@ -1568,7 +1596,7 @@ export function calcActionScore(args: {
         // let score = mouthOpen
         // let version = 'v2'
 
-        let formula = ActionFormula.open_mouth_v3
+        let formula = ActionFormula.open_mouth_v5
         // let formula = ActionFormula.open_mouth_v4
 
         let score = formula.calcScore(faceLandmarkResult)
@@ -1596,8 +1624,8 @@ export function calcActionScore(args: {
         // let score = jawLeft.score + mouthLeft.score
         // let version = 'v2'
 
-        let formula = ActionFormula.jaw_left_v4
-        // let formula = ActionFormula.jaw_left_v5
+        // let formula = ActionFormula.jaw_left_v4
+        let formula = ActionFormula.jaw_left_v5
 
         let score = formula.calcScore(faceLandmarkResult)
         let version = formula.version
@@ -1623,8 +1651,8 @@ export function calcActionScore(args: {
         // let score = jawRight.score + mouthRight.score
         // let version = 'v2'
 
-        let formula = ActionFormula.jaw_right_v4
-        // let formula = ActionFormula.jaw_right_v5
+        // let formula = ActionFormula.jaw_right_v4
+        let formula = ActionFormula.jaw_right_v5
 
         let score = formula.calcScore(faceLandmarkResult)
         let version = formula.version
