@@ -63,7 +63,11 @@ tasks.push({
           ],
         },
         {
-          name: 'try to make jaw bottom more accurate, otherwise need to find compensation points, or use combined score',
+          name: 'try to make jaw bottom more accurate',
+          steps: [
+            { name: 'use custom model ot detect jaw bottom', status: 'done' },
+            { name: 'write new formula using the jaw', status: 'todo' },
+          ],
         },
         { name: 'try 3 vertical lines (face left, face middle, face right)' },
         { name: 'Revise Formula of each actions' },

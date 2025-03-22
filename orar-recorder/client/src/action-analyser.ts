@@ -110,6 +110,7 @@ export type ActionFormula = {
   calcScore(
     faceLandmarkResult: FaceLandmarkerResult,
     tongueLandmarkResult: TongueLandmarkerResult,
+    // jawLandmarkResult: JawLandmarkerResult, // TODO provide this
   ): number
   active?: boolean
 }
@@ -271,32 +272,41 @@ export const ActionFormula = {
       return outerMouthHeight / innerEyeDistance
     },
   },
+
+  // using custom jaw detection model
   open_mouth_v5: {
     action_id: OpenMouth,
     version: 'v5',
     action_name: 'Open jaw wide',
     description:
-      'using the ratio of a mouth height and distance between inner eye corners',
+      'using the ratio of distance between philtrum top and jaw bottom / distance between inner eye corners',
     lines: [
       {
-        name: 'mouth height',
-        segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
+        name: 'Philtrum Top to Jaw Bottom Distance',
+        // TODO use the jaw model to get the jaw bottom
+        segments: [[Index.philtrum_top, Index.jaw_middle]],
+        color: '#FF0000',
+        width: 1,
       },
       innerEyeCornerLine,
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-      let outerMouthHeight = calcDistance(
-        faceLandmarks[Index.upper_lip_top_middle],
-        faceLandmarks[Index.lower_lip_bottom_middle],
+
+      // TODO use the jaw model to get the jaw bottom
+      let philtrumTop_to_jawBottom = calcDistance(
+        faceLandmarks[Index.philtrum_top],
+        faceLandmarks[Index.jaw_middle],
       )
       let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return outerMouthHeight / innerEyeDistance
+
+      return philtrumTop_to_jawBottom / innerEyeDistance
     },
   },
+
   // let score =
   //   rightCheekDistance > leftCheekDistance
   //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
