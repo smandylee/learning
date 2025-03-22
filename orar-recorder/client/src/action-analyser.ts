@@ -257,8 +257,6 @@ export const ActionFormula = {
         segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
       },
       innerEyeCornerLine,
-      // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -285,8 +283,6 @@ export const ActionFormula = {
         segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
       },
       innerEyeCornerLine,
-      // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
