@@ -227,8 +227,6 @@ export const ActionFormula = {
         color: '#FF0000',
         width: 1,
       },
-      // [Index.upper_lip_top_middle, Index.lower_lip_bottom_middle],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -341,8 +339,6 @@ export const ActionFormula = {
         width: 1,
         draw_sequence: 3,
       },
-      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -394,8 +390,6 @@ export const ActionFormula = {
         width: 1,
         draw_sequence: 3,
       },
-      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -430,8 +424,6 @@ export const ActionFormula = {
         color: '#00FFFF',
       },
       innerEyeCornerLine,
-      // [Index.outer_lip_left_middle, Index.left_cheek_outer],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -459,8 +451,6 @@ export const ActionFormula = {
         color: '#00FFFF',
       },
       innerEyeCornerLine,
-      // [Index.outer_lip_right_middle, Index.right_cheek_outer],
-      // [Index.left_eye_inner, Index.right_eye_inner],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -492,8 +482,6 @@ export const ActionFormula = {
         segments: [[Index.right_eye_inner, Index.jaw_middle]],
         color: '#00FFFF',
       },
-      // [Index.left_eye_inner, Index.jaw_middle],
-      // [Index.right_eye_inner, Index.jaw_middle],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
@@ -525,8 +513,6 @@ export const ActionFormula = {
         segments: [[Index.right_eye_inner, Index.jaw_middle]],
         color: '#00FFFF',
       },
-      // [Index.left_eye_inner, Index.jaw_middle],
-      // [Index.right_eye_inner, Index.jaw_middle],
     ],
     calcScore(faceLandmarkResult) {
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
