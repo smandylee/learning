@@ -41,7 +41,7 @@ export function cropMouthRegion(
     visibility: (top_left.visibility + top_right.visibility) / 2,
   }
 
-  let inner_bottom_middle = faceLandmarks[Index.jaw_middle]
+  let inner_bottom_middle = faceLandmarks[Index.jaw_bottom]
 
   // add buffer to bottom
   let height_buffer_rate = 1 / 8

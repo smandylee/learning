@@ -47,7 +47,8 @@ export const FaceLandmarkerIndex = {
   philtrum_top: 2 as const,
   philtrum_middle: 164 as const,
 
-  jaw_middle: 152 as const,
+  jaw_top: 18 as const,
+  jaw_bottom: 152 as const,
 
   upper_lip_top_middle: 0 as const,
   upper_lip_bottom_middle: 13 as const,
@@ -133,13 +134,17 @@ export const faceBlendshapes = [
 
 export type FaceBlendshape = (typeof faceBlendshapes)[number]
 
-export function getFaceBlendshape(
-  result: FaceLandmarkerResult,
+export function getFaceBlendshapeScore(
+  faceBlendShape: FaceLandmarkerResult['faceBlendshapes'][number],
   blendshape: FaceBlendshape,
-) {
-  return result.faceBlendshapes[0].categories.find(
+): number {
+  let category = faceBlendShape.categories.find(
     c => c.categoryName === blendshape,
   )
+  if (!category) {
+    throw new Error(`Blendshape ${blendshape} not found`)
+  }
+  return category.score
 }
 
 export function drawFaceLandmarks(

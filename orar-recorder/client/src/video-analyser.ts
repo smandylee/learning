@@ -1,4 +1,9 @@
-import { actionClassify, ActionId, calcActionScore } from './action-analyser'
+import {
+  actionClassify,
+  ActionContext,
+  ActionId,
+  calcActionScore,
+} from './action-analyser'
 import { getVideoForScoreAnalysis, saveScoreAnalysisResult } from './api/action'
 import { uploadFiles } from './api/upload-files'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
@@ -12,6 +17,11 @@ import {
 } from './tongue-landmarker'
 import { showError } from './alert'
 import { captureVideoFrame, uploadSnapshot } from './video'
+import {
+  createJawLandmarker,
+  detectJawLandmarks,
+  JawLandmarkerResult,
+} from './jaw-landmarker'
 
 let isActivated =
   location.origin.includes('localhost') &&
@@ -98,6 +108,7 @@ async function analyzeVideo(args: {
   let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
   let tongueLandmarker =
     actionType == 'tongue' ? await createTongueLandmarker() : null
+  let jawLandmarker = actionType == 'jaw' ? await createJawLandmarker() : null
 
   let video = document.createElement('video')
   video.style.maxWidth = 'calc(100dvw - 1rem)'
@@ -106,6 +117,19 @@ async function analyzeVideo(args: {
   video.playsInline = true
   video.controls = true
   document.body.prepend(video)
+
+  let snapshot_canvas = document.createElement('canvas')
+  let snapshot_context = snapshot_canvas.getContext('2d')!
+
+  function takeSnapshot() {
+    if (snapshot_canvas.width != video.videoWidth) {
+      snapshot_canvas.width = video.videoWidth
+    }
+    if (snapshot_canvas.height != video.videoHeight) {
+      snapshot_canvas.height = video.videoHeight
+    }
+    snapshot_context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight)
+  }
 
   let text = document.createElement('div')
   text.textContent = `Loading video: ${args.filename}`
@@ -124,7 +148,11 @@ async function analyzeVideo(args: {
       return
     }
 
-    let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+    takeSnapshot()
+    let faceLandmarkResult = detectFaceLandmarks(
+      faceLandmarker,
+      snapshot_canvas,
+    )
     if (faceLandmarkResult.faceLandmarks.length == 0) {
       drawTimer = requestAnimationFrame(detectAndDraw)
       return
@@ -134,8 +162,17 @@ async function analyzeVideo(args: {
       ? await detectTongueLandmarks(
           tongueLandmarker,
           faceLandmarkResult,
-          video,
-          { width: video.videoWidth, height: video.videoHeight },
+          snapshot_canvas,
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
+        )
+      : {}
+
+    let jawLandmarkResult: JawLandmarkerResult = jawLandmarker
+      ? await detectJawLandmarks(
+          jawLandmarker,
+          faceLandmarkResult,
+          snapshot_canvas,
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
         )
       : {}
 
@@ -224,21 +261,42 @@ async function analyzeVideo(args: {
   ) {
     frames++
     let frameTime = video.currentTime
-    let faceLandmarkResult = detectFaceLandmarks(faceLandmarker, video)
+    takeSnapshot()
+    let faceLandmarkResult = detectFaceLandmarks(
+      faceLandmarker,
+      snapshot_canvas,
+    )
     if (faceLandmarkResult.faceLandmarks.length == 0) continue
+
     let tongueLandmarkResult: TongueLandmarkerResult = tongueLandmarker
       ? await detectTongueLandmarks(
           tongueLandmarker,
           faceLandmarkResult,
-          video,
-          { width: video.videoWidth, height: video.videoHeight },
+          snapshot_canvas,
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
         )
       : {}
     if (tongueLandmarker && !tongueLandmarkResult.tongue_tip) continue
+
+    let jawLandmarkResult: JawLandmarkerResult = jawLandmarker
+      ? await detectJawLandmarks(
+          jawLandmarker,
+          faceLandmarkResult,
+          snapshot_canvas,
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
+        )
+      : {}
+    if (jawLandmarker && !jawLandmarkResult.jaw_bottom) continue
+
+    let actionContext: ActionContext = {
+      faceLandmarks: faceLandmarkResult.faceLandmarks[0],
+      faceBlendshapes: faceLandmarkResult.faceBlendshapes[0],
+      tongueLandmark: tongueLandmarkResult,
+      jawLandmark: jawLandmarkResult,
+    }
     let scoreResult = calcActionScore({
       action_id: args.action_id,
-      faceLandmarkResult,
-      tongueLandmarkResult,
+      context: actionContext,
     })
     let score = scoreResult.score
     if (score < score_min) {

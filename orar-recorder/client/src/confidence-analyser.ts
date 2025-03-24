@@ -146,7 +146,7 @@ async function main() {
         box_model,
         faceLandmarkResult,
         snapshot_canvas,
-        { width: video.videoWidth, height: video.videoHeight },
+        { width: snapshot_canvas.width, height: snapshot_canvas.height },
       )
 
       let rect = video.getBoundingClientRect()
@@ -289,7 +289,7 @@ async function main() {
           box_model,
           faceLandmarkResult,
           snapshot_canvas,
-          { width: video.videoWidth, height: video.videoHeight },
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
         )
 
         let rect = video.getBoundingClientRect()
@@ -396,7 +396,7 @@ async function main() {
           box_model,
           faceLandmarkResult,
           snapshot_canvas,
-          { width: video.videoWidth, height: video.videoHeight },
+          { width: snapshot_canvas.width, height: snapshot_canvas.height },
         )
         if (!boxResult.box) {
           no_keypoint_frames++
