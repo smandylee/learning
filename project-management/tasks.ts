@@ -53,10 +53,12 @@ tasks.push({
                 {
                   name: 'left/right/up/down t2',
                   desc: 'tongue tip - inner eye center',
+                  steps: [{ name: 'give negative score for left/right' }],
                 },
                 {
                   name: 'left/right/up/down t3',
                   desc: 'tongue tip - mouth region',
+                  steps: [{ name: 'give negative score for left/right' }],
                 },
               ],
             },
