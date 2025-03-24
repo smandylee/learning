@@ -75,6 +75,17 @@ tasks.push({
         {
           name: 'Revise Formula of each actions',
           steps: [
+            {
+              name: 'take sample for accuracy checking',
+              desc: ['sampling with ratio of 6:4 for patient:healthy (more patient)'],
+            },
+            {
+              name: 'record the reviewer',
+              desc: [
+                'tech team will check for healthy samples',
+                'RA team will check for patient, and also double check tech team marking',
+              ],
+            },
             { name: '1 open jaw', desc: ['v5'] },
             { name: '2/3/5/6 tongue left/right/up/down', desc: ['t2', 't3'] },
             { name: '4 lip retraction', desc: ['v4'] },
@@ -302,9 +313,29 @@ tasks.push({
                 { name: 'support optional remarks' },
                 {
                   name: 'auto create corresponding user record',
-                  desc: 'not only patient record',
+                  desc: ['not only patient record', 'do not require username', 'patient will login with phone number'],
+                },
+                {
+                  name: 'support import without unique id',
                   steps: [
-                    { name: 'auto generate unique username', desc: 'do not link to personal data, e.g. nickname' },
+                    {
+                      name: 'show reminding text',
+                      desc: [
+                        'we cannot map the patient without unique id',
+                        'so any previous data cannot be linked',
+                        'it will create new patient entry',
+                      ],
+                    },
+                  ],
+                },
+                {
+                  name: 'handle duplicated id',
+                  desc: ['if importing patient with duplicated code', 'show the fields, e.g. name, gender, age, tel'],
+                  steps: [
+                    { name: 'check if importing patient unique id is duplicated with existing record' },
+                    { name: 'show existing and new fields', desc: ['name', 'gender', 'age', 'tel', 'register date'] },
+                    { name: 'high the different fields' },
+                    { name: 'let clinician confirm to overwrite / update existing record' },
                   ],
                 },
               ],
@@ -385,6 +416,23 @@ tasks.push({
                   desc: [
                     'show weekly average score instead of last day result',
                     'group by calendar week, not rolling 7-day window',
+                  ],
+                  steps: [
+                    {
+                      name: 'allow custom range',
+                      desc: [
+                        'so the clinician can select a weekly range',
+                        'or monthly range',
+                        'the range is inclusive',
+                      ],
+                      status: 'todo',
+                      steps: [{ name: 'select starting date' }, { name: 'select ending date' }],
+                    },
+                    { name: 'allow multiple range selection', status: 'done' },
+                    {
+                      name: 'show reminding if multiple range has overlap',
+                      desc: ['still allow so', 'just show reminding text'],
+                    },
                   ],
                 },
               ],
@@ -472,6 +520,57 @@ tasks.push({
                     { name: 'allow clinician to disable patients' },
                     { name: 'allow viewing disabled patients' },
                     { name: 'allow restore disabled patients' },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'export data wording',
+              steps: [
+                { name: 'export patient list', desc: ['病人基本資料', 'patient profile'] },
+                { name: 'export diagnose data', desc: ['Assessment report', '評估報告'] },
+                { name: 'export training plan', desc: ['病人訓練計劃', 'treatment plan'] },
+                { name: 'export training data', desc: ['進度報告', 'progress report'] },
+              ],
+            },
+            {
+              name: 'export training data',
+              steps: [
+                {
+                  name: 'date range selection',
+                  desc: [
+                    'allow custom range',
+                    'with shortcut buttons to select a preset range',
+                    'only need one segment, no need to select multiple start-end segments',
+                  ],
+                  steps: [
+                    { name: 'custom start date, end date' },
+                    { name: 'shortcut to select last week (last 7 days)' },
+                    { name: 'shortcut to select last month (30 days)' },
+                    { name: 'shortcut to select last 3 months (90 days)' },
+                    { name: 'shortcut to export all data', desc: ['starting from clinician register date, to today'] },
+                  ],
+                },
+                {
+                  name: 'weekly export mode',
+                  desc: [
+                    'default select weekly avg score',
+                    'allow option to also include details (day 1, day 2, day 3)',
+                  ],
+                  steps: [
+                    { name: 'export weekly avg score' },
+                    { name: 'export daily avg score of each day', desc: ['counting as day 1, day 2, day 3, e.t.c.'] },
+                  ],
+                },
+                {
+                  name: 'daily export mode',
+                  desc: [
+                    'default select daily avg score',
+                    'allow option to also include each training details (attempt 1, attempt 2, e.t.c.)',
+                  ],
+                  steps: [
+                    { name: 'export daily avg score' },
+                    { name: 'export each training details', desc: ['attempt 1, attempt 2, e.t.c.', 'lower priority'] },
                   ],
                 },
               ],
