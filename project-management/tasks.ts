@@ -72,7 +72,16 @@ tasks.push({
           ],
         },
         { name: 'try 3 vertical lines (face left, face middle, face right)' },
-        { name: 'Revise Formula of each actions' },
+        {
+          name: 'Revise Formula of each actions',
+          steps: [
+            { name: '1 open jaw', desc: ['v5'] },
+            { name: '2/3/5/6 tongue left/right/up/down', desc: ['t2', 't3'] },
+            { name: '4 lip retraction', desc: ['v4'] },
+            { name: '7 DDK' },
+            { name: '8 ah length' },
+          ],
+        },
         { name: 'Check if each action score is normal distribution' },
         {
           name: 'Find the score range for each action',
