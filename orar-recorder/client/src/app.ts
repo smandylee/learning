@@ -123,6 +123,12 @@ import {
   drawTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
+import {
+  decodeAudio,
+  drawSpectrogram,
+  getAudioProfile,
+  getMonoAudioData,
+} from './audio'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -178,6 +184,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
 let scoreAnalysisBtn = querySelector('#scoreAnalysisBtn') as HTMLButtonElement
+let checkDDKBtn = querySelector('#checkDDKBtn') as HTMLButtonElement
 let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
@@ -203,6 +210,7 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
+let checkDDKDialog = querySelector('#checkDDKDialog') as HTMLDialogElement
 let wordReadingDialog = querySelector('#wordReadingDialog') as HTMLDialogElement
 let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let scoreAnalysisDialog = querySelector(
@@ -230,6 +238,15 @@ let fruitDataList = querySelector('#fruitDataList') as HTMLDataListElement
 let transportDataList = querySelector(
   '#transportDataList',
 ) as HTMLDataListElement
+let checkDDKActionList = querySelector(
+  '.check-ddk--action-list',
+) as HTMLDivElement
+let checkDDKActionItemTemplate = querySelector(
+  '.check-ddk--action-item',
+  checkDDKActionList,
+) as HTMLDivElement
+let checkDDKTableBody = querySelector('.check-ddk--container tbody')
+let checkDDKTableRowTemplate = querySelector('tr', checkDDKTableBody)
 let wordReadingDetails = querySelector(
   '#wordReadingDetails',
 ) as HTMLDetailsElement
@@ -1310,7 +1327,121 @@ cameraControlBtn.addEventListener('click', () => {
   })
 }
 
-wordReadingBtn.onclick = async () => {
+{
+  let canvas = querySelector('#checkDDKChart') as HTMLCanvasElement
+  let context = canvas.getContext('2d')!
+
+  let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
+  let abortController = new AbortController()
+
+  checkDDKBtn.onclick = async () => {
+    checkDDKDialog.open = !checkDDKDialog.open
+    if (!checkDDKDialog.open) return
+
+    checkDDKActionList.textContent = ''
+
+    // TODO get action list from server
+    let actions = [
+      { name: 'DDK (pa)', done: 1, total: 150 },
+      { name: 'DDK (ta)', done: 2, total: 150 },
+      { name: 'DDK (ka)', done: 3, total: 150 },
+      { name: 'DDK (pataka)', done: 10, total: 150 },
+    ]
+
+    for (let action of actions) {
+      let actionItem = checkDDKActionItemTemplate.cloneNode(
+        true,
+      ) as HTMLButtonElement
+      actionItem.dataset.status =
+        action.done >= action.total ? 'complete' : 'incomplete'
+      setButtonText(
+        actionItem,
+        `${action.name} (${action.done}/${action.total})`,
+      )
+      actionItem.onclick = async () => {
+        // TODO get sample list from server
+        let samples = [
+          {
+            sampler_code: '001',
+            total_times: 11,
+            correct_times: 8,
+            url: '/audios/upload-finished.mp3',
+          },
+          {
+            sampler_code: '002',
+            total_times: 12,
+            correct_times: 9,
+            url: '/audios/music.mp3',
+          },
+          { sampler_code: '003', total_times: 13, correct_times: 10 },
+          { sampler_code: '004', total_times: 14, correct_times: 11 },
+          { sampler_code: '005', total_times: 15, correct_times: 12 },
+        ]
+        checkDDKTableBody.textContent = ''
+        for (let sample of samples) {
+          let row = checkDDKTableRowTemplate.cloneNode(true) as HTMLElement
+          let totalTimes = querySelector(
+            '.check-ddk--total-times',
+            row,
+          ) as HTMLInputElement
+          let correctTimes = querySelector(
+            '.check-ddk--correct-times',
+            row,
+          ) as HTMLInputElement
+          let saveButton = querySelector(
+            '.save-button',
+            row,
+          ) as HTMLButtonElement
+          let playButton = querySelector(
+            '.play-button',
+            row,
+          ) as HTMLButtonElement
+
+          totalTimes.value = String(sample.total_times || '')
+          correctTimes.value = String(sample.correct_times || '')
+
+          // TODO save to server
+          saveButton.onclick = () => {}
+
+          // TODO play audio and show chart
+          playButton.onclick = async () => {
+            abortController.abort()
+
+            for (let eachRow of row.parentElement!.children) {
+              eachRow.classList.remove('active')
+            }
+            row.classList.add('active')
+
+            audio.src = sample.url || ''
+            audio.play()
+
+            let profile = getAudioProfile('low-precision')
+            let { sampleRate, windowSize, hopSize, maxFrequency } = profile
+            let res = await fetch(audio.src)
+            let arrayBuffer = await res.arrayBuffer()
+            let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
+            let audioData = getMonoAudioData(audioBuffer)
+            abortController = new AbortController()
+            await drawSpectrogram({
+              audioData,
+              windowSize,
+              hopSize,
+              maxFrequency,
+              canvas,
+              abortSignal: abortController.signal,
+            })
+          }
+
+          checkDDKTableBody.append(row)
+        }
+      }
+      checkDDKTableBody.textContent = ''
+      checkDDKActionList.appendChild(actionItem)
+    }
+  }
+}
+
+wordReadingBtn.onclick = () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
 
@@ -3933,5 +4064,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
 }
 
 if (is_local && !location.search.includes('mode=')) {
-  scoreAnalysisBtn.onclick(null as any)
+  // scoreAnalysisBtn.onclick(null as any)
+  checkDDKBtn.onclick(null as any)
 }

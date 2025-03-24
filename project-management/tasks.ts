@@ -74,6 +74,7 @@ tasks.push({
         { name: 'try 3 vertical lines (face left, face middle, face right)' },
         {
           name: 'Revise Formula of each actions',
+          status: 'todo',
           steps: [
             {
               name: 'take sample for accuracy checking',
@@ -89,7 +90,26 @@ tasks.push({
             { name: '1 open jaw', desc: ['v5'] },
             { name: '2/3/5/6 tongue left/right/up/down', desc: ['t2', 't3'] },
             { name: '4 lip retraction', desc: ['v4'] },
-            { name: '7 DDK' },
+            {
+              name: '7 DDK',
+              steps: [
+                {
+                  name: 'make UI',
+                  status: 'in-progress',
+                  steps: [{ name: 'show the audio volume or spectrogram chart' }],
+                },
+                { name: 'update DB' },
+                {
+                  name: 'update API',
+                  steps: [
+                    { name: 'action list' },
+                    { name: 'checking progress' },
+                    { name: 'read/write total times and correct times' },
+                  ],
+                },
+                { name: 'deploy for data team to operate' },
+              ],
+            },
             { name: '8 ah length' },
           ],
         },
