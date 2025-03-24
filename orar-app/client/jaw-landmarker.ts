@@ -8,8 +8,10 @@ import {
   BoxModelConfig,
   createBoxModel,
   detectBoxLandmarks,
+  drawBoxLandmarks,
 } from './box-model'
 import { cropJawRegion, CropRegion } from './detect-face-region'
+import { DrawingContext } from './canvas'
 
 /* jaw box model, crop jaw portion from mediapipe face landmarker */
 
@@ -51,4 +53,22 @@ export async function detectJawLandmarks(
     jaw_region: result.crop_region,
     jaw_bottom: result.box,
   }
+}
+
+export function drawJawLandmarks(
+  results: JawLandmarkerResult,
+  drawingContext: DrawingContext,
+  options?: {
+    /* 0 to 1 */
+    opacity?: number
+  },
+) {
+  drawBoxLandmarks(
+    {
+      crop_region: results.jaw_region,
+      box: results.jaw_bottom,
+    },
+    drawingContext,
+    options,
+  )
 }

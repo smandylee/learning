@@ -434,6 +434,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       },
       context,
     ),
+    loading_jaw_model: Locale(
+      {
+        en: 'Loading jaw model...',
+        zh_hk: '正在加載下顎模型...',
+        zh_cn: '正在加载下颚模型...',
+      },
+      context,
+    ),
     getting_video_sizes: Locale(
       {
         en: 'Getting camera resolution...',
@@ -463,6 +471,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         en: 'Error loading tongue model',
         zh_hk: '加載舌頭模型時出錯',
         zh_cn: '加载舌头模型时出错',
+      },
+      context,
+    ),
+    error_loading_jaw_model: Locale(
+      {
+        en: 'Error loading jaw model',
+        zh_hk: '加載下顎模型時出錯',
+        zh_cn: '加载下颚模型时出错',
       },
       context,
     ),

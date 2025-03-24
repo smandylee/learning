@@ -14,6 +14,7 @@ import {
 } from './face-landmarker'
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import {
+  ActionContext,
   ActionId,
   calcActionScore,
   calcDistance,
@@ -26,6 +27,12 @@ import {
   TongueLandmarkerResult,
   drawTongueLandmarks,
 } from './tongue-landmarker'
+import {
+  createJawLandmarker,
+  detectJawLandmarks,
+  drawJawLandmarks,
+  JawLandmarkerResult,
+} from './jaw-landmarker'
 
 let win = window as any as WindowStub
 
@@ -89,6 +96,13 @@ async function loadTongueModel() {
   return win.tongue_model
 }
 
+async function loadJawModel() {
+  if (!win.jaw_model) {
+    win.jaw_model = await createJawLandmarker()
+  }
+  return win.jaw_model
+}
+
 async function loadFaceLandmarker() {
   if (!win.face_landmarker) {
     win.face_landmarker = await createFaceLandmarker({ runningMode: 'VIDEO' })
@@ -149,7 +163,7 @@ async function loadModels(args: StartWebcamArgs) {
 
   let faceLandmarkerPromise = loadFaceLandmarker()
   let tongueModelPromise = args.load_tongue ? loadTongueModel() : null
-
+  let jawModelPromise = args.load_jaw ? loadJawModel() : null
   status.textContent = args.words.loading_facial_models
   faceLandmarkerPromise.catch(err => {
     status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
@@ -164,9 +178,18 @@ async function loadModels(args: StartWebcamArgs) {
   }
   let tongueModel = await tongueModelPromise
 
+  if (jawModelPromise) {
+    status.textContent = args.words.loading_jaw_model
+    jawModelPromise.catch(err => {
+      status.textContent = `${args.words.error_loading_jaw_model}: ${err.message}`
+    })
+  }
+  let jawModel = await jawModelPromise
+
   return {
     faceLandmarker,
     tongueModel,
+    jawModel,
   }
 }
 
@@ -267,6 +290,7 @@ export type StartWebcamArgs = {
   apple: HTMLElement
   action_id: ActionId
   load_tongue: boolean
+  load_jaw: boolean
   duration: number
   onFinish: (args: { session: CameraSession }) => void
   words: {
@@ -278,9 +302,11 @@ export type StartWebcamArgs = {
     calibrating: string
     detecting: string
     loading_tongue_model: string
+    loading_jaw_model: string
     loading_facial_models: string
     error_loading_facial_models: string
     error_loading_tongue_model: string
+    error_loading_jaw_model: string
     no_canvas: string
     getting_video_sizes: string
     testing_camera: string
@@ -298,6 +324,7 @@ type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
   tongueModel: tf.GraphModel | null
+  jawModel: tf.GraphModel | null
   faceLandmarker: FaceLandmarker
 }
 
@@ -320,6 +347,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     canvas,
     context,
     tongueModel,
+    jawModel,
     faceLandmarker,
     scoreMin,
     scoreMax,
@@ -434,14 +462,32 @@ async function loopWebcam(args: LoopWebcamArgs) {
         )
       : {}
 
+    // detect jaw landmarks
+    let jawLandmarkResult: JawLandmarkerResult = jawModel
+      ? await detectJawLandmarks(
+          jawModel,
+          faceLandmarkResult,
+          buffer_canvas,
+          buffer_canvas,
+        )
+      : {}
+
     startTimeMs ||= performance.now()
 
-    let result = calcActionScore({
-      action_id: args.action_id,
-      faceLandmarkResult,
-      tongueLandmarkResult,
-    })
-    let { score } = result
+    let actionContext: ActionContext = {
+      faceLandmarks: faceLandmarkResult.faceLandmarks[0],
+      faceBlendshapes: faceLandmarkResult.faceBlendshapes[0],
+      tongueLandmark: tongueLandmarkResult,
+      jawLandmark: jawLandmarkResult,
+    }
+
+    // TODO default score to null instead of zero
+    let score = actionContext.faceLandmarks
+      ? calcActionScore({
+          action_id: args.action_id,
+          context: actionContext,
+        }).score
+      : 0
 
     // store into buffer
     let currentTimeMs = performance.now()
@@ -518,6 +564,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
 
     drawTongueLandmarks(tongueLandmarkResult, {
+      canvas,
+      context,
+      drawingUtils,
+    })
+
+    drawJawLandmarks(jawLandmarkResult, {
       canvas,
       context,
       drawingUtils,
