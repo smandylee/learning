@@ -61,6 +61,7 @@ export type ActionFormula = {
   active?: boolean
   is_jaw?: boolean
   is_tongue?: boolean
+  in_review?: boolean
 }
 
 export type ActionContext = {
@@ -118,13 +119,30 @@ const tongueTipLine: Omit<Line, 'calc_lines'> = {
   name: 'tongue tip line',
   opacity: 1,
   width: 0.5,
-  color: '#FF0000',
+  color: '#00FFFF',
+}
+
+const lipMiddleVerticalLine: Line = {
+  name: 'lip middle vertical line',
+  opacity: 1,
+  width: 0.25,
+  color: '#FFFF00',
+  segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
+}
+
+const lipMiddleHorizontalLine: Line = {
+  name: 'lip middle horizontal line',
+  opacity: 1,
+  width: 0.25,
+  color: '#FFFF00',
+  segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
 }
 
 export const ActionFormula = {
   // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
   // let baseLength = (jawLength + philtrumLength) / 2
   open_mouth_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Open jaw wide',
     description:
@@ -163,6 +181,7 @@ export const ActionFormula = {
   // v2 used faceBlendShape
   // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
   open_mouth_v2: {
+    in_review: false,
     version: 'v2',
     action_name: 'Open jaw wide',
     description: 'using faceBlendShape',
@@ -176,6 +195,7 @@ export const ActionFormula = {
   },
 
   open_mouth_v3: {
+    in_review: false,
     version: 'v3',
     action_name: 'Open jaw wide',
     description:
@@ -209,6 +229,7 @@ export const ActionFormula = {
   },
 
   open_mouth_v4: {
+    in_review: false,
     version: 'v4',
     action_name: 'Open jaw wide',
     description:
@@ -235,6 +256,7 @@ export const ActionFormula = {
 
   // using custom jaw detection model
   open_mouth_v5: {
+    in_review: true,
     version: 'v5',
     action_name: 'Open jaw wide',
     description:
@@ -270,6 +292,7 @@ export const ActionFormula = {
   //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
   //     : 0
   jaw_left_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Jaw left',
     description:
@@ -319,6 +342,7 @@ export const ActionFormula = {
     },
   },
   jaw_right_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Jaw right',
     description:
@@ -368,6 +392,7 @@ export const ActionFormula = {
     },
   },
   jaw_left_v2: {
+    in_review: false,
     version: 'v2',
     action_name: 'Jaw left',
     description: 'using faceBlendShape',
@@ -379,6 +404,7 @@ export const ActionFormula = {
     },
   },
   jaw_right_v2: {
+    in_review: false,
     version: 'v2',
     action_name: 'Jaw right',
     description: 'using faceBlendShape',
@@ -390,6 +416,7 @@ export const ActionFormula = {
     },
   },
   jaw_left_v4: {
+    in_review: false,
     version: 'v4',
     action_name: 'Jaw left',
     description:
@@ -415,6 +442,7 @@ export const ActionFormula = {
     },
   },
   jaw_right_v4: {
+    in_review: false,
     version: 'v4',
     action_name: 'Jaw right',
     description:
@@ -440,6 +468,7 @@ export const ActionFormula = {
     },
   },
   jaw_left_v5: {
+    in_review: false,
     version: 'v5',
     action_name: 'Jaw left',
     description:
@@ -469,6 +498,7 @@ export const ActionFormula = {
     },
   },
   jaw_right_v5: {
+    in_review: false,
     version: 'v5',
     action_name: 'Jaw right',
     description:
@@ -501,6 +531,7 @@ export const ActionFormula = {
   // let score = mouthWidth / outerCheekDistance
   // let version = 'v1'
   lip_retraction_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Lip retraction',
     description: 'use the cheek distance and the mouth width',
@@ -534,6 +565,7 @@ export const ActionFormula = {
   // use the eye distance and the mouth width
   //let score = mouthWidth / innerEyeDistance
   lip_retraction_v4: {
+    in_review: true,
     version: 'v4',
     action_name: 'Lip retraction',
     description: 'use the eye distance and the mouth width',
@@ -562,6 +594,7 @@ export const ActionFormula = {
   //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
   // let version = 'v1'
   lip_protrusion_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Lip protrusion',
     description:
@@ -623,6 +656,7 @@ export const ActionFormula = {
   },
 
   lip_protrusion_v2: {
+    in_review: false,
     version: 'v2',
     action_name: 'Lip protrusion',
     description: 'using faceBlendShape',
@@ -636,6 +670,7 @@ export const ActionFormula = {
   // pout v4
   // use the eye distance and lipProtrusion
   lip_protrusion_v4: {
+    in_review: true,
     version: 'v4',
     action_name: 'Lip protrusion',
     description:
@@ -662,6 +697,7 @@ export const ActionFormula = {
   },
 
   frown_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Frowning',
     description: 'using faceBlendShape',
@@ -674,6 +710,7 @@ export const ActionFormula = {
 
   // use the eye distance and the elbrow distance
   frown_v4: {
+    in_review: false,
     version: 'v4',
     action_name: 'Frowning',
     description: 'use the eye distance and the eyebrow distance',
@@ -699,6 +736,7 @@ export const ActionFormula = {
   },
 
   puff_cheek_v1: {
+    in_review: false,
     version: 'v1',
     action_name: 'Puff Cheek',
     description: 'using faceBlendShape',
@@ -710,6 +748,7 @@ export const ActionFormula = {
   },
 
   puff_cheek_v2: {
+    in_review: false,
     version: 'v2',
     action_name: 'Puff Cheek',
     description: 'using the sum of surface area of left and right cheek',
@@ -743,6 +782,7 @@ export const ActionFormula = {
   // use the eye distance and the cheek square
   // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
   puff_cheek_v4: {
+    in_review: false,
     version: 'v4',
     action_name: 'Puff Cheek',
     description:
@@ -785,6 +825,7 @@ export const ActionFormula = {
   },
 
   tongue_left_t1: {
+    in_review: false,
     version: 't1',
     action_name: 'Tongue Left',
     description:
@@ -818,6 +859,7 @@ export const ActionFormula = {
   },
 
   tongue_right_t1: {
+    in_review: false,
     version: 't1',
     action_name: 'Tongue Right',
     description:
@@ -851,6 +893,7 @@ export const ActionFormula = {
   },
 
   tongue_up_t2: {
+    in_review: true,
     version: 't2',
     action_name: 'Tongue Up',
     description:
@@ -902,6 +945,7 @@ export const ActionFormula = {
   },
 
   tongue_down_t2: {
+    in_review: true,
     version: 't2',
     action_name: 'Tongue Down',
     description:
@@ -953,6 +997,7 @@ export const ActionFormula = {
   },
 
   tongue_left_t2: {
+    in_review: true,
     version: 't2',
     action_name: 'Tongue Left',
     description:
@@ -1001,6 +1046,7 @@ export const ActionFormula = {
   },
 
   tongue_right_t2: {
+    in_review: true,
     version: 't2',
     action_name: 'Tongue Right',
     description:
@@ -1048,11 +1094,13 @@ export const ActionFormula = {
   },
 
   tongue_left_t3: {
+    in_review: true,
     version: 't3',
     action_name: 'Tongue Left',
     description:
       'Calculate tongue leftward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
+      lipMiddleVerticalLine,
       {
         ...tongueTipLine,
         calc_lines(faceLandmarks, tongueLandmarkResult) {
@@ -1094,11 +1142,13 @@ export const ActionFormula = {
   },
 
   tongue_right_t3: {
+    in_review: true,
     version: 't3',
     action_name: 'Tongue Right',
     description:
       'Calculate tongue rightward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
+      lipMiddleVerticalLine,
       {
         ...tongueTipLine,
         calc_lines(faceLandmarks, tongueLandmarkResult) {
@@ -1140,11 +1190,13 @@ export const ActionFormula = {
   },
 
   tongue_up_t3: {
+    in_review: true,
     version: 't3',
     action_name: 'Tongue Up',
     description:
       'Calculate tongue upward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
+      lipMiddleHorizontalLine,
       {
         ...tongueTipLine,
         calc_lines(faceLandmarks, tongueLandmarkResult) {
@@ -1183,11 +1235,14 @@ export const ActionFormula = {
   },
 
   tongue_down_t3: {
+    in_review: true,
     version: 't3',
     action_name: 'Tongue Down',
     description:
       'Calculate tongue downward movement using a combination of tongue tip position relative to mouth corners and inner eye corners',
     lines: [
+      lipMiddleHorizontalLine,
+      lipMiddleVerticalLine,
       {
         ...tongueTipLine,
         calc_lines(faceLandmarks, tongueLandmarkResult) {

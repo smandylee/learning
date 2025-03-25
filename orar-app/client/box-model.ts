@@ -172,7 +172,7 @@ export function drawBoxLandmarks(
       {
         color: '#00FFFF' + mouthAlpha,
         fillColor: 'transparent',
-        lineWidth: 2,
+        // lineWidth: 4,
       },
     )
   }
