@@ -94,14 +94,10 @@ function reset_score(args: {
     deleteSnapshot(score_max_file_id)
     deleteSnapshot(score_min_file_id)
   }
-
-  // reset sample
-  sample.no_score = null
-  sample.frames = null
 }
 
 function discard_subjects_not_included_in_main_study() {
-  let samples = filter(proxy.action_sample, { no_score: notNull })
+  let samples = proxy.action_sample
   for (let sample of samples) {
     let demographic = proxy.sampler_demographic[sample.sampler_id!]
     if (demographic?.inclusion_in_main_study == 'yes') continue
@@ -111,7 +107,7 @@ function discard_subjects_not_included_in_main_study() {
 }
 
 function discard_non_final_samples() {
-  let samples = filter(proxy.action_sample, { no_score: notNull })
+  let samples = proxy.action_sample
   let groups = groupFinalSamples(samples)
   for (let rows of groups) {
     let final = getFinalSamples(rows)
