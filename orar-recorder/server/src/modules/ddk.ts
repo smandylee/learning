@@ -7,7 +7,7 @@ import {
   select_action_for_analysis,
 } from '../final-video'
 import { proxy } from '../proxy'
-import { find } from 'better-sqlite3-proxy'
+import { find, seedRow } from 'better-sqlite3-proxy'
 import { getVideoPath } from '../sample'
 import { startTimer } from '@beenotung/tslib/timer'
 
@@ -88,6 +88,7 @@ defAPI('GET', '/ddk/samples', {
   outputParser: object({
     samples: array(
       object({
+        action_sample_id: id(),
         sampler_code: string(),
         is_healthy_normal: nullable(string()),
         total_times: nullable(int()),
@@ -118,6 +119,7 @@ defAPI('GET', '/ddk/samples', {
       let demographic = proxy.sampler_demographic[row!.sampler_id]
       let file = proxy.file[row.file_id]
       samples.push({
+        action_sample_id: row!.action_sample_id,
         sampler_code: sampler.code,
         is_healthy_normal: demographic!.is_healthy_normal || null,
         total_times: sample?.total_times || null,
@@ -137,8 +139,24 @@ defAPI('POST', '/ddk/sample', {
       action_sample_id: id(),
       total_times: int(),
       correct_times: int(),
+      checker: string({ nonEmpty: true }),
     }),
   }),
+  outputParser: object({}),
+  jwt: true,
+  role: 'admin',
+  async fn(input) {
+    seedRow(
+      proxy.ddk_sample_score,
+      { action_sample_id: input.body.action_sample_id },
+      {
+        total_times: input.body.total_times,
+        correct_times: input.body.correct_times,
+        checker: input.body.checker,
+      },
+    )
+    return {}
+  },
 })
 
 ddkModule.saveSDK()

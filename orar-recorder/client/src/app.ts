@@ -144,7 +144,7 @@ import {
   drawJawLandmarks,
   JawLandmarkerResult,
 } from './jaw-landmarker'
-import { getDDKActionList, getDDKSampleList } from './api/ddk'
+import { getDDKActionList, getDDKSampleList, saveDDKSample } from './api/ddk'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -1374,6 +1374,8 @@ cameraControlBtn.addEventListener('click', () => {
   let canvas = querySelector('#checkDDKChart') as HTMLCanvasElement
   let context = canvas.getContext('2d')!
 
+  let checker = querySelector('.check-ddk--checker') as HTMLInputElement
+
   let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
   let abortController = new AbortController()
 
@@ -1424,8 +1426,35 @@ cameraControlBtn.addEventListener('click', () => {
           totalTimes.value = String(sample.total_times || '')
           correctTimes.value = String(sample.correct_times || '')
 
+          function toNumber(value: string, field: string) {
+            if (value == '0') return 0
+            let val = +value
+            if (val) return val
+            throw new Error(`missing ${field}`)
+          }
+
           // TODO save to server
-          saveButton.onclick = () => {}
+          saveButton.onclick = async () => {
+            setButtonText(saveButton, 'Saving')
+            try {
+              if (!checker.value) throw 'missing checker (your name)'
+              await saveDDKSample({
+                body: {
+                  action_sample_id: sample.action_sample_id,
+                  total_times: toNumber(totalTimes.value, 'total times'),
+                  correct_times: toNumber(correctTimes.value, 'correct times'),
+                  checker: checker.value,
+                },
+              })
+              setButtonText(saveButton, 'Saved')
+            } catch (error) {
+              showError({
+                title: 'Failed to save DDK sample',
+                message: String(error),
+              })
+              setButtonText(saveButton, 'Save')
+            }
+          }
 
           // TODO play audio and show chart
           playButton.onclick = async () => {

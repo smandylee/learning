@@ -109,6 +109,7 @@ export type DdkSampleScore = {
   action_sample?: ActionSample
   total_times: number
   correct_times: number
+  checker: null | string
 }
 
 export type ActionSampleNoScore = {

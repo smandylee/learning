@@ -31,6 +31,7 @@ export type GetDDKSampleListInput = {
 }
 export type GetDDKSampleListOutput = {
   samples: Array<{
+    action_sample_id: number
     sampler_code: string
     is_healthy_normal: null | string
     total_times: null | number
@@ -48,6 +49,7 @@ export type SaveDDKSampleInput = {
     action_sample_id: number
     total_times: number
     correct_times: number
+    checker: string
   }
 }
 export type SaveDDKSampleOutput = {

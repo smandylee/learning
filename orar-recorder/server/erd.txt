@@ -122,6 +122,7 @@ id integer PK
 action_sample_id integer FK >0- action_sample.id
 total_times integer
 correct_times integer
+checker text NULL
 
 
 action_sample_no_score
