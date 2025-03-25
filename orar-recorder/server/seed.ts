@@ -8,6 +8,8 @@ import { env } from './src/env'
 import { get_word } from './src/word'
 import { migrateLog } from './src/log-store'
 
+let sheetFilename = './List of tasks for ORAR v1.4.xlsx'
+
 let excelRowParser = object({
   'old order': optional(int()),
   'new order': int(),
@@ -17,11 +19,6 @@ let excelRowParser = object({
   'Duration (seconds)': number(),
   'Voice only?': values(['YES' as const, 'NO' as const]),
 })
-
-const workbook = xlsx.readFile('./List of tasks for ORAR v1.4.xlsx')
-
-const sheetName = workbook.SheetNames[0]
-const worksheet = workbook.Sheets[sheetName]
 
 let fix_video_extname = db.prepare(/* sql */ `
 update file
@@ -163,6 +160,11 @@ async function main() {
   }
 
   mkdirSync('uploads/action', { recursive: true })
+
+  let workbook = xlsx.readFile(sheetFilename)
+
+  let sheetName = workbook.SheetNames[0]
+  let worksheet = workbook.Sheets[sheetName]
 
   const rows = xlsx.utils.sheet_to_json(worksheet)
   db.transaction(() => {
