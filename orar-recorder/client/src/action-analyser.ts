@@ -12,111 +12,55 @@ import { JawLandmarkerResult } from './jaw-landmarker'
 
 let { abs } = Math
 
-/* mouth openness */
-/* 嘴巴开合 */
-/* Open jaw wide */
-export const OpenMouth = 1
-
-/* jaw left */
-/* 嘴巴左 */
-export const JawLeft = 2
-
-/* jaw right */
-/* 嘴巴右 */
-export const JawRight = 3
-
-/* grin */
-/* 咧嘴 */
-/* Lip retraction */
-export const Grin = 4
-
-/* pout */
-/* 撅嘴 */
-/* Lip protrusion */
-export const Pout = 5
-
-/* frown */
-/* 皱眉 */
-/* Frowning */
-export const Frown = 6
-
-/* Puff Cheek */
-/* 鼓腮 */
-export const PuffCheek = 7
-
-/* Tongue Up */
-/* 舌头向上 */
-export const TongueUp = 8
-
-/* Tongue Down */
-/* 舌头向下 */
-export const TongueDown = 9
-
-/* Tongue Left */
-/* 舌头左移 */
-export const TongueLeft = 10
-
-/* Tongue Right */
-/* 舌头右移 */
-export const TongueRight = 11
-
-export const DDK_Pa = 12
-
-export type ActionId =
-  | typeof OpenMouth
-  | typeof JawLeft
-  | typeof JawRight
-  | typeof Grin
-  | typeof Pout
-  | typeof Frown
-  | typeof PuffCheek
-  | typeof TongueUp
-  | typeof TongueDown
-  | typeof TongueLeft
-  | typeof TongueRight
-  | typeof DDK_Pa
-
-export function actionClassify(action_id: ActionId) {
-  switch (action_id) {
-    case OpenMouth:
-    case JawLeft:
-    case JawRight:
-      return 'jaw' as const
-    case TongueUp:
-    case TongueDown:
-    case TongueLeft:
-    case TongueRight:
-      return 'tongue' as const
-    default:
-      return 'face' as const
-  }
-}
-
 const RegionIndex = {
   right_cheek: [36, 205, 187, 192, 135, 169, 210, 202, 212, 186, 92, 165, 203],
   left_cheek: [423, 426, 322, 410, 287, 422, 430, 434, 416, 411, 425, 266],
 }
 export const FaceLandmarkerRegionIndex = RegionIndex
 
+export type ActionName =
+  | 'Face at rest'
+  | 'Frowning'
+  | 'Open jaw wide'
+  | 'Jaw left'
+  | 'Jaw right'
+  | 'Lip protrusion'
+  | 'Lip retraction'
+  | 'Puff Cheek'
+  | 'Tongue Up'
+  | 'Tongue Down'
+  | 'Tongue Left'
+  | 'Tongue Right'
+  | 'DDK (pa)'
+  | 'DDK (ta)'
+  | 'DDK (ka)'
+  | 'DDK (pataka)'
+
+export function actionClassify(actionName: ActionName) {
+  switch (actionName) {
+    case 'Open jaw wide':
+    case 'Jaw left':
+    case 'Jaw right':
+      return 'jaw' as const
+    case 'Tongue Up':
+    case 'Tongue Down':
+    case 'Tongue Left':
+    case 'Tongue Right':
+      return 'tongue' as const
+    default:
+      return 'face' as const
+  }
+}
+
 export type ActionFormula = {
-  action_id: ActionId
   version: string
-  action_name:
-    | 'Frowning'
-    | 'Open jaw wide'
-    | 'Jaw left'
-    | 'Jaw right'
-    | 'Lip protrusion'
-    | 'Lip retraction'
-    | 'Puff Cheek'
-    | 'Tongue Up'
-    | 'Tongue Down'
-    | 'Tongue Left'
-    | 'Tongue Right'
+  action_name: ActionName
   description: string
   lines: Line[]
   calcScore(context: ActionContext): number
   active?: boolean
+  is_jaw?: boolean
+  is_tongue?: boolean
 }
 
 export type ActionContext = {
@@ -181,7 +125,6 @@ export const ActionFormula = {
   // use inside mouth height and mouthpiece(philtrum+mouth+jaw) length
   // let baseLength = (jawLength + philtrumLength) / 2
   open_mouth_v1: {
-    action_id: OpenMouth,
     version: 'v1',
     action_name: 'Open jaw wide',
     description:
@@ -220,7 +163,6 @@ export const ActionFormula = {
   // v2 used faceBlendShape
   // reference: https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/2928266-mouthclose
   open_mouth_v2: {
-    action_id: OpenMouth,
     version: 'v2',
     action_name: 'Open jaw wide',
     description: 'using faceBlendShape',
@@ -234,7 +176,6 @@ export const ActionFormula = {
   },
 
   open_mouth_v3: {
-    action_id: OpenMouth,
     version: 'v3',
     action_name: 'Open jaw wide',
     description:
@@ -268,7 +209,6 @@ export const ActionFormula = {
   },
 
   open_mouth_v4: {
-    action_id: OpenMouth,
     version: 'v4',
     action_name: 'Open jaw wide',
     description:
@@ -295,7 +235,6 @@ export const ActionFormula = {
 
   // using custom jaw detection model
   open_mouth_v5: {
-    action_id: OpenMouth,
     version: 'v5',
     action_name: 'Open jaw wide',
     description:
@@ -310,6 +249,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_jaw: true,
     calcScore({ faceLandmarks }) {
       // TODO use the jaw model to get the jaw bottom
       let philtrumTop_to_jawBottom = calcDistance(
@@ -330,7 +270,6 @@ export const ActionFormula = {
   //     ? abs(rightCheekDistance - leftCheekDistance) / outerCheekDistance
   //     : 0
   jaw_left_v1: {
-    action_id: JawLeft,
     version: 'v1',
     action_name: 'Jaw left',
     description:
@@ -380,7 +319,6 @@ export const ActionFormula = {
     },
   },
   jaw_right_v1: {
-    action_id: JawRight,
     version: 'v1',
     action_name: 'Jaw right',
     description:
@@ -430,7 +368,6 @@ export const ActionFormula = {
     },
   },
   jaw_left_v2: {
-    action_id: JawLeft,
     version: 'v2',
     action_name: 'Jaw left',
     description: 'using faceBlendShape',
@@ -442,7 +379,6 @@ export const ActionFormula = {
     },
   },
   jaw_right_v2: {
-    action_id: JawRight,
     version: 'v2',
     action_name: 'Jaw right',
     description: 'using faceBlendShape',
@@ -454,7 +390,6 @@ export const ActionFormula = {
     },
   },
   jaw_left_v4: {
-    action_id: JawLeft,
     version: 'v4',
     action_name: 'Jaw left',
     description:
@@ -480,7 +415,6 @@ export const ActionFormula = {
     },
   },
   jaw_right_v4: {
-    action_id: JawRight,
     version: 'v4',
     action_name: 'Jaw right',
     description:
@@ -506,7 +440,6 @@ export const ActionFormula = {
     },
   },
   jaw_left_v5: {
-    action_id: JawLeft,
     version: 'v5',
     action_name: 'Jaw left',
     description:
@@ -536,7 +469,6 @@ export const ActionFormula = {
     },
   },
   jaw_right_v5: {
-    action_id: JawRight,
     version: 'v5',
     action_name: 'Jaw right',
     description:
@@ -569,7 +501,6 @@ export const ActionFormula = {
   // let score = mouthWidth / outerCheekDistance
   // let version = 'v1'
   lip_retraction_v1: {
-    action_id: Grin,
     version: 'v1',
     action_name: 'Lip retraction',
     description: 'use the cheek distance and the mouth width',
@@ -603,7 +534,6 @@ export const ActionFormula = {
   // use the eye distance and the mouth width
   //let score = mouthWidth / innerEyeDistance
   lip_retraction_v4: {
-    action_id: Grin,
     version: 'v4',
     action_name: 'Lip retraction',
     description: 'use the eye distance and the mouth width',
@@ -632,7 +562,6 @@ export const ActionFormula = {
   //   1 - (insideMouthHeight * insideMouthWidth) / (mouthWidth * mouthHeight)
   // let version = 'v1'
   lip_protrusion_v1: {
-    action_id: Pout,
     version: 'v1',
     action_name: 'Lip protrusion',
     description:
@@ -694,7 +623,6 @@ export const ActionFormula = {
   },
 
   lip_protrusion_v2: {
-    action_id: Pout,
     version: 'v2',
     action_name: 'Lip protrusion',
     description: 'using faceBlendShape',
@@ -708,7 +636,6 @@ export const ActionFormula = {
   // pout v4
   // use the eye distance and lipProtrusion
   lip_protrusion_v4: {
-    action_id: Pout,
     version: 'v4',
     action_name: 'Lip protrusion',
     description:
@@ -735,7 +662,6 @@ export const ActionFormula = {
   },
 
   frown_v1: {
-    action_id: Frown,
     version: 'v1',
     action_name: 'Frowning',
     description: 'using faceBlendShape',
@@ -748,7 +674,6 @@ export const ActionFormula = {
 
   // use the eye distance and the elbrow distance
   frown_v4: {
-    action_id: Frown,
     version: 'v4',
     action_name: 'Frowning',
     description: 'use the eye distance and the eyebrow distance',
@@ -774,7 +699,6 @@ export const ActionFormula = {
   },
 
   puff_cheek_v1: {
-    action_id: PuffCheek,
     version: 'v1',
     action_name: 'Puff Cheek',
     description: 'using faceBlendShape',
@@ -786,7 +710,6 @@ export const ActionFormula = {
   },
 
   puff_cheek_v2: {
-    action_id: PuffCheek,
     version: 'v2',
     action_name: 'Puff Cheek',
     description: 'using the sum of surface area of left and right cheek',
@@ -820,7 +743,6 @@ export const ActionFormula = {
   // use the eye distance and the cheek square
   // let score = (rightCheekSpace + leftCheekSpace) / innerEyeDistance
   puff_cheek_v4: {
-    action_id: PuffCheek,
     version: 'v4',
     action_name: 'Puff Cheek',
     description:
@@ -863,7 +785,6 @@ export const ActionFormula = {
   },
 
   tongue_left_t1: {
-    action_id: TongueLeft,
     version: 't1',
     action_name: 'Tongue Left',
     description:
@@ -881,6 +802,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return 0
       let tongueFarEyeDistance = calcDistance(
@@ -896,7 +818,6 @@ export const ActionFormula = {
   },
 
   tongue_right_t1: {
-    action_id: TongueRight,
     version: 't1',
     action_name: 'Tongue Right',
     description:
@@ -914,6 +835,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return 0
       let tongueFarEyeDistance = calcDistance(
@@ -929,7 +851,6 @@ export const ActionFormula = {
   },
 
   tongue_up_t2: {
-    action_id: TongueUp,
     version: 't2',
     action_name: 'Tongue Up',
     description:
@@ -949,6 +870,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
       let eye_midpoint = calcMidpoint(
@@ -980,7 +902,6 @@ export const ActionFormula = {
   },
 
   tongue_down_t2: {
-    action_id: TongueDown,
     version: 't2',
     action_name: 'Tongue Down',
     description:
@@ -1000,6 +921,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
       let eye_midpoint = calcMidpoint(
@@ -1031,7 +953,6 @@ export const ActionFormula = {
   },
 
   tongue_left_t2: {
-    action_id: TongueLeft,
     version: 't2',
     action_name: 'Tongue Left',
     description:
@@ -1051,6 +972,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1079,7 +1001,6 @@ export const ActionFormula = {
   },
 
   tongue_right_t2: {
-    action_id: TongueRight,
     version: 't2',
     action_name: 'Tongue Right',
     description:
@@ -1099,6 +1020,7 @@ export const ActionFormula = {
       },
       innerEyeCornerLine,
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1126,7 +1048,6 @@ export const ActionFormula = {
   },
 
   tongue_left_t3: {
-    action_id: TongueLeft,
     version: 't3',
     action_name: 'Tongue Left',
     description:
@@ -1145,6 +1066,7 @@ export const ActionFormula = {
         },
       },
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1172,7 +1094,6 @@ export const ActionFormula = {
   },
 
   tongue_right_t3: {
-    action_id: TongueRight,
     version: 't3',
     action_name: 'Tongue Right',
     description:
@@ -1191,6 +1112,7 @@ export const ActionFormula = {
         },
       },
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1218,7 +1140,6 @@ export const ActionFormula = {
   },
 
   tongue_up_t3: {
-    action_id: TongueUp,
     version: 't3',
     action_name: 'Tongue Up',
     description:
@@ -1237,6 +1158,7 @@ export const ActionFormula = {
         },
       },
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1261,7 +1183,6 @@ export const ActionFormula = {
   },
 
   tongue_down_t3: {
-    action_id: TongueDown,
     version: 't3',
     action_name: 'Tongue Down',
     description:
@@ -1280,6 +1201,7 @@ export const ActionFormula = {
         },
       },
     ],
+    is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
 
@@ -1308,21 +1230,26 @@ export function lookupActionFormula(args: {
   action_name: string
   version: string
 }) {
-  return Object.values(ActionFormula).find(
-    formula =>
-      formula.action_name == args.action_name &&
-      formula.version == args.version,
+  let { action_name, version } = args
+  let formula = Object.values(ActionFormula).find(
+    formula => formula.action_name == action_name && formula.version == version,
   )
+  if (!formula) {
+    throw new Error(
+      `no formula for action name: ${action_name}, version: ${version}`,
+    )
+  }
+  return formula
 }
 
 export function calcActionScore(args: {
-  action_id: ActionId
+  action_name: ActionName
   context: ActionContext
-}): { score: number; action_id: number; version: string } {
-  let { action_id, context } = args
+}): { score: number; action_name: ActionName; version: string } {
+  let { action_name, context } = args
 
   let formulas = Object.values(ActionFormula).filter(
-    formula => formula.action_id == action_id,
+    formula => formula.action_name == action_name,
   )
   let formula =
     formulas.length == 1
@@ -1330,10 +1257,10 @@ export function calcActionScore(args: {
       : formulas.find(formula => 'active' in formula && formula.active)
   if (formula) {
     let score = formula.calcScore(context)
-    return { score, action_id: formula.action_id, version: formula.version }
+    return { score, action_name: formula.action_name, version: formula.version }
   }
 
-  throw new Error(`no formula for action id: ${action_id}`)
+  throw new Error(`no formula for action name: ${action_name}`)
 }
 
 function calcMidpoint(

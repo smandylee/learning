@@ -4064,6 +4064,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
 }
 
 if (is_local && !location.search.includes('mode=')) {
-  // scoreAnalysisBtn.onclick(null as any)
-  checkDDKBtn.onclick(null as any)
+  scoreAnalysisBtn.onclick(null as any)
+  // checkDDKBtn.onclick(null as any)
 }

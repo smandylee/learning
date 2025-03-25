@@ -99,11 +99,19 @@ export type ActionSample = {
   remark: null | string
   upload_time: number
   mark_final_time: null | number
-  no_score: null | boolean
-  frames: null | number
-  fps: null | number
   z_score: null | number
   wrong_video_time: null | number
+}
+
+export type ActionSampleNoScore = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  action_id: null | number
+  action?: Action
+  version: string
+  frames: null | number
+  fps: null | number
 }
 
 export type ActionSampleScore = {
@@ -450,6 +458,7 @@ export type DBProxy = {
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
+  action_sample_no_score: ActionSampleNoScore[]
   action_sample_score: ActionSampleScore[]
   action_sample_no_confidence: ActionSampleNoConfidence[]
   action_sample_confidence: ActionSampleConfidence[]
@@ -511,6 +520,11 @@ export let proxy = proxySchema<DBProxy>({
       ['device', { field: 'device_id', table: 'device' }],
       ['file', { field: 'file_id', table: 'file' }],
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
+      ['action', { field: 'action_id', table: 'action' }],
+    ],
+    action_sample_no_score: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
       ['action', { field: 'action_id', table: 'action' }],
     ],
     action_sample_score: [

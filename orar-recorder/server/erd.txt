@@ -112,11 +112,18 @@ action_id integer FK >0- action.id
 remark text NULL
 upload_time integer
 mark_final_time integer NULL
-no_score boolean NULL
-frames integer NULL
-fps real NULL
 z_score real NULL
 wrong_video_time integer NULL
+
+
+action_sample_no_score
+----------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+action_id integer NULL FK >0- action.id
+version text
+frames integer NULL
+fps real NULL
 
 
 action_sample_score
