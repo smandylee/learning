@@ -96,7 +96,12 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
+import {
+  detectFaceLandmarks,
+  drawFaceLandmarks,
+  drawMediapipeJawLandmarks,
+  drawMediapipeMouthLandmarks,
+} from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 import './confidence-analyser'
@@ -1180,20 +1185,26 @@ cameraControlBtn.addEventListener('click', () => {
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            let only_face = !tongueLandmarker && !jawLandmarker
-
-            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
-              opacity: opacity * (only_face ? 1.0 : 0.6),
-            })
-
             if (tongueLandmarker) {
+              drawMediapipeMouthLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
               drawTongueLandmarks(tongueLandmarkerResult, drawingContext, {
                 opacity,
               })
             }
 
             if (jawLandmarker) {
+              drawMediapipeJawLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
               drawJawLandmarks(jawLandmarkerResult, drawingContext, {
+                opacity,
+              })
+            }
+
+            if (!tongueLandmarker && !jawLandmarker) {
+              drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
                 opacity,
               })
             }
