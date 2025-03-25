@@ -23,3 +23,19 @@ export function format_time_to_am_pm(time: string): string {
 
   return `${H}:${d2(M)}:${d2(S)} ${am_pm}`
 }
+
+export function formatActionNameForFilename(action_name: string) {
+  return action_name
+    .replaceAll('(', ' ')
+    .replaceAll('（', ' ')
+    .replaceAll(')', ' ')
+    .replaceAll('）', ' ')
+    .replaceAll('/', ' ')
+    .replaceAll(';', ' ')
+    .replaceAll('；', ' ')
+    .trim()
+    .replaceAll(' ', '-')
+    .replaceAll('--', '-')
+    .replaceAll('--', '-')
+    .toLowerCase()
+}

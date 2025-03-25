@@ -7,8 +7,9 @@ import { filter, find, seedRow, truncate } from 'better-sqlite3-proxy'
 import { env } from './src/env'
 import { get_word } from './src/word'
 import { migrateLog } from './src/log-store'
-import { renameFile } from './src/uploads'
-import { formatActionNameForFilename } from './src/modules/action'
+import { renameFile } from './src/fs'
+import { formatActionNameForFilename } from './src/format'
+import { startTimer } from '@beenotung/tslib'
 
 let sheetFilename = './List of tasks for ORAR v1.4.xlsx'
 
@@ -33,7 +34,9 @@ async function main() {
 
   // add action_id for action_sample_score, to allow multi formula versions for face-at-rest videos
   db.transaction(() => {
+    let timer = startTimer('patch action_id')
     let rows = filter(proxy.action_sample_score, { action_id: null })
+    timer.setEstimateProgress(rows.length)
     for (let row of rows) {
       let filename = row.action_sample!.file!.filename
       let action_name = formatActionNameForFilename(
@@ -51,7 +54,9 @@ async function main() {
         'uploads/sample',
         `${filename}-${action_name}-${version}-max.jpg`,
       )
+      timer.tick()
     }
+    timer.end()
   })()
 
   //對於病人的初始狀況進行評估，通過醫療數據對其健康狀況進行預處理

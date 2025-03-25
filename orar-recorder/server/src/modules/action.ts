@@ -28,12 +28,12 @@ import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
 import { average, max, median, min } from '@beenotung/tslib/array'
-import { renameFile } from '../uploads'
+import { renameFile } from '../fs'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
 import { calcFileChecksum } from '../fs'
 import { getVideoPath } from '../sample'
 import { select_action_for_analysis } from '../final-video'
-
+import { formatActionNameForFilename } from '../format'
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
 
@@ -831,22 +831,6 @@ defAPI('GET', '/actions/score/analysis', {
     }
   },
 })
-
-export function formatActionNameForFilename(action_name: string) {
-  return action_name
-    .replaceAll('(', ' ')
-    .replaceAll('（', ' ')
-    .replaceAll(')', ' ')
-    .replaceAll('）', ' ')
-    .replaceAll('/', ' ')
-    .replaceAll(';', ' ')
-    .replaceAll('；', ' ')
-    .trim()
-    .replaceAll(' ', '-')
-    .replaceAll('--', '-')
-    .replaceAll('--', '-')
-    .toLowerCase()
-}
 
 /* for local video analysis */
 defAPI('POST', '/actions/score', {
