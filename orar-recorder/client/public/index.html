@@ -71,6 +71,10 @@
         gap: 0.5rem;
         margin-top: 1rem;
       }
+      .check-ddk--table-container {
+        max-height: 30rem;
+        overflow: auto;
+      }
       .check-ddk--container table {
         text-align: center;
       }
@@ -83,6 +87,9 @@
       }
       .check-ddk--container tr.active {
         background-color: lightcyan;
+      }
+      .check-ddk--sampler {
+        white-space: break-spaces;
       }
       #checkDDKChart {
         outline: 1px solid red;
@@ -1313,7 +1320,7 @@
           </button>
         </div>
         <div class="check-ddk--container">
-          <div>
+          <div class="check-ddk--table-container">
             <table>
               <thead>
                 <tr>
@@ -1325,7 +1332,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>001</td>
+                  <td class="check-ddk--sampler">001<br />stroke</td>
                   <td>
                     <input class="check-ddk--total-times" inputmode="numeric" />
                   </td>

@@ -75,16 +75,24 @@ export function getSpectrogramData(
   return spectrogramData
 }
 
-export async function drawSpectrogram(inputs: {
+export function drawSpectrogram(inputs: {
   audioData: Float32Array
   windowSize: number
   hopSize: number
   maxFrequency: number
   canvas: HTMLCanvasElement
+  context: CanvasRenderingContext2D
   abortSignal?: AbortSignal
 }) {
-  let { audioData, windowSize, hopSize, maxFrequency, canvas, abortSignal } =
-    inputs
+  let {
+    audioData,
+    windowSize,
+    hopSize,
+    maxFrequency,
+    canvas,
+    context,
+    abortSignal,
+  } = inputs
 
   let frameCount = Math.floor((audioData.length - windowSize) / hopSize) + 1
   let frequencyBinCount = windowSize / 2
@@ -98,46 +106,53 @@ export async function drawSpectrogram(inputs: {
   canvas.width = frameCount
   canvas.height = maxFrequency
 
-  let context = canvas.getContext('2d')!
-
   let imageData = context.createImageData(frameCount, maxFrequency)
 
   let hammingWindow = tf.signal.hammingWindow(windowSize)
   let timer = setInterval(draw)
-  for (let x = 0; x < frameCount && !abortSignal?.aborted; x++) {
-    let frame = Math.floor((x / canvas.width) * frameCount)
-    let start = frame * hopSize
-    let end = start + windowSize
-    let frameBuffer = audioData.slice(start, end)
 
-    let windowedFrame = tf.mul(tf.tensor1d(frameBuffer), hammingWindow)
+  async function loadSpectrogram() {
+    for (let x = 0; x < frameCount && !abortSignal?.aborted; x++) {
+      let frame = Math.floor((x / canvas.width) * frameCount)
+      let start = frame * hopSize
+      let end = start + windowSize
+      let frameBuffer = audioData.slice(start, end)
 
-    let logMagnitude = tf.tidy(() => {
-      let complexFrame = tf.complex(windowedFrame, tf.zerosLike(windowedFrame))
+      let windowedFrame = tf.mul(tf.tensor1d(frameBuffer), hammingWindow)
 
-      let fft = tf.spectral.fft(complexFrame)
+      let logMagnitude = tf.tidy(() => {
+        let complexFrame = tf.complex(
+          windowedFrame,
+          tf.zerosLike(windowedFrame),
+        )
 
-      let magnitude = tf.abs(fft.slice([0], [windowSize / 2]))
+        let fft = tf.spectral.fft(complexFrame)
 
-      let logMagnitude = tf.div(tf.log1p(magnitude), log_255)
+        let magnitude = tf.abs(fft.slice([0], [windowSize / 2]))
 
-      return logMagnitude
-    })
+        let logMagnitude = tf.div(tf.log1p(magnitude), log_255)
 
-    let values = (await logMagnitude.data()) as Float32Array
-    logMagnitude.dispose()
+        return logMagnitude
+      })
 
-    for (let freq = 0; freq < maxFrequency; freq++) {
-      let y = maxFrequency - freq - 1
-      let mag = values[freq]
-      let color = Math.floor(mag * 255)
-      let index = (y * canvas.width + x) * 4
-      imageData.data[index] = color
-      imageData.data[index + 1] = color
-      imageData.data[index + 2] = color
-      imageData.data[index + 3] = 255
+      let values = (await logMagnitude.data()) as Float32Array
+      logMagnitude.dispose()
+
+      for (let freq = 0; freq < maxFrequency; freq++) {
+        let y = maxFrequency - freq - 1
+        let mag = values[freq]
+        let color = Math.floor(mag * 255)
+        let index = (y * canvas.width + x) * 4
+        imageData.data[index] = color
+        imageData.data[index + 1] = color
+        imageData.data[index + 2] = color
+        imageData.data[index + 3] = 255
+      }
     }
   }
+
+  let promise = loadSpectrogram()
+
   clearInterval(timer)
 
   function draw() {
@@ -145,6 +160,8 @@ export async function drawSpectrogram(inputs: {
   }
 
   draw()
+
+  return { draw, imageData, promise }
 }
 
 const log_255 = Math.log1p(255)
@@ -179,6 +196,7 @@ export async function init() {
     hopSize,
     maxFrequency,
     canvas,
+    context,
   })
   console.timeEnd('drawSpectrogram')
 
@@ -216,4 +234,4 @@ export function getAudioProfile(
   throw new Error(`Unsupported mode: ${mode}`)
 }
 
-init()
+// init()

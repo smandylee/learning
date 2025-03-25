@@ -116,6 +116,14 @@ z_score real NULL
 wrong_video_time integer NULL
 
 
+ddk_sample_score
+----------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+total_times integer
+correct_times integer
+
+
 action_sample_no_score
 ----------------------
 id integer PK

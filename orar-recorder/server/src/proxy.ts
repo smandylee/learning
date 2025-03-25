@@ -103,6 +103,14 @@ export type ActionSample = {
   wrong_video_time: null | number
 }
 
+export type DdkSampleScore = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  total_times: number
+  correct_times: number
+}
+
 export type ActionSampleNoScore = {
   id?: null | number
   action_sample_id: number
@@ -458,6 +466,7 @@ export type DBProxy = {
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
+  ddk_sample_score: DdkSampleScore[]
   action_sample_no_score: ActionSampleNoScore[]
   action_sample_score: ActionSampleScore[]
   action_sample_no_confidence: ActionSampleNoConfidence[]
@@ -521,6 +530,10 @@ export let proxy = proxySchema<DBProxy>({
       ['file', { field: 'file_id', table: 'file' }],
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['action', { field: 'action_id', table: 'action' }],
+    ],
+    ddk_sample_score: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
     ],
     action_sample_no_score: [
       /* foreign references */

@@ -144,6 +144,7 @@ import {
   drawJawLandmarks,
   JawLandmarkerResult,
 } from './jaw-landmarker'
+import { getDDKActionList, getDDKSampleList } from './api/ddk'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -1382,13 +1383,7 @@ cameraControlBtn.addEventListener('click', () => {
 
     checkDDKActionList.textContent = ''
 
-    // TODO get action list from server
-    let actions = [
-      { name: 'DDK (pa)', done: 1, total: 150 },
-      { name: 'DDK (ta)', done: 2, total: 150 },
-      { name: 'DDK (ka)', done: 3, total: 150 },
-      { name: 'DDK (pataka)', done: 10, total: 150 },
-    ]
+    let { actions } = await getDDKActionList({})
 
     for (let action of actions) {
       let actionItem = checkDDKActionItemTemplate.cloneNode(
@@ -1401,27 +1396,13 @@ cameraControlBtn.addEventListener('click', () => {
         `${action.name} (${action.done}/${action.total})`,
       )
       actionItem.onclick = async () => {
-        // TODO get sample list from server
-        let samples = [
-          {
-            sampler_code: '001',
-            total_times: 11,
-            correct_times: 8,
-            url: '/audios/upload-finished.mp3',
-          },
-          {
-            sampler_code: '002',
-            total_times: 12,
-            correct_times: 9,
-            url: '/audios/music.mp3',
-          },
-          { sampler_code: '003', total_times: 13, correct_times: 10 },
-          { sampler_code: '004', total_times: 14, correct_times: 11 },
-          { sampler_code: '005', total_times: 15, correct_times: 12 },
-        ]
+        let { samples } = await getDDKSampleList({
+          query: { action_id: action.id },
+        })
         checkDDKTableBody.textContent = ''
         for (let sample of samples) {
           let row = checkDDKTableRowTemplate.cloneNode(true) as HTMLElement
+          let sampler = querySelector('.check-ddk--sampler', row)
           let totalTimes = querySelector(
             '.check-ddk--total-times',
             row,
@@ -1439,6 +1420,7 @@ cameraControlBtn.addEventListener('click', () => {
             row,
           ) as HTMLButtonElement
 
+          sampler.textContent = `${sample.sampler_code}\n${sample.is_healthy_normal}`
           totalTimes.value = String(sample.total_times || '')
           correctTimes.value = String(sample.correct_times || '')
 
@@ -1454,8 +1436,34 @@ cameraControlBtn.addEventListener('click', () => {
             }
             row.classList.add('active')
 
-            audio.src = sample.url || ''
+            audio.src = sample.url
             audio.play()
+
+            canvas.onclick = event => {
+              let rect = canvas.getBoundingClientRect()
+              let progress = (event.clientX - rect.left) / rect.width
+              audio.currentTime = progress * audio.duration
+              if (audio.paused) {
+                audio.play()
+              }
+              cancelAnimationFrame(timer)
+              timer = requestAnimationFrame(drawProgress)
+            }
+
+            function drawProgress() {
+              timer = requestAnimationFrame(drawProgress)
+              let left = (audio.currentTime / audio.duration) * canvas.width
+              let top = 0
+              let width = 1
+              let height = canvas.height
+              spectrogram.draw()
+              context.fillStyle = 'red'
+              context.fillRect(left, top, width, height)
+            }
+
+            audio.onpause = () => {
+              cancelAnimationFrame(timer)
+            }
 
             let profile = getAudioProfile('low-precision')
             let { sampleRate, windowSize, hopSize, maxFrequency } = profile
@@ -1464,14 +1472,17 @@ cameraControlBtn.addEventListener('click', () => {
             let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
             let audioData = getMonoAudioData(audioBuffer)
             abortController = new AbortController()
-            await drawSpectrogram({
+            let spectrogram = drawSpectrogram({
               audioData,
               windowSize,
               hopSize,
               maxFrequency,
               canvas,
+              context,
               abortSignal: abortController.signal,
             })
+            let timer = requestAnimationFrame(drawProgress)
+            await spectrogram.promise
           }
 
           checkDDKTableBody.append(row)
@@ -4106,6 +4117,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
 }
 
 if (is_local && !location.search.includes('mode=')) {
-  scoreAnalysisBtn.onclick(null as any)
-  // checkDDKBtn.onclick(null as any)
+  // scoreAnalysisBtn.onclick(null as any)
+  checkDDKBtn.onclick(null as any)
 }
