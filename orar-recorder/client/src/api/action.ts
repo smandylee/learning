@@ -325,6 +325,7 @@ export type SaveScoreAnalysisResultInput = {
   body: {
     action_sample_id: number
     score: null | ({
+      action_id: number
       version: string
       min: number
       max: number

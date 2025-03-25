@@ -370,8 +370,10 @@ async function local_analysis(input: {
     if (!json.video) {
       break
     }
+    // TODO handle multi formula versions for face-at-rest videos
+    let action_id = json.video.action_id as ActionId
     let { score, frames, fps } = await analyzeVideo({
-      action_id: json.video.action_id as ActionId,
+      action_id,
       filename: json.video.filename,
       drawingContext: input.drawingContext,
     })
@@ -390,6 +392,7 @@ async function local_analysis(input: {
         fps,
         score: score
           ? {
+              action_id,
               version: score.version,
               min: score.min,
               max: score.max,

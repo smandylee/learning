@@ -110,6 +110,8 @@ export type ActionSampleScore = {
   id?: null | number
   action_sample_id: number
   action_sample?: ActionSample
+  action_id: null | number
+  action?: Action
   version: string
   score_min: number
   score_max: number
@@ -514,6 +516,7 @@ export let proxy = proxySchema<DBProxy>({
     action_sample_score: [
       /* foreign references */
       ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      ['action', { field: 'action_id', table: 'action' }],
       ['score_min_file', { field: 'score_min_file_id', table: 'file' }],
       ['score_max_file', { field: 'score_max_file_id', table: 'file' }],
     ],

@@ -123,6 +123,7 @@ action_sample_score
 -------------------
 id integer PK
 action_sample_id integer FK >0- action_sample.id
+action_id integer NULL FK >0- action.id
 version text
 score_min real
 score_max real

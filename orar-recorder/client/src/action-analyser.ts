@@ -1318,28 +1318,22 @@ export function lookupActionFormula(args: {
 export function calcActionScore(args: {
   action_id: ActionId
   context: ActionContext
-}): { score: number; version: string } {
-  // add try catch to handle the error "TypeError: Cannot read properties of undefined (reading 'x')"
-  try {
-    let { action_id, context } = args
+}): { score: number; action_id: number; version: string } {
+  let { action_id, context } = args
 
-    let formulas = Object.values(ActionFormula).filter(
-      formula => formula.action_id == action_id,
-    )
-    let formula =
-      formulas.length == 1
-        ? formulas[0]
-        : formulas.find(formula => 'active' in formula && formula.active)
-    if (formula) {
-      let score = formula.calcScore(context)
-      return { score, version: formula.version }
-    }
-
-    throw new Error(`no formula for action id: ${action_id}`)
-  } catch (error) {
-    console.error('Error in calcActionScore:', error)
-    return { score: 0, version: '1.0' }
+  let formulas = Object.values(ActionFormula).filter(
+    formula => formula.action_id == action_id,
+  )
+  let formula =
+    formulas.length == 1
+      ? formulas[0]
+      : formulas.find(formula => 'active' in formula && formula.active)
+  if (formula) {
+    let score = formula.calcScore(context)
+    return { score, action_id: formula.action_id, version: formula.version }
   }
+
+  throw new Error(`no formula for action id: ${action_id}`)
 }
 
 function calcMidpoint(

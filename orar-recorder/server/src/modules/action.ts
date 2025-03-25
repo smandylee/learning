@@ -514,8 +514,8 @@ let select_action_with_score = db.prepare<
   { checker: string },
   {
     id: number
-    version: string
     name: string
+    version: string
     has_score: number
     max: number
     min: number
@@ -527,9 +527,9 @@ let select_action_with_score = db.prepare<
   }
 >(/* sql */ `
 select
-  action_id as id
+  action.id
 , action.name
-, version
+, action_sample_score.version
 , count(action_sample_score.id) as has_score
 , max(score_max) as max
 , min(score_max) as min
@@ -541,10 +541,10 @@ select
 from action_sample_score
 left join action_sample_score_check on action_sample_score.id = action_sample_score_id and checker = :checker
 inner join action_sample on action_sample.id = action_sample_id
-inner join action on action.id = action_id
+inner join action on action.id = action_sample.action_id
 inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
 where sampler_demographic.inclusion_in_main_study = 'yes'
-group by action_id, version
+group by action.id, action_sample_score.version
 `)
 
 defAPI('GET', '/actions/with-score', {
@@ -665,7 +665,7 @@ left join action_sample_score_check
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = score_max_file_id
 inner join sampler on sampler.id = action_sample.sampler_id
-where action_id = :action_id
+where action_sample.action_id = :action_id
   and version = :version
 order by score_max asc
 `)
@@ -884,6 +884,7 @@ defAPI('POST', '/actions/score', {
       action_sample_id: id(),
       score: nullable(
         object({
+          action_id: id(),
           version: string(),
           min: float(),
           max: float(),
@@ -927,6 +928,7 @@ defAPI('POST', '/actions/score', {
         proxy.action_sample_score,
         {
           version: score.version,
+          action_id: score.action_id,
           action_sample_id: sample.id!,
         },
         {
@@ -1297,6 +1299,7 @@ defAPI('POST', '/actions/samples/score', {
           proxy.action_sample_score,
           {
             action_sample_id: score.action_sample_id,
+            action_id: input.body.action_id,
             version: input.body.version,
           },
           {
@@ -1414,7 +1417,7 @@ select
 , max(score_max) as max_score
 from action_sample
 inner join action_sample_score on action_sample_score.action_sample_id = action_sample.id
-where action_id = :action_id
+where action_sample.action_id = :action_id
   and action_sample_score.is_final = 1
 `)
 
