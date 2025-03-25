@@ -2,7 +2,7 @@ export type Task = {
   id?: number
   name: string
   deadline?: string
-  status?: 'todo' | 'in-progress' | 'done' | 'blocked'
+  status?: 'todo' | 'in-progress' | 'to-review' | 'done' | 'blocked'
   need_to_confirm_with_client?: boolean
   estimated_duration?: number
   desc?: string | string[]
@@ -564,7 +564,8 @@ tasks.push({
                     'only need one segment, no need to select multiple start-end segments',
                   ],
                   steps: [
-                    { name: 'custom start date, end date' },
+                    { name: 'custom start date, end date', status: 'to-review' },
+                    /* TODO code test */
                     { name: 'shortcut to select last week (last 7 days)' },
                     { name: 'shortcut to select last month (30 days)' },
                     { name: 'shortcut to select last 3 months (90 days)' },
@@ -578,8 +579,12 @@ tasks.push({
                     'allow option to also include details (day 1, day 2, day 3)',
                   ],
                   steps: [
-                    { name: 'export weekly avg score' },
-                    { name: 'export daily avg score of each day', desc: ['counting as day 1, day 2, day 3, e.t.c.'] },
+                    { name: 'export weekly avg score', status: 'to-review' },
+                    {
+                      name: 'export daily avg score of each day',
+                      desc: ['counting as day 1, day 2, day 3, e.t.c.'],
+                      status: 'todo',
+                    },
                   ],
                 },
                 {
@@ -589,10 +594,15 @@ tasks.push({
                     'allow option to also include each training details (attempt 1, attempt 2, e.t.c.)',
                   ],
                   steps: [
-                    { name: 'export daily avg score' },
-                    { name: 'export each training details', desc: ['attempt 1, attempt 2, e.t.c.', 'lower priority'] },
+                    { name: 'export daily avg score', status: 'to-review' },
+                    {
+                      name: 'export each training details',
+                      desc: ['attempt 1, attempt 2, e.t.c.', 'lower priority'],
+                      status: 'todo',
+                    },
                   ],
                 },
+                { name: 'export training data', desc: ['score', 'accuracy'], status: 'todo' },
               ],
             },
           ],
