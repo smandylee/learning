@@ -3,10 +3,14 @@ import { proxy } from './src/proxy'
 import * as xlsx from 'xlsx'
 import { int, number, object, optional, string, values } from 'cast.ts'
 import { backupDB, db, dbFile } from './src/db'
-import { find, seedRow, truncate } from 'better-sqlite3-proxy'
+import { filter, find, seedRow, truncate } from 'better-sqlite3-proxy'
 import { env } from './src/env'
 import { get_word } from './src/word'
 import { migrateLog } from './src/log-store'
+import { renameFile } from './src/uploads'
+import { formatActionNameForFilename } from './src/modules/action'
+
+let sheetFilename = './List of tasks for ORAR v1.4.xlsx'
 
 let excelRowParser = object({
   'old order': optional(int()),
@@ -18,11 +22,6 @@ let excelRowParser = object({
   'Voice only?': values(['YES' as const, 'NO' as const]),
 })
 
-const workbook = xlsx.readFile('./List of tasks for ORAR v1.4.xlsx')
-
-const sheetName = workbook.SheetNames[0]
-const worksheet = workbook.Sheets[sheetName]
-
 let fix_video_extname = db.prepare(/* sql */ `
 update file
 set original_filename = 'record.mkv'
@@ -31,6 +30,29 @@ where original_filename = 'record.x-matroska'
 
 async function main() {
   fix_video_extname.run()
+
+  // add action_id for action_sample_score, to allow multi formula versions for face-at-rest videos
+  db.transaction(() => {
+    let rows = filter(proxy.action_sample_score, { action_id: null })
+    for (let row of rows) {
+      let filename = row.action_sample!.file!.filename
+      let action_name = formatActionNameForFilename(
+        row.action_sample!.action!.name,
+      )
+      let version = row.version
+      row.action_id = row.action_sample!.action_id
+      renameFile(
+        row.score_min_file!,
+        'uploads/sample',
+        `${filename}-${action_name}-${version}-min.jpg`,
+      )
+      renameFile(
+        row.score_max_file!,
+        'uploads/sample',
+        `${filename}-${action_name}-${version}-max.jpg`,
+      )
+    }
+  })()
 
   //對於病人的初始狀況進行評估，通過醫療數據對其健康狀況進行預處理
   proxy.level[1] ||= { name: 'Healthy' }
@@ -163,6 +185,11 @@ async function main() {
   }
 
   mkdirSync('uploads/action', { recursive: true })
+
+  let workbook = xlsx.readFile(sheetFilename)
+
+  let sheetName = workbook.SheetNames[0]
+  let worksheet = workbook.Sheets[sheetName]
 
   const rows = xlsx.utils.sheet_to_json(worksheet)
   db.transaction(() => {

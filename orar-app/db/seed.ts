@@ -675,6 +675,6 @@ function trainingProgress(args: { patient_id: number }) {
   }
 }
 
-trainingProgress({
-  patient_id: find(proxy.patient, { code: '001' })!.id!,
-})
+// trainingProgress({
+//   patient_id: find(proxy.patient, { code: '001' })!.id!,
+// })

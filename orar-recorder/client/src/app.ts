@@ -96,7 +96,12 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
+import {
+  detectFaceLandmarks,
+  drawFaceLandmarks,
+  drawMediapipeJawLandmarks,
+  drawMediapipeMouthLandmarks,
+} from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 import './confidence-analyser'
@@ -112,9 +117,14 @@ import {
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
-import { getFaceLandmarker, getTongueLandmarker } from './singleton'
+import {
+  getFaceLandmarker,
+  getJawLandmarker,
+  getTongueLandmarker,
+} from './singleton'
 import {
   actionClassify,
+  ActionFormula,
   drawActionFormula,
   lookupActionFormula,
 } from './action-analyser'
@@ -129,11 +139,16 @@ import {
   getAudioProfile,
   getMonoAudioData,
 } from './audio'
+import {
+  detectJawLandmarks,
+  drawJawLandmarks,
+  JawLandmarkerResult,
+} from './jaw-landmarker'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
 let is_dev_formula = is_local
-// is_dev_formula = false
+is_dev_formula = false
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -875,6 +890,13 @@ cameraControlBtn.addEventListener('click', () => {
       if (is_dev_formula && action.version !== dev_formula_version) {
         continue
       }
+      let formula = lookupActionFormula({
+        action_name: action.name,
+        version: action.version,
+      })
+      if (!formula.in_review) {
+        continue
+      }
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
       querySelector('.action-name', row).textContent =
         `${action.id}: ${action.name}`
@@ -901,6 +923,11 @@ cameraControlBtn.addEventListener('click', () => {
         action: GetActionsWithScoreOutput['actions'][number],
         options: { index: number | null },
       ) {
+        let formula = lookupActionFormula({
+          action_name: action.name,
+          version: action.version,
+        }) as ActionFormula
+
         plotAllBtn.onclick = () => {
           plotAction(action, { index: scoreSlider.valueAsNumber })
         }
@@ -1117,14 +1144,13 @@ cameraControlBtn.addEventListener('click', () => {
             scoreImage.style.opacity = '1'
             scoreResolution.textContent = `${scoreImage.naturalWidth}x${scoreImage.naturalHeight}`
 
-            let useTongue = true
-
             let faceLandmarker = await getFaceLandmarker({
               runningMode: 'IMAGE',
             })
-            let tongueLandmarker = useTongue
+            let tongueLandmarker = formula.is_tongue
               ? await getTongueLandmarker()
               : null
+            let jawLandmarker = formula.is_jaw ? await getJawLandmarker() : null
 
             canvas.hidden = false
             canvas.width = scoreImage.naturalWidth
@@ -1137,11 +1163,6 @@ cameraControlBtn.addEventListener('click', () => {
             canvas.style.width = `${rect.width}px`
             canvas.style.height = `${rect.height}px`
 
-            let formula = lookupActionFormula({
-              action_name: action.name,
-              version: action.version,
-            })
-
             let faceLandmarkerResult = faceLandmarker.detect(scoreImage)
             let tongueLandmarkerResult: TongueLandmarkerResult =
               tongueLandmarker
@@ -1152,28 +1173,49 @@ cameraControlBtn.addEventListener('click', () => {
                     canvas,
                   )
                 : {}
+            let jawLandmarkerResult: JawLandmarkerResult = jawLandmarker
+              ? await detectJawLandmarks(
+                  jawLandmarker,
+                  faceLandmarkerResult,
+                  scoreImage,
+                  canvas,
+                )
+              : {}
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
             if (tongueLandmarker) {
+              drawMediapipeMouthLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
               drawTongueLandmarks(tongueLandmarkerResult, drawingContext, {
                 opacity,
               })
-            } else {
+            }
+
+            if (jawLandmarker) {
+              drawMediapipeJawLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
+              drawJawLandmarks(jawLandmarkerResult, drawingContext, {
+                opacity,
+              })
+            }
+
+            if (!tongueLandmarker && !jawLandmarker) {
               drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
                 opacity,
               })
             }
-            if (formula) {
-              drawActionFormula(
-                formula,
-                faceLandmarkerResult,
-                tongueLandmarkerResult,
-                drawingUtils,
-                { opacity },
-              )
-            }
+
+            drawActionFormula(
+              formula,
+              faceLandmarkerResult,
+              tongueLandmarkerResult,
+              drawingUtils,
+              { opacity },
+            )
           }
           scoreImage.src = src
           scoreImageOpacitySlider.oninput = scoreImage.onload
@@ -4064,6 +4106,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
 }
 
 if (is_local && !location.search.includes('mode=')) {
-  // scoreAnalysisBtn.onclick(null as any)
-  checkDDKBtn.onclick(null as any)
+  scoreAnalysisBtn.onclick(null as any)
+  // checkDDKBtn.onclick(null as any)
 }
