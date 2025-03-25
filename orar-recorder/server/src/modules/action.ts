@@ -485,25 +485,6 @@ where action_sample.action_id = :action_id
   and sampler_demographic.inclusion_in_main_study = 'yes'
 `)
 
-let select_jaw_action_for_analysis = db.prepare<
-  { action_id: number },
-  { action_sample_id: number; filename: string }
->(/* sql */ `
-select
-  action_sample.id as action_sample_id
-, file.filename
-from action_sample
-inner join sampler on sampler.id = action_sample.sampler_id
-inner join sampler_demographic on sampler_demographic.id = sampler.id
-inner join file on file.id = action_sample.file_id
-where sampler_demographic.date_of_birth is not null
-  and action_sample.action_id = :action_id
-  and action_sample.id not in (
-    select action_sample_id from action_sample_score
-    where version = 'reverse'
-  )
-`)
-
 let select_action_with_score = db.prepare<
   { checker: string },
   {
