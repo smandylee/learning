@@ -38,6 +38,7 @@ import { TaskQueue } from '@beenotung/tslib/task/task-queue'
 import { calcFileChecksum } from '../fs'
 import { getVideoPath } from '../sample'
 import { format_time_code } from '@beenotung/tslib'
+import { select_action_for_analysis } from '../final-video'
 
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
@@ -462,28 +463,6 @@ defAPI('GET', '/actions/audio-stats', {
     }
   },
 })
-
-/* don't use this for face-at-rest */
-let select_action_for_analysis = db.prepare<
-  { action_id: number },
-  {
-    action_sample_id: number
-    sampler_id: number
-    file_id: null | number
-    mark_final_time: null | number
-  }
->(/* sql */ `
-select
-  action_sample.id as action_sample_id
-, action_sample.sampler_id
-, action_sample.file_id
-, action_sample.mark_final_time
-from action_sample
-left join file on file.id = action_sample.file_id
-inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
-where action_sample.action_id = :action_id
-  and sampler_demographic.inclusion_in_main_study = 'yes'
-`)
 
 let select_action_with_score = db.prepare<
   { checker: string },
