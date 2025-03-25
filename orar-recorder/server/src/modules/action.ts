@@ -19,25 +19,19 @@ import {
   filter,
   find,
   notNull,
-  pick,
   seedRow,
   update,
 } from 'better-sqlite3-proxy'
-import { existsSync, mkdirSync, statSync } from 'fs'
-import { extname, join } from 'path'
+import { existsSync, statSync } from 'fs'
+import { join } from 'path'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
-import { average, binArrayBy, max, median, min } from '@beenotung/tslib/array'
-import { convertFile } from 'ffmpeg-progress'
+import { average, max, median, min } from '@beenotung/tslib/array'
 import { renameFile } from '../uploads'
-import { writeFile } from 'fs/promises'
-import { download_file } from '@beenotung/tslib/download-file'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
-import { TaskQueue } from '@beenotung/tslib/task/task-queue'
 import { calcFileChecksum } from '../fs'
 import { getVideoPath } from '../sample'
-import { format_time_code } from '@beenotung/tslib'
 import { select_action_for_analysis } from '../final-video'
 
 export let actionModule = defModule({ name: 'action' })
