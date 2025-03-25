@@ -1358,56 +1358,6 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
   },
 })
 
-defAPI('GET', '/actions/analysis/fix/jaw', {
-  name: 'getJawVideoForAlternativeAnalysis',
-  inputParser: object({}),
-  outputParser: object({
-    video: nullable(
-      object({
-        alternative_action_id: id(),
-        action_sample_id: id(),
-        filename: string(),
-      }),
-    ),
-  }),
-  jwt: true,
-  role: 'admin',
-  fn(input) {
-    let left_action = find(proxy.action, { name: 'Jaw left' })!
-    let right_action = find(proxy.action, { name: 'Jaw right' })!
-
-    let left_row = select_jaw_action_for_analysis.get({
-      action_id: left_action.id!,
-    })
-    if (left_row) {
-      return {
-        video: {
-          alternative_action_id: action_mapping[right_action.id!],
-          action_sample_id: left_row.action_sample_id,
-          filename: left_row.filename,
-        },
-      }
-    }
-
-    let right_row = select_jaw_action_for_analysis.get({
-      action_id: right_action.id!,
-    })
-    if (right_row) {
-      return {
-        video: {
-          alternative_action_id: action_mapping[left_action.id!],
-          action_sample_id: right_row.action_sample_id,
-          filename: right_row.filename,
-        },
-      }
-    }
-
-    return {
-      video: null,
-    }
-  },
-})
-
 let select_action_score_range = db.prepare<
   { action_id: number },
   { score_min: number; score_max: number }

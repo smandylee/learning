@@ -405,60 +405,6 @@ async function local_analysis(input: {
   }
 }
 
-// async function fix_jaw_local() {
-//   switchToLocalServer()
-//   for (;;) {
-//     let json = await getJawVideoForAlternativeAnalysis({})
-//     if (!json.video) {
-//       break
-//     }
-//     let result = await analyzeVideo({
-//       action_id: json.video.alternative_action_id as ActionId,
-//       filename: json.video.filename,
-//     })
-//     console.log({
-//       alternative_action_id: json.video.alternative_action_id,
-//       action_sample_id: json.video.action_sample_id,
-//       result,
-//     })
-//     await saveJawVideoAlternativeAnalysisResult({
-//       body: {
-//         action_sample_id: json.video.action_sample_id,
-//         score_min_reversed: result.score_min,
-//         score_max_reversed: result.score_max,
-//       },
-//     })
-//   }
-// }
-
-// async function fix_jaw_remote() {
-//   for (;;) {
-//     switchToRemoteServer()
-//     let json = await getJawVideoForAlternativeAnalysis({})
-//     if (!json.video) {
-//       break
-//     }
-
-//     switchToLocalServer()
-//     let { score_min, score_max, score_min_reversed, score_max_reversed } =
-//       await getAnalysisResult({
-//         params: { action_sample_id: json.video.action_sample_id },
-//       })
-//     if (score_min_reversed && score_max_reversed) {
-//       continue
-//     }
-
-//     switchToRemoteServer()
-//     await saveJawVideoAlternativeAnalysisResult({
-//       body: {
-//         action_sample_id: json.video.action_sample_id,
-//         score_min_reversed: score_min!,
-//         score_max_reversed: score_max!,
-//       },
-//     })
-//   }
-// }
-
 async function main(args: { drawingContext: DrawingContext }) {
   // facial actions
   // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
@@ -481,6 +427,4 @@ async function main(args: { drawingContext: DrawingContext }) {
     })
     if (isPaused()) return
   }
-  // await fix_jaw_local()
-  // await fix_jaw_remote()
 }
