@@ -70,10 +70,10 @@ function HomePage(attrs: {}, context: Context) {
               <ion-radio value="en">English</ion-radio>
             </ion-item>
             <ion-item>
-              <ion-radio value="zh_hk">繁體中文</ion-radio>
+              <ion-radio value="zh-hk">繁體中文</ion-radio>
             </ion-item>
             <ion-item>
-              <ion-radio value="zh_cn">简体中文</ion-radio>
+              <ion-radio value="zh-cn">简体中文</ion-radio>
             </ion-item>
           </ion-radio-group>
         </ion-list>

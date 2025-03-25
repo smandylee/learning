@@ -36,6 +36,8 @@ export function Locale<T>(attrs: LocaleVariants<T>, context: Context): T {
   let lang = getContextLanguage(context)
   if (isPreferZhHK(lang)) return attrs.zh_hk
   if (isPreferZhCN(lang)) return attrs.zh_cn
+  // e.g. zh-TW
+  if (isPreferZh(lang)) return attrs.zh_hk
   return attrs.en
 }
 
@@ -64,4 +66,18 @@ export function evalAttrsLocale<T extends object>(
     let variants = value[1] as LocaleVariants<string>
     attrs[key] = component(variants, context) as any
   }
+}
+
+export function evalLocale(
+  node: [componentFn: Function, attrs: LocaleVariants],
+  context: Context,
+) {
+  let component = node[0]
+  let attrs = node[1]
+  if (component === Locale || component === Title) {
+    let variants = attrs as LocaleVariants<string>
+    return component(variants, context) as any
+  }
+  console.error('Invalid node:', node)
+  throw new TypeError('Invalid node')
 }
