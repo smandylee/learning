@@ -1383,10 +1383,12 @@ cameraControlBtn.addEventListener('click', () => {
     checkDDKDialog.open = !checkDDKDialog.open
     if (!checkDDKDialog.open) return
 
-    checkDDKActionList.textContent = ''
+    checkDDKActionList.textContent = 'Loading DDK action list...'
+    checkDDKTableBody.textContent = ''
 
     let { actions } = await getDDKActionList({})
 
+    checkDDKActionList.textContent = ''
     for (let action of actions) {
       let actionItem = checkDDKActionItemTemplate.cloneNode(
         true,
@@ -1517,7 +1519,6 @@ cameraControlBtn.addEventListener('click', () => {
           checkDDKTableBody.append(row)
         }
       }
-      checkDDKTableBody.textContent = ''
       checkDDKActionList.appendChild(actionItem)
     }
   }
