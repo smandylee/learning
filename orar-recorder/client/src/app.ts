@@ -1376,8 +1376,63 @@ cameraControlBtn.addEventListener('click', () => {
 
   let checker = querySelector('.check-ddk--checker') as HTMLInputElement
 
+  let healthyFilter = querySelector(
+    '.check-ddk--healthy-filter',
+  ) as HTMLSelectElement
+  let completionFilter = querySelector(
+    '.check-ddk--completion-filter',
+  ) as HTMLSelectElement
+  let doubleCheckFilter = querySelector(
+    '.check-ddk--double-check-filter',
+  ) as HTMLSelectElement
+
   let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
   let abortController = new AbortController()
+
+  function applyFilter() {
+    for (let actionItem of checkDDKTableBody.children) {
+      if (!(actionItem instanceof HTMLElement)) continue
+      actionItem.hidden = !filterActionItem(actionItem)
+    }
+  }
+
+  function filterActionItem(actionItem: HTMLElement) {
+    let healthy = actionItem
+      .querySelector<HTMLElement>('.check-ddk--sampler')!
+      .innerText!.split('\n')
+      .pop()
+    if (healthyFilter.value != 'all' && healthyFilter.value != healthy) {
+      return false
+    }
+
+    let totalTimes = actionItem.querySelector<HTMLInputElement>(
+      '.check-ddk--total-times',
+    )!.value
+    let correctTimes = actionItem.querySelector<HTMLInputElement>(
+      '.check-ddk--correct-times',
+    )!.value
+    let completion = totalTimes && correctTimes ? 'filled' : 'not_filled'
+    if (
+      completionFilter.value != 'all' &&
+      completionFilter.value != completion
+    ) {
+      return false
+    }
+
+    let doubleCheck = 1 ? 'double_checked' : 'not_double_checked'
+    if (
+      doubleCheckFilter.value != 'all' &&
+      doubleCheckFilter.value != doubleCheck
+    ) {
+      return false
+    }
+
+    return true
+  }
+
+  healthyFilter.onchange = applyFilter
+  completionFilter.onchange = applyFilter
+  doubleCheckFilter.onchange = applyFilter
 
   checkDDKBtn.onclick = async () => {
     checkDDKDialog.open = !checkDDKDialog.open
@@ -1428,11 +1483,9 @@ cameraControlBtn.addEventListener('click', () => {
           totalTimes.value = String(sample.total_times || '')
           correctTimes.value = String(sample.correct_times || '')
 
-          function toNumber(value: string, field: string) {
+          function toNumber(value: string): number | null {
             if (value == '0') return 0
-            let val = +value
-            if (val) return val
-            throw new Error(`missing ${field}`)
+            return +value || null
           }
 
           // TODO save to server
@@ -1443,8 +1496,8 @@ cameraControlBtn.addEventListener('click', () => {
               await saveDDKSample({
                 body: {
                   action_sample_id: sample.action_sample_id,
-                  total_times: toNumber(totalTimes.value, 'total times'),
-                  correct_times: toNumber(correctTimes.value, 'correct times'),
+                  total_times: toNumber(totalTimes.value),
+                  correct_times: toNumber(correctTimes.value),
                   checker: checker.value,
                 },
               })
@@ -1518,6 +1571,7 @@ cameraControlBtn.addEventListener('click', () => {
 
           checkDDKTableBody.append(row)
         }
+        applyFilter()
       }
       checkDDKActionList.appendChild(actionItem)
     }

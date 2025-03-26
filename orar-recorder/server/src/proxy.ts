@@ -107,8 +107,8 @@ export type DdkSampleScore = {
   id?: null | number
   action_sample_id: number
   action_sample?: ActionSample
-  total_times: number
-  correct_times: number
+  total_times: null | number
+  correct_times: null | number
   checker: null | string
 }
 

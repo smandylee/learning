@@ -47,8 +47,8 @@ export function saveDDKSample(input: SaveDDKSampleInput): Promise<SaveDDKSampleO
 export type SaveDDKSampleInput = {
   body: {
     action_sample_id: number
-    total_times: number
-    correct_times: number
+    total_times: null | number
+    correct_times: null | number
     checker: string
   }
 }

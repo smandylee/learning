@@ -73,7 +73,17 @@
       }
       .check-ddk--table-container {
         max-height: 30rem;
-        overflow: auto;
+        overflow-y: auto;
+      }
+      .check-ddk--filter-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+      }
+      .check-ddk--filter-item select {
+        width: 10ch;
       }
       .check-ddk--container table {
         text-align: center;
@@ -1326,6 +1336,40 @@
         </div>
         <div class="check-ddk--container">
           <div class="check-ddk--table-container">
+            <div class="check-ddk--filter-list">
+              <div class="check-ddk--filter-item">
+                <label>
+                  Healthy Filter:
+                  <select class="check-ddk--healthy-filter">
+                    <option value="all">All</option>
+                    <option value="stroke">Stroke</option>
+                    <option value="non_stroke">Non-stroke</option>
+                  </select>
+                </label>
+              </div>
+              <div class="check-ddk--filter-item">
+                <label>
+                  Completion Filter:
+                  <select class="check-ddk--completion-filter">
+                    <option value="all">All</option>
+                    <option value="not_filled">Not Filled</option>
+                    <option value="filled">Filled</option>
+                  </select>
+                </label>
+              </div>
+              <div class="check-ddk--filter-item">
+                <label>
+                  Double Check Filter:
+                  <select class="check-ddk--double-check-filter">
+                    <option value="all">All</option>
+                    <option value="double_checked">Double Checked</option>
+                    <option value="not_double_checked">
+                      Not Double Checked
+                    </option>
+                  </select>
+                </label>
+              </div>
+            </div>
             <table>
               <thead>
                 <tr>

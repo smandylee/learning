@@ -137,8 +137,8 @@ defAPI('POST', '/ddk/sample', {
   inputParser: object({
     body: object({
       action_sample_id: id(),
-      total_times: int(),
-      correct_times: int(),
+      total_times: nullable(int()),
+      correct_times: nullable(int()),
       checker: string({ nonEmpty: true }),
     }),
   }),
