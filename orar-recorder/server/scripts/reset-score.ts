@@ -69,7 +69,32 @@ function reset_by_action_ids() {
   }
 }
 
-db.transaction(reset_by_action_ids)()
+// db.transaction(reset_by_action_ids)()
+
+/* video flipped */
+let sampler_ids = [
+  /* tongue left */
+  115, 80, 119, 134, 133, 108, 74, 86, 180,
+
+  /* tongue right */
+  68, 119, 80, 115, 86, 108, 134, 74, 133, 180, 30,
+]
+
+let delete_by_sampler_id = db.prepare<{ sampler_id: number }>(/* sql */ `
+delete from action_sample_score
+where action_sample_id in (
+  select id from action_sample where sampler_id = :sampler_id
+)
+  and version like 't%'
+`)
+
+function reset_by_sampler_ids() {
+  for (let sampler_id of sampler_ids) {
+    delete_by_sampler_id.run({ sampler_id })
+  }
+}
+
+// db.transaction(reset_by_sampler_ids)()
 
 function reset_score(args: {
   sample: ActionSample
