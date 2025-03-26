@@ -89,3 +89,9 @@ export function addByActionName(seedData: SeedData, name: string) {
   let action_id = find(proxy.action, { name })!.id!
   seedData.videos.push(...exportVideos({ action_id }))
 }
+
+export function addByActionNames(seedData: SeedData, names: string[]) {
+  for (let name of names) {
+    addByActionName(seedData, name)
+  }
+}

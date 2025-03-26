@@ -20,10 +20,12 @@ export type WindowStub = {
   _navigation_method_: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   ws_status?: HTMLElement
   tongue_model?: tf.GraphModel
+  jaw_model?: tf.GraphModel
   face_landmarker?: FaceLandmarker
   camera_round?: number
   camera_stream?: MediaStream
   camera_session?: CameraSession
+  tf?: typeof tf
 }
 
 export type CameraSession = {

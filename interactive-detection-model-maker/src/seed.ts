@@ -1,14 +1,16 @@
 import { find } from 'better-sqlite3-proxy'
-import { array, object, string } from 'cast.ts'
+import { array, object, string, url } from 'cast.ts'
 import { proxy, Video } from './proxy'
 import { randomUUID } from 'crypto'
 import { basename, extname, join } from 'path'
-import { existsSync, mkdirSync, readFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
 import { env } from './env'
 import { startTimer } from '@beenotung/tslib/timer'
 import { download_file } from '@beenotung/tslib/download-file'
 import { scanVideoDuration } from './scan-duration'
 import { rename } from 'fs/promises'
+import { populateImage } from './sample-video-frame'
+import { download_video } from './download-video'
 
 let parser = object({
   videos: array(
@@ -20,10 +22,10 @@ let parser = object({
   ),
 })
 
-function count_unique_filename(videos: { path: string }[]) {
-  let filenames = videos.map(video => basename(video.path))
-  let unique = new Set(filenames)
-  return unique.size
+function is_all_video_filename_unique(videos: { path: string }[]) {
+  let paths = new Set(videos.map(video => video.path))
+  let filenames = new Set(videos.map(video => basename(video.path)))
+  return paths.size === filenames.size
 }
 
 async function main() {
@@ -36,7 +38,7 @@ async function main() {
   let persons = Array.from(new Set(videos.map(video => video.person_name)))
   let actions = Array.from(new Set(videos.map(video => video.action_name)))
 
-  let is_all_filename_unique = count_unique_filename(videos) === videos.length
+  let is_all_filename_unique = is_all_video_filename_unique(videos)
 
   timer.next('seed persons')
   timer.setEstimateProgress(persons.length)
@@ -60,7 +62,10 @@ async function main() {
     let action_id = find(proxy.action, { name: video.action_name })!.id!
     let person_id = find(proxy.person, { name: video.person_name })!.id!
 
-    function check_refs(row: Video) {
+    function check_video_fields(row: Video) {
+      if (!row.size) {
+        row.size = statSync(row.path).size
+      }
       if (row.action_id != action_id) {
         row.action_id = action_id
       }
@@ -69,64 +74,76 @@ async function main() {
       }
     }
 
+    let row: Video | undefined
+
     // load videos from web server / local file system
     if (video.path.startsWith('https://') || video.path.startsWith('http://')) {
       // web url version
       let url = video.path
 
-      let row = find(proxy.video, { url })
+      row = find(proxy.video, { url })
+
       if (row) {
-        check_refs(row)
-        if (!row.seconds) {
-          await scanVideoDuration(row)
+        if (!existsSync(row.path) || statSync(row.path).size !== row.size) {
+          await download_video(url, row.path)
         }
-        timer.tick()
-        continue
+        check_video_fields(row)
+      } else {
+        let filename = is_all_filename_unique
+          ? basename(video.path)
+          : randomUUID() + extname(video.path)
+        let file = 'videos/' + filename
+        await download_video(url, file)
+        let id = proxy.video.push({
+          url,
+          path: file,
+          original_path: file,
+          person_id,
+          action_id,
+          size: statSync(file).size,
+          seconds: null,
+          width: null,
+          height: null,
+        })
+        row = proxy.video[id]
       }
-
-      let filename = is_all_filename_unique
-        ? basename(video.path)
-        : randomUUID() + extname(video.path)
-      let file = 'videos/' + filename
-      if (!existsSync(file)) {
-        let tmp_file = file + '.tmp'
-        await download_file(url, tmp_file)
-        await rename(tmp_file, file)
-      }
-
-      let id = proxy.video.push({
-        url,
-        path: file,
-        original_path: file,
-        person_id,
-        action_id,
-        seconds: null,
-      })
-      row = proxy.video[id]
-      await scanVideoDuration(row)
     } else {
       // filesystem path version
       let original_path = video.path
-      let row = find(proxy.video, { original_path })
-      if (row) {
-        check_refs(row)
-        if (!row.seconds) {
-          await scanVideoDuration(row)
-        }
-        timer.tick()
-        continue
+      if (!existsSync(original_path)) {
+        throw new Error(`file not found: ${original_path}`)
       }
+      row = find(proxy.video, { original_path })
+      if (row) {
+        check_video_fields(row)
+      } else {
+        let id = proxy.video.push({
+          url: null,
+          path: original_path,
+          original_path: original_path,
+          person_id,
+          action_id,
+          size: statSync(original_path).size,
+          seconds: null,
+          width: null,
+          height: null,
+        })
+        row = proxy.video[id]
+      }
+    }
 
-      let id = proxy.video.push({
-        url: null,
-        path: original_path,
-        original_path: original_path,
-        person_id,
-        action_id,
-        seconds: null,
-      })
-      row = proxy.video[id]
+    if (!row.seconds || !row.width || !row.height) {
       await scanVideoDuration(row)
+    }
+
+    timer.tick()
+  }
+
+  timer.next('populate images')
+  timer.setEstimateProgress(proxy.image.length)
+  for (let image of proxy.image) {
+    if (!existsSync(image.path)) {
+      await populateImage(image)
     }
     timer.tick()
   }

@@ -17,6 +17,8 @@
       }
       .image-container canvas {
         border: 1px solid #000;
+        max-width: 100%;
+        max-height: 100%;
       }
       .prefix-canvas-container {
         display: flex;
@@ -54,8 +56,7 @@
         cropImage,
       } = await import('./utils.js')
       let { detectFaceLandmarks } = await import('./plugins/face-landmarker.js')
-      let { detectMouth } = await import('./plugins/detect-mouth.js')
-      let { detectThroat } = await import('./plugins/detect-throat.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
 
       init(() => {
         let dom = {
@@ -151,16 +152,10 @@
           dom.image.src = ''
 
           let { class_names, image_url, image_classes, auto_bound } = await get(
-            '/annotate-bounding-box',
+            '/annotate-bounding-box' + location.search,
           )
 
-          auto_bound = { mouth: true }
-          if (auto_bound.mouth) {
-            detectBoundingBox = detectMouth
-          }
-          if (auto_bound.throat) {
-            detectBoundingBox = detectThroat
-          }
+          detectBoundingBox = auto_bound ? detectFaceRegion(auto_bound) : null
 
           if (detectBoundingBox) {
             dom.auto_button.onclick = autoBoundBox
@@ -201,11 +196,11 @@
         loadData().catch(showError)
 
         async function autoBoundBox() {
+          if (!detectBoundingBox) return
           let result = await detectBoundingBox(dom.image)
-          if (!result) {
-            return
-          }
-          let { left, top, width, height } = result
+          if (!result) return
+
+          let { left, top, width, height, inference_keypoints } = result
 
           let rect = dom.image.getBoundingClientRect()
 
@@ -215,6 +210,12 @@
             width * rect.width,
             height * rect.height,
           )
+
+          if (inference_keypoints) {
+            bounding_box.dataset.inference_keypoints =
+              JSON.stringify(inference_keypoints)
+          }
+
           dom.image_container.appendChild(bounding_box)
         }
 
@@ -242,12 +243,17 @@
                 let width = box_rect.width / image_rect.width
                 let height = box_rect.height / image_rect.height
 
+                let inference_keypoints = JSON.parse(
+                  bounding_box.dataset.inference_keypoints || 'null',
+                )
+
                 return {
                   class_name,
                   x,
                   y,
                   width,
                   height,
+                  inference_keypoints,
                 }
               },
             )
@@ -261,10 +267,18 @@
             }
             button.disabled = true
             button.textContent = 'Submitting Bounding Box Annotation...'
-            await post('/annotate-bounding-box', {
+            let { bounding_box_id } = await post('/annotate-bounding-box', {
               image_path,
               bounding_boxes,
             })
+            if (location.search) {
+              if (bounding_box_id) {
+                location.href = `/annotate-keypoints.html?bounding_box=${bounding_box_id}`
+              } else {
+                window.close()
+              }
+              return
+            }
             if (detectBoundingBox) {
               resetBoxes()
             }

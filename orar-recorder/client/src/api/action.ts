@@ -300,32 +300,33 @@ export type MarkActionSampleVideoWrongInput = {
 export type MarkActionSampleVideoWrongOutput = {
 }
 
-// GET /api/actions/analysis
-export function getVideoForAnalysis(input: GetVideoForAnalysisInput): Promise<GetVideoForAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/analysis?` + toParams(input.query))
+// GET /api/actions/score/analysis
+export function getVideoForScoreAnalysis(input: GetVideoForScoreAnalysisInput): Promise<GetVideoForScoreAnalysisOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/score/analysis?` + toParams(input.query))
 }
-export type GetVideoForAnalysisInput = {
+export type GetVideoForScoreAnalysisInput = {
   query: {
-    recorder_action_id: number
+    action_name: string
+    version: string
   }
 }
-export type GetVideoForAnalysisOutput = {
+export type GetVideoForScoreAnalysisOutput = {
   video: null | ({
-    action_id: number
     action_sample_id: number
     filename: string
   })
 }
 
-// POST /api/actions/analysis
-export function saveAnalysisResult(input: SaveAnalysisResultInput): Promise<SaveAnalysisResultOutput & { error?: string }> {
-  return call('POST', api_origin + `/actions/analysis`, input.body)
+// POST /api/actions/score
+export function saveScoreAnalysisResult(input: SaveScoreAnalysisResultInput): Promise<SaveScoreAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/score`, input.body)
 }
-export type SaveAnalysisResultInput = {
+export type SaveScoreAnalysisResultInput = {
   body: {
     action_sample_id: number
+    action_name: string
+    version: string
     score: null | ({
-      version: string
       min: number
       max: number
       min_file_id: number
@@ -335,7 +336,52 @@ export type SaveAnalysisResultInput = {
     fps: number
   }
 }
-export type SaveAnalysisResultOutput = {
+export type SaveScoreAnalysisResultOutput = {
+}
+
+// GET /api/actions/confidence/analysis
+export function getVideoForConfidenceAnalysis(input: GetVideoForConfidenceAnalysisInput): Promise<GetVideoForConfidenceAnalysisOutput & { error?: string }> {
+  return call('GET', api_origin + `/actions/confidence/analysis?` + toParams(input.query))
+}
+export type GetVideoForConfidenceAnalysisInput = {
+  query: {
+    action_name: string
+    model: string
+  }
+}
+export type GetVideoForConfidenceAnalysisOutput = {
+  video: null | ({
+    action_id: number
+    action_name: string
+    action_sample_id: number
+    filename: string
+  })
+}
+
+// POST /api/actions/confidence
+export function saveConfidenceAnalysisResult(input: SaveConfidenceAnalysisResultInput): Promise<SaveConfidenceAnalysisResultOutput & { error?: string }> {
+  return call('POST', api_origin + `/actions/confidence`, input.body)
+}
+export type SaveConfidenceAnalysisResultInput = {
+  body: {
+    action_sample_id: number
+    model: string
+    confidence: null | ({
+      min: number
+      max: number
+      avg: number
+      median: number
+      min_file_id: number
+      max_file_id: number
+      avg_file_id: number
+      median_file_id: number
+      no_crop_region_frames: number
+      no_keypoint_frames: number
+      recognized_frames: number
+    })
+  }
+}
+export type SaveConfidenceAnalysisResultOutput = {
 }
 
 // GET /api/actions/:action_id/samples/id
@@ -371,13 +417,14 @@ export type ImportActionScoresInput = {
     version: string
     action_samples: Array<{
       id: number
-      no_score: boolean
-      frames: number
-      fps: number
       filename: string
     }>
+    action_sample_no_scores: Array<{
+      action_sample_id: number
+      frames: number
+      fps: number
+    }>
     action_sample_scores: Array<{
-      id: number
       action_sample_id: number
       score_min: number
       score_max: number
@@ -417,18 +464,4 @@ export type GetAnalysisResultOutput = {
     min_filename: string
     max_filename: string
   }>
-}
-
-// GET /api/actions/analysis/fix/jaw
-export function getJawVideoForAlternativeAnalysis(input: GetJawVideoForAlternativeAnalysisInput): Promise<GetJawVideoForAlternativeAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/analysis/fix/jaw`)
-}
-export type GetJawVideoForAlternativeAnalysisInput = {
-}
-export type GetJawVideoForAlternativeAnalysisOutput = {
-  video: null | ({
-    alternative_action_id: number
-    action_sample_id: number
-    filename: string
-  })
 }

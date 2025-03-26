@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review Prediction</title>
+    <style>
+      .control-panel {
+        display: inline-flex;
+        align-items: center;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        gap: 0.5rem;
+        position: sticky;
+        background-color: white;
+        top: 0.5rem;
+        box-shadow: 0 0 1rem 0 rgba(0, 0, 0, 0.2);
+        flex-wrap: wrap;
+      }
+      .remark {
+        margin-bottom: 1rem;
+        width: fit-content;
+        border: 1px solid red;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+      }
+      #sample-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1px;
+      }
+      .sample {
+        outline: 1px solid red;
+        width: fit-content;
+        max-width: 12rem;
+        /* max-height: 12rem; */
+        display: flex;
+        flex-direction: column;
+      }
+      .sample-info {
+        padding: 0 0.5rem;
+      }
+      .sample-image {
+        max-width: 100%;
+        max-height: 100%;
+        opacity: 0.5;
+      }
+      .sample-canvas {
+        max-width: 100%;
+        max-height: 100%;
+      }
+      .fab-container {
+        position: fixed;
+        bottom: 2rem;
+        right: 1rem;
+        display: flex;
+        gap: 0.5rem;
+        flex-direction: column;
+      }
+      .fab-button {
+        background-color: white;
+        border: 1px solid black;
+        border-radius: 50%;
+        padding: 0.5rem;
+        width: 2rem;
+        height: 2rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .team-work {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        width: fit-content;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+    <style id="canvas-style"></style>
+  </head>
+  <body>
+    <h1 style="margin-bottom: 0">
+      Review Prediction <span id="model-name"></span>
+    </h1>
+    <div class="control-panel">
+      <label for="image-size">Preview Size:</label>
+      <input id="image-size" type="range" min="50" max="1024" value="192" />
+      <label for="group-type">Group Type:</label>
+      <select id="group-type">
+        <option value="default" selected>Default</option>
+        <option value="all">All</option>
+        <option value="train">Train</option>
+        <option value="val">Validation</option>
+        <option value="test">Test</option>
+      </select>
+      <label for="sort-by">Sort By:</label>
+      <select id="sort-by">
+        <option value="confidence" selected>Confidence</option>
+        <option value="iou">IoU</option>
+      </select>
+      <label for="sort-order">Sort Order:</label>
+      <select id="sort-order">
+        <option value="desc" selected>Descending</option>
+        <option value="asc">Ascending</option>
+      </select>
+      <div>
+        <button id="annotated-button" style="margin-inline-start: 0.5rem">
+          Load Annotated
+        </button>
+        <button id="unannotated-button" style="margin-inline-start: 0.5rem">
+          Load Unannotated
+        </button>
+      </div>
+    </div>
+    <p id="status">loading...</p>
+    <fieldset class="team-work">
+      <legend>Team work</legend>
+      <div class="input-field">
+        <label>Total member: <input type="number" id="total-member" /></label>
+      </div>
+      <div class="input-field">
+        <label>Your sequence: <input type="number" id="your-sequence" /></label>
+      </div>
+      <div>
+        <button id="split-work">Split Work</button>
+      </div>
+    </fieldset>
+    <div class="remark">
+      Remark: green marker is the ground truth keypoint, red marker is the
+      detected keypoint.
+    </div>
+    <div id="sample-list">
+      <div class="sample">
+        <div class="sample-info">
+          <div>confidence: <span class="sample-confidence"></span></div>
+          <div>iou: <span class="sample-iou"></span></div>
+        </div>
+        <img class="sample-image" />
+        <canvas class="sample-canvas"></canvas>
+      </div>
+    </div>
+    <div class="fab-container">
+      <button class="fab-button" id="fab-up">^</button>
+      <button class="fab-button" id="fab-down">v</button>
+    </div>
+    <script type="module">
+      let { init, get, post, querySelector } = await import('./utils.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
+      let { detectKeypoints, calcIoU, modelName } = await import(
+        './plugins/detect-keypoint.js'
+      )
+
+      init(async () => {
+        let dom = {
+          model_name: querySelector('#model-name'),
+          group_type: querySelector('#group-type'),
+          status: querySelector('#status'),
+          total_member: querySelector('#total-member'),
+          your_sequence: querySelector('#your-sequence'),
+          split_work: querySelector('#split-work'),
+          canvas_style: querySelector('#canvas-style'),
+          image_size: querySelector('#image-size'),
+          sort_by: querySelector('#sort-by'),
+          sort_order: querySelector('#sort-order'),
+          annotated_button: querySelector('#annotated-button'),
+          unannotated_button: querySelector('#unannotated-button'),
+          sample_list: querySelector('#sample-list'),
+          sample_template: querySelector('#sample-list .sample'),
+          fab_up: querySelector('#fab-up'),
+          fab_down: querySelector('#fab-down'),
+        }
+        dom.sample_template.remove()
+
+        dom.model_name.textContent = `(${modelName})`
+
+        dom.total_member.value = +localStorage.getItem('total_member') || 1
+        dom.your_sequence.value = +localStorage.getItem('your_sequence') || 1
+
+        dom.total_member.onchange = () => {
+          localStorage.setItem('total_member', dom.total_member.valueAsNumber)
+        }
+        dom.your_sequence.onchange = () => {
+          localStorage.setItem('your_sequence', dom.your_sequence.valueAsNumber)
+        }
+
+        dom.fab_up.onclick = () => {
+          let sample = dom.sample_list.children[0]
+          sample.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          })
+        }
+        dom.fab_down.onclick = () => {
+          let sample =
+            dom.sample_list.children[dom.sample_list.children.length - 1]
+          sample.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          })
+        }
+
+        dom.sort_by.onchange = () => sortSamples()
+
+        dom.split_work.onclick = () => sortSamples()
+
+        function updateSampleSize() {
+          let size = dom.image_size.value
+          dom.canvas_style.innerHTML = `
+.sample {
+  max-width: ${size}px;
+  /* max-height: ${size}px; */
+}
+`
+        }
+        dom.image_size.oninput = updateSampleSize
+        updateSampleSize()
+
+        let global_epoch = 0
+        async function loadList({ mode }) {
+          dom.status.textContent = 'loading...'
+          global_epoch++
+          let current_epoch = global_epoch
+          let { samples, infer_box_width, infer_box_height, auto_bound } =
+            await get('/predictions/review', {
+              type: mode,
+              model_name: modelName,
+              group_type: dom.group_type.value,
+            })
+          let detectBoundingBox = auto_bound
+            ? detectFaceRegion(auto_bound)
+            : null
+          dom.status.textContent = `total ${samples.length} samples`
+          dom.sample_list.textContent = ''
+          for (let i = 0; i < samples.length; i++) {
+            let sample = samples[i]
+            let { keypoints } = sample
+            let bounding_box = sample
+            let node = dom.sample_template.cloneNode(true)
+            node.dataset.index = i
+            let image = node.querySelector('img')
+            if (mode != 'init') {
+              image.style.height = '0'
+            }
+            let canvas = node.querySelector('canvas')
+            let context = canvas.getContext('2d')
+            await new Promise(resolve => {
+              image.onload = () => onload().finally(resolve)
+              image.onerror = resolve
+              image.src = '/' + sample.image_file
+            })
+            async function onload() {
+              if (!bounding_box.width || !bounding_box.height) {
+                let crop_rect = await detectBoundingBox(image)
+                if (!crop_rect) {
+                  return
+                }
+                bounding_box.width = crop_rect.width
+                bounding_box.height = crop_rect.height
+                bounding_box.x = crop_rect.left + crop_rect.width / 2
+                bounding_box.y = crop_rect.top + crop_rect.height / 2
+              }
+              let x = bounding_box.x * image.naturalWidth
+              let y = bounding_box.y * image.naturalHeight
+              let width = bounding_box.width * image.naturalWidth
+              let height = bounding_box.height * image.naturalHeight
+              let left = x - width / 2
+              let top = y - height / 2
+              canvas.width = width
+              canvas.height = height
+              context.drawImage(
+                image,
+                left,
+                top,
+                width,
+                height,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+              )
+              function drawKeypoint(keypoint, color, shape) {
+                let width = canvas.width * keypoint.width
+                let height = canvas.height * keypoint.height
+                let left = keypoint.x * canvas.width - width / 2
+                let top = keypoint.y * canvas.height - height / 2
+                let right = left + width
+                let bottom = top + height
+                let x = left + width / 2
+                let y = top + height / 2
+                context.strokeStyle = color
+                let size = Math.sqrt(width * height)
+                context.lineWidth = size / 10
+                context.beginPath()
+                if (shape == '+') {
+                  context.moveTo(left, y)
+                  context.lineTo(right, y)
+                  context.moveTo(x, top)
+                  context.lineTo(x, bottom)
+                } else if (shape == 'x') {
+                  context.moveTo(left, top)
+                  context.lineTo(right, bottom)
+                  context.moveTo(right, top)
+                  context.lineTo(left, bottom)
+                } else {
+                  throw new Error(`unknown shape: "${shape}"`)
+                }
+                context.stroke()
+              }
+              let prediction_keypoints = await detectKeypoints(canvas)
+              for (let keypoint of keypoints || []) {
+                drawKeypoint(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  '#00FF0080',
+                  '+',
+                )
+              }
+              let confidence_acc = 0
+              let confidence_count = 0
+              let iou_acc = 0
+              let iou_count = 0
+              for (let keypoint of prediction_keypoints) {
+                drawKeypoint(keypoint, '#FF000080', 'x')
+
+                confidence_acc += keypoint.confidence
+                confidence_count++
+
+                let index = prediction_keypoints.indexOf(keypoint)
+                let target = bounding_box.keypoints?.find(
+                  point => point.index == index,
+                )
+                if (!target) continue
+                let iou = calcIoU(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  {
+                    x: target.x,
+                    y: target.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                )
+                iou_acc += iou
+                iou_count++
+              }
+              node.querySelector('.sample-confidence').textContent =
+                confidence_count
+                  ? (confidence_acc / confidence_count).toFixed(3)
+                  : ' - '
+              if (confidence_count) {
+                let confidence = confidence_acc / confidence_count
+                let iou = iou_acc / iou_count
+                if (
+                  sample.confidence?.toFixed(3) != confidence.toFixed(3) ||
+                  sample.iou?.toFixed(3) != iou.toFixed(3)
+                ) {
+                  await post('/predictions/result', {
+                    model_name: modelName,
+                    image_id: sample.image_id,
+                    confidence,
+                    iou,
+                  })
+                }
+              }
+              node.querySelector('.sample-iou').textContent = iou_count
+                ? (iou_acc / iou_count).toFixed(3)
+                : ' - '
+              // check for extreme aspect ratio
+              let ratio = Math.max(width / height, height / width)
+              if (ratio >= 10) {
+                image.style.height = ''
+                let rect = image.getBoundingClientRect()
+                canvas.style.maxWidth = rect.width + 'px'
+                canvas.style.maxHeight = rect.height + 'px'
+              } else {
+                image.remove()
+              }
+              canvas.onclick = () => {
+                if (sample.box_id) {
+                  window.open(
+                    `/annotate-keypoints.html?bounding_box=${sample.box_id}`,
+                  )
+                } else {
+                  window.open(
+                    `/annotate-bounding-box.html?image=${sample.image_id}`,
+                  )
+                }
+                // canvas.toBlob(blob => {
+                //   let url = URL.createObjectURL(blob)
+                //   window.open(url)
+                //   URL.revokeObjectURL(url)
+                // }, 'image/jpeg')
+              }
+            }
+            if (current_epoch != global_epoch) {
+              return
+            }
+            dom.sample_list.appendChild(node)
+            sortSamples()
+          }
+        }
+
+        function sortSamples() {
+          let total_member = dom.total_member.valueAsNumber
+          let mod = dom.your_sequence.valueAsNumber % total_member
+          let map =
+            dom.sort_by.value == 'confidence' ? a => a.confidence : a => a.iou
+          Array.from(dom.sample_list.children, node => {
+            let confidence = node.querySelector('.sample-confidence').innerText
+            let iou = node.querySelector('.sample-iou').innerText
+            if (iou == '') iou = '-'
+            return { node, confidence, iou }
+          })
+            .sort((a, b) => {
+              if (dom.sort_order.value == 'asc') {
+                ;[a, b] = [b, a]
+              }
+              let a_value = map(a)
+              let b_value = map(b)
+              if (a_value == '-' && b_value == '-')
+                return b.confidence - a.confidence
+              if (a_value == '-') return +1
+              if (b_value == '-') return -1
+              return b_value - a_value
+            })
+            .forEach(({ node }) => {
+              dom.sample_list.appendChild(node)
+              if (total_member > 1) {
+                let index = +node.dataset.index
+                node.hidden = index % total_member != mod
+              } else {
+                node.hidden = false
+              }
+            })
+        }
+
+        dom.annotated_button.onclick = () => loadList({ mode: 'annotated' })
+        dom.unannotated_button.onclick = () => loadList({ mode: 'unannotated' })
+        await loadList({ mode: 'init' })
+      })
+    </script>
+  </body>
+</html>

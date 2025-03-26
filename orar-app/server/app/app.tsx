@@ -2,6 +2,7 @@ import { o } from './jsx/jsx.js'
 import { scanTemplateDir } from '../template-file.js'
 import { NextFunction, Request, Response, Router } from 'express'
 import type { Context, ExpressContext, WsContext } from './context'
+import { fixLanguage } from './context.js'
 import type { Element } from './jsx/types'
 import {
   escapeHTMLAttributeValue,
@@ -40,6 +41,7 @@ import { WindowStub } from '../../client/internal.js'
 import { updateRequestSession } from '../../db/request-log.js'
 import { Link } from './components/router.js'
 import verificationCode from './pages/verification-code.js'
+import PatientList from './pages/patient-list.js'
 // import {
 //   FaceLandmarker,
 //   FilesetResolver,
@@ -151,6 +153,7 @@ export function attachRoutes(app: Router) {
   app.use(renewAuthCookieMiddleware)
   Profile.attachRoutes(app)
   Detection.attachRoutes(app)
+  PatientList.attachRoutes(app)
 
   // redirect routes
   Object.entries(redirectDict).forEach(([from, to]) =>
@@ -278,7 +281,7 @@ export let onWsMessage: OnWsMessage = async (event, ws, _wss) => {
     event = event as ClientMountMessage
     eventType = 'mount'
     url = event[1]
-    session.language = event[2]
+    session.language = fixLanguage(event[2])
     let timeZone = event[3]
     if (timeZone && timeZone !== 'null') {
       session.timeZone = timeZone

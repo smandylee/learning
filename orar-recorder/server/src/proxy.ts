@@ -99,17 +99,36 @@ export type ActionSample = {
   remark: null | string
   upload_time: number
   mark_final_time: null | number
-  no_score: null | boolean
-  frames: null | number
-  fps: null | number
   z_score: null | number
   wrong_video_time: null | number
+}
+
+export type DdkSampleScore = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  total_times: null | number
+  correct_times: null | number
+  checker: null | string
+}
+
+export type ActionSampleNoScore = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  action_id: null | number
+  action?: Action
+  version: string
+  frames: null | number
+  fps: null | number
 }
 
 export type ActionSampleScore = {
   id?: null | number
   action_sample_id: number
   action_sample?: ActionSample
+  action_id: null | number
+  action?: Action
   version: string
   score_min: number
   score_max: number
@@ -120,6 +139,35 @@ export type ActionSampleScore = {
   frames: null | number
   fps: null | number
   is_final: null | boolean
+}
+
+export type ActionSampleNoConfidence = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  model: string
+}
+
+export type ActionSampleConfidence = {
+  id?: null | number
+  action_sample_id: number
+  action_sample?: ActionSample
+  model: string
+  confidence_min: number
+  confidence_max: number
+  confidence_avg: number
+  confidence_median: number
+  confidence_min_file_id: number
+  confidence_min_file?: File
+  confidence_max_file_id: number
+  confidence_max_file?: File
+  confidence_avg_file_id: number
+  confidence_avg_file?: File
+  confidence_median_file_id: number
+  confidence_median_file?: File
+  no_crop_region_frames: number
+  no_keypoint_frames: number
+  recognized_frames: number
 }
 
 export type ActionSampleScoreCheck = {
@@ -419,7 +467,11 @@ export type DBProxy = {
   action: Action[]
   sampler: Sampler[]
   action_sample: ActionSample[]
+  ddk_sample_score: DdkSampleScore[]
+  action_sample_no_score: ActionSampleNoScore[]
   action_sample_score: ActionSampleScore[]
+  action_sample_no_confidence: ActionSampleNoConfidence[]
+  action_sample_confidence: ActionSampleConfidence[]
   action_sample_score_check: ActionSampleScoreCheck[]
   sampler_demographic: SamplerDemographic[]
   a2_form: A2Form[]
@@ -480,11 +532,45 @@ export let proxy = proxySchema<DBProxy>({
       ['sampler', { field: 'sampler_id', table: 'sampler' }],
       ['action', { field: 'action_id', table: 'action' }],
     ],
+    ddk_sample_score: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+    ],
+    action_sample_no_score: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      ['action', { field: 'action_id', table: 'action' }],
+    ],
     action_sample_score: [
       /* foreign references */
       ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      ['action', { field: 'action_id', table: 'action' }],
       ['score_min_file', { field: 'score_min_file_id', table: 'file' }],
       ['score_max_file', { field: 'score_max_file_id', table: 'file' }],
+    ],
+    action_sample_no_confidence: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+    ],
+    action_sample_confidence: [
+      /* foreign references */
+      ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+      [
+        'confidence_min_file',
+        { field: 'confidence_min_file_id', table: 'file' },
+      ],
+      [
+        'confidence_max_file',
+        { field: 'confidence_max_file_id', table: 'file' },
+      ],
+      [
+        'confidence_avg_file',
+        { field: 'confidence_avg_file_id', table: 'file' },
+      ],
+      [
+        'confidence_median_file',
+        { field: 'confidence_median_file_id', table: 'file' },
+      ],
     ],
     action_sample_score_check: [
       /* foreign references */

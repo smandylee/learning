@@ -8,17 +8,14 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy, ActionPerform } from '../../../db/proxy.js'
-import { count_all_action_perform, get_date_start_time } from './action-list.js'
+import { countAllActionPerform, get_date_start_time } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { trainListUrl } from './train-list.js'
 import { IonButton } from '../components/ion-button.js'
 import { trainSpecificUrl } from './train-specific.js'
 import { formatAttachUrl } from './format-attach.js'
-import { find } from 'better-sqlite3-proxy'
-
-type PerformWithTrainingFlag = ActionPerform & {
-  is_training_score?: boolean
-}
+import { filter, find } from 'better-sqlite3-proxy'
+import { db } from '../../../db/db.js'
 
 let style = Style(/* css */ `
 .report-desc--title {
@@ -65,49 +62,32 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
 
   if (!patient_id) return null
 
-  let actions = proxy.action
-
   // 获取每个动作的最新诊断记录和训练记录
-  let latest_performs = actions.map(action => {
+  function getLastPerform(action_id: number) {
     // 获取诊断记录
-    let diagnose_performs = proxy.action_perform.filter(
-      perform =>
-        perform.action_id === action.id &&
-        perform.patient_id === patient_id &&
-        perform.is_diagnosis,
-    )
-    let last_diagnose = diagnose_performs.sort(
-      (a, b) => b.submit_time - a.submit_time,
-    )[0]
+    let action_performs = filter(proxy.action_perform, {
+      action_id,
+      patient_id,
+      is_diagnosis: true,
+    })
+    let last_diagnose =
+      action_performs.find(row => row.is_final) ||
+      action_performs.sort((a, b) => b.submit_time - a.submit_time)[0]
+    if (last_diagnose) return last_diagnose
 
     // 如果没有诊断记录，获取训练记录
-    if (!last_diagnose?.score) {
-      let training_performs = proxy.action_perform.filter(
-        perform =>
-          perform.action_id === action.id &&
-          perform.patient_id === patient_id &&
-          perform.is_training,
-      )
-      let last_training = training_performs.sort(
-        (a, b) => b.submit_time - a.submit_time,
-      )[0]
-      if (last_training?.score) {
-        return {
-          ...last_training,
-          is_training_score: true,
-        }
-      }
-    }
-    return last_diagnose
-  }) as PerformWithTrainingFlag[]
+    action_performs = filter(proxy.action_perform, {
+      action_id,
+      patient_id,
+      is_training: true,
+    })
+    let last_training = action_performs.sort(
+      (a, b) => b.submit_time - a.submit_time,
+    )[0]
+    if (last_training) return last_training
+  }
 
-  let date_start_time = get_date_start_time()
-  let perform_counts = count_all_action_perform.all({
-    patient_id,
-    is_training: 1,
-    is_diagnosis: 0,
-    date_start_time,
-  })
+  let actionPerforms = countAllActionPerform({ patient_id, type: 'training' })
 
   let report = find(proxy.diagnosis_report, { patient_id })
   let report_remark = report?.remark
@@ -159,24 +139,19 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
           </p>
         )}
 
-        {mapArray(actions, (action, index) => {
-          let last_perform = latest_performs[index]
-          let has_previous_score = last_perform?.score != null
-          let is_training_score = last_perform?.is_training_score
-          let today_count =
-            perform_counts.find(row => row.action_id === action.id)
-              ?.perform_count || 0
+        {mapArray(actionPerforms, actionPerform => {
+          let { action_id, daily_perform_count, times_performed } =
+            actionPerform
+          let last_perform = getLastPerform(action_id)
+          let is_training_score = last_perform?.is_training
 
           // 获取诊断报告
-          let report_action = proxy.diagnosis_report_action.find(ra => {
-            if (!ra || !ra.diagnosis_report) return false
-            return (
-              ra.diagnosis_report.patient_id === patient_id &&
-              ra.action_id === action.id
-            )
-          })
+          let action_remark = find(proxy.diagnosis_report_action, {
+            diagnosis_report_id: report?.id!,
+            action_id,
+          })?.remark
 
-          let action_remark = report_action?.remark
+          let action = proxy.action[action_id]
 
           return (
             <ion-card>
@@ -192,7 +167,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
               <ion-card-content>
                 <div class="diagnose-stats">
                   <div class="diagnose-score">
-                    {has_previous_score ? (
+                    {last_perform ? (
                       <ion-badge
                         color={is_training_score ? 'warning' : 'success'}
                       >
@@ -216,10 +191,10 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                         />
                       </ion-badge>
                     )}
-                    {today_count > 0 && (
+                    {daily_perform_count > 0 && (
                       <ion-badge color="primary" style="margin-left: 0.5rem">
                         <Locale en="Today" zh_hk="今天" zh_cn="今天" />:{' '}
-                        {today_count}
+                        {daily_perform_count}
                       </ion-badge>
                     )}
                   </div>

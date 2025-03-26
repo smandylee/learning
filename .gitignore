@@ -29,6 +29,13 @@ yolo/image/*.jpg
 yolo/test
 yolo/train
 yolo/valid
+yolo/test_images
+yolo/relabel_images
+yolo-ts/test_images
+yolo-ts/output
+yolo/output
+yolo/test_images_short
+
 
 # ai label
 yolo/label/*.txt
@@ -42,6 +49,7 @@ yolo/label/*.txt
 *.onnx
 *.tflite
 variables/
+yolo-ts/tongue-seg-v1_web_model/
 
 # log files
 *.log

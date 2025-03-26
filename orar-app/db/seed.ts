@@ -67,6 +67,8 @@ function seedClinician(args: {
     code: args.code,
     address_id: seedAddress(user_id),
   }
+
+  return user_id
 }
 
 function seedPatient(args: {
@@ -74,6 +76,7 @@ function seedPatient(args: {
   name: string
   gender: Gender
   birthday: [year: number, month: number, day: number]
+  clinician_id: number
   relatives: { name: string; relationship: string; gender: Gender }[]
 }) {
   user_id++
@@ -106,6 +109,7 @@ function seedPatient(args: {
     birthday_year: args.birthday[0],
     birthday_month: args.birthday[1],
     birthday_day: args.birthday[2],
+    clinician_id: args.clinician_id,
     address_id: seedAddress(user_id),
   }
 
@@ -161,6 +165,7 @@ seedPatient({
   name: 'Chan Man Tan',
   gender: 'male',
   birthday: [1958, 12, 15],
+  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
   relatives: [
     { name: 'Chan Man Tim', relationship: 'Brother', gender: 'male' },
     { name: 'Wong Wing Sum', relationship: 'Carer', gender: 'female' },
@@ -172,6 +177,7 @@ seedPatient({
   name: 'Wong Wing Yee',
   gender: 'female',
   birthday: [1960, 1, 16],
+  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
   relatives: [
     { name: 'Wong Wing Sum', relationship: 'Sister', gender: 'female' },
   ],
@@ -182,6 +188,7 @@ seedPatient({
   name: 'Lee Man Yee',
   gender: 'female',
   birthday: [1976, 6, 13],
+  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
   relatives: [
     { name: 'Lee Man Wai', relationship: 'Brother', gender: 'male' },
     { name: 'Wong Wai Man', relationship: 'Husband', gender: 'male' },
@@ -193,6 +200,7 @@ function seedTrialUser(args: { code: string; name: string }) {
     code: args.code,
     name: args.name,
     gender: 'male',
+    clinician_id: find(proxy.clinician, { code: '002' })!.id!,
     birthday: [1980, 1, 1],
     relatives: [],
   })
@@ -264,7 +272,7 @@ function seedClinicianTrial() {
   // patient_code: 511, 512, 513, ... 639 (excluding the multiplies of 10)
   for (let clinician_code = 510; clinician_code <= 630; clinician_code += 10) {
     let clinician = seedPersonInfo()
-    seedClinician({
+    let clinician_id = seedClinician({
       code: clinician_code.toString(),
       name: clinician.name,
       gender: clinician.gender,
@@ -283,6 +291,7 @@ function seedClinicianTrial() {
         name: patient.name,
         gender: patient.gender,
         birthday: [year, month, day],
+        clinician_id,
         relatives: [],
       })
     }
@@ -639,12 +648,33 @@ seedAction({
   pass_score: 0,
 })
 
-for (let action_id = 1; action_id <= 5; action_id++) {
+for (let action of proxy.action) {
   for (let patient of proxy.patient) {
     seedRow(
       proxy.training_plan,
-      { action_id, patient_id: patient.id! },
-      { train_times: 3 },
+      { action_id: action.id!, patient_id: patient.id! },
+      {
+        days_per_week: 5,
+        times_per_day: 3,
+      },
     )
   }
 }
+
+function trainingProgress(args: { patient_id: number }) {
+  let score = 0.5
+  for (let action of proxy.action) {
+    seedRow(proxy.action_perform, {
+      action_id: action.id!,
+      patient_id: args.patient_id,
+      is_training: true,
+      is_diagnosis: false,
+      submit_time: 1715664000000,
+      score,
+    })
+  }
+}
+
+// trainingProgress({
+//   patient_id: find(proxy.patient, { code: '001' })!.id!,
+// })

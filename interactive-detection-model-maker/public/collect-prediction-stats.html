@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collect Prediction Stats</title>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 style="margin-bottom: 0">
+      Collect Prediction Stats <span id="model-name"></span>
+    </h1>
+    <p id="status">loading...</p>
+    <script type="module">
+      let { init, get, post, querySelector } = await import('./utils.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
+      let { detectKeypoints, calcIoU, modelName } = await import(
+        './plugins/detect-keypoint.js'
+      )
+
+      init(async () => {
+        let dom = {
+          model_name: querySelector('#model-name'),
+          status: querySelector('#status'),
+        }
+
+        dom.model_name.textContent = `(${modelName})`
+
+        let canvas = document.createElement('canvas')
+        let context = canvas.getContext('2d')
+
+        async function loadList() {
+          dom.status.textContent = 'loading...'
+          let { samples, infer_box_width, infer_box_height, auto_bound } =
+            await get('/predictions/review', {
+              type: 'annotated',
+              model_name: modelName,
+              group_type: 'all',
+            })
+          let detectBoundingBox = auto_bound
+            ? detectFaceRegion(auto_bound)
+            : null
+          dom.status.textContent = `total ${samples.length} samples`
+          for (let i = 0; i < samples.length; i++) {
+            dom.status.textContent = `processing ${i + 1}/${samples.length}`
+
+            let sample = samples[i]
+            let { keypoints } = sample
+            let bounding_box = sample
+
+            if (sample.confidence && sample.iou) {
+              continue
+            }
+
+            let image = document.createElement('img')
+
+            await new Promise(resolve => {
+              image.onload = () => onload().finally(resolve)
+              image.onerror = resolve
+              image.src = '/' + sample.image_file
+            })
+            async function onload() {
+              if (!bounding_box.width || !bounding_box.height) {
+                let crop_rect = await detectBoundingBox(image)
+                if (!crop_rect) {
+                  return
+                }
+                bounding_box.width = crop_rect.width
+                bounding_box.height = crop_rect.height
+                bounding_box.x = crop_rect.left + crop_rect.width / 2
+                bounding_box.y = crop_rect.top + crop_rect.height / 2
+              }
+              let x = bounding_box.x * image.naturalWidth
+              let y = bounding_box.y * image.naturalHeight
+              let width = bounding_box.width * image.naturalWidth
+              let height = bounding_box.height * image.naturalHeight
+              let left = x - width / 2
+              let top = y - height / 2
+              canvas.width = width
+              canvas.height = height
+              context.drawImage(
+                image,
+                left,
+                top,
+                width,
+                height,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+              )
+              function drawKeypoint(keypoint, color, shape) {
+                let width = canvas.width * keypoint.width
+                let height = canvas.height * keypoint.height
+                let left = keypoint.x * canvas.width - width / 2
+                let top = keypoint.y * canvas.height - height / 2
+                let right = left + width
+                let bottom = top + height
+                let x = left + width / 2
+                let y = top + height / 2
+                context.strokeStyle = color
+                let size = Math.sqrt(width * height)
+                context.lineWidth = size / 10
+                context.beginPath()
+                if (shape == '+') {
+                  context.moveTo(left, y)
+                  context.lineTo(right, y)
+                  context.moveTo(x, top)
+                  context.lineTo(x, bottom)
+                } else if (shape == 'x') {
+                  context.moveTo(left, top)
+                  context.lineTo(right, bottom)
+                  context.moveTo(right, top)
+                  context.lineTo(left, bottom)
+                } else {
+                  throw new Error(`unknown shape: "${shape}"`)
+                }
+                context.stroke()
+              }
+              let prediction_keypoints = await detectKeypoints(canvas)
+              for (let keypoint of keypoints || []) {
+                drawKeypoint(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  '#00FF0080',
+                  '+',
+                )
+              }
+              let confidence_acc = 0
+              let confidence_count = 0
+              let iou_acc = 0
+              let iou_count = 0
+              for (let keypoint of prediction_keypoints) {
+                drawKeypoint(keypoint, '#FF000080', 'x')
+
+                confidence_acc += keypoint.confidence
+                confidence_count++
+
+                let index = prediction_keypoints.indexOf(keypoint)
+                let target = bounding_box.keypoints?.find(
+                  point => point.index == index,
+                )
+                if (!target) continue
+                let iou = calcIoU(
+                  {
+                    x: keypoint.x,
+                    y: keypoint.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                  {
+                    x: target.x,
+                    y: target.y,
+                    width: infer_box_width,
+                    height: infer_box_height,
+                  },
+                )
+                iou_acc += iou
+                iou_count++
+              }
+
+              if (confidence_count) {
+                let confidence = confidence_acc / confidence_count
+                let iou = iou_acc / iou_count
+                if (
+                  sample.confidence?.toFixed(3) != confidence.toFixed(3) ||
+                  sample.iou?.toFixed(3) != iou.toFixed(3)
+                ) {
+                  await post('/predictions/result', {
+                    model_name: modelName,
+                    image_id: sample.image_id,
+                    confidence,
+                    iou,
+                  })
+                }
+              }
+            }
+          }
+        }
+
+        await loadList()
+      })
+    </script>
+  </body>
+</html>

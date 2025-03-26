@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Score Formula</title>
+    <style>
+      canvas {
+        outline: 1px solid red;
+        width: 400px;
+        height: 400px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Score Formula</h1>
+    <p>
+      The formula to pick a new sample for annotation, for continuous training.
+    </p>
+    <div>
+      <div>X: confidence (right max)</div>
+      <div>Y: iou (up max)</div>
+      <div>color: score (white max)</div>
+    </div>
+    <p id="scoreStats"></p>
+    <canvas id="canvas"></canvas>
+    <script>
+      let scoreStats = document.getElementById('scoreStats')
+      let canvas = document.getElementById('canvas')
+      let context = canvas.getContext('2d')
+      canvas.width = 100
+      canvas.height = 100
+      let samples = []
+      function calc_distance(a, b) {
+        let dx = a[0] - b[0]
+        let dy = a[1] - b[1]
+        return Math.sqrt(dx * dx + dy * dy)
+      }
+      for (let y = 0; y < canvas.height; y++) {
+        let iou = 1 - y / canvas.height
+        for (let x = 0; x < canvas.width; x++) {
+          let confidence = x / canvas.width
+
+          // let score = (1 - confidence) * (1 - iou)
+
+          // 1. high confidence, low accuracy
+          let score_1 = confidence * (1 - iou)
+          score_1 = calc_distance([confidence, iou], [1, 0])
+
+          // 2. low accuracy
+          let score_2 = 1 - iou
+          score_2 = calc_distance([confidence, iou], [confidence, 0])
+
+          // 3. low confidence
+          let score_3 = 1 - confidence
+          score_3 = calc_distance([confidence, iou], [0, iou])
+
+          let score = score_1 + score_2 + score_3
+          score = score_1 * score_2 * score_3
+          // score = Math.sqrt(
+          //   score_1 * score_1 + score_2 * score_2 + score_3 * score_3,
+          // )
+
+          // score = score * score
+          score = Math.sqrt(score)
+          // score = -score
+
+          samples.push({
+            x,
+            y,
+            confidence,
+            iou,
+            score,
+          })
+        }
+      }
+      let score_min = Math.min(...samples.map(s => s.score))
+      let score_max = Math.max(...samples.map(s => s.score))
+      let score_range = score_max - score_min
+      for (let sample of samples) {
+        let left = sample.x
+        let top = sample.y
+        let width = 1
+        let height = 1
+        let value = (sample.score - score_min) / score_range
+        value = Math.floor(value * 255)
+        let color = `rgb(${value}, ${value}, ${value})`
+        context.fillStyle = color
+        context.fillRect(left, top, width, height)
+      }
+
+      scoreStats.innerHTML = `
+        min: ${score_min.toFixed(2)},
+        max: ${score_max.toFixed(2)},
+        range: ${score_range.toFixed(2)}
+      `
+
+      context.fillStyle = 'red'
+      context.fillRect(canvas.width / 2 - 0.5, canvas.height / 2 - 0.5, 1, 1)
+    </script>
+  </body>
+</html>

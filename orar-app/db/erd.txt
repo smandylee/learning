@@ -141,6 +141,7 @@ birthday_year integer NULL
 birthday_month integer NULL
 birthday_day integer NULL
 address_id integer NULL FK >- address.id
+clinician_id integer NULL FK -0< clinician.id
 
 
 diagnosis_report
@@ -220,7 +221,8 @@ training_plan
 id integer PK
 patient_id integer FK >- patient.id
 action_id integer FK >- action.id
-train_times integer
+days_per_week integer
+times_per_day integer
 
 
 # zoom: 1.000
@@ -239,7 +241,7 @@ train_times integer
 # ua_bot (845, 410)
 # ua_stat (715, 60)
 # request_session (450, 445)
-# user (450, 680)
+# user (440, 620)
 # verification_code (50, 550)
 # verification_attempt (50, 372)
 # address (1274, 744)

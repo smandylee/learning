@@ -96,9 +96,15 @@ import {
 } from 'dom-proxy'
 import { submitError } from './error'
 import { getAvailableVideoSizes, Size } from './camera-size'
-import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
+import {
+  detectFaceLandmarks,
+  drawFaceLandmarks,
+  drawMediapipeJawLandmarks,
+  drawMediapipeMouthLandmarks,
+} from './face-landmarker'
 import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
+import './confidence-analyser'
 // import './audio-analyser'
 import { d2 } from 'cast.ts'
 import {
@@ -111,21 +117,39 @@ import {
 import { parse_sEMG_file, parse_sEMG_filename } from './sEMG-parser'
 import { getWordReadingActions, getWordReadingSamples } from './api/wordReading'
 import { createFaceLandmarksCanvas } from './canvas'
-import { getFaceLandmarker, getTongueLandmarker } from './singleton'
+import {
+  getFaceLandmarker,
+  getJawLandmarker,
+  getTongueLandmarker,
+} from './singleton'
 import {
   actionClassify,
+  ActionFormula,
   drawActionFormula,
   lookupActionFormula,
 } from './action-analyser'
 import {
   detectTongueLandmarks,
+  drawTongueLandmarks,
   TongueLandmarkerResult,
 } from './tongue-landmarker'
+import {
+  decodeAudio,
+  drawSpectrogram,
+  getAudioProfile,
+  getMonoAudioData,
+} from './audio'
+import {
+  detectJawLandmarks,
+  drawJawLandmarks,
+  JawLandmarkerResult,
+} from './jaw-landmarker'
+import { getDDKActionList, getDDKSampleList, saveDDKSample } from './api/ddk'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
 let is_dev_formula = is_local
-// is_dev_formula = false
+is_dev_formula = false
 
 let device_id_promise = autoLoadDeviceToken()
 
@@ -176,6 +200,7 @@ async function autoLoadDeviceToken(): Promise<string> {
 let video = querySelector('#camVideo') as HTMLVideoElement
 let devContainer = querySelector('#devContainer') as HTMLElement
 let scoreAnalysisBtn = querySelector('#scoreAnalysisBtn') as HTMLButtonElement
+let checkDDKBtn = querySelector('#checkDDKBtn') as HTMLButtonElement
 let wordReadingBtn = querySelector('#wordReadingBtn') as HTMLButtonElement
 let sEMGBtn = querySelector('#sEMGBtn') as HTMLButtonElement
 let checkVersionBtn = querySelector('#checkVersionBtn') as HTMLButtonElement
@@ -201,6 +226,7 @@ let countDown = querySelector('.countDown') as HTMLElement
 let statusMessage = querySelector('#statusMessage') as HTMLElement
 let selectVideosBtn = querySelector('#selectVideosBtn') as HTMLButtonElement
 let samplerDialog = querySelector('#samplerDialog') as HTMLDialogElement
+let checkDDKDialog = querySelector('#checkDDKDialog') as HTMLDialogElement
 let wordReadingDialog = querySelector('#wordReadingDialog') as HTMLDialogElement
 let sEMGDialog = querySelector('#sEMGDialog') as HTMLDialogElement
 let scoreAnalysisDialog = querySelector(
@@ -228,6 +254,15 @@ let fruitDataList = querySelector('#fruitDataList') as HTMLDataListElement
 let transportDataList = querySelector(
   '#transportDataList',
 ) as HTMLDataListElement
+let checkDDKActionList = querySelector(
+  '.check-ddk--action-list',
+) as HTMLDivElement
+let checkDDKActionItemTemplate = querySelector(
+  '.check-ddk--action-item',
+  checkDDKActionList,
+) as HTMLDivElement
+let checkDDKTableBody = querySelector('.check-ddk--container tbody')
+let checkDDKTableRowTemplate = querySelector('tr', checkDDKTableBody)
 let wordReadingDetails = querySelector(
   '#wordReadingDetails',
 ) as HTMLDetailsElement
@@ -826,7 +861,8 @@ cameraControlBtn.addEventListener('click', () => {
   let plotAllBtn = querySelector('.plotAllBtn', actionViewer)
   let scorePlotContainer = querySelector('#scorePlotContainer', scorePlotDialog)
 
-  let { canvas, context, drawingUtils } = createFaceLandmarksCanvas()
+  let drawingContext = createFaceLandmarksCanvas()
+  let { canvas, context, drawingUtils } = drawingContext
   canvas.onclick = () => {
     canvas.toBlob(blob => {
       if (!blob) return
@@ -855,6 +891,13 @@ cameraControlBtn.addEventListener('click', () => {
       if (is_dev_formula && action.version !== dev_formula_version) {
         continue
       }
+      let formula = lookupActionFormula({
+        action_name: action.name,
+        version: action.version,
+      })
+      if (!formula.in_review) {
+        continue
+      }
       let row = actionRowTemplate.cloneNode(true) as HTMLElement
       querySelector('.action-name', row).textContent =
         `${action.id}: ${action.name}`
@@ -881,6 +924,11 @@ cameraControlBtn.addEventListener('click', () => {
         action: GetActionsWithScoreOutput['actions'][number],
         options: { index: number | null },
       ) {
+        let formula = lookupActionFormula({
+          action_name: action.name,
+          version: action.version,
+        }) as ActionFormula
+
         plotAllBtn.onclick = () => {
           plotAction(action, { index: scoreSlider.valueAsNumber })
         }
@@ -1097,14 +1145,13 @@ cameraControlBtn.addEventListener('click', () => {
             scoreImage.style.opacity = '1'
             scoreResolution.textContent = `${scoreImage.naturalWidth}x${scoreImage.naturalHeight}`
 
-            let useTongue = true
-
             let faceLandmarker = await getFaceLandmarker({
               runningMode: 'IMAGE',
             })
-            let tongueLandmarker = useTongue
+            let tongueLandmarker = formula.is_tongue
               ? await getTongueLandmarker()
               : null
+            let jawLandmarker = formula.is_jaw ? await getJawLandmarker() : null
 
             canvas.hidden = false
             canvas.width = scoreImage.naturalWidth
@@ -1117,11 +1164,6 @@ cameraControlBtn.addEventListener('click', () => {
             canvas.style.width = `${rect.width}px`
             canvas.style.height = `${rect.height}px`
 
-            let formula = lookupActionFormula({
-              action_name: action.name,
-              version: action.version,
-            })
-
             let faceLandmarkerResult = faceLandmarker.detect(scoreImage)
             let tongueLandmarkerResult: TongueLandmarkerResult =
               tongueLandmarker
@@ -1129,26 +1171,52 @@ cameraControlBtn.addEventListener('click', () => {
                     tongueLandmarker,
                     faceLandmarkerResult,
                     scoreImage,
-                    canvas.width,
-                    canvas.height,
+                    canvas,
                   )
-                : { tongue_landmarks: [] }
+                : {}
+            let jawLandmarkerResult: JawLandmarkerResult = jawLandmarker
+              ? await detectJawLandmarks(
+                  jawLandmarker,
+                  faceLandmarkerResult,
+                  scoreImage,
+                  canvas,
+                )
+              : {}
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
 
-            drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
-              opacity: useTongue ? opacity * 0.2 : opacity,
-            })
-            if (formula) {
-              drawActionFormula(
-                formula,
-                faceLandmarkerResult,
-                tongueLandmarkerResult,
-                drawingUtils,
-                { opacity },
-              )
+            if (tongueLandmarker) {
+              drawMediapipeMouthLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
+              drawTongueLandmarks(tongueLandmarkerResult, drawingContext, {
+                opacity,
+              })
             }
+
+            if (jawLandmarker) {
+              drawMediapipeJawLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity: opacity * 0.6,
+              })
+              drawJawLandmarks(jawLandmarkerResult, drawingContext, {
+                opacity,
+              })
+            }
+
+            if (!tongueLandmarker && !jawLandmarker) {
+              drawFaceLandmarks(faceLandmarkerResult, drawingUtils, {
+                opacity,
+              })
+            }
+
+            drawActionFormula(
+              formula,
+              faceLandmarkerResult,
+              tongueLandmarkerResult,
+              drawingUtils,
+              { opacity },
+            )
           }
           scoreImage.src = src
           scoreImageOpacitySlider.oninput = scoreImage.onload
@@ -1302,7 +1370,252 @@ cameraControlBtn.addEventListener('click', () => {
   })
 }
 
-wordReadingBtn.onclick = async () => {
+{
+  let refreshButton = querySelector(
+    '.check-ddk--refresh-btn',
+  ) as HTMLButtonElement
+
+  let canvas = querySelector('#checkDDKChart') as HTMLCanvasElement
+  let context = canvas.getContext('2d')!
+
+  let checker = querySelector('.check-ddk--checker') as HTMLInputElement
+
+  let healthyFilter = querySelector(
+    '.check-ddk--healthy-filter',
+  ) as HTMLSelectElement
+  let completionFilter = querySelector(
+    '.check-ddk--completion-filter',
+  ) as HTMLSelectElement
+  let doubleCheckFilter = querySelector(
+    '.check-ddk--double-check-filter',
+  ) as HTMLSelectElement
+
+  let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
+  let abortController = new AbortController()
+
+  function applyFilter() {
+    for (let actionItem of checkDDKTableBody.children) {
+      if (!(actionItem instanceof HTMLElement)) continue
+      actionItem.hidden = !filterActionItem(actionItem)
+    }
+  }
+
+  function filterActionItem(actionItem: HTMLElement) {
+    let healthy = actionItem
+      .querySelector<HTMLElement>('.check-ddk--sampler')!
+      .innerText!.split('\n')
+      .pop()
+    if (healthyFilter.value != 'all' && healthyFilter.value != healthy) {
+      return false
+    }
+
+    let totalTimes = actionItem.querySelector<HTMLInputElement>(
+      '.check-ddk--total-times',
+    )!.value
+    let correctTimes = actionItem.querySelector<HTMLInputElement>(
+      '.check-ddk--correct-times',
+    )!.value
+    let completion = totalTimes && correctTimes ? 'filled' : 'not_filled'
+    if (
+      completionFilter.value != 'all' &&
+      completionFilter.value != completion
+    ) {
+      return false
+    }
+
+    let doubleCheck = actionItem.classList.contains('double-checked')
+      ? 'double_checked'
+      : actionItem.classList.contains('not-double-checked')
+        ? 'not_double_checked'
+        : '?'
+    if (
+      doubleCheckFilter.value != 'all' &&
+      doubleCheckFilter.value != doubleCheck
+    ) {
+      return false
+    }
+
+    return true
+  }
+
+  healthyFilter.onchange = applyFilter
+  completionFilter.onchange = applyFilter
+  doubleCheckFilter.onchange = applyFilter
+
+  async function loadActionList() {
+    let { actions } = await getDDKActionList({})
+
+    checkDDKActionList.textContent = ''
+    for (let action of actions) {
+      let actionItem = checkDDKActionItemTemplate.cloneNode(
+        true,
+      ) as HTMLButtonElement
+      actionItem.dataset.status =
+        action.done >= action.total ? 'complete' : 'incomplete'
+      setButtonText(
+        actionItem,
+        `${action.name} (${action.done}/${action.total})`,
+      )
+      actionItem.onclick = async () => {
+        let { samples } = await getDDKSampleList({
+          query: { action_id: action.id },
+        })
+        checkDDKTableBody.textContent = ''
+        for (let sample of samples) {
+          let row = checkDDKTableRowTemplate.cloneNode(true) as HTMLElement
+          let sampler = querySelector('.check-ddk--sampler', row)
+          let totalTimes = querySelector(
+            '.check-ddk--total-times',
+            row,
+          ) as HTMLInputElement
+          let correctTimes = querySelector(
+            '.check-ddk--correct-times',
+            row,
+          ) as HTMLInputElement
+          let saveButton = querySelector(
+            '.save-button',
+            row,
+          ) as HTMLButtonElement
+          let playButton = querySelector(
+            '.play-button',
+            row,
+          ) as HTMLButtonElement
+
+          sampler.textContent = `${sample.sampler_code}\n${sample.is_healthy_normal}`
+          totalTimes.value = String(sample.total_times || '')
+          correctTimes.value = String(sample.correct_times || '')
+
+          if (totalTimes.value != '' && correctTimes.value != '') {
+            row.classList.add(
+              sample.checker?.startsWith('ST ') ||
+                sample.checker?.startsWith('RA ')
+                ? 'double-checked'
+                : 'not-double-checked',
+            )
+          }
+
+          function toNumber(value: string): number | null {
+            if (value == '0') return 0
+            return +value || null
+          }
+
+          // TODO save to server
+          saveButton.onclick = async () => {
+            if (!checker.value) {
+              showError({
+                title: 'Cannot save DDK check',
+                message: 'missing checker (your name)',
+              })
+              return
+            }
+            setButtonText(saveButton, 'Saving')
+            try {
+              await saveDDKSample({
+                body: {
+                  action_sample_id: sample.action_sample_id,
+                  total_times: toNumber(totalTimes.value),
+                  correct_times: toNumber(correctTimes.value),
+                  checker: checker.value,
+                },
+              })
+              setButtonText(saveButton, 'Saved')
+            } catch (error) {
+              setButtonText(saveButton, 'Save')
+            }
+          }
+
+          let timer = requestAnimationFrame(drawProgress)
+          function startTimer() {
+            cancelAnimationFrame(timer)
+            timer = requestAnimationFrame(drawProgress)
+          }
+
+          let draw_spectrogram = () => {
+            // placeholder, to be replaced by spectrogram.draw()
+          }
+
+          function drawProgress() {
+            timer = requestAnimationFrame(drawProgress)
+            let left = (audio.currentTime / audio.duration) * canvas.width
+            let top = 0
+            let width = 1
+            let height = canvas.height
+            draw_spectrogram()
+            context.fillStyle = 'red'
+            context.fillRect(left, top, width, height)
+          }
+
+          playButton.onclick = async () => {
+            abortController.abort()
+
+            for (let eachRow of row.parentElement!.children) {
+              eachRow.classList.remove('active')
+            }
+            row.classList.add('active')
+
+            audio.src = sample.url
+            audio.play()
+
+            canvas.onclick = event => {
+              let rect = canvas.getBoundingClientRect()
+              let progress = (event.clientX - rect.left) / rect.width
+              audio.currentTime = progress * audio.duration
+              if (audio.paused) {
+                audio.play()
+              }
+              startTimer()
+            }
+
+            audio.onplay = () => {
+              startTimer()
+            }
+
+            audio.onpause = () => {
+              cancelAnimationFrame(timer)
+            }
+
+            let profile = getAudioProfile('low-precision')
+            let { sampleRate, windowSize, hopSize, maxFrequency } = profile
+            let res = await fetch(audio.src)
+            let arrayBuffer = await res.arrayBuffer()
+            let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
+            let audioData = getMonoAudioData(audioBuffer)
+            abortController = new AbortController()
+            let spectrogram = drawSpectrogram({
+              audioData,
+              windowSize,
+              hopSize,
+              maxFrequency,
+              canvas,
+              context,
+              abortSignal: abortController.signal,
+            })
+            draw_spectrogram = spectrogram.draw
+            await spectrogram.promise
+          }
+
+          checkDDKTableBody.append(row)
+        }
+        applyFilter()
+      }
+      checkDDKActionList.appendChild(actionItem)
+    }
+  }
+
+  checkDDKBtn.onclick = async () => {
+    checkDDKDialog.open = !checkDDKDialog.open
+    if (!checkDDKDialog.open) return
+
+    checkDDKActionList.textContent = 'Loading DDK action list...'
+    checkDDKTableBody.textContent = ''
+
+    await loadActionList()
+  }
+
+  refreshButton.onclick = loadActionList
+}
+
+wordReadingBtn.onclick = () => {
   wordReadingDialog.open = !wordReadingDialog.open
   if (!wordReadingDialog.open) return
 
@@ -3925,5 +4238,6 @@ async function updateSamplerFormStatus(samplerItem: HTMLElement) {
 }
 
 if (is_local && !location.search.includes('mode=')) {
-  scoreAnalysisBtn.onclick(null as any)
+  // scoreAnalysisBtn.onclick(null as any)
+  checkDDKBtn.onclick(null as any)
 }

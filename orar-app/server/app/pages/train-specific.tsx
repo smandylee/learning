@@ -95,7 +95,7 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
               <ion-list class="record-list">
                 {mapArray(performs, perform => {
                   let date = new Date(perform.submit_time)
-                  let score = perform.score || 0
+                  let score = perform.score
                   return (
                     <ion-item class="record-item">
                       <div class="record-time">
@@ -108,8 +108,10 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
                         })}
                       </div>
                       <div class="record-score">
-                        <ion-badge color={score >= 0.8 ? 'success' : 'warning'}>
-                          {score}
+                        <ion-badge
+                          color={score! >= 0.8 ? 'success' : 'warning'}
+                        >
+                          {score || '-'}{' '}
                           <Locale en=" pts" zh_hk=" 分" zh_cn=" 分" />
                         </ion-badge>
                       </div>

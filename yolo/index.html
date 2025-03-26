@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>舌头分析系统</title>
+    <!-- 添加TensorFlow.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0"></script>
+    <style>
+      /* ... 之前的CSS保持不变 ... */
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- ... 之前的HTML结构保持不变 ... -->
+    </div>
+
+    <script>
+      let model = null
+
+      // 页面加载时加载模型
+      async function loadModel() {
+        try {
+          document.querySelector('.loading').style.display = 'block'
+          document.querySelector('.loading').textContent = '加载模型中...'
+
+          // 从本地加载模型
+          model = await tf.loadGraphModel('./seg_best_web_model/model.json')
+
+          document.querySelector('.loading').style.display = 'none'
+          console.log('模型加载成功')
+        } catch (error) {
+          console.error('模型加载失败:', error)
+          document.querySelector('.error').style.display = 'block'
+          document.querySelector('.error').textContent = '模型加载失败，请刷新页面重试'
+        }
+      }
+
+      // 处理图像预处理
+      async function preprocessImage(imageElement) {
+        return tf.tidy(() => {
+          // 将图像转换为tensor
+          let tensor = tf.browser.fromPixels(imageElement)
+
+          // 调整大小到模型输入尺寸 (假设是640x640)
+          tensor = tf.image.resizeBilinear(tensor, [640, 640])
+
+          // 归一化 [0,255] -> [0,1]
+          tensor = tensor.div(255)
+
+          // 添加batch维度
+          tensor = tensor.expandDims(0)
+
+          return tensor
+        })
+      }
+
+      // 处理模型预测结果
+      function processResults(predictions) {
+        // 这里需要根据模型的具体输出格式进行处理
+        // 示例代码，需要根据实际模型输出调整
+        const boxes = predictions[0]
+        const scores = predictions[1]
+        const classes = predictions[2]
+        const masks = predictions[3]
+
+        return {
+          boxes,
+          scores,
+          classes,
+          masks,
+        }
+      }
+
+      // 绘制结果到canvas
+      function drawResults(canvas, results, originalImage) {
+        const ctx = canvas.getContext('2d')
+
+        // 清空canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+        // 绘制原始图像
+        ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height)
+
+        // 绘制检测结果
+        // 这里需要根据实际的检测结果格式来实现绘制逻辑
+        // ... 绘制代码 ...
+      }
+
+      async function handleFile(file) {
+        if (!model) {
+          alert('模型尚未加载完成，请等待')
+          return
+        }
+
+        try {
+          document.querySelector('.loading').style.display = 'block'
+          document.querySelector('.error').style.display = 'none'
+          document.querySelector('.result-section').style.display = 'none'
+
+          // 创建图像元素
+          const img = new Image()
+          img.src = URL.createObjectURL(file)
+          await new Promise((resolve) => (img.onload = resolve))
+
+          // 显示原始图片
+          document.getElementById('originalImage').src = img.src
+
+          // 预处理图像
+          const tensor = await preprocessImage(img)
+
+          // 运行模型预测
+          const predictions = await model.predict(tensor)
+
+          // 处理预测结果
+          const results = processResults(predictions)
+
+          // 创建结果canvas
+          const resultCanvas = document.createElement('canvas')
+          resultCanvas.width = img.width
+          resultCanvas.height = img.height
+
+          // 绘制结果
+          drawResults(resultCanvas, results, img)
+
+          // 显示结果
+          document.getElementById('resultImage').src = resultCanvas.toDataURL()
+
+          // 显示统计信息
+          const statsHtml = `
+                    <p>检测到的对象数量: ${results.boxes.length}</p>
+                    <p>平均置信度: ${(
+                      (results.scores.reduce((a, b) => a + b, 0) / results.scores.length) *
+                      100
+                    ).toFixed(2)}%</p>
+                    <!-- 添加更多统计信息 -->
+                `
+          document.getElementById('statsContent').innerHTML = statsHtml
+
+          // 显示结果区域
+          document.querySelector('.result-section').style.display = 'block'
+        } catch (error) {
+          console.error('Error:', error)
+          document.querySelector('.error').style.display = 'block'
+          document.querySelector('.error').textContent = `处理错误: ${error.message}`
+        } finally {
+          document.querySelector('.loading').style.display = 'none'
+        }
+      }
+
+      // 页面加载完成后加载模型
+      window.onload = loadModel
+
+      // ... 之前的文件上传和拖放处理代码保持不变 ...
+    </script>
+  </body>
+</html>

@@ -41,7 +41,7 @@
     "@tensorflow/tfjs-node": "^4.22.0",
     "@tensorflow/tfjs-tflite": "^0.0.1-alpha.10",
     "argon2": "^0.41.1",
-    "better-sqlite3-proxy": "^2.10.0",
+    "better-sqlite3-proxy": "^2.11.0",
     "better-sqlite3-schema": "^3.1.7",
     "canvas-confetti": "^1.9.3",
     "cast.ts": "^1.17.0",
@@ -68,7 +68,7 @@
     "timezone-date.ts": "^2.0.1",
     "url-router.ts": "^1.2.1",
     "ws": "^8.18.0",
-    "yolo-helpers": "^1.2.0"
+    "yolo-helpers": "^1.4.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",
@@ -81,14 +81,14 @@
     "@types/express-serve-static-core": "^4.19.6",
     "@types/formidable": "^3.4.5",
     "@types/integer": "^4.0.3",
-    "@types/node": "^22.10.2",
+    "@types/node": "^22.10.3",
     "@types/nodemailer": "^6.4.17",
     "@types/sanitize-html": "^2.13.0",
     "@types/ws": "^8.5.13",
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "chai": "^5.1.2",
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.24.2",
     "eslint": "^8.57.1",
     "fix-esm-import-path": "^1.10.1",
     "format-json-cli": "^1.0.2",
@@ -100,8 +100,11 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@tensorflow/tfjs-node",
       "argon2",
-      "better-sqlite3"
+      "better-sqlite3",
+      "core-js",
+      "esbuild"
     ]
   }
 }

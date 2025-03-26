@@ -13,3 +13,14 @@ export function saveTextFile(file: string, content: string) {
   writeFileSync(file, newContent)
   return 'saved' as const
 }
+
+export function saveJSONFile(
+  file: string,
+  data: any,
+  options?: { verbose?: boolean },
+) {
+  writeFileSync(file, JSON.stringify(data, null, 2))
+  if (options?.verbose) {
+    console.log('saved to file:', file)
+  }
+}

@@ -1,4 +1,27 @@
 import { binArrayBy } from '@beenotung/tslib/array'
+import { db } from './db'
+
+/* don't use this for face-at-rest */
+export let select_action_for_analysis = db.prepare<
+  { action_id: number },
+  {
+    action_sample_id: number
+    sampler_id: number
+    file_id: null | number
+    mark_final_time: null | number
+  }
+>(/* sql */ `
+select
+  action_sample.id as action_sample_id
+, action_sample.sampler_id
+, action_sample.file_id
+, action_sample.mark_final_time
+from action_sample
+left join file on file.id = action_sample.file_id
+inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
+where action_sample.action_id = :action_id
+  and sampler_demographic.inclusion_in_main_study = 'yes'
+`)
 
 /**
  * @argument: samples of the same sampler and action

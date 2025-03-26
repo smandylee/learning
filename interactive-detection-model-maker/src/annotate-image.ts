@@ -6,10 +6,14 @@ import { object, ParseResult, string } from 'cast.ts'
 import { db } from './db'
 import { waitForAnnotation } from './annotate-utils'
 import { getClassNames } from './model-classes'
+import { existsSync } from 'fs'
+import { populateImage } from './sample-video-frame'
+import { saveImageAnnotation } from './store'
 
-let select_image = db.prepare<void[], { path: string }>(/* sql */ `
+let select_image = db.prepare<void[], { id: number; path: string }>(/* sql */ `
 select
-  image.path
+  image.id
+, image.path
 from image
 where image.id not in (
   select image_id from image_annotation
@@ -20,13 +24,17 @@ export function hasImageToBeAnnotated() {
   return select_image.all().length > 0
 }
 
-export function getImageAnnotation(options: { timer: Timer }) {
+export async function getImageAnnotation(options: { timer: Timer }) {
   let class_names = getClassNames()
   let image = select_image.get()
   if (!image) {
     throw new Error('no image for annotation')
   }
-  let image_url = '/' + image.path
+  let image_path = image.path
+  if (!existsSync(image_path)) {
+    await populateImage(proxy.image[image.id!])
+  }
+  let image_url = '/' + image_path
   return { class_names, image_url }
 }
 
@@ -44,10 +52,7 @@ export function postImageAnnotation(options: {
   if (!image) {
     throw new Error('image not found')
   }
-  proxy.image_annotation.push({
-    image_id: image.id!,
-    class_name: body.class_name,
-  })
+  saveImageAnnotation({ image_id: image.id!, class_name: body.class_name })
 }
 
 export async function annotateImage(options: { timer: Timer; server: WebUI }) {

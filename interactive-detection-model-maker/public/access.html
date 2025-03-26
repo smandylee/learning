@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Access Control</title>
+  </head>
+  <body>
+    <h1>Access Control</h1>
+    <input type="text" id="secret" placeholder="secret" />
+    <button onclick="submitSecret()">Access</button>
+    <script>
+      function submitSecret() {
+        let secret = document.getElementById('secret').value
+        document.cookie = 'SECRET=' + secret
+        location.reload()
+      }
+    </script>
+  </body>
+</html>

@@ -1,6 +1,8 @@
 import { FaceLandmarker } from '@mediapipe/tasks-vision'
 import { createFaceLandmarker } from './face-landmarker'
 import { createTongueLandmarker, TongueLandmarker } from './tongue-landmarker'
+import { JawLandmarker } from './jaw-landmarker'
+import { createJawLandmarker } from './jaw-landmarker'
 
 let imageFaceLandmarkerPromise: Promise<FaceLandmarker>
 let videoFaceLandmarkerPromise: Promise<FaceLandmarker>
@@ -30,4 +32,13 @@ export function getTongueLandmarker(): Promise<TongueLandmarker> {
     tongueLandmarkerPromise = createTongueLandmarker()
   }
   return tongueLandmarkerPromise
+}
+
+let jawLandmarkerPromise: Promise<JawLandmarker>
+
+export function getJawLandmarker(): Promise<JawLandmarker> {
+  if (!jawLandmarkerPromise) {
+    jawLandmarkerPromise = createJawLandmarker()
+  }
+  return jawLandmarkerPromise
 }

@@ -112,17 +112,34 @@ action_id integer FK >0- action.id
 remark text NULL
 upload_time integer
 mark_final_time integer NULL
-no_score boolean NULL
-frames integer NULL
-fps real NULL
 z_score real NULL
 wrong_video_time integer NULL
+
+
+ddk_sample_score
+----------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+total_times integer NULL
+correct_times integer NULL
+checker text NULL
+
+
+action_sample_no_score
+----------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+action_id integer NULL FK >0- action.id
+version text
+frames integer NULL
+fps real NULL
 
 
 action_sample_score
 -------------------
 id integer PK
 action_sample_id integer FK >0- action_sample.id
+action_id integer NULL FK >0- action.id
 version text
 score_min real
 score_max real
@@ -131,6 +148,31 @@ score_max_file_id integer FK >0- file.id
 frames integer NULL
 fps real NULL
 is_final boolean NULL
+
+
+action_sample_no_confidence
+---------------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+model text
+
+
+action_sample_confidence
+------------------------
+id integer PK
+action_sample_id integer FK >0- action_sample.id
+model text
+confidence_min real
+confidence_max real
+confidence_avg real
+confidence_median real
+confidence_min_file_id integer FK >0- file.id
+confidence_max_file_id integer FK >0- file.id
+confidence_avg_file_id integer FK >0- file.id
+confidence_median_file_id integer FK >0- file.id
+no_crop_region_frames integer
+no_keypoint_frames integer
+recognized_frames integer
 
 
 action_sample_score_check

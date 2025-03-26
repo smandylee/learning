@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tongue Box Model Analysis</title>
+    <style>
+      img {
+        max-width: 100%;
+        max-height: calc(100% - 3rem);
+      }
+      .title {
+        text-align: center;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      tbody tr {
+        border-top: 1px solid violet;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="model-family">tongue-box-model</h1>
+    <table id="modelTable">
+      <thead>
+        <tr>
+          <th>version</th>
+          <th>epochs</th>
+          <th>F1</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>results</th>
+          <th>confidence</th>
+          <th>iou</th>
+        </tr>
+      </thead>
+      <tbody id="modelTableBody"></tbody>
+    </table>
+    <script>
+      let modelFamily = document.querySelector('.model-family').innerText
+      let versions = [
+        // ['v1.4', 20],
+        // ['v1.5', 50],
+        // ['v1.6', 100],
+        // ['v1.7', 150],
+        // ['v1.8', 170],
+        // ['v1.9', 220],
+        // ['v1.10', 200],
+        // ['v1.11+5', 205],
+        // ['v1.11+10', 210],
+        // ['v1.11+20', 220],
+        // ['v1.11+50', 250],
+        // ['v1.11+200', 400],
+        // ['v1.11-batch-3+200', 400],
+        // ['v1.12-5', 5],
+        // ['v1.12-20', 20],
+        // ['v1.12-50', 50],
+        ['v1.12-300', 300],
+        // ['v1.12-200', 200],
+        ['v1.12-100', 100],
+        // ['v1.12-150', 150],
+        // ['v1.12-800', 204],
+        /* based on v1.12-200 */
+        ['v1.13+150', 350],
+      ]
+      versions.forEach(([version, epochs]) => {
+        let row = document.createElement('tr')
+        function addCol() {
+          let col = document.createElement('td')
+          row.appendChild(col)
+          return col
+        }
+        function addText(text) {
+          addCol().textContent = text
+        }
+        function addCurve(name, width) {
+          let canvas = document.createElement('canvas')
+          let context = canvas.getContext('2d')
+          let img = addImage(name, width)
+          let src = img.src
+          img.onload = () => {
+            img.onload = null
+            canvas.width = (img.naturalWidth * 900) / 1300
+            canvas.height = img.naturalHeight
+            context.drawImage(
+              img,
+              0,
+              0,
+              canvas.width,
+              canvas.height,
+              0,
+              0,
+              canvas.width,
+              canvas.height,
+            )
+            let dataUrl = canvas.toDataURL()
+            img.src = dataUrl
+            img.onclick = () => {
+              img.src = img.src == dataUrl ? src : dataUrl
+            }
+          }
+        }
+        function addImage(name, width) {
+          let img = document.createElement('img')
+          img.style.width = width
+          img.onerror = () => {
+            img.alt = `no ${name}`
+            img.style.opacity = '0.5'
+            img.remove()
+          }
+          img.src = `/res/models/${modelFamily}-${version}/${name}`
+          addCol().appendChild(img)
+          return img
+        }
+        addText(version)
+        addText(`(${epochs})`)
+        let curveWidth = '10vw'
+        let resultsWidth = '20vw'
+        let sampleWidth = '20vw'
+        addCurve('F1_curve.png', curveWidth)
+        addCurve('P_curve.png', curveWidth)
+        addCurve('R_curve.png', curveWidth)
+        addImage('results.png', resultsWidth)
+        let confidenceImage = addImage('confidence.png', sampleWidth)
+        confidenceImage.dataset.name = 'confidence'
+        confidenceImage.parentElement.dataset.col = 'confidence'
+        confidenceImage.onclick = toggleSampleImage
+        let iouImage = addImage('iou.png', sampleWidth)
+        iouImage.dataset.name = 'iou'
+        iouImage.parentElement.dataset.col = 'iou'
+        iouImage.onclick = toggleSampleImage
+        modelTableBody.appendChild(row)
+      })
+      function toggleSampleImage() {
+        for (let row of modelTableBody.rows) {
+          let confidenceRow = row.querySelector('[data-col=confidence]')
+          let iouRow = row.querySelector('[data-col=iou]')
+          let iouImage = row.querySelector('[data-name=iou]')
+          let confidenceImage = row.querySelector('[data-name=confidence]')
+          if (!iouImage) {
+            continue
+          }
+          if (iouRow.childElementCount == 0) {
+            iouRow.appendChild(iouImage)
+            confidenceRow.style.display = ''
+          } else {
+            confidenceRow.appendChild(iouImage)
+            confidenceRow.style.display = 'flex'
+            confidenceRow.style.flexDirection = 'column'
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

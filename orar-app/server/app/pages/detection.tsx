@@ -19,13 +19,13 @@ import { ServerMessage } from '../../../client/types.js'
 import { existsSync, readFileSync } from 'fs'
 import {
   actionListUrl,
-  count_action_perform,
+  countActionPerform,
   get_date_start_time,
 } from './action-list.js'
 import { Locale } from '../components/locale.js'
-import { progressText } from '../format/progress.js'
+import { formatDailyProgress, progressText } from '../format/progress.js'
 import { env } from '../../env.js'
-import { getTrainingTimes } from '../store/training.js'
+import { getTrainingPlan } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
@@ -243,24 +243,23 @@ function getNextActionId(args: {
   type: DetectionType
 }) {
   let { patient_id, type } = args
-  let date_start_time = get_date_start_time()
   for (let action of proxy.action) {
     if (action.id == args.action_id) {
       continue
     }
-    let perform_count =
-      count_action_perform.get({
-        patient_id,
-        is_training: type === 'training' ? 1 : 0,
-        is_diagnosis: type === 'diagnose' ? 1 : 0,
-        date_start_time,
-        action_id: action.id!,
-      }) || 0
-    let train_times = getTrainingTimes({
+    let actionPerform = countActionPerform({
+      patient_id,
+      type,
+      action_id: action.id!,
+    })
+    let train_plan = getTrainingPlan({
       patient_id,
       action_id: action.id!,
     })
-    if (perform_count < train_times) {
+    if (
+      train_plan &&
+      actionPerform.daily_perform_count < train_plan.times_per_day
+    ) {
       return action.id!
     }
   }
@@ -341,19 +340,22 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     )
   }
 
-  let perform_count =
-    count_action_perform.get({
-      patient_id,
-      is_training: type === 'training' ? 1 : 0,
-      is_diagnosis: type === 'diagnose' ? 1 : 0,
-      date_start_time: get_date_start_time(),
-      action_id,
-    }) || 0
+  let actionPerform = countActionPerform({ patient_id, type, action_id })
 
-  let train_times = getTrainingTimes({
+  let train_plan = getTrainingPlan({
     patient_id,
     action_id,
   })
+
+  let dailyProgress = !train_plan
+    ? null
+    : formatDailyProgress(
+        {
+          daily_perform_count: actionPerform.daily_perform_count,
+          times_per_day: train_plan.times_per_day,
+        },
+        context,
+      )
 
   let next_action_id = getNextActionId({
     action_id,
@@ -368,7 +370,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       })
     : null
   let is_completed =
-    type === 'training' ? perform_count >= train_times : perform_count >= 1
+    type === 'training'
+      ? !train_plan
+        ? true
+        : actionPerform.daily_perform_count >= train_plan.times_per_day
+      : actionPerform.daily_perform_count >= 1
   let is_next_button_visible = next_action_url && is_completed
   let is_all_finished = is_completed && !next_action_url
 
@@ -428,6 +434,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       },
       context,
     ),
+    loading_jaw_model: Locale(
+      {
+        en: 'Loading jaw model...',
+        zh_hk: '正在加載下顎模型...',
+        zh_cn: '正在加载下颚模型...',
+      },
+      context,
+    ),
     getting_video_sizes: Locale(
       {
         en: 'Getting camera resolution...',
@@ -457,6 +471,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         en: 'Error loading tongue model',
         zh_hk: '加載舌頭模型時出錯',
         zh_cn: '加载舌头模型时出错',
+      },
+      context,
+    ),
+    error_loading_jaw_model: Locale(
+      {
+        en: 'Error loading jaw model',
+        zh_hk: '加載下顎模型時出錯',
+        zh_cn: '加载下颚模型时出错',
       },
       context,
     ),
@@ -1033,14 +1055,16 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             class="ion-margin-horizontal ion-text-center"
             style="font-size: 1.5rem"
           >
-            <span id="performProgressSpan">
-              {progressText({ perform_count, train_times }, context)}
-            </span>
+            <span id="performProgressSpan">{dailyProgress?.text || '-'}</span>
             <ion-progress-bar
               id="performProgressBar"
               style="margin-top: 0.25rem"
-              value={perform_count / train_times}
-              color={perform_count >= train_times ? 'success' : 'primary'}
+              value={
+                !train_plan?.times_per_day
+                  ? 1
+                  : actionPerform.daily_perform_count / train_plan.times_per_day
+              }
+              color={dailyProgress?.daily_completed ? 'success' : 'primary'}
             ></ion-progress-bar>
             <style id="progressStyle">
               {is_completed ? <>{finishStyle}</> : null}
@@ -1163,7 +1187,7 @@ function attachRoutes(app: Router) {
         throw `invalid duration: "${duration}"`
       }
 
-      let train_times = getTrainingTimes({
+      let train_times = getTrainingPlan({
         patient_id,
         action_id,
       })
@@ -1199,33 +1223,45 @@ function attachRoutes(app: Router) {
       messages.push(['update-props', '#submitButton', { disabled: true }])
 
       if (type === 'training') {
-        let perform_count =
-          count_action_perform.get({
-            patient_id,
-            is_training: 1,
-            is_diagnosis: 0,
-            date_start_time: get_date_start_time(),
-            action_id,
-          }) || 1
+        let train_plan = getTrainingPlan({
+          patient_id,
+          action_id,
+        })
+        let actionPerform = countActionPerform({
+          patient_id,
+          type: 'training',
+          action_id,
+        })
+        let dailyProgress = !train_plan
+          ? null
+          : formatDailyProgress(
+              {
+                daily_perform_count: actionPerform.daily_perform_count,
+                times_per_day: train_plan.times_per_day,
+              },
+              context,
+            )
         messages.push([
           'update-text',
           '#performProgressSpan',
-          progressText({ perform_count, train_times }, context),
+          dailyProgress?.text || '-',
         ])
         messages.push([
           'update-props',
           '#performProgressBar',
           {
-            value: perform_count / train_times,
-            color: perform_count >= train_times ? 'success' : 'primary',
+            value: !train_plan?.times_per_day
+              ? 1
+              : actionPerform.daily_perform_count / train_plan.times_per_day,
+            color: dailyProgress?.daily_completed ? 'success' : 'primary',
           },
         ])
         messages.push(['add-class', '#performProgressSpan', 'jump-shaking'])
         messages.push([
           'eval',
-          perform_count >= train_times ? `fireEmoji()` : `fireConfetti(200)`,
+          dailyProgress?.daily_completed ? `fireEmoji()` : `fireConfetti(200)`,
         ])
-        if (perform_count >= train_times) {
+        if (dailyProgress?.daily_completed) {
           messages.push([
             'eval',
             `progressStyle.innerHTML = ${JSON.stringify(finishStyle)}`,
