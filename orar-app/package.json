@@ -100,8 +100,11 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@tensorflow/tfjs-node",
       "argon2",
-      "better-sqlite3"
+      "better-sqlite3",
+      "core-js",
+      "esbuild"
     ]
   }
 }
