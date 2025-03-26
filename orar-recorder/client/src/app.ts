@@ -1530,8 +1530,7 @@ cameraControlBtn.addEventListener('click', () => {
               if (audio.paused) {
                 audio.play()
               }
-              cancelAnimationFrame(timer)
-              timer = requestAnimationFrame(drawProgress)
+              startTimer()
             }
 
             function drawProgress() {
@@ -1543,6 +1542,10 @@ cameraControlBtn.addEventListener('click', () => {
               spectrogram.draw()
               context.fillStyle = 'red'
               context.fillRect(left, top, width, height)
+            }
+
+            audio.onplay = () => {
+              startTimer()
             }
 
             audio.onpause = () => {
@@ -1566,6 +1569,10 @@ cameraControlBtn.addEventListener('click', () => {
               abortSignal: abortController.signal,
             })
             let timer = requestAnimationFrame(drawProgress)
+            function startTimer() {
+              cancelAnimationFrame(timer)
+              timer = requestAnimationFrame(drawProgress)
+            }
             await spectrogram.promise
           }
 
