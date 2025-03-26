@@ -98,6 +98,12 @@
       .check-ddk--container tr.active {
         background-color: lightcyan;
       }
+      .check-ddk--container tr.double-checked {
+        background-color: lightgreen;
+      }
+      .check-ddk--container tr.not-double-checked {
+        background-color: lightpink;
+      }
       .check-ddk--sampler {
         white-space: break-spaces;
       }
@@ -1322,12 +1328,14 @@
       <dialog id="checkDDKDialog">
         <div class="controlBtnSet">
           <button onclick="checkDDKDialog.open = false">Close</button>
+          <button class="check-ddk--refresh-btn">Refresh</button>
         </div>
         <h2>Check DDK</h2>
         <div style="margin-bottom: 0.5rem">
           <label>
             Checker: <input type="text" class="check-ddk--checker" />
           </label>
+          <div>e.g. "ST Ka Ming", "SA Marco", "IT Jerry"</div>
         </div>
         <div class="check-ddk--action-list">
           <button class="check-ddk--action-item" data-status="incomplete">
@@ -1358,7 +1366,7 @@
                 </label>
               </div>
               <div class="check-ddk--filter-item">
-                <label>
+                <label title="double check is done by ST/RA">
                   Double Check Filter:
                   <select class="check-ddk--double-check-filter">
                     <option value="all">All</option>

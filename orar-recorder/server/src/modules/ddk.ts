@@ -10,6 +10,7 @@ import { proxy } from '../proxy'
 import { find, seedRow } from 'better-sqlite3-proxy'
 import { getVideoPath } from '../sample'
 import { startTimer } from '@beenotung/tslib/timer'
+import { HttpError } from '../http.error'
 
 export let ddkModule = defModule({ name: 'ddk' })
 let { defAPI } = ddkModule
@@ -94,6 +95,7 @@ defAPI('GET', '/ddk/samples', {
         total_times: nullable(int()),
         correct_times: nullable(int()),
         url: string(),
+        checker: nullable(string()),
       }),
     ),
   }),
@@ -125,6 +127,7 @@ defAPI('GET', '/ddk/samples', {
         total_times: sample?.total_times || null,
         correct_times: sample?.correct_times || null,
         url: await getVideoPath(file),
+        checker: sample?.checker || null,
       })
     }
     timer.end()
@@ -146,6 +149,18 @@ defAPI('POST', '/ddk/sample', {
   jwt: true,
   role: 'admin',
   async fn(input) {
+    let checker = input.body.checker
+    let is_checker_valid =
+      checker.startsWith('ST ') ||
+      checker.startsWith('RA ') ||
+      checker.startsWith('SA ') ||
+      checker.startsWith('IT ')
+    if (!is_checker_valid) {
+      throw new HttpError(
+        400,
+        `invalid checker, expect prefix "ST ", "RA ", "SA ", or "IT "`,
+      )
+    }
     seedRow(
       proxy.ddk_sample_score,
       { action_sample_id: input.body.action_sample_id },

@@ -37,6 +37,7 @@ export type GetDDKSampleListOutput = {
     total_times: null | number
     correct_times: null | number
     url: string
+    checker: null | string
   }>
 }
 

@@ -1371,6 +1371,10 @@ cameraControlBtn.addEventListener('click', () => {
 }
 
 {
+  let refreshButton = querySelector(
+    '.check-ddk--refresh-btn',
+  ) as HTMLButtonElement
+
   let canvas = querySelector('#checkDDKChart') as HTMLCanvasElement
   let context = canvas.getContext('2d')!
 
@@ -1419,7 +1423,11 @@ cameraControlBtn.addEventListener('click', () => {
       return false
     }
 
-    let doubleCheck = 1 ? 'double_checked' : 'not_double_checked'
+    let doubleCheck = actionItem.classList.contains('double-checked')
+      ? 'double_checked'
+      : actionItem.classList.contains('not-double-checked')
+        ? 'not_double_checked'
+        : '?'
     if (
       doubleCheckFilter.value != 'all' &&
       doubleCheckFilter.value != doubleCheck
@@ -1434,13 +1442,7 @@ cameraControlBtn.addEventListener('click', () => {
   completionFilter.onchange = applyFilter
   doubleCheckFilter.onchange = applyFilter
 
-  checkDDKBtn.onclick = async () => {
-    checkDDKDialog.open = !checkDDKDialog.open
-    if (!checkDDKDialog.open) return
-
-    checkDDKActionList.textContent = 'Loading DDK action list...'
-    checkDDKTableBody.textContent = ''
-
+  async function loadActionList() {
     let { actions } = await getDDKActionList({})
 
     checkDDKActionList.textContent = ''
@@ -1483,6 +1485,15 @@ cameraControlBtn.addEventListener('click', () => {
           totalTimes.value = String(sample.total_times || '')
           correctTimes.value = String(sample.correct_times || '')
 
+          if (totalTimes.value != '' && correctTimes.value != '') {
+            row.classList.add(
+              sample.checker?.startsWith('ST ') ||
+                sample.checker?.startsWith('RA ')
+                ? 'double-checked'
+                : 'not-double-checked',
+            )
+          }
+
           function toNumber(value: string): number | null {
             if (value == '0') return 0
             return +value || null
@@ -1490,9 +1501,15 @@ cameraControlBtn.addEventListener('click', () => {
 
           // TODO save to server
           saveButton.onclick = async () => {
+            if (!checker.value) {
+              showError({
+                title: 'Cannot save DDK check',
+                message: 'missing checker (your name)',
+              })
+              return
+            }
             setButtonText(saveButton, 'Saving')
             try {
-              if (!checker.value) throw 'missing checker (your name)'
               await saveDDKSample({
                 body: {
                   action_sample_id: sample.action_sample_id,
@@ -1503,15 +1520,31 @@ cameraControlBtn.addEventListener('click', () => {
               })
               setButtonText(saveButton, 'Saved')
             } catch (error) {
-              showError({
-                title: 'Failed to save DDK sample',
-                message: String(error),
-              })
               setButtonText(saveButton, 'Save')
             }
           }
 
-          // TODO play audio and show chart
+          let timer = requestAnimationFrame(drawProgress)
+          function startTimer() {
+            cancelAnimationFrame(timer)
+            timer = requestAnimationFrame(drawProgress)
+          }
+
+          let draw_spectrogram = () => {
+            // placeholder, to be replaced by spectrogram.draw()
+          }
+
+          function drawProgress() {
+            timer = requestAnimationFrame(drawProgress)
+            let left = (audio.currentTime / audio.duration) * canvas.width
+            let top = 0
+            let width = 1
+            let height = canvas.height
+            draw_spectrogram()
+            context.fillStyle = 'red'
+            context.fillRect(left, top, width, height)
+          }
+
           playButton.onclick = async () => {
             abortController.abort()
 
@@ -1531,17 +1564,6 @@ cameraControlBtn.addEventListener('click', () => {
                 audio.play()
               }
               startTimer()
-            }
-
-            function drawProgress() {
-              timer = requestAnimationFrame(drawProgress)
-              let left = (audio.currentTime / audio.duration) * canvas.width
-              let top = 0
-              let width = 1
-              let height = canvas.height
-              spectrogram.draw()
-              context.fillStyle = 'red'
-              context.fillRect(left, top, width, height)
             }
 
             audio.onplay = () => {
@@ -1568,11 +1590,7 @@ cameraControlBtn.addEventListener('click', () => {
               context,
               abortSignal: abortController.signal,
             })
-            let timer = requestAnimationFrame(drawProgress)
-            function startTimer() {
-              cancelAnimationFrame(timer)
-              timer = requestAnimationFrame(drawProgress)
-            }
+            draw_spectrogram = spectrogram.draw
             await spectrogram.promise
           }
 
@@ -1583,6 +1601,18 @@ cameraControlBtn.addEventListener('click', () => {
       checkDDKActionList.appendChild(actionItem)
     }
   }
+
+  checkDDKBtn.onclick = async () => {
+    checkDDKDialog.open = !checkDDKDialog.open
+    if (!checkDDKDialog.open) return
+
+    checkDDKActionList.textContent = 'Loading DDK action list...'
+    checkDDKTableBody.textContent = ''
+
+    await loadActionList()
+  }
+
+  refreshButton.onclick = loadActionList
 }
 
 wordReadingBtn.onclick = () => {
