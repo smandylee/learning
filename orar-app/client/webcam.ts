@@ -902,7 +902,542 @@ async function loopWebcam(args: LoopWebcamArgs) {
               // 如果舌头靠近米粒，且舌头在左侧
               if (
                 distance <= 0 && // 检测距离，当舌尖到达或超过米粒位置时
-                percentage > 0.5
+                score > 0.5
+              ) {
+                gameState.currentRice.dataset.eaten = 'true'
+                gameState.currentRice.style.transform = 'scale(0.1)'
+                gameState.currentRice.style.opacity = '0'
+                gameState.hasRice = false // 标记米粒已被吃掉
+                gameState.hasTongueReturned = false // 重置状态，等待舌头返回中间
+
+                // 添加控制台日志提示
+                console.log('米粒被吃掉了！请将舌头移回中间位置～')
+
+                // 播放吃米粒的声音
+                if (eatingSound) {
+                  eatingSound.currentTime = 0
+                  eatingSound.play().catch(err => {
+                    console.warn('Error playing sound:', err)
+                  })
+                }
+
+                // 定时移除米粒
+                setTimeout(() => {
+                  if (
+                    gameState.currentRice &&
+                    gameState.currentRice.parentNode
+                  ) {
+                    gameState.currentRice.parentNode.removeChild(
+                      gameState.currentRice,
+                    )
+                    gameState.currentRice = null
+                  }
+                }, 300)
+              }
+            }
+          }
+
+          break
+        }
+        case 'Tongue Right': {
+          // 计算得分百分比
+          let percentage = onScore(score)
+
+          // 获取舌头和面部特征点
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          let tongueTip = tongueLandmarkResult.tongue_tip?.center
+
+          if (!tongueTip) {
+            // 如果没有检测到舌头，不显示米粒
+            break
+          }
+
+          // 获取面部定位点，用于放置米粒
+          let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
+          let mouthRight = faceLandmarks[Index.outer_lip_right_middle]
+          let mouthMidpoint = {
+            x: (mouthLeft.x + mouthRight.x) / 2,
+            y: (mouthLeft.y + mouthRight.y) / 2,
+          }
+
+          // 将坐标转换为视口坐标
+          const mouthRightPosX = mouthRight.x * videoRect.width + videoRect.left
+          const mouthRightPosY = mouthRight.y * videoRect.height
+          const tongueTipPosX = tongueTip.x * videoRect.width + videoRect.left
+          const tongueTipPosY = tongueTip.y * videoRect.height
+
+          // 确保riceContainer存在
+          if (!riceContainer || !document.body.contains(riceContainer)) {
+            preloadRice()
+            const webcamOutput = document.getElementById('webcamOutput')
+            if (webcamOutput && riceContainer) {
+              webcamOutput.appendChild(riceContainer)
+            }
+          }
+
+          // 创建静态变量来跟踪舌头位置和米粒状态
+          if (!win.tongueGameState) {
+            win.tongueGameState = {
+              hasTongueReturned: true, // 初始状态，允许生成米粒
+              hasRice: false, // 初始状态，没有米粒
+              currentRice: null, // 当前的米粒元素
+              currentRiceOffset: { x: 0, y: 0 }, // 米粒位置相对于右嘴角的偏移量
+            }
+          }
+
+          const gameState = win.tongueGameState
+
+          // 检查舌头是否在嘴巴中间位置
+          const isTongueInMiddle = onScore(score) < 0.1
+
+          // 检查舌头是否从右侧返回到中间位置
+          if (isTongueInMiddle && !gameState.hasTongueReturned) {
+            gameState.hasTongueReturned = true
+            console.log('舌头已回到中间位置，可以生成新米粒')
+          }
+
+          // 动态管理米粒
+          if (riceContainer) {
+            // 如果舌头在中间位置，且之前已吃掉米粒或初始状态，则生成新米粒
+            if (gameState.hasTongueReturned && !gameState.hasRice) {
+              // 计算右嘴角的确切位置并添加随机偏移
+              const randomOffsetX = Math.random() * 10 - 5 // -5到5像素的随机偏移
+              const randomOffsetY = Math.random() * 10 - 5 // -5到5像素的随机偏移
+
+              // 应用随机偏移到基准位置
+              const riceX = mouthRightPosX + randomOffsetX
+              const riceY = mouthRightPosY + randomOffsetY
+
+              console.log('生成新米粒', {
+                riceX,
+                riceY,
+                右嘴角位置: {
+                  x: mouthRightPosX,
+                  y: mouthRightPosY,
+                },
+                舌尖位置: {
+                  x: tongueTipPosX,
+                  y: tongueTipPosY,
+                },
+                随机偏移: {
+                  x: randomOffsetX,
+                  y: randomOffsetY,
+                },
+              })
+
+              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.hasRice = true
+              gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
+            }
+
+            // 如果存在米粒，让米粒跟随脸部运动
+            if (gameState.currentRice && gameState.hasRice) {
+              // 获取米粒当前位置相对于右嘴角的偏移量
+              // 如果没有存储偏移量，则计算并存储
+              if (!gameState.currentRiceOffset) {
+                gameState.currentRiceOffset = {
+                  x:
+                    parseFloat(gameState.currentRice.style.left) -
+                    mouthRightPosX,
+                  y:
+                    parseFloat(gameState.currentRice.style.top) -
+                    mouthRightPosY,
+                }
+              }
+
+              // 应用存储的偏移量
+              const riceX = mouthRightPosX + gameState.currentRiceOffset.x
+              const riceY = mouthRightPosY + gameState.currentRiceOffset.y
+
+              // 更新米粒位置
+              gameState.currentRice.style.right = `${riceX}px`
+              gameState.currentRice.style.top = `${riceY}px`
+              console.log('米粒位置', {
+                x: riceX,
+                y: riceY,
+              })
+
+              // 计算和记录米粒与舌尖的距离
+              const distanceX = tongueTipPosX - riceX
+              const distance = distanceX
+
+              console.log('米粒与舌尖的距离:', {
+                'distance': distance.toFixed(0),
+                '米粒位置': { x: riceX.toFixed(0), y: riceY.toFixed(0) },
+                '舌尖位置': {
+                  x: tongueTipPosX.toFixed(0),
+                  y: tongueTipPosY.toFixed(0),
+                },
+                '右嘴角位置': {
+                  x: mouthRightPosX.toFixed(0),
+                  y: mouthRightPosY.toFixed(0),
+                },
+                'distance > 0': distance > 0,
+                'percentage > 0.3': onScore(score).toFixed(2),
+                'isTongueInMiddle': isTongueInMiddle,
+              })
+
+              // 如果舌头靠近米粒，且舌头在右侧
+              if (
+                distance <= 0 && // 检测距离，当舌尖到达或超过米粒位置时
+                score > 0.7
+              ) {
+                gameState.currentRice.dataset.eaten = 'true'
+                gameState.currentRice.style.transform = 'scale(0.1)'
+                gameState.currentRice.style.opacity = '0'
+                gameState.hasRice = false // 标记米粒已被吃掉
+                gameState.hasTongueReturned = false // 重置状态，等待舌头返回中间
+
+                // 添加控制台日志提示
+                console.log('米粒被吃掉了！请将舌头移回中间位置～')
+
+                // 播放吃米粒的声音
+                if (eatingSound) {
+                  eatingSound.currentTime = 0
+                  eatingSound.play().catch(err => {
+                    console.warn('Error playing sound:', err)
+                  })
+                }
+
+                // 定时移除米粒
+                setTimeout(() => {
+                  if (
+                    gameState.currentRice &&
+                    gameState.currentRice.parentNode
+                  ) {
+                    gameState.currentRice.parentNode.removeChild(
+                      gameState.currentRice,
+                    )
+                    gameState.currentRice = null
+                  }
+                }, 300)
+              }
+            }
+          }
+
+          break
+        }
+        case 'Tongue Up': {
+          // 计算得分百分比
+          let percentage = onScore(score)
+
+          // 获取舌头和面部特征点
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          let tongueTip = tongueLandmarkResult.tongue_tip?.center
+
+          if (!tongueTip) {
+            // 如果没有检测到舌头，不显示米粒
+            break
+          }
+
+          // 获取面部定位点，用于放置米粒
+          let upperLip = faceLandmarks[Index.upper_lip_top_middle]
+          let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
+          let mouthMidpoint = {
+            x: (upperLip.x + lowerLip.x) / 2,
+            y: (upperLip.y + lowerLip.y) / 2,
+          }
+
+          // 将坐标转换为视口坐标
+          const upperLipPosX = upperLip.x * videoRect.width + videoRect.left
+          const upperLipPosY = upperLip.y * videoRect.height
+          const tongueTipPosX = tongueTip.x * videoRect.width + videoRect.left
+          const tongueTipPosY = tongueTip.y * videoRect.height
+
+          // 确保riceContainer存在
+          if (!riceContainer || !document.body.contains(riceContainer)) {
+            preloadRice()
+            const webcamOutput = document.getElementById('webcamOutput')
+            if (webcamOutput && riceContainer) {
+              webcamOutput.appendChild(riceContainer)
+            }
+          }
+
+          // 创建静态变量来跟踪舌头位置和米粒状态
+          if (!win.tongueGameState) {
+            win.tongueGameState = {
+              hasTongueReturned: true, // 初始状态，允许生成米粒
+              hasRice: false, // 初始状态，没有米粒
+              currentRice: null, // 当前的米粒元素
+              currentRiceOffset: { x: 0, y: 0 }, // 米粒位置相对于上嘴唇的偏移量
+            }
+          }
+
+          const gameState = win.tongueGameState
+
+          // 检查舌头是否在嘴巴中间位置
+          const isTongueInMiddle = onScore(score) < 0.05
+
+          // 检查舌头是否从上方返回到中间位置
+          if (isTongueInMiddle && !gameState.hasTongueReturned) {
+            gameState.hasTongueReturned = true
+            console.log('舌头已回到中间位置，可以生成新米粒')
+          }
+
+          // 动态管理米粒
+          if (riceContainer) {
+            // 如果舌头在中间位置，且之前已吃掉米粒或初始状态，则生成新米粒
+            if (gameState.hasTongueReturned && !gameState.hasRice) {
+              // 计算上嘴唇的确切位置并添加随机偏移
+              const randomOffsetX = Math.random() * 10 - 5 // -5到5像素的随机偏移
+              const randomOffsetY = Math.random() * 10 - 5 // -5到5像素的随机偏移
+
+              // 应用随机偏移到基准位置
+              const riceX = upperLipPosX + randomOffsetX
+              const riceY = upperLipPosY + randomOffsetY
+
+              console.log('生成新米粒', {
+                riceX,
+                riceY,
+                上嘴唇位置: {
+                  x: upperLipPosX,
+                  y: upperLipPosY,
+                },
+                舌尖位置: {
+                  x: tongueTipPosX,
+                  y: tongueTipPosY,
+                },
+                随机偏移: {
+                  x: randomOffsetX,
+                  y: randomOffsetY,
+                },
+              })
+
+              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.hasRice = true
+              gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
+            }
+
+            // 如果存在米粒，让米粒跟随脸部运动
+            if (gameState.currentRice && gameState.hasRice) {
+              // 获取米粒当前位置相对于上嘴唇的偏移量
+              // 如果没有存储偏移量，则计算并存储
+              if (!gameState.currentRiceOffset) {
+                gameState.currentRiceOffset = {
+                  x:
+                    parseFloat(gameState.currentRice.style.left) - upperLipPosX,
+                  y: parseFloat(gameState.currentRice.style.top) - upperLipPosY,
+                }
+              }
+
+              // 应用存储的偏移量
+              const riceX = upperLipPosX + gameState.currentRiceOffset.x
+              const riceY = upperLipPosY + gameState.currentRiceOffset.y
+
+              // 更新米粒位置
+              gameState.currentRice.style.left = `${riceX}px`
+              gameState.currentRice.style.top = `${riceY}px`
+              console.log('米粒位置', {
+                x: riceX,
+                y: riceY,
+              })
+
+              // 计算和记录米粒与舌尖的距离
+              const distanceY = tongueTipPosY - riceY
+              const distance = distanceY
+
+              console.log('米粒与舌尖的距离:', {
+                'distance': distance.toFixed(0),
+                '米粒位置': { x: riceX.toFixed(0), y: riceY.toFixed(0) },
+                '舌尖位置': {
+                  x: tongueTipPosX.toFixed(0),
+                  y: tongueTipPosY.toFixed(0),
+                },
+                '上嘴唇位置': {
+                  x: upperLipPosX.toFixed(0),
+                  y: upperLipPosY.toFixed(0),
+                },
+                'distance > 0': distance > 0,
+                'tongueTip.y > upperLip.y': tongueTip.y > upperLip.y,
+                'percentage > 0.3': onScore(score).toFixed(2),
+                'isTongueInMiddle': isTongueInMiddle,
+              })
+
+              // 如果舌头靠近米粒，且得分足够高
+              if (
+                distance >= 0 && // 检测距离，当舌尖到达或超过米粒位置时
+                score > 0.5
+              ) {
+                gameState.currentRice.dataset.eaten = 'true'
+                gameState.currentRice.style.transform = 'scale(0.1)'
+                gameState.currentRice.style.opacity = '0'
+                gameState.hasRice = false // 标记米粒已被吃掉
+                gameState.hasTongueReturned = false // 重置状态，等待舌头返回中间
+
+                // 添加控制台日志提示
+                console.log('米粒被吃掉了！请将舌头移回中间位置～')
+
+                // 播放吃米粒的声音
+                if (eatingSound) {
+                  eatingSound.currentTime = 0
+                  eatingSound.play().catch(err => {
+                    console.warn('Error playing sound:', err)
+                  })
+                }
+
+                // 定时移除米粒
+                setTimeout(() => {
+                  if (
+                    gameState.currentRice &&
+                    gameState.currentRice.parentNode
+                  ) {
+                    gameState.currentRice.parentNode.removeChild(
+                      gameState.currentRice,
+                    )
+                    gameState.currentRice = null
+                  }
+                }, 300)
+              }
+            }
+          }
+
+          break
+        }
+        case 'Tongue Down': {
+          // 计算得分百分比
+          let percentage = onScore(score)
+
+          // 获取舌头和面部特征点
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          let tongueTip = tongueLandmarkResult.tongue_tip?.center
+
+          if (!tongueTip) {
+            // 如果没有检测到舌头，不显示米粒
+            break
+          }
+
+          // 获取面部定位点，用于放置米粒
+          let upperLip = faceLandmarks[Index.upper_lip_top_middle]
+          let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
+          let mouthMidpoint = {
+            x: (upperLip.x + lowerLip.x) / 2,
+            y: (upperLip.y + lowerLip.y) / 2,
+          }
+
+          // 将坐标转换为视口坐标
+          const lowerLipPosX = lowerLip.x * videoRect.width + videoRect.left
+          const lowerLipPosY = lowerLip.y * videoRect.height
+          const tongueTipPosX = tongueTip.x * videoRect.width + videoRect.left
+          const tongueTipPosY = tongueTip.y * videoRect.height
+
+          // 确保riceContainer存在
+          if (!riceContainer || !document.body.contains(riceContainer)) {
+            preloadRice()
+            const webcamOutput = document.getElementById('webcamOutput')
+            if (webcamOutput && riceContainer) {
+              webcamOutput.appendChild(riceContainer)
+            }
+          }
+
+          // 创建静态变量来跟踪舌头位置和米粒状态
+          if (!win.tongueGameState) {
+            win.tongueGameState = {
+              hasTongueReturned: true, // 初始状态，允许生成米粒
+              hasRice: false, // 初始状态，没有米粒
+              currentRice: null, // 当前的米粒元素
+              currentRiceOffset: { x: 0, y: 0 }, // 米粒位置相对于下嘴唇的偏移量
+            }
+          }
+
+          const gameState = win.tongueGameState
+
+          // 检查舌头是否在嘴巴中间位置
+          const isTongueInMiddle = onScore(score) < 1
+
+          // 检查舌头是否从下方返回到中间位置
+          if (isTongueInMiddle && !gameState.hasTongueReturned) {
+            gameState.hasTongueReturned = true
+            console.log('舌头已回到中间位置，可以生成新米粒')
+          }
+
+          // 动态管理米粒
+          if (riceContainer) {
+            // 如果舌头在中间位置，且之前已吃掉米粒或初始状态，则生成新米粒
+            if (gameState.hasTongueReturned && !gameState.hasRice) {
+              // 计算下嘴唇的确切位置并添加随机偏移
+              const randomOffsetX = Math.random() * 10 - 5 // -5到5像素的随机偏移
+              const randomOffsetY = Math.random() * 10 - 5 // -5到5像素的随机偏移
+
+              // 应用随机偏移到基准位置
+              const riceX = lowerLipPosX + randomOffsetX
+              const riceY = lowerLipPosY + randomOffsetY
+
+              console.log('生成新米粒', {
+                riceX,
+                riceY,
+                下嘴唇位置: {
+                  x: lowerLipPosX,
+                  y: lowerLipPosY,
+                },
+                舌尖位置: {
+                  x: tongueTipPosX,
+                  y: tongueTipPosY,
+                },
+                随机偏移: {
+                  x: randomOffsetX,
+                  y: randomOffsetY,
+                },
+              })
+
+              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.hasRice = true
+              gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
+            }
+
+            // 如果存在米粒，让米粒跟随脸部运动
+            if (gameState.currentRice && gameState.hasRice) {
+              // 获取米粒当前位置相对于下嘴唇的偏移量
+              // 如果没有存储偏移量，则计算并存储
+              if (!gameState.currentRiceOffset) {
+                gameState.currentRiceOffset = {
+                  x:
+                    parseFloat(gameState.currentRice.style.left) - lowerLipPosX,
+                  y: parseFloat(gameState.currentRice.style.top) - lowerLipPosY,
+                }
+              }
+
+              // 应用存储的偏移量
+              const riceX = lowerLipPosX + gameState.currentRiceOffset.x
+              const riceY = lowerLipPosY + gameState.currentRiceOffset.y
+
+              // 更新米粒位置
+              gameState.currentRice.style.left = `${riceX}px`
+              gameState.currentRice.style.top = `${riceY}px`
+              console.log('米粒位置', {
+                x: riceX,
+                y: riceY,
+              })
+
+              // 计算和记录米粒与舌尖的距离
+              const distanceY = tongueTipPosY - riceY
+              const distance = distanceY
+
+              console.log('米粒与舌尖的距离:', {
+                'distance': distance.toFixed(0),
+                '米粒位置': { x: riceX.toFixed(0), y: riceY.toFixed(0) },
+                '舌尖位置': {
+                  x: tongueTipPosX.toFixed(0),
+                  y: tongueTipPosY.toFixed(0),
+                },
+                '下嘴唇位置': {
+                  x: lowerLipPosX.toFixed(0),
+                  y: lowerLipPosY.toFixed(0),
+                },
+                'distance > 0': distance >= 0,
+                'percentage > 0.3': percentage > 1.8,
+                'isTongueInMiddle': isTongueInMiddle,
+              })
+              console.log('percentage', percentage)
+              console.log('onScore(score)', onScore(score))
+              console.log('score', score)
+              console.log('scoreRange', scoreRange)
+              console.log('scoreMax', scoreMax)
+              console.log('scoreMin', scoreMin)
+
+              // 如果舌头靠近米粒，且得分足够高
+              if (
+                distance >= 0 && // 检测距离，当舌尖到达或超过米粒位置时
+                score > 1.8
               ) {
                 gameState.currentRice.dataset.eaten = 'true'
                 gameState.currentRice.style.transform = 'scale(0.1)'
