@@ -913,10 +913,14 @@ cameraControlBtn.addEventListener('click', () => {
       let viewBtn = querySelector('.viewBtn', row) as HTMLButtonElement
       let plotBtn = querySelector('.plotBtn', row) as HTMLButtonElement
 
-      function highlightRow(index: number) {
+      function highlightRow(action: (typeof actions)[number]) {
         for (let i = 0; i < actionList.children.length; i++) {
           let row = actionList.children[i] as HTMLElement
-          row.style.fontWeight = i == index ? 'bold' : 'normal'
+          let is_matched =
+            querySelector('.action-name', row).innerText ==
+              `${action.id}: ${action.name}` &&
+            querySelector('.action-version', row).innerText == action.version
+          row.style.fontWeight = is_matched ? 'bold' : 'normal'
         }
       }
 
@@ -933,7 +937,7 @@ cameraControlBtn.addEventListener('click', () => {
           plotAction(action, { index: scoreSlider.valueAsNumber })
         }
 
-        highlightRow(actions.indexOf(action))
+        highlightRow(action)
         actionViewer.hidden = true
         let { snapshots } = await getActionSnapshots({
           params: { action_id: action.id },
