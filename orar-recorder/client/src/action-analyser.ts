@@ -132,12 +132,44 @@ const lipMiddleVerticalLine: Line = {
   segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
 }
 
+const tongueHorizontalLine: Line = {
+  ...tongueTipLine,
+  name: 'tongue horizontal line',
+  calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+    if (!tongue_tip) return []
+    let result = calcPerpendicularPoint(
+      [
+        faceLandmarks[Index.upper_lip_top_middle],
+        faceLandmarks[Index.lower_lip_bottom_middle],
+      ],
+      tongue_tip.center,
+    )
+    return [[result.intersectionPoint, tongue_tip.center]]
+  },
+}
+
 const lipMiddleHorizontalLine: Line = {
   name: 'lip middle horizontal line',
   opacity: 1,
   width: 0.25,
   color: '#FFFF00',
   segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
+}
+
+const tongueVerticalLine: Line = {
+  ...tongueTipLine,
+  name: 'tongue vertical line',
+  calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+    if (!tongue_tip) return []
+    let result = calcPerpendicularPoint(
+      [
+        faceLandmarks[Index.outer_lip_left_middle],
+        faceLandmarks[Index.outer_lip_right_middle],
+      ],
+      tongue_tip.center,
+    )
+    return [[result.intersectionPoint, tongue_tip.center]]
+  },
 }
 
 export const ActionFormula = {
@@ -1280,24 +1312,7 @@ export const ActionFormula = {
     action_name: 'Tongue Left',
     description:
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
-    lines: [
-      innerEyeCornerLine,
-      lipMiddleVerticalLine,
-      {
-        ...tongueTipLine,
-        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-          if (!tongue_tip) return []
-          let result = calcPerpendicularPoint(
-            [
-              faceLandmarks[Index.upper_lip_top_middle],
-              faceLandmarks[Index.lower_lip_bottom_middle],
-            ],
-            tongue_tip.center,
-          )
-          return [[result.intersectionPoint, tongue_tip.center]]
-        },
-      },
-    ],
+    lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
@@ -1326,24 +1341,7 @@ export const ActionFormula = {
     action_name: 'Tongue Right',
     description:
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
-    lines: [
-      innerEyeCornerLine,
-      lipMiddleVerticalLine,
-      {
-        ...tongueTipLine,
-        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-          if (!tongue_tip) return []
-          let result = calcPerpendicularPoint(
-            [
-              faceLandmarks[Index.upper_lip_top_middle],
-              faceLandmarks[Index.lower_lip_bottom_middle],
-            ],
-            tongue_tip.center,
-          )
-          return [[result.intersectionPoint, tongue_tip.center]]
-        },
-      },
-    ],
+    lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
@@ -1372,24 +1370,7 @@ export const ActionFormula = {
     action_name: 'Tongue Up',
     description:
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
-    lines: [
-      innerEyeCornerLine,
-      lipMiddleHorizontalLine,
-      {
-        ...tongueTipLine,
-        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-          if (!tongue_tip) return []
-          let result = calcPerpendicularPoint(
-            [
-              faceLandmarks[Index.outer_lip_left_middle],
-              faceLandmarks[Index.outer_lip_right_middle],
-            ],
-            tongue_tip.center,
-          )
-          return [[result.intersectionPoint, tongue_tip.center]]
-        },
-      },
-    ],
+    lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
@@ -1418,24 +1399,7 @@ export const ActionFormula = {
     action_name: 'Tongue Down',
     description:
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
-    lines: [
-      innerEyeCornerLine,
-      lipMiddleHorizontalLine,
-      {
-        ...tongueTipLine,
-        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-          if (!tongue_tip) return []
-          let result = calcPerpendicularPoint(
-            [
-              faceLandmarks[Index.outer_lip_left_middle],
-              faceLandmarks[Index.outer_lip_right_middle],
-            ],
-            tongue_tip.center,
-          )
-          return [[result.intersectionPoint, tongue_tip.center]]
-        },
-      },
-    ],
+    lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return -1
