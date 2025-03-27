@@ -409,7 +409,7 @@ async function main(args: { drawingContext: DrawingContext }) {
     // ActionFormula.open_mouth_v5,
 
     /* lip retraction */
-    // ActionFormula.lip_retraction_v4,
+    ActionFormula.lip_retraction_v4,
 
     /* tongue t2 */
     // ActionFormula.tongue_up_t2,
@@ -425,6 +425,9 @@ async function main(args: { drawingContext: DrawingContext }) {
 
     /* tongue t4 */
     ActionFormula.tongue_left_t4,
+    ActionFormula.tongue_right_t4,
+    ActionFormula.tongue_up_t4,
+    ActionFormula.tongue_down_t4,
 
     /* DDK */
     // TODO call python API
