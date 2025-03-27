@@ -19,6 +19,7 @@ import {
   calcActionScore,
   calcDistance,
   OpenMouth,
+  TongueLeft,
 } from './action-analyser'
 import type * as tf from '@tensorflow/tfjs'
 import {
@@ -34,6 +35,30 @@ import {
   JawLandmarkerResult,
 } from './jaw-landmarker'
 
+// Rice game styles
+const riceGameStyles = document.createElement('style')
+riceGameStyles.textContent = `
+.rice {
+  position: absolute;
+  width: 30px;
+  height: auto;
+  transition: transform 0.2s, opacity 0.3s;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#riceContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+`
+document.head.appendChild(riceGameStyles)
+
 let win = window as any as WindowStub
 
 win.camera_round = (win.camera_round || 0) + 1
@@ -41,6 +66,66 @@ win.camera_round = (win.camera_round || 0) + 1
 let oklab = new_oklab()
 let rgb = new_rgb()
 let targetScore = 0.4
+
+// 添加rice相关的变量和资源
+let riceContainer: HTMLDivElement | null = null
+let riceImagePaths = [
+  '/assets/rice1.png',
+  '/assets/rice2.png',
+  '/assets/rice3.png',
+]
+let eatingSound: HTMLAudioElement | null = null
+
+// 预加载rice图片
+function preloadRice() {
+  if (!riceContainer) {
+    riceContainer = document.createElement('div')
+    riceContainer.id = 'riceContainer'
+    riceContainer.style.position = 'absolute'
+    riceContainer.style.width = '100%'
+    riceContainer.style.height = '100%'
+    riceContainer.style.zIndex = '2'
+    riceContainer.style.pointerEvents = 'none'
+  }
+
+  // 预加载声音
+  if (!eatingSound) {
+    eatingSound = document.createElement('audio')
+    eatingSound.src = '/assets/eating-sound.mp3'
+    eatingSound.id = 'eatingSound'
+    document.body.appendChild(eatingSound)
+  }
+}
+
+// 创建rice元素
+function createRice(parentElement: HTMLElement, x: number, y: number) {
+  const rice = document.createElement('img')
+  const riceType = Math.floor(Math.random() * 3) + 1
+  rice.src = `/assets/rice${riceType}.png`
+  rice.className = 'rice'
+  rice.style.position = 'absolute'
+  rice.style.width = '30px'
+  rice.style.height = 'auto'
+  rice.style.left = `${x}px`
+  rice.style.top = `${y}px`
+  rice.style.transition = 'transform 0.2s, opacity 0.3s'
+  rice.style.pointerEvents = 'none'
+  rice.dataset.eaten = 'false'
+
+  riceContainer?.appendChild(rice)
+  return rice
+}
+
+// 重置rice效果
+function cleanupRice() {
+  if (riceContainer) {
+    while (riceContainer.firstChild) {
+      riceContainer.removeChild(riceContainer.firstChild)
+    }
+    riceContainer.remove()
+    riceContainer = null
+  }
+}
 
 // type Point = {
 //   x: number
@@ -110,13 +195,6 @@ async function loadFaceLandmarker() {
   return win.face_landmarker
 }
 
-async function loadTf() {
-  if (!win.tf) {
-    win.tf = await import('@tensorflow/tfjs')
-  }
-  return win.tf
-}
-
 function stopWebcam() {
   win.camera_round = (win.camera_round || 0) + 1
   if (win.camera_stream) {
@@ -148,6 +226,9 @@ function resetWebcam(args: StartWebcamArgs) {
   args.scoreBarIndex.style.left = '0%'
   args.apple.style.setProperty('--size', '0px')
 
+  // 清理rice元素
+  cleanupRice()
+
   let context = canvas.getContext('2d')
   if (!context) {
     status.textContent = args.words.no_canvas
@@ -172,7 +253,7 @@ async function loadModels(args: StartWebcamArgs) {
 
   if (tongueModelPromise) {
     status.textContent = args.words.loading_tongue_model
-    tongueModelPromise.catch(err => {
+    tongueModelPromise.catch((err: Error) => {
       status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
     })
   }
@@ -251,17 +332,17 @@ async function startWebcam(args: StartWebcamArgs) {
   )
   const tongueModel = models.tongueModel
   let tongueLandmarkerPromise = tongueModel
-    ? loadTf().then(tf => {
+    ? loadTf().then((tf: any) => {
         let result = tongueModel.predict(tf.browser.fromPixels(video))
         console.log({ tongueResult: result })
         debugger
         return (result as tf.Tensor).array()
       })
     : null
-  faceLandmarkerPromise.catch(err => {
+  faceLandmarkerPromise.catch((err: Error) => {
     status.textContent = `${args.words.error_loading_facial_models}: ${err.message}`
   })
-  tongueLandmarkerPromise?.catch(err => {
+  tongueLandmarkerPromise?.catch((err: Error) => {
     status.textContent = `${args.words.error_loading_tongue_model}: ${err.message}`
   })
   await faceLandmarkerPromise
@@ -426,6 +507,20 @@ async function loopWebcam(args: LoopWebcamArgs) {
     scoreBarIndex.style.left = `${percentage * 100}%`
 
     return percentage
+  }
+
+  // 在初始化部分添加
+  if (args.action_id === TongueLeft) {
+    preloadRice()
+    // 确保riceContainer添加到正确的父元素
+    const webcamOutput = document.getElementById('webcamOutput')
+    if (
+      webcamOutput &&
+      riceContainer &&
+      !webcamOutput.contains(riceContainer)
+    ) {
+      webcamOutput.appendChild(riceContainer)
+    }
   }
 
   while (args.current_round === win.camera_round) {
@@ -645,6 +740,110 @@ async function loopWebcam(args: LoopWebcamArgs) {
         // args?.onMouthOpenness(mouthOpen)
         break
       }
+      case TongueLeft: {
+        try {
+          // 计算得分百分比
+          let percentage = onScore(score)
+
+          // 获取舌头和面部特征点
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          let tongueTip = tongueLandmarkResult.tongue_tip?.center
+
+          if (!tongueTip) {
+            // 如果没有检测到舌头，不显示米粒
+            break
+          }
+
+          // 获取面部定位点，用于放置米粒
+          let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
+          let mouthRight = faceLandmarks[Index.outer_lip_right_middle]
+          let mouthMidpoint = {
+            x: (mouthLeft.x + mouthRight.x) / 2,
+            y: (mouthLeft.y + mouthRight.y) / 2,
+          }
+
+          // 通过得分来决定米粒的生成和吃掉效果
+          const mouthLeftPosX = mouthLeft.x * videoRect.width
+          const mouthMidpointPosX = mouthMidpoint.x * videoRect.width
+          const tongueTipPosX = tongueTip.x * videoRect.width
+          const tongueTipPosY = tongueTip.y * videoRect.height
+
+          // 确保riceContainer存在
+          if (!riceContainer || !document.body.contains(riceContainer)) {
+            preloadRice()
+            const webcamOutput = document.getElementById('webcamOutput')
+            if (webcamOutput && riceContainer) {
+              webcamOutput.appendChild(riceContainer)
+            }
+          }
+
+          // 动态管理米粒
+          if (riceContainer) {
+            // 每隔一段时间添加一个新的米粒
+            if (i % 30 === 0) {
+              // 在左侧区域添加米粒
+              const riceX = mouthLeftPosX - 50 - Math.random() * 30
+              const riceY = tongueTipPosY - 20 + Math.random() * 40
+              createRice(riceContainer, riceX, riceY)
+            }
+
+            // 检查舌头是否碰到了米粒
+            const riceElements = riceContainer.querySelectorAll(
+              '.rice',
+            ) as NodeListOf<HTMLImageElement>
+            for (let j = 0; j < riceElements.length; j++) {
+              const rice = riceElements[j]
+              if (rice.dataset.eaten === 'true') {
+                continue
+              }
+
+              const riceRect = rice.getBoundingClientRect()
+              const riceX = riceRect.left + riceRect.width / 2
+              const riceY = riceRect.top + riceRect.height / 2
+
+              // 舌头位置（相对于视口）
+              const tongueTipViewportX =
+                tongueTip!.x * videoRect.width + videoRect.left
+              const tongueTipViewportY = tongueTip!.y * videoRect.height
+
+              // 计算舌尖和米粒的距离
+              const dx = riceX - tongueTipViewportX
+              const dy = riceY - tongueTipViewportY
+              const distance = Math.sqrt(dx * dx + dy * dy)
+
+              // 如果舌头靠近米粒，且舌头向左移动足够远
+              if (
+                distance < 50 &&
+                tongueTip!.x < mouthMidpoint.x &&
+                percentage > 0.3
+              ) {
+                rice.dataset.eaten = 'true'
+                rice.style.transform = 'scale(0.1)'
+                rice.style.opacity = '0'
+
+                // 播放吃米粒的声音
+                if (eatingSound) {
+                  eatingSound.currentTime = 0
+                  eatingSound.play().catch(err => {
+                    console.warn('Error playing sound:', err)
+                  })
+                }
+
+                // 定时移除米粒
+                setTimeout(() => {
+                  if (rice.parentNode) {
+                    rice.parentNode.removeChild(rice)
+                  }
+                }, 300)
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error in TongueLeft case:', error)
+        }
+
+        break
+      }
       default:
         onScore(score)
       // TODO add real-time bio feedback
@@ -671,4 +870,13 @@ Object.assign(window, {
   resetWebcam,
   startWebcam,
   stopWebcam,
+  cleanupRice,
 })
+
+// 为了解决循环导入问题，直接在这里重新定义loadTf函数
+async function loadTf() {
+  if (!win.tf) {
+    win.tf = await import('@tensorflow/tfjs')
+  }
+  return win.tf
+}
