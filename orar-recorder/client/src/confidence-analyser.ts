@@ -13,7 +13,7 @@ import { config as tongue_config } from './tongue-landmarker'
 import { config as jaw_config } from './jaw-landmarker'
 import { showError } from './alert'
 import { detectBoxLandmarks, drawBoxLandmarks } from './box-model'
-import { captureVideoFrame, uploadSnapshot } from './video'
+import { uploadSnapshot } from './video'
 import { average, median } from '@beenotung/tslib/array'
 import { MINUTE, SECOND } from '@beenotung/tslib/time'
 
@@ -362,7 +362,7 @@ async function main() {
       let no_crop_region_frames = 0
       let no_keypoint_frames = 0
       let frames: {
-        timestamp: number
+        dataUrl: string
         confidence: number
       }[] = []
 
@@ -403,7 +403,7 @@ async function main() {
           continue
         }
         frames.push({
-          timestamp: snapshot_timestamp,
+          dataUrl: snapshot_canvas.toDataURL('image/jpeg'),
           confidence: boxResult.box.confidence,
         })
       }
@@ -425,18 +425,18 @@ async function main() {
         let max_frame = frames[frames.length - 1]
         let avg_confidence = average(frames.map(f => f.confidence))
         let median_confidence = median(frames.map(f => f.confidence))!
-        let avg_timestamp = frames
+        let avg_frame = frames
           .map(frame => ({
             frame,
             diff: Math.abs(frame.confidence - avg_confidence),
           }))
-          .sort((a, b) => a.diff - b.diff)[0].frame.timestamp
-        let median_timestamp = frames
+          .sort((a, b) => a.diff - b.diff)[0].frame
+        let median_frame = frames
           .map(frame => ({
             frame,
             diff: Math.abs(frame.confidence - median_confidence),
           }))
-          .sort((a, b) => a.diff - b.diff)[0].frame.timestamp
+          .sort((a, b) => a.diff - b.diff)[0].frame
 
         await saveConfidenceAnalysisResult({
           body: {
@@ -447,27 +447,16 @@ async function main() {
               max: max_frame.confidence,
               avg: avg_confidence,
               median: median_confidence,
-              min_file_id: await to_file(min_frame.timestamp),
-              max_file_id: await to_file(max_frame.timestamp),
-              avg_file_id: await to_file(avg_timestamp),
-              median_file_id: await to_file(median_timestamp),
+              min_file_id: await uploadSnapshot(min_frame.dataUrl),
+              max_file_id: await uploadSnapshot(max_frame.dataUrl),
+              avg_file_id: await uploadSnapshot(avg_frame.dataUrl),
+              median_file_id: await uploadSnapshot(median_frame.dataUrl),
               no_crop_region_frames,
               no_keypoint_frames,
               recognized_frames: frames.length,
             },
           },
         })
-      }
-
-      async function to_file(timestamp: number) {
-        let blob = await captureVideoFrame({
-          video,
-          canvas,
-          context,
-          timestamp,
-        })
-        let file_id = await uploadSnapshot(blob)
-        return file_id
       }
 
       video.remove()

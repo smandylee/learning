@@ -10,7 +10,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import { showError } from './alert'
-import { captureVideoFrame, uploadSnapshot } from './video'
+import { uploadSnapshot } from './video'
 import {
   createJawLandmarker,
   detectJawLandmarks,
@@ -233,12 +233,11 @@ async function analyzeVideo(args: {
 
   let score_min = Infinity
   let score_max = -Infinity
-  let score_min_time = NaN
-  let score_max_time = NaN
-  let score_min_blob = null
-  let score_max_blob = null
-  let version
+  let score_min_dataUrl = ''
+  let score_max_dataUrl = ''
+  let detected_frames = 0
   let frames = 0
+  let last_timestamp = 0
 
   /* analyze video */
   timer = setInterval(() => {
@@ -253,9 +252,12 @@ async function analyzeVideo(args: {
     video.currentTime < video.duration;
     await new Promise(resolve => requestAnimationFrame(resolve))
   ) {
+    if (video.currentTime <= last_timestamp) {
+      continue
+    }
     frames++
-    let frameTime = video.currentTime
     takeSnapshot()
+    last_timestamp = video.currentTime
     let faceLandmarkResult = detectFaceLandmarks(
       faceLandmarker,
       snapshot_canvas,
@@ -282,6 +284,13 @@ async function analyzeVideo(args: {
       : {}
     if (jawLandmarker && !jawLandmarkResult.jaw_bottom) continue
 
+    /**
+     * benchmark of snapshot_canvas.toDataURL()
+     * - image/jpeg -> 7.8ms
+     * - image/png -> 33ms
+     * - image/webp -> 44ms
+     */
+
     let actionContext: ActionContext = {
       faceLandmarks: faceLandmarkResult.faceLandmarks[0],
       faceBlendshapes: faceLandmarkResult.faceBlendshapes[0],
@@ -291,13 +300,13 @@ async function analyzeVideo(args: {
     let score = formula.calcScore(actionContext)
     if (score < score_min) {
       score_min = score
-      score_min_time = frameTime
-      version = formula.version
+      score_min_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
+      detected_frames++
     }
     if (score > score_max) {
       score_max = score
-      score_max_time = frameTime
-      version = formula.version
+      score_max_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
+      detected_frames++
     }
   }
   clearInterval(timer)
@@ -312,26 +321,12 @@ async function analyzeVideo(args: {
 
   let score = null
 
-  if (version) {
-    console.log('capture video frame, score_min_time:', score_min_time)
-    score_min_blob = await captureVideoFrame({
-      video,
-      canvas,
-      context,
-      timestamp: score_min_time,
-    })
-    console.log('capture video frame, score_max_time:', score_max_time)
-    score_max_blob = await captureVideoFrame({
-      video,
-      canvas,
-      context,
-      timestamp: score_max_time,
-    })
+  if (detected_frames > 0) {
     score = {
       min: score_min,
       max: score_max,
-      min_blob: score_min_blob,
-      max_blob: score_max_blob,
+      min_dataUrl: score_min_dataUrl,
+      max_dataUrl: score_max_dataUrl,
     }
   }
 
@@ -344,8 +339,6 @@ async function analyzeVideo(args: {
 function f2(x: number): string {
   return x.toFixed(2)
 }
-
-// let checking_recorder_action_id = 3
 
 async function local_analysis(input: {
   formula: ActionFormula
@@ -387,8 +380,8 @@ async function local_analysis(input: {
           ? {
               min: score.min,
               max: score.max,
-              min_file_id: await uploadSnapshot(score.min_blob),
-              max_file_id: await uploadSnapshot(score.max_blob),
+              min_file_id: await uploadSnapshot(score.min_dataUrl),
+              max_file_id: await uploadSnapshot(score.max_dataUrl),
             }
           : null,
       },
