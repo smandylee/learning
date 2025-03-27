@@ -15,11 +15,9 @@ import {
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import {
   ActionContext,
-  ActionId,
+  ActionName,
   calcActionScore,
   calcDistance,
-  OpenMouth,
-  TongueLeft,
 } from './action-analyser'
 import type * as tf from '@tensorflow/tfjs'
 import {
@@ -394,7 +392,7 @@ export type StartWebcamArgs = {
   scoreMin: number
   scoreMax: number
   apple: HTMLElement
-  action_id: ActionId
+  action_name: ActionName
   load_tongue: boolean
   load_jaw: boolean
   duration: number
@@ -535,7 +533,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
   }
 
   // 在初始化部分添加
-  if (args.action_id === TongueLeft) {
+  if (args.action_name === 'Tongue Left') {
     preloadRice()
     // 确保riceContainer添加到正确的父元素
     const webcamOutput = document.getElementById('webcamOutput')
@@ -604,7 +602,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // TODO default score to null instead of zero
     let score = actionContext.faceLandmarks
       ? calcActionScore({
-          action_id: args.action_id,
+          action_name: args.action_name,
           context: actionContext,
         }).score
       : 0
@@ -724,49 +722,49 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // inside mouth top: 13
     // inside mouth bottom: 14
 
-    switch (args.action_id) {
-      case OpenMouth: {
-        let { apple } = args
+    if (score != null) {
+      switch (args.action_name) {
+        case 'Open jaw wide': {
+          let { apple } = args
 
-        // calc mouth openness score
-        let percentage = onScore(score)
+          // calc mouth openness score
+          let percentage = onScore(score)
 
-        // [bio-feedback] get face landmarks
-        let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
-        let upperLip = faceLandmarks[Index.upper_lip_bottom_middle]
-        if (!upperLip) {
-          debugger
+          // [bio-feedback] get face landmarks
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+          let upperLip = faceLandmarks[Index.upper_lip_bottom_middle]
+          if (!upperLip) {
+            debugger
+          }
+          let lowerLip = faceLandmarks[Index.lower_lip_top_middle]
+          let innerEyeDistance = calcDistance(
+            faceLandmarks[Index.left_eye_inner],
+            faceLandmarks[Index.right_eye_inner],
+          )
+
+          // [bio-feedback] move to center of mouth, not top of lisp
+          let x = (upperLip.x + lowerLip.x) / 2
+          let y = (upperLip.y + lowerLip.y) / 2
+          apple.style.left = `${x * videoRect.width + videoRect.left}px`
+          apple.style.top = `${y * videoRect.height}px`
+
+          // [bio-feedback] adjust height based on mouth openness
+          // TODO change to use the target set by clinician
+          let height = calcDistance(lowerLip, upperLip)
+          let size = innerEyeDistance * targetScore * videoRect.height
+          apple.style.setProperty('--size', `${size}px`)
+
+          // [bio-feedback] adjust color based on mouth openness
+          oklab.L = 0.71
+          oklab.a = percentage * range.a.range + range.a.min
+          oklab.b = range.b.max
+          oklab_to_rgb(oklab, rgb)
+          apple.style.backgroundColor = rgb_to_css_string(rgb)
+
+          // args?.onMouthOpenness(mouthOpen)
+          break
         }
-        let lowerLip = faceLandmarks[Index.lower_lip_top_middle]
-        let innerEyeDistance = calcDistance(
-          faceLandmarks[Index.left_eye_inner],
-          faceLandmarks[Index.right_eye_inner],
-        )
-
-        // [bio-feedback] move to center of mouth, not top of lisp
-        let x = (upperLip.x + lowerLip.x) / 2
-        let y = (upperLip.y + lowerLip.y) / 2
-        apple.style.left = `${x * videoRect.width + videoRect.left}px`
-        apple.style.top = `${y * videoRect.height}px`
-
-        // [bio-feedback] adjust height based on mouth openness
-        // TODO change to use the target set by clinician
-        let height = calcDistance(lowerLip, upperLip)
-        let size = innerEyeDistance * targetScore * videoRect.height
-        apple.style.setProperty('--size', `${size}px`)
-
-        // [bio-feedback] adjust color based on mouth openness
-        oklab.L = 0.71
-        oklab.a = percentage * range.a.range + range.a.min
-        oklab.b = range.b.max
-        oklab_to_rgb(oklab, rgb)
-        apple.style.backgroundColor = rgb_to_css_string(rgb)
-
-        // args?.onMouthOpenness(mouthOpen)
-        break
-      }
-      case TongueLeft: {
-        try {
+        case 'Tongue Left': {
           // 计算得分百分比
           let percentage = onScore(score)
 
@@ -863,16 +861,14 @@ async function loopWebcam(args: LoopWebcamArgs) {
               }
             }
           }
-        } catch (error) {
-          console.error('Error in TongueLeft case:', error)
-        }
 
-        break
+          break
+        }
+        default:
+          onScore(score)
+        // TODO add real-time bio feedback
+        // throw new Error(`Unknown action id: ${args.action_id}`)
       }
-      default:
-        onScore(score)
-      // TODO add real-time bio feedback
-      // throw new Error(`Unknown action id: ${args.action_id}`)
     }
 
     if (timestamp >= args.duration) {

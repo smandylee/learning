@@ -879,7 +879,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMaxSpan: scoreMaxSpan,
               scoreSpan: scoreSpan,
               apple: apple,
-              action_id: ${action_id},
+              action_name: '${action.name_en}',
               load_tongue: ${action.is_tongue},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
