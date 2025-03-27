@@ -979,6 +979,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             src="/audio/success-sound.mp3"
             hidden
           ></audio>
+          <audio
+            id="eatingSound"
+            src="/assets/tongue-game/eating-sound.mp3"
+            hidden
+          ></audio>
         </div>
 
         <p id="status_webcam" class="ion-margin"></p>

@@ -32,6 +32,7 @@ import {
   drawJawLandmarks,
   JawLandmarkerResult,
 } from './jaw-landmarker'
+import { Random } from '@beenotung/tslib/random.js'
 
 // Rice game styles
 const riceGameStyles = document.createElement('style')
@@ -68,11 +69,11 @@ let targetScore = 0.4
 // 添加rice相关的变量和资源
 let riceContainer: HTMLDivElement | null = null
 let riceImagePaths = [
-  '/assets/rice1.png',
-  '/assets/rice2.png',
-  '/assets/rice3.png',
+  '/assets/tongue-game/rice1.png',
+  '/assets/tongue-game/rice2.png',
+  '/assets/tongue-game/rice3.png',
 ]
-let eatingSound: HTMLAudioElement | null = null
+declare var eatingSound: HTMLAudioElement
 
 // 预加载rice图片
 function preloadRice() {
@@ -85,21 +86,12 @@ function preloadRice() {
     riceContainer.style.zIndex = '2'
     riceContainer.style.pointerEvents = 'none'
   }
-
-  // 预加载声音
-  if (!eatingSound) {
-    eatingSound = document.createElement('audio')
-    eatingSound.src = '/assets/eating-sound.mp3'
-    eatingSound.id = 'eatingSound'
-    document.body.appendChild(eatingSound)
-  }
 }
 
 // 创建rice元素
 function createRice(parentElement: HTMLElement, x: number, y: number) {
   const rice = document.createElement('img')
-  const riceType = Math.floor(Math.random() * 3) + 1
-  rice.src = `/assets/rice${riceType}.png`
+  rice.src = Random.element(riceImagePaths)
   rice.className = 'rice'
   rice.style.position = 'absolute'
   rice.style.width = '30px'
