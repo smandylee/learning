@@ -670,7 +670,7 @@ export const ActionFormula = {
   // pout v4
   // use the eye distance and lipProtrusion
   lip_protrusion_v4: {
-    in_review: true,
+    in_review: false,
     version: 'v4',
     action_name: 'Lip protrusion',
     description:
@@ -893,7 +893,7 @@ export const ActionFormula = {
   },
 
   tongue_up_t2: {
-    in_review: true,
+    in_review: false,
     version: 't2',
     action_name: 'Tongue Up',
     description:
@@ -945,7 +945,7 @@ export const ActionFormula = {
   },
 
   tongue_down_t2: {
-    in_review: true,
+    in_review: false,
     version: 't2',
     action_name: 'Tongue Down',
     description:
@@ -997,7 +997,7 @@ export const ActionFormula = {
   },
 
   tongue_left_t2: {
-    in_review: true,
+    in_review: false,
     version: 't2',
     action_name: 'Tongue Left',
     description:
@@ -1046,7 +1046,7 @@ export const ActionFormula = {
   },
 
   tongue_right_t2: {
-    in_review: true,
+    in_review: false,
     version: 't2',
     action_name: 'Tongue Right',
     description:
