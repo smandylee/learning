@@ -166,43 +166,6 @@ export function drawSpectrogram(inputs: {
 
 const log_255 = Math.log1p(255)
 
-export async function init() {
-  let file = input.files?.[0]
-  if (!file) return
-
-  let profile = getAudioProfile('low-precision')
-  let { sampleRate, windowSize, hopSize, maxFrequency } = profile
-
-  console.log('file size:', file.size.toLocaleString())
-
-  console.time('loadFile')
-  let arrayBuffer = await loadFile(file)
-  console.timeEnd('loadFile')
-
-  console.time('decodeAudio')
-  let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
-  console.timeEnd('decodeAudio')
-
-  console.log('audio duration:', audioBuffer.duration)
-
-  console.time('getMonoAudioData')
-  let audioData = getMonoAudioData(audioBuffer)
-  console.timeEnd('getMonoAudioData')
-
-  console.time('drawSpectrogram')
-  await drawSpectrogram({
-    audioData,
-    windowSize,
-    hopSize,
-    maxFrequency,
-    canvas,
-    context,
-  })
-  console.timeEnd('drawSpectrogram')
-
-  console.log('spectrogram size:', canvas.width + 'x' + canvas.height)
-}
-
 export function getAudioProfile(
   mode: 'high-precision' | 'medium-precision' | 'low-precision',
 ) {
@@ -233,5 +196,3 @@ export function getAudioProfile(
   }
   throw new Error(`Unsupported mode: ${mode}`)
 }
-
-// init()
