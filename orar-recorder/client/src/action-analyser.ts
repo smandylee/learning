@@ -9,6 +9,8 @@ import {
   FaceLandmarkerIndex as Index,
 } from './face-landmarker'
 import { JawLandmarkerResult } from './jaw-landmarker'
+import { CropRegion } from './detect-face-region'
+import { BoundingBox } from './box-model'
 
 let { abs } = Math
 
@@ -57,7 +59,7 @@ export type ActionFormula = {
   action_name: ActionName
   description: string
   lines: Line[]
-  calcScore(context: ActionContext): number
+  calcScore(context: ActionContext): number | null
   active?: boolean
   is_jaw?: boolean
   is_tongue?: boolean
@@ -94,8 +96,7 @@ export type Line = {
     }
   | {
       calc_lines(
-        faceLandmarks: FaceLandmarkerResult['faceLandmarks'][number],
-        tongueLandmarkResult: TongueLandmarkerResult,
+        context: ActionContext,
       ): [start: NormalizedLandmark, end: NormalizedLandmark][]
     }
 )
@@ -105,6 +106,7 @@ export type LineSegment = [start: number, end: number]
 const innerEyeCornerLine: Line = {
   name: 'inner eye corner distance',
   segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+  width: 0.5,
 
   /* face style */
   // color: '#00FFFF',
@@ -130,12 +132,44 @@ const lipMiddleVerticalLine: Line = {
   segments: [[Index.upper_lip_top_middle, Index.lower_lip_bottom_middle]],
 }
 
+const tongueHorizontalLine: Line = {
+  ...tongueTipLine,
+  name: 'tongue horizontal line',
+  calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+    if (!tongue_tip) return []
+    let result = calcPerpendicularPoint(
+      [
+        faceLandmarks[Index.upper_lip_top_middle],
+        faceLandmarks[Index.lower_lip_bottom_middle],
+      ],
+      tongue_tip.center,
+    )
+    return [[result.intersectionPoint, tongue_tip.center]]
+  },
+}
+
 const lipMiddleHorizontalLine: Line = {
   name: 'lip middle horizontal line',
   opacity: 1,
   width: 0.25,
   color: '#FFFF00',
   segments: [[Index.outer_lip_left_middle, Index.outer_lip_right_middle]],
+}
+
+const tongueVerticalLine: Line = {
+  ...tongueTipLine,
+  name: 'tongue vertical line',
+  calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+    if (!tongue_tip) return []
+    let result = calcPerpendicularPoint(
+      [
+        faceLandmarks[Index.outer_lip_left_middle],
+        faceLandmarks[Index.outer_lip_right_middle],
+      ],
+      tongue_tip.center,
+    )
+    return [[result.intersectionPoint, tongue_tip.center]]
+  },
 }
 
 export const ActionFormula = {
@@ -264,19 +298,21 @@ export const ActionFormula = {
     lines: [
       {
         name: 'Philtrum Top to Jaw Bottom Distance',
-        // TODO use the jaw model to get the jaw bottom
-        segments: [[Index.philtrum_top, Index.jaw_bottom]],
+        calc_lines({ faceLandmarks, jawLandmark: { jaw_bottom } }) {
+          if (!jaw_bottom) return []
+          return [[faceLandmarks[Index.philtrum_top], jaw_bottom.center]]
+        },
         color: '#FF0000',
         width: 1,
       },
       innerEyeCornerLine,
     ],
     is_jaw: true,
-    calcScore({ faceLandmarks }) {
-      // TODO use the jaw model to get the jaw bottom
+    calcScore({ faceLandmarks, jawLandmark: { jaw_bottom } }) {
+      if (!jaw_bottom) return null
       let philtrumTop_to_jawBottom = calcDistance(
         faceLandmarks[Index.philtrum_top],
-        faceLandmarks[Index.jaw_bottom],
+        jaw_bottom.center,
       )
       let innerEyeDistance = calcDistance(
         faceLandmarks[Index.left_eye_inner],
@@ -833,19 +869,18 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let right_eye_inner = faceLandmarks[Index.right_eye_inner]
           // connect tongue tip to far side inner eye corner
-          return [[tongue_tip, right_eye_inner]]
+          return [[tongue_tip.center, right_eye_inner]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return 0
+      if (!tongue_tip) return null
       let tongueFarEyeDistance = calcDistance(
         tongue_tip.center,
         faceLandmarks[Index.right_eye_inner],
@@ -867,19 +902,18 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let left_eye_inner = faceLandmarks[Index.left_eye_inner]
           // connect tongue tip to far side inner eye corner
-          return [[tongue_tip, left_eye_inner]]
+          return [[tongue_tip.center, left_eye_inner]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return 0
+      if (!tongue_tip) return null
       let tongueFarEyeDistance = calcDistance(
         tongue_tip.center,
         faceLandmarks[Index.left_eye_inner],
@@ -901,21 +935,20 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let eye_midpoint = calcMidpoint(
             faceLandmarks[Index.left_eye_inner],
             faceLandmarks[Index.right_eye_inner],
           )
-          return [[tongue_tip, eye_midpoint]]
+          return [[tongue_tip.center, eye_midpoint]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
       let eye_midpoint = calcMidpoint(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
@@ -953,21 +986,20 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let eye_midpoint = calcMidpoint(
             faceLandmarks[Index.left_eye_inner],
             faceLandmarks[Index.right_eye_inner],
           )
-          return [[tongue_tip, eye_midpoint]]
+          return [[tongue_tip.center, eye_midpoint]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
       let eye_midpoint = calcMidpoint(
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
@@ -1005,21 +1037,20 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let eye_midpoint = calcMidpoint(
             faceLandmarks[Index.left_eye_inner],
             faceLandmarks[Index.right_eye_inner],
           )
-          return [[tongue_tip, eye_midpoint]]
+          return [[tongue_tip.center, eye_midpoint]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get inner eye corners
       let rightInnerEye = faceLandmarks[Index.right_eye_inner]
@@ -1054,21 +1085,20 @@ export const ActionFormula = {
     lines: [
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let eye_midpoint = calcMidpoint(
             faceLandmarks[Index.left_eye_inner],
             faceLandmarks[Index.right_eye_inner],
           )
-          return [[tongue_tip, eye_midpoint]]
+          return [[tongue_tip.center, eye_midpoint]]
         },
       },
       innerEyeCornerLine,
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get inner eye corners
       let rightInnerEye = faceLandmarks[Index.right_eye_inner]
@@ -1103,20 +1133,19 @@ export const ActionFormula = {
       lipMiddleVerticalLine,
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let mouth_midpoint = calcMidpoint(
             faceLandmarks[Index.upper_lip_top_middle],
             faceLandmarks[Index.lower_lip_bottom_middle],
           )
-          return [[tongue_tip, mouth_midpoint]]
+          return [[tongue_tip.center, mouth_midpoint]]
         },
       },
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get mouth corners
       let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
@@ -1151,20 +1180,19 @@ export const ActionFormula = {
       lipMiddleVerticalLine,
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let mouth_midpoint = calcMidpoint(
             faceLandmarks[Index.upper_lip_top_middle],
             faceLandmarks[Index.lower_lip_bottom_middle],
           )
-          return [[tongue_tip, mouth_midpoint]]
+          return [[tongue_tip.center, mouth_midpoint]]
         },
       },
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get mouth corners
       let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
@@ -1199,20 +1227,19 @@ export const ActionFormula = {
       lipMiddleHorizontalLine,
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let mouth_midpoint = calcMidpoint(
             faceLandmarks[Index.outer_lip_left_middle],
             faceLandmarks[Index.outer_lip_right_middle],
           )
-          return [[tongue_tip, mouth_midpoint]]
+          return [[tongue_tip.center, mouth_midpoint]]
         },
       },
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get lips
       let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
@@ -1245,20 +1272,19 @@ export const ActionFormula = {
       lipMiddleVerticalLine,
       {
         ...tongueTipLine,
-        calc_lines(faceLandmarks, tongueLandmarkResult) {
-          if (!tongueLandmarkResult.tongue_tip) return []
-          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+        calc_lines({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+          if (!tongue_tip) return []
           let mouthMidpoint = calcMidpoint(
             faceLandmarks[Index.outer_lip_left_middle],
             faceLandmarks[Index.outer_lip_right_middle],
           )
-          return [[tongue_tip, mouthMidpoint]]
+          return [[tongue_tip.center, mouthMidpoint]]
         },
       },
     ],
     is_tongue: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
-      if (!tongue_tip) return -1
+      if (!tongue_tip) return null
 
       // Get lips
       let upperLip = faceLandmarks[Index.upper_lip_top_middle]
@@ -1276,6 +1302,122 @@ export const ActionFormula = {
         return -offset / mouthHeight
       } else {
         return offset / mouthHeight
+      }
+    },
+  },
+
+  tongue_left_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Left',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return null
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.upper_lip_top_middle],
+          faceLandmarks[Index.lower_lip_bottom_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.x > result.intersectionPoint.x) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_right_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Right',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return null
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.upper_lip_top_middle],
+          faceLandmarks[Index.lower_lip_bottom_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.x < result.intersectionPoint.x) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_up_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Up',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return null
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.outer_lip_left_middle],
+          faceLandmarks[Index.outer_lip_right_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.y < result.intersectionPoint.y) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_down_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Down',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return null
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.outer_lip_left_middle],
+          faceLandmarks[Index.outer_lip_right_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.y > result.intersectionPoint.y) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
       }
     },
   },
@@ -1300,7 +1442,7 @@ export function lookupActionFormula(args: {
 export function calcActionScore(args: {
   action_name: ActionName
   context: ActionContext
-}): { score: number; action_name: ActionName; version: string } {
+}): { score: number | null; action_name: ActionName; version: string } {
   let { action_name, context } = args
 
   let formulas = Object.values(ActionFormula).filter(
@@ -1316,6 +1458,117 @@ export function calcActionScore(args: {
   }
 
   throw new Error(`no formula for action name: ${action_name}`)
+}
+
+export function actionContextToPixelUnit(args: {
+  context: ActionContext
+  canvas: HTMLCanvasElement
+}): ActionContext {
+  let { faceLandmarks, faceBlendshapes, jawLandmark, tongueLandmark } =
+    args.context
+  let { width, height } = args.canvas
+  return {
+    faceLandmarks: faceLandmarks.map(normalized =>
+      landmarkToPixelUnit({
+        normalized,
+        width,
+        height,
+      }),
+    ),
+    faceBlendshapes: faceBlendshapes,
+    jawLandmark: {
+      jaw_region: jawLandmark.jaw_region
+        ? cropRegionToPixelUnit({
+            cropRegion: jawLandmark.jaw_region,
+            width,
+            height,
+          })
+        : undefined,
+      jaw_bottom: jawLandmark.jaw_bottom
+        ? boundingBoxToPixelUnit({
+            boundingBox: jawLandmark.jaw_bottom,
+            width,
+            height,
+          })
+        : undefined,
+    },
+    tongueLandmark: {
+      mouth_region: tongueLandmark.mouth_region
+        ? cropRegionToPixelUnit({
+            cropRegion: tongueLandmark.mouth_region,
+            width,
+            height,
+          })
+        : undefined,
+      tongue_tip: tongueLandmark.tongue_tip
+        ? boundingBoxToPixelUnit({
+            boundingBox: tongueLandmark.tongue_tip,
+            width,
+            height,
+          })
+        : undefined,
+    },
+  }
+}
+
+function landmarkToPixelUnit(args: {
+  normalized: NormalizedLandmark
+  width: number
+  height: number
+}): NormalizedLandmark {
+  let { normalized, width, height } = args
+  return {
+    x: normalized.x * width,
+    y: normalized.y * height,
+    z: normalized.z * Math.sqrt(width * height),
+    visibility: normalized.visibility,
+  }
+}
+
+function landmarkToNormalizedUnit(args: {
+  pixel: NormalizedLandmark
+  width: number
+  height: number
+}): NormalizedLandmark {
+  let { pixel, width, height } = args
+  return {
+    x: pixel.x / width,
+    y: pixel.y / height,
+    z: pixel.z / Math.sqrt(width * height),
+    visibility: pixel.visibility,
+  }
+}
+
+function cropRegionToPixelUnit(args: {
+  cropRegion: CropRegion
+  width: number
+  height: number
+}): CropRegion {
+  let { cropRegion, width, height } = args
+  return {
+    left: cropRegion.left * width,
+    right: cropRegion.right * width,
+    top: cropRegion.top * height,
+    bottom: cropRegion.bottom * height,
+  }
+}
+
+function boundingBoxToPixelUnit(args: {
+  boundingBox: BoundingBox
+  width: number
+  height: number
+}): BoundingBox {
+  let { boundingBox, width, height } = args
+  return {
+    center: landmarkToPixelUnit({
+      normalized: boundingBox.center,
+      width,
+      height,
+    }),
+    confidence: boundingBox.confidence,
+    width: boundingBox.width * width,
+    height: boundingBox.height * height,
+  }
 }
 
 function calcMidpoint(
@@ -1334,6 +1587,187 @@ export function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   let dy = p1.y - p2.y
   let dz = p1.z - p2.z
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+function testPerpendicularPoint() {
+  function test(args: {
+    left: { x: number; y: number }
+    right: { x: number; y: number }
+    tip: { x: number; y: number }
+    intersectionPoint: { x: number; y: number }
+  }) {
+    let { left, right, tip } = args
+    let z = 0
+    let visibility = 1
+    let result = calcPerpendicularPoint(
+      [
+        { x: left.x, y: left.y, z, visibility },
+        { x: right.x, y: right.y, z, visibility },
+      ],
+      { x: tip.x, y: tip.y, z, visibility },
+    )
+    console.log('test:', { args, result })
+    if (
+      result.intersectionPoint.x != args.intersectionPoint.x ||
+      result.intersectionPoint.y != args.intersectionPoint.y
+    ) {
+      console.error('intersectionPoint mismatch')
+      debugger
+    }
+    let distance = calcDistance(
+      { x: tip.x, y: tip.y, z, visibility },
+      result.intersectionPoint,
+    )
+    if (distance != result.distance) {
+      console.error('distance mismatch')
+      debugger
+    }
+  }
+
+  /* case 1: slope of 1 */
+  test({
+    left: { x: 1, y: 0 },
+    right: { x: 2, y: 1 },
+    tip: { x: 0, y: 1 },
+    intersectionPoint: { x: 1, y: 0 },
+  })
+
+  /* case 2: slope of 2 */
+  test({
+    left: { x: 1, y: 0 },
+    right: { x: 2, y: 1 },
+    tip: { x: 0, y: 3 },
+    intersectionPoint: { x: 2, y: 1 },
+  })
+
+  /* case 3: horizontal line */
+  test({
+    left: { x: -1, y: 0 },
+    right: { x: +1, y: 0 },
+    tip: { x: 0.5, y: -0.5 },
+    intersectionPoint: { x: 0.5, y: 0 },
+  })
+
+  /* case 4: vertical line */
+  test({
+    left: { x: 0, y: -1 },
+    right: { x: 0, y: +1 },
+    tip: { x: +0.5, y: 0.5 },
+    intersectionPoint: { x: 0, y: 0.5 },
+  })
+}
+
+// testPerpendicularPoint()
+
+function calcPerpendicularPoint(
+  linePoints: [NormalizedLandmark, NormalizedLandmark],
+  tipPoint: NormalizedLandmark,
+) {
+  /* coordinate of intersection point */
+  var x: number
+  var y: number
+
+  // check if x are the same
+  if (linePoints[0].x == linePoints[1].x) {
+    x = linePoints[0].x
+    y = tipPoint.y
+  }
+  // check if y are the same
+  else if (linePoints[0].y == linePoints[1].y) {
+    y = linePoints[0].y
+    x = tipPoint.x
+  }
+  // x and y are different, it's a sloppy line
+  else {
+    let referenceLine = calcLineParameter(linePoints)
+    let perpendicularLine = calcPerpendicularLine(referenceLine, tipPoint)
+    var { x, y } = calcIntersection(referenceLine, perpendicularLine)
+  }
+  let intersectionPoint: NormalizedLandmark = {
+    x,
+    y,
+    z: tipPoint.z,
+    visibility: tipPoint.visibility,
+  }
+  let distance = calcDistance(tipPoint, intersectionPoint)
+  return { distance, intersectionPoint }
+}
+
+type LineParameter = {
+  m: number
+  c: number
+}
+
+function calcLineParameter(
+  line: [NormalizedLandmark, NormalizedLandmark],
+): LineParameter {
+  let [a, b] = line
+  let dx = b.x - a.x
+  let dy = b.y - a.y
+  if (dx == 0) {
+    throw new Error('slope is infinite')
+  }
+  let m = dy / dx
+  let c = calcLineC({ m, x: a.x, y: a.y })
+  return { m, c }
+}
+
+function calcLineC(args: { m: number; x: number; y: number }) {
+  let { m, x, y } = args
+  /**
+   * y = mx + c
+   * c = y - mx
+   */
+  let c = y - m * x
+  return c
+}
+
+function calcPerpendicularLine(
+  line: LineParameter,
+  point: NormalizedLandmark,
+): LineParameter {
+  if (line.m == 0) {
+    throw new Error('slope is infinite')
+  }
+  let m = -1 / line.m
+  let c = calcLineC({ m, x: point.x, y: point.y })
+  return { m, c }
+}
+
+// y = mx + c
+function calcY(args: { line: LineParameter; x: number }) {
+  let {
+    line: { m, c },
+    x,
+  } = args
+  let y = m * x + c
+  return y
+}
+
+function calcX(args: { line: LineParameter; y: number }) {
+  let {
+    line: { m, c },
+    y,
+  } = args
+  /**
+   * y = mx + c
+   * x = (y - c) / m
+   */
+  let x = (y - c) / m
+  return x
+}
+function calcIntersection(line1: LineParameter, line2: LineParameter) {
+  /**
+   * y = m1x + c1
+   * y = m2x + c2
+   *
+   * m1x + c1 = m2x + c2
+   * x(m1 - m2) = c2 - c1
+   * x = (c2 - c1) / (m1 - m2)
+   */
+  let x = (line2.c - line1.c) / (line1.m - line2.m)
+  let y = calcY({ line: line1, x })
+  return { x, y }
 }
 
 // 添加计算多边形面积的函数
@@ -1473,8 +1907,8 @@ function calcTetrahedronVolume(
 
 export function drawActionFormula(
   formula: ActionFormula,
-  faceLandmarkerResult: FaceLandmarkerResult,
-  tongueLandmarkerResult: TongueLandmarkerResult,
+  actionContext: ActionContext,
+  canvas: HTMLCanvasElement,
   drawingUtils: DrawingUtils,
   options?: {
     /* 0 to 1 */
@@ -1482,41 +1916,62 @@ export function drawActionFormula(
   },
 ) {
   let opacity = options?.opacity ?? 1
+  let { width, height } = canvas
+  let landmarks = actionContext.faceLandmarks
 
-  for (let landmarks of faceLandmarkerResult.faceLandmarks) {
-    for (let line of formula.lines) {
-      let color = line.color ?? '#00FFFF'
-      let alpha = Math.floor(opacity * (line.opacity ?? 1) * 255)
-        .toString(16)
-        .padStart(2, '0')
+  for (let line of formula.lines) {
+    let color = line.color ?? '#00FFFF'
+    let alpha = Math.floor(opacity * (line.opacity ?? 1) * 255)
+      .toString(16)
+      .padStart(2, '0')
 
-      if ('segments' in line) {
-        let connections = line.segments.map(([start, end]) => ({
-          start,
-          end,
-        }))
-        drawingUtils.drawConnectors(landmarks, connections, {
+    if ('segments' in line) {
+      let connections = line.segments.map(([start, end]) => ({
+        start,
+        end,
+      }))
+      drawingUtils.drawConnectors(
+        landmarks.map(pixel =>
+          landmarkToNormalizedUnit({ pixel, width, height }),
+        ),
+        connections,
+        {
           color: color + alpha,
           lineWidth: 8 * (line.width ?? 1),
-        })
-      }
+        },
+      )
+      console.log('draw line', {
+        name: line.name,
+        line: connections.map(({ start, end }) => [
+          landmarks[start],
+          landmarks[end],
+        ]),
+      })
+    }
 
-      if ('calc_lines' in line) {
-        let lines = line.calc_lines(landmarks, tongueLandmarkerResult)
-        let points: NormalizedLandmark[] = []
-        let connections: { start: number; end: number }[] = []
-        let index = 0
-        for (let [start, end] of lines) {
-          points.push(start)
-          points.push(end)
-          connections.push({ start: index, end: index + 1 })
-          index += 2
-        }
-        drawingUtils.drawConnectors(points, connections, {
+    if ('calc_lines' in line) {
+      let lines = line.calc_lines(actionContext)
+      let points: NormalizedLandmark[] = []
+      let connections: { start: number; end: number }[] = []
+      let index = 0
+      for (let [start, end] of lines) {
+        points.push(start)
+        points.push(end)
+        connections.push({ start: index, end: index + 1 })
+        index += 2
+      }
+      drawingUtils.drawConnectors(
+        points.map(pixel => landmarkToNormalizedUnit({ pixel, width, height })),
+        connections,
+        {
           color: color + alpha,
           lineWidth: 8 * (line.width ?? 1),
-        })
-      }
+        },
+      )
+      console.log('draw line', {
+        name: line.name,
+        line: connections.map(({ start, end }) => [points[start], points[end]]),
+      })
     }
   }
 }

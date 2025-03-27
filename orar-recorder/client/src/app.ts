@@ -124,6 +124,8 @@ import {
 } from './singleton'
 import {
   actionClassify,
+  ActionContext,
+  actionContextToPixelUnit,
   ActionFormula,
   drawActionFormula,
   lookupActionFormula,
@@ -1190,6 +1192,18 @@ cameraControlBtn.addEventListener('click', () => {
                   canvas,
                 )
               : {}
+
+            let actionContext: ActionContext = {
+              faceLandmarks: faceLandmarkerResult.faceLandmarks[0],
+              faceBlendshapes: faceLandmarkerResult.faceBlendshapes[0],
+              tongueLandmark: tongueLandmarkerResult,
+              jawLandmark: jawLandmarkerResult,
+            }
+            actionContext = actionContextToPixelUnit({
+              context: actionContext,
+              canvas,
+            })
+
             context.drawImage(scoreImage, 0, 0, canvas.width, canvas.height)
 
             let opacity = scoreImageOpacitySlider.valueAsNumber / 100
@@ -1218,13 +1232,9 @@ cameraControlBtn.addEventListener('click', () => {
               })
             }
 
-            drawActionFormula(
-              formula,
-              faceLandmarkerResult,
-              tongueLandmarkerResult,
-              drawingUtils,
-              { opacity },
-            )
+            drawActionFormula(formula, actionContext, canvas, drawingUtils, {
+              opacity,
+            })
           }
           scoreImage.src = src
           scoreImageOpacitySlider.oninput = scoreImage.onload
