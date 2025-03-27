@@ -1322,7 +1322,152 @@ export const ActionFormula = {
         faceLandmarks[Index.left_eye_inner],
         faceLandmarks[Index.right_eye_inner],
       )
-      return result.distance / innerEyeDistance
+      if (tongue_tip.center.x > result.intersectionPoint.x) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_right_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Right',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [
+      innerEyeCornerLine,
+      lipMiddleVerticalLine,
+      {
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+          let result = calcPerpendicularPoint(
+            [
+              faceLandmarks[Index.upper_lip_top_middle],
+              faceLandmarks[Index.lower_lip_bottom_middle],
+            ],
+            tongue_tip,
+          )
+          return [[result.intersectionPoint, tongue_tip]]
+        },
+      },
+    ],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return -1
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.upper_lip_top_middle],
+          faceLandmarks[Index.lower_lip_bottom_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.x < result.intersectionPoint.x) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_up_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Up',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [
+      innerEyeCornerLine,
+      lipMiddleHorizontalLine,
+      {
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+          let result = calcPerpendicularPoint(
+            [
+              faceLandmarks[Index.outer_lip_left_middle],
+              faceLandmarks[Index.outer_lip_right_middle],
+            ],
+            tongue_tip,
+          )
+          return [[result.intersectionPoint, tongue_tip]]
+        },
+      },
+    ],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return -1
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.outer_lip_left_middle],
+          faceLandmarks[Index.outer_lip_right_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.y < result.intersectionPoint.y) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
+    },
+  },
+
+  tongue_down_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Down',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [
+      innerEyeCornerLine,
+      lipMiddleHorizontalLine,
+      {
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+          let result = calcPerpendicularPoint(
+            [
+              faceLandmarks[Index.outer_lip_left_middle],
+              faceLandmarks[Index.outer_lip_right_middle],
+            ],
+            tongue_tip,
+          )
+          return [[result.intersectionPoint, tongue_tip]]
+        },
+      },
+    ],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return -1
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.outer_lip_left_middle],
+          faceLandmarks[Index.outer_lip_right_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      if (tongue_tip.center.y > result.intersectionPoint.y) {
+        return result.distance / innerEyeDistance
+      } else {
+        return -result.distance / innerEyeDistance
+      }
     },
   },
 } satisfies Record<string, ActionFormula>
