@@ -324,19 +324,44 @@ async function startWebcam(args: StartWebcamArgs) {
     await new Promise(resolve => setTimeout(resolve))
   }
 
+  buffer_canvas.width = video.videoWidth
+  buffer_canvas.height = video.videoHeight
+  buffer_context.drawImage(
+    video,
+    0,
+    0,
+    buffer_canvas.width,
+    buffer_canvas.height,
+  )
+
   // warm up models and calibrating camera
   status.textContent = args.words.calibrating
   let calibratePromise = new Promise(resolve => setTimeout(resolve, 2000))
   let faceLandmarkerPromise = Promise.resolve().then(() =>
-    detectFaceLandmarks(models.faceLandmarker, video),
+    detectFaceLandmarks(models.faceLandmarker, buffer_canvas),
   )
   const tongueModel = models.tongueModel
   let tongueLandmarkerPromise = tongueModel
-    ? loadTf().then((tf: any) => {
-        let result = tongueModel.predict(tf.browser.fromPixels(video))
-        console.log({ tongueResult: result })
-        debugger
-        return (result as tf.Tensor).array()
+    ? loadTf().then(async tf => {
+        let faceLandmarker = await faceLandmarkerPromise
+        let result = await detectTongueLandmarks(
+          tongueModel,
+          faceLandmarker,
+          buffer_canvas,
+          buffer_canvas,
+        )
+      })
+    : null
+  const jawModel = models.jawModel
+  let jawLandmarkerPromise = jawModel
+    ? loadTf().then(async tf => {
+        let faceLandmarker = await faceLandmarkerPromise
+        let result = await detectJawLandmarks(
+          jawModel,
+          faceLandmarker,
+          buffer_canvas,
+          buffer_canvas,
+        )
       })
     : null
   faceLandmarkerPromise.catch((err: Error) => {
