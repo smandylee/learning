@@ -60,6 +60,11 @@
         overflow: auto;
         width: calc(100vw - 3rem);
       }
+      #checkDDKDialog .input-field {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
       .check-ddk--action-list {
         display: flex;
         gap: 0.5rem;
@@ -115,6 +120,13 @@
         outline: 1px solid red;
         width: var(--chart-width);
         height: 15rem;
+      }
+      .check-ddk--hint {
+        width: fit-content;
+        padding: 0.5rem;
+        border-left: 3px solid #aa00ff;
+        background-color: #aa00ff22;
+        margin: 0.25rem;
       }
       #checkDDKAudio {
         width: 100%;
@@ -1335,14 +1347,7 @@
       <dialog id="checkDDKDialog">
         <div class="controlBtnSet">
           <button onclick="checkDDKDialog.open = false">Close</button>
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 0.5rem;
-              margin-bottom: 0.5rem;
-            "
-          >
+          <label class="input-field">
             Chart Width:
             <input
               type="range"
@@ -1353,6 +1358,18 @@
               style="width: 15rem"
             />
             <span class="check-ddk--chart-width-value">100%</span>
+          </label>
+          <label class="input-field">
+            Audio Speed:
+            <input
+              type="range"
+              min="0.1"
+              max="2"
+              class="check-ddk--audio-speed-slider"
+              step="0.05"
+              style="width: 15rem"
+            />
+            <span class="check-ddk--audio-speed-value">1.00</span>
           </label>
           <button class="check-ddk--refresh-btn">Refresh</button>
         </div>
@@ -1441,6 +1458,17 @@
           <div style="flex-grow: 1; overflow-x: auto">
             <canvas id="checkDDKTimeDomainCanvas"></canvas>
             <canvas id="checkDDKSpectrogramCanvas"></canvas>
+            <div class="check-ddk--hint">
+              Click the chart once to pause, click again to resume.
+            </div>
+            <div class="check-ddk--hint">
+              You can also seek the audio progress by clicking the chart.
+            </div>
+            <div class="check-ddk--hint">
+              The chart can be zoomed in/out by the "Chart Width" slider, and
+              scrolled horizontally with mouse wheel (on Windows) or two-finger
+              scroll (on Mac).
+            </div>
           </div>
         </div>
       </dialog>

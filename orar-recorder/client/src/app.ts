@@ -1403,6 +1403,29 @@ cameraControlBtn.addEventListener('click', () => {
   ) as HTMLCanvasElement
   let spectrogramContext = spectrogramCanvas.getContext('2d')!
 
+  timeDomainCanvas.onclick = event => {
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    audio.currentTime = progress * audio.duration
+    if (audio.paused) {
+      audio.play()
+    } else {
+      audio.pause()
+    }
+    startTimer()
+  }
+  spectrogramCanvas.onclick = event => {
+    let rect = spectrogramCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    audio.currentTime = progress * audio.duration
+    if (audio.paused) {
+      audio.play()
+    } else {
+      audio.pause()
+    }
+    startTimer()
+  }
+
   let chartContainer = timeDomainCanvas.parentElement!
 
   let checker = querySelector('.check-ddk--checker') as HTMLInputElement
@@ -1416,10 +1439,119 @@ cameraControlBtn.addEventListener('click', () => {
   chartWidthSlider.value = '100'
   chartWidthValue.textContent = '100%'
 
+  let updateTimeDomainTimer = setTimeout(() => {})
   chartWidthSlider.oninput = () => {
     let value = `${chartWidthSlider.value}%`
     chartWidthValue.textContent = value
     container.style.setProperty('--chart-width', value)
+    clearTimeout(updateTimeDomainTimer)
+    updateTimeDomainTimer = setTimeout(() => initTimeDomainImageData(), 500)
+    drawProgress()
+  }
+
+  let timer = requestAnimationFrame(() => {})
+
+  function startTimer() {
+    cancelAnimationFrame(timer)
+    timer = requestAnimationFrame(drawProgress)
+  }
+
+  function drawProgress() {
+    draw_time_domain()
+    draw_spectrogram()
+    let progress = audio.currentTime / audio.duration
+    drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
+    drawProgressOnCanvas(spectrogramCanvas, spectrogramContext, progress)
+    let rect = chartContainer.getBoundingClientRect()
+    let scrollLeft = chartContainer.scrollWidth * progress - rect.width / 2
+    if (scrollLeft < 0) {
+      scrollLeft = 0
+    }
+    chartContainer.scrollLeft = scrollLeft
+    if (audio.paused) {
+      return
+    }
+    timer = requestAnimationFrame(drawProgress)
+  }
+
+  function drawProgressOnCanvas(
+    canvas: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    progress: number,
+  ) {
+    let left = progress * canvas.width
+    let top = 0
+    let width = 1
+    let height = canvas.height
+    context.fillStyle = 'red'
+    context.fillRect(left, top, width, height)
+  }
+
+  let draw_spectrogram = () => {
+    // placeholder, to be replaced by spectrogram.draw()
+  }
+
+  function draw_time_domain() {
+    timeDomainContext.putImageData(timeDomainImageData, 0, 0)
+  }
+
+  // placeholder, to be replaced when the audioData is available
+  let audioData: Float32Array = new Float32Array()
+  let timeDomainImageData = timeDomainContext.getImageData(
+    0,
+    0,
+    timeDomainCanvas.width,
+    timeDomainCanvas.height,
+  )
+  function initTimeDomainImageData() {
+    let n = audioData.length
+    let maxValue = 0
+    for (let i = 0; i < n; i++) {
+      let value = Math.abs(audioData[i])
+      if (value > maxValue) {
+        maxValue = value
+      }
+    }
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    timeDomainCanvas.width = Math.min(n, rect.width)
+    timeDomainCanvas.height = Math.max(maxValue, rect.height)
+    timeDomainContext.clearRect(
+      0,
+      0,
+      timeDomainCanvas.width,
+      timeDomainCanvas.height,
+    )
+    for (let i = 0; i < n; i++) {
+      let left = (i / n) * timeDomainCanvas.width
+      let width = 1
+      let value = Math.floor(
+        (Math.abs(audioData[i]) / maxValue) * timeDomainCanvas.height,
+      )
+      let top = timeDomainCanvas.height - value
+      let height = value
+      timeDomainContext.fillStyle = 'red'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+    timeDomainImageData = timeDomainContext.getImageData(
+      0,
+      0,
+      timeDomainCanvas.width,
+      timeDomainCanvas.height,
+    )
+  }
+
+  let audioSpeedSlider = querySelector(
+    '.check-ddk--audio-speed-slider',
+  ) as HTMLInputElement
+  let audioSpeedValue = querySelector(
+    '.check-ddk--audio-speed-value',
+  ) as HTMLSpanElement
+  audioSpeedSlider.value = '1.00'
+  audioSpeedValue.textContent = '1.00'
+  audioSpeedSlider.oninput = () => {
+    let value = audioSpeedSlider.valueAsNumber
+    audioSpeedValue.textContent = value.toFixed(2)
+    audio.playbackRate = value
   }
 
   let healthyFilter = querySelector(
@@ -1436,6 +1568,14 @@ cameraControlBtn.addEventListener('click', () => {
   container.style.setProperty('--chart-width', '100%')
 
   let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
+
+  audio.onplay = () => {
+    startTimer()
+  }
+
+  audio.onpause = () => {
+    cancelAnimationFrame(timer)
+  }
 
   let abortController = new AbortController()
 
@@ -1570,56 +1710,6 @@ cameraControlBtn.addEventListener('click', () => {
             }
           }
 
-          let timer = requestAnimationFrame(drawProgress)
-          function startTimer() {
-            cancelAnimationFrame(timer)
-            timer = requestAnimationFrame(drawProgress)
-          }
-
-          let draw_spectrogram = () => {
-            // placeholder, to be replaced by spectrogram.draw()
-          }
-
-          let draw_time_domain = () => {
-            // placeholder, to be replaced when mono audio data is available
-          }
-
-          function drawProgressOnCanvas(
-            canvas: HTMLCanvasElement,
-            context: CanvasRenderingContext2D,
-            progress: number,
-          ) {
-            let left = progress * canvas.width
-            let top = 0
-            let width = 1
-            let height = canvas.height
-            context.fillStyle = 'red'
-            context.fillRect(left, top, width, height)
-          }
-
-          function drawProgress() {
-            draw_time_domain()
-            draw_spectrogram()
-            let progress = audio.currentTime / audio.duration
-            drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
-            drawProgressOnCanvas(
-              spectrogramCanvas,
-              spectrogramContext,
-              progress,
-            )
-            if (audio.paused) {
-              return
-            }
-            let rect = chartContainer.getBoundingClientRect()
-            let scrollLeft =
-              chartContainer.scrollWidth * progress - rect.width / 2
-            if (scrollLeft < 0) {
-              scrollLeft = 0
-            }
-            chartContainer.scrollLeft = scrollLeft
-            timer = requestAnimationFrame(drawProgress)
-          }
-
           playButton.onclick = async () => {
             abortController.abort()
 
@@ -1629,45 +1719,15 @@ cameraControlBtn.addEventListener('click', () => {
             row.classList.add('active')
 
             audio.src = sample.url
+            audio.playbackRate = audioSpeedSlider.valueAsNumber
             audio.play()
-
-            timeDomainCanvas.onclick = event => {
-              let rect = timeDomainCanvas.getBoundingClientRect()
-              let progress = (event.clientX - rect.left) / rect.width
-              audio.currentTime = progress * audio.duration
-              if (audio.paused) {
-                audio.play()
-              } else {
-                audio.pause()
-              }
-              startTimer()
-            }
-            spectrogramCanvas.onclick = event => {
-              let rect = spectrogramCanvas.getBoundingClientRect()
-              let progress = (event.clientX - rect.left) / rect.width
-              audio.currentTime = progress * audio.duration
-              if (audio.paused) {
-                audio.play()
-              } else {
-                audio.pause()
-              }
-              startTimer()
-            }
-
-            audio.onplay = () => {
-              startTimer()
-            }
-
-            audio.onpause = () => {
-              cancelAnimationFrame(timer)
-            }
 
             let profile = getAudioProfile('low-precision')
             let { sampleRate, windowSize, hopSize, maxFrequency } = profile
             let res = await fetch(audio.src)
             let arrayBuffer = await res.arrayBuffer()
             let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
-            let audioData = getMonoAudioData(audioBuffer)
+            audioData = getMonoAudioData(audioBuffer)
             abortController = new AbortController()
             let spectrogram = drawSpectrogram({
               audioData,
@@ -1679,46 +1739,7 @@ cameraControlBtn.addEventListener('click', () => {
               abortSignal: abortController.signal,
             })
             draw_spectrogram = spectrogram.draw
-            {
-              /* init time domain canvas */
-              let n = audioData.length
-              let maxValue = 0
-              for (let i = 0; i < n; i++) {
-                let value = Math.abs(audioData[i])
-                if (value > maxValue) {
-                  maxValue = value
-                }
-              }
-              let rect = timeDomainCanvas.getBoundingClientRect()
-              timeDomainCanvas.width = Math.min(n, rect.width)
-              timeDomainCanvas.height = Math.max(maxValue, rect.height)
-              timeDomainContext.clearRect(
-                0,
-                0,
-                timeDomainCanvas.width,
-                timeDomainCanvas.height,
-              )
-              for (let i = 0; i < n; i++) {
-                let left = (i / n) * timeDomainCanvas.width
-                let width = 1
-                let value = Math.floor(
-                  (Math.abs(audioData[i]) / maxValue) * timeDomainCanvas.height,
-                )
-                let top = timeDomainCanvas.height - value
-                let height = value
-                timeDomainContext.fillStyle = 'red'
-                timeDomainContext.fillRect(left, top, width, height)
-              }
-              let imageData = timeDomainContext.getImageData(
-                0,
-                0,
-                timeDomainCanvas.width,
-                timeDomainCanvas.height,
-              )
-              draw_time_domain = () => {
-                timeDomainContext.putImageData(imageData, 0, 0)
-              }
-            }
+            initTimeDomainImageData()
             await spectrogram.promise
           }
 
