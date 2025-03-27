@@ -208,3 +208,64 @@ export function drawFaceLandmarks(
     )
   }
 }
+
+export function drawMediapipeMouthLandmarks(
+  results: FaceLandmarkerResult,
+  drawingUtils: DrawingUtils,
+  options?: {
+    /* 0 to 1 */
+    opacity?: number
+  },
+) {
+  let opacity = options?.opacity ?? 1
+  let keyPointAlpha = Math.floor(opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  let meshAlpha = Math.floor((7 / 16) * opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  for (const landmarks of results.faceLandmarks) {
+    drawingUtils.drawConnectors(
+      landmarks,
+      FaceLandmarker.FACE_LANDMARKS_TESSELATION,
+      { color: '#C0C0C0' + meshAlpha, lineWidth: 1 },
+    )
+    drawingUtils.drawConnectors(
+      landmarks,
+      FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
+      { color: '#E0E0E0' + keyPointAlpha },
+    )
+    drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LIPS, {
+      color: '#E0E0E0' + keyPointAlpha,
+    })
+  }
+}
+
+export function drawMediapipeJawLandmarks(
+  results: FaceLandmarkerResult,
+  drawingUtils: DrawingUtils,
+  options?: {
+    /* 0 to 1 */
+    opacity?: number
+  },
+) {
+  let opacity = options?.opacity ?? 1
+  let keyPointAlpha = Math.floor(opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  let meshAlpha = Math.floor((7 / 16) * opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+  for (const landmarks of results.faceLandmarks) {
+    drawingUtils.drawConnectors(
+      landmarks,
+      FaceLandmarker.FACE_LANDMARKS_TESSELATION,
+      { color: '#C0C0C0' + meshAlpha, lineWidth: 1 },
+    )
+    drawingUtils.drawConnectors(
+      landmarks,
+      FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
+      { color: '#E0E0E0' + keyPointAlpha },
+    )
+  }
+}

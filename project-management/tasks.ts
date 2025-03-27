@@ -46,19 +46,16 @@ tasks.push({
             {
               name: 'calculate tongue direction',
               steps: [
+                { name: 'up t4', desc: 'tongue tip to nose', status: 'todo' },
+                { name: 'down t4', desc: 'tongue tip to jaw bottom', status: 'todo' },
                 {
-                  name: 'left/right t1',
-                  desc: 'tongue tip - inner eye line distance (far side)',
-                },
-                {
-                  name: 'left/right/up/down t2',
-                  desc: 'tongue tip - inner eye center',
-                  steps: [{ name: 'give negative score for left/right' }],
-                },
-                {
-                  name: 'left/right/up/down t3',
-                  desc: 'tongue tip - mouth region',
-                  steps: [{ name: 'give negative score for left/right' }],
+                  name: 'left/right t4',
+                  status: 'todo',
+                  desc: [
+                    'tongue tip to left/right edge of the diagonal edge square',
+                    'the diagonal edge square top is nose, bottom is jaw bottom',
+                    'the width of the square is height * 2',
+                  ],
                 },
               ],
             },

@@ -3,12 +3,13 @@ import { filter, notNull, pick } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
 import { existsSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { renameFile } from '../src/uploads'
+import { renameFile } from '../src/fs'
 import { env } from '../src/env'
 import { array, id, object, string } from 'cast.ts'
 import { execSync } from 'child_process'
 import { startTimer } from '@beenotung/tslib'
 import { calcFileChecksum } from '../src/fs'
+import { db } from '../src/db'
 
 async function main() {
   let action_scores: { action_id: number; version: string }[] = [
@@ -48,6 +49,23 @@ async function main() {
   }
 }
 
+let select_action_sample = db.prepare<
+  { action_id: number; version: string },
+  { id: number; filename: string }
+>(/* sql */ `
+select action_sample.id, file.filename
+from action_sample
+-- skip aborted action sample without video
+inner join file on file.id = action_sample.file_id
+where action_id = :action_id
+-- skip samples not scanned
+  and id in (
+    select action_sample_id from action_sample_score where action_sample_id = action_sample.id and version = :version
+    union
+    select action_sample_id from action_sample_no_score where action_sample_id = action_sample.id and version = :version
+  )
+`)
+
 async function upload(args: { action_id: number; version: string }) {
   let { action_id, version } = args
   console.log('upload:', { action_id, version })
@@ -71,37 +89,33 @@ async function upload(args: { action_id: number; version: string }) {
     samples: array(object({ id: id(), filename: string() })),
   }).parse(json)
 
-  let action_samples = filter(proxy.action_sample, {
-    action_id,
-    /* skip aborted action sample without video */
-    file_id: notNull,
-  })
+  /* select samples that are scanned */
+  let action_samples = select_action_sample
+    .all({ action_id: args.action_id, version: args.version })
     .filter(
       sample =>
         /* check filename to distinguish local testing sample */
         remote_samples.find(remote => remote.id == sample.id)?.filename ==
-        sample.file?.filename,
+        sample.filename,
     )
-    .map(sample => ({
-      id: sample.id!,
-      no_score: sample.no_score,
-      frames: sample.frames,
-      fps: sample.fps,
-      filename: sample.file!.filename,
-    }))
-  /* skip samples not scanned */
-  {
-    let missing = action_samples.filter(row => !row.frames)
-    if (missing.length > 0) {
-      console.log('missing:', missing.length, 'samples')
-      action_samples = action_samples.filter(row => row.frames)
-    }
-  }
+
+  let action_sample_no_scores = pick(
+    proxy.action_sample_no_score,
+    [
+      // 'id',
+      'action_sample_id',
+      'frames',
+      'fps',
+    ],
+    { version },
+  ).filter(score =>
+    action_samples.find(sample => sample.id == score.action_sample_id),
+  )
 
   let action_sample_scores = pick(
     proxy.action_sample_score,
     [
-      'id',
+      // 'id',
       'action_sample_id',
       'score_min',
       'score_max',
@@ -115,6 +129,7 @@ async function upload(args: { action_id: number; version: string }) {
   ).filter(score =>
     action_samples.find(sample => sample.id == score.action_sample_id),
   )
+
   let files = pick(proxy.file, ['id', 'filename', 'size'], {
     mimetype: 'image/jpeg',
     original_filename: 'snapshot.jpg',
@@ -139,6 +154,7 @@ async function upload(args: { action_id: number; version: string }) {
     action_id,
     version,
     action_samples,
+    action_sample_no_scores,
     action_sample_scores,
     files,
   })

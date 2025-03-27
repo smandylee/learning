@@ -19,25 +19,21 @@ import {
   filter,
   find,
   notNull,
-  pick,
   seedRow,
   update,
 } from 'better-sqlite3-proxy'
-import { existsSync, mkdirSync, statSync } from 'fs'
-import { extname, join } from 'path'
+import { existsSync, statSync } from 'fs'
+import { join } from 'path'
 import { env } from '../env'
 import httpStatus from 'http-status'
 import { YEAR } from '@beenotung/tslib/time'
-import { average, binArrayBy, max, median, min } from '@beenotung/tslib/array'
-import { convertFile } from 'ffmpeg-progress'
-import { renameFile } from '../uploads'
-import { writeFile } from 'fs/promises'
-import { download_file } from '@beenotung/tslib/download-file'
+import { average, max, median, min } from '@beenotung/tslib/array'
+import { renameFile } from '../fs'
 import { getFinalSamples, groupFinalSamples } from '../final-video'
-import { TaskQueue } from '@beenotung/tslib/task/task-queue'
 import { calcFileChecksum } from '../fs'
 import { getVideoPath } from '../sample'
-
+import { select_action_for_analysis } from '../final-video'
+import { formatActionNameForFilename } from '../format'
 export let actionModule = defModule({ name: 'action' })
 let { defAPI } = actionModule
 
@@ -278,9 +274,6 @@ defAPI('POST', '/actions/sample', {
       remark: null,
       upload_time: Date.now(),
       mark_final_time: null,
-      no_score: null,
-      frames: null,
-      fps: null,
       z_score: null,
       wrong_video_time: null,
     })
@@ -330,9 +323,6 @@ defAPI('POST', '/actions/abort', {
         remark: null,
         upload_time: abort_time,
         mark_final_time: abort_time,
-        no_score: null,
-        frames: null,
-        fps: null,
         z_score: null,
         wrong_video_time: null,
       })
@@ -468,54 +458,12 @@ defAPI('GET', '/actions/audio-stats', {
   },
 })
 
-let select_action_for_analysis = db.prepare<
-  { action_id: number },
-  {
-    action_sample_id: number
-    sampler_id: number
-    file_id: null | number
-    mark_final_time: null | number
-    no_score: null | boolean
-  }
->(/* sql */ `
-select
-  action_sample.id as action_sample_id
-, action_sample.sampler_id
-, action_sample.file_id
-, action_sample.mark_final_time
-, action_sample.no_score
-from action_sample
-left join file on file.id = action_sample.file_id
-inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
-where action_sample.action_id = :action_id
-  and sampler_demographic.inclusion_in_main_study = 'yes'
-`)
-
-let select_jaw_action_for_analysis = db.prepare<
-  { action_id: number },
-  { action_sample_id: number; filename: string }
->(/* sql */ `
-select
-  action_sample.id as action_sample_id
-, file.filename
-from action_sample
-inner join sampler on sampler.id = action_sample.sampler_id
-inner join sampler_demographic on sampler_demographic.id = sampler.id
-inner join file on file.id = action_sample.file_id
-where sampler_demographic.date_of_birth is not null
-  and action_sample.action_id = :action_id
-  and action_sample.id not in (
-    select action_sample_id from action_sample_score
-    where version = 'reverse'
-  )
-`)
-
 let select_action_with_score = db.prepare<
   { checker: string },
   {
     id: number
-    version: string
     name: string
+    version: string
     has_score: number
     max: number
     min: number
@@ -527,9 +475,9 @@ let select_action_with_score = db.prepare<
   }
 >(/* sql */ `
 select
-  action_id as id
+  action.id
 , action.name
-, version
+, action_sample_score.version
 , count(action_sample_score.id) as has_score
 , max(score_max) as max
 , min(score_max) as min
@@ -541,11 +489,23 @@ select
 from action_sample_score
 left join action_sample_score_check on action_sample_score.id = action_sample_score_id and checker = :checker
 inner join action_sample on action_sample.id = action_sample_id
-inner join action on action.id = action_id
+inner join action on action.id = action_sample.action_id
 inner join sampler_demographic on sampler_demographic.id = action_sample.sampler_id
 where sampler_demographic.inclusion_in_main_study = 'yes'
-group by action_id, version
+group by action.id, action_sample_score.version
 `)
+
+let count_no_score_action_sample = db
+  .prepare<{ action_id: number; version: string }, number>(
+    /* sql */ `
+select count(*)
+from action_sample_no_score
+inner join action_sample on action_sample.id = action_sample_no_score.action_sample_id
+where action_sample.action_id = :action_id
+  and action_sample_no_score.version = :version
+`,
+  )
+  .pluck()
 
 defAPI('GET', '/actions/with-score', {
   name: 'getActionsWithScore',
@@ -604,10 +564,11 @@ defAPI('GET', '/actions/with-score', {
 
         let aborted = samples.filter(sample => !sample.file_id).length
         let total = samples.length
-        let no_score = count(proxy.action_sample, {
-          action_id: row.id,
-          no_score: true,
-        })
+        let no_score =
+          count_no_score_action_sample.get({
+            action_id: row.id,
+            version: row.version,
+          }) || 0
         let pending = total - has_score - no_score - aborted
         let action_score_checked = action_score_accuracy_rated
         let action_score_unchecked = action_score_accuracy_unrated
@@ -665,7 +626,7 @@ left join action_sample_score_check
 inner join action_sample on action_sample.id = action_sample_id
 inner join file on file.id = score_max_file_id
 inner join sampler on sampler.id = action_sample.sampler_id
-where action_id = :action_id
+where action_sample.action_id = :action_id
   and version = :version
 order by score_max asc
 `)
@@ -795,35 +756,19 @@ defAPI('POST', '/actions/samples/:action_sample_score_id/video/wrong', {
   },
 })
 
-// orar-recorder action_id -> orar-app action_id
-
-let action_mapping: Record<number, number> = {}
-action_mapping[3] = 1 // open jaw wide
-action_mapping[4] = 2 // jaw left
-action_mapping[5] = 3 // jaw right
-action_mapping[6] = 4 // pout | Lip retraction
-action_mapping[7] = 5 // grin | Lip protrusion
-action_mapping[2] = 6 // frown | Frowning
-action_mapping[12] = 7 // puff cheek
-action_mapping[8] = 8 // tongue up
-action_mapping[9] = 9 // tongue down
-action_mapping[10] = 10 // tongue left
-action_mapping[11] = 11 // tongue right
-action_mapping[1] = 13 // face at rest
-
 /* for local video analysis */
+/* don't use this for face-at-rest */
 defAPI('GET', '/actions/score/analysis', {
   name: 'getVideoForScoreAnalysis',
   inputParser: object({
     query: object({
-      recorder_action_id: id(),
-      // TODO specify the formula version
+      action_name: string(),
+      version: string(),
     }),
   }),
   outputParser: object({
     video: nullable(
       object({
-        action_id: id(),
         action_sample_id: id(),
         filename: string(),
       }),
@@ -832,19 +777,21 @@ defAPI('GET', '/actions/score/analysis', {
   jwt: true,
   role: 'admin',
   async fn(input, jwt) {
-    let recorder_action_id = input.query.recorder_action_id
-    let app_action_id = action_mapping[recorder_action_id]
-    if (!app_action_id) {
-      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action_mapping not found')
+    let action_name = input.query.action_name
+    let action = find(proxy.action, { name: action_name })
+    if (!action) {
+      throw new HttpError(httpStatus.NOT_ACCEPTABLE, 'action not found')
     }
-    let rows = select_action_for_analysis.all({ action_id: recorder_action_id })
+    let action_id = action.id!
+    let rows = select_action_for_analysis.all({ action_id })
     let groups = groupFinalSamples(rows)
     function pickRow() {
       for (let rows of groups) {
         let row = getFinalSamples(rows)
         if (!row) {
           console.debug('non final samples:', {
-            action_id: input.query.recorder_action_id,
+            action_id,
+            action_name,
             sampler_id: rows[0].sampler_id,
             rows: rows,
           })
@@ -854,7 +801,17 @@ defAPI('GET', '/actions/score/analysis', {
           // aborted action
           continue
         }
-        if (row.no_score != null) {
+        let no_score = count(proxy.action_sample_no_score, {
+          action_sample_id: row.action_sample_id,
+          action_id,
+          version: input.query.version,
+        })
+        let has_score = count(proxy.action_sample_score, {
+          action_sample_id: row.action_sample_id,
+          action_id,
+          version: input.query.version,
+        })
+        if (no_score || has_score) {
           // already analyzed
           continue
         }
@@ -868,7 +825,6 @@ defAPI('GET', '/actions/score/analysis', {
     let fileRow = proxy.file[sample.file_id!]
     return {
       video: {
-        action_id: app_action_id,
         action_sample_id: sample.action_sample_id,
         filename: await getVideoPath(fileRow),
       },
@@ -882,9 +838,10 @@ defAPI('POST', '/actions/score', {
   inputParser: object({
     body: object({
       action_sample_id: id(),
+      action_name: string(),
+      version: string(),
       score: nullable(
         object({
-          version: string(),
           min: float(),
           max: float(),
           min_file_id: id(),
@@ -899,34 +856,59 @@ defAPI('POST', '/actions/score', {
   jwt: true,
   role: 'admin',
   fn(input, jwt) {
-    let sample = proxy.action_sample[input.body.action_sample_id]
+    let action_sample_id = input.body.action_sample_id
+    let sample = proxy.action_sample[action_sample_id]
     if (!sample) throw new HttpError(404, 'record not found')
     let score = input.body.score
+    let action = find(proxy.action, { name: input.body.action_name })
+    if (!action) throw new HttpError(404, 'action not found')
+    let action_id = action.id!
+    let action_name = formatActionNameForFilename(input.body.action_name)
+    let version = input.body.version
     db.transaction(() => {
-      sample.frames = input.body.frames
-      sample.fps = input.body.fps
       if (!score) {
-        sample.no_score = true
+        del(proxy.action_sample_score, {
+          action_sample_id,
+          action_id,
+          version,
+        })
+        seedRow(
+          proxy.action_sample_no_score,
+          {
+            action_sample_id,
+            action_id,
+            version,
+          },
+          {
+            frames: input.body.frames,
+            fps: input.body.fps,
+          },
+        )
         return
       }
-      sample.no_score = false
+      del(proxy.action_sample_no_score, {
+        action_sample_id,
+        action_id,
+        version,
+      })
       let min_file = proxy.file[score.min_file_id]
       let max_file = proxy.file[score.max_file_id]
       let filename = sample.file!.filename
       renameFile(
         min_file,
         'uploads/sample',
-        `${filename}-${score.version}-min.jpg`,
+        `${filename}-${action_name}-${version}-min.jpg`,
       )
       renameFile(
         max_file,
         'uploads/sample',
-        `${filename}-${score.version}-max.jpg`,
+        `${filename}-${action_name}-${version}-max.jpg`,
       )
       seedRow(
         proxy.action_sample_score,
         {
-          version: score.version,
+          version,
+          action_id,
           action_sample_id: sample.id!,
         },
         {
@@ -1163,15 +1145,20 @@ defAPI('POST', '/actions/samples/score', {
       action_samples: array(
         object({
           id: id(),
-          no_score: boolean(),
+          filename: string(),
+        }),
+      ),
+      action_sample_no_scores: array(
+        object({
+          // id: id(),
+          action_sample_id: id(),
           frames: int(),
           fps: float(),
-          filename: string(),
         }),
       ),
       action_sample_scores: array(
         object({
-          id: id(),
+          // id: id(),
           action_sample_id: id(),
           score_min: float(),
           score_max: float(),
@@ -1214,10 +1201,16 @@ defAPI('POST', '/actions/samples/score', {
       return matched
     })
     console.log({ samples: samples.length })
+    let no_scores = input.body.action_sample_no_scores.filter(score =>
+      samples.find(sample => sample.id == score.action_sample_id),
+    )
     let scores = input.body.action_sample_scores.filter(score =>
       samples.find(sample => sample.id == score.action_sample_id),
     )
-    console.log({ scores: scores.length })
+    console.log({
+      no_scores: no_scores.length,
+      scores: scores.length,
+    })
     let files = input.body.files
       .filter(file =>
         scores.find(
@@ -1278,13 +1271,32 @@ defAPI('POST', '/actions/samples/score', {
 
     /* pass 2: save into database */
     db.transaction(() => {
-      for (let sample of samples) {
-        let row = proxy.action_sample[sample.id]!
-        row.no_score = sample.no_score
-        row.frames = sample.frames
-        row.fps = sample.fps
+      for (let no_score of no_scores) {
+        del(proxy.action_sample_score, {
+          action_sample_id: no_score.action_sample_id,
+          action_id: input.body.action_id,
+          version: input.body.version,
+        })
+        seedRow(
+          proxy.action_sample_no_score,
+          {
+            action_sample_id: no_score.action_sample_id,
+            action_id: input.body.action_id,
+            version: input.body.version,
+          },
+          {
+            frames: no_score.frames,
+            fps: no_score.fps,
+          },
+        )
       }
       for (let score of scores) {
+        del(proxy.action_sample_no_score, {
+          action_sample_id: score.action_sample_id,
+          action_id: input.body.action_id,
+          version: input.body.version,
+        })
+
         let score_min_file_id = files.find(
           file => file.data.id == score.score_min_file_id,
         )!.row!.id!
@@ -1297,6 +1309,7 @@ defAPI('POST', '/actions/samples/score', {
           proxy.action_sample_score,
           {
             action_sample_id: score.action_sample_id,
+            action_id: input.body.action_id,
             version: input.body.version,
           },
           {
@@ -1355,56 +1368,6 @@ defAPI('GET', '/actions/analysis/:action_sample_id', {
   },
 })
 
-defAPI('GET', '/actions/analysis/fix/jaw', {
-  name: 'getJawVideoForAlternativeAnalysis',
-  inputParser: object({}),
-  outputParser: object({
-    video: nullable(
-      object({
-        alternative_action_id: id(),
-        action_sample_id: id(),
-        filename: string(),
-      }),
-    ),
-  }),
-  jwt: true,
-  role: 'admin',
-  fn(input) {
-    let left_action = find(proxy.action, { name: 'Jaw left' })!
-    let right_action = find(proxy.action, { name: 'Jaw right' })!
-
-    let left_row = select_jaw_action_for_analysis.get({
-      action_id: left_action.id!,
-    })
-    if (left_row) {
-      return {
-        video: {
-          alternative_action_id: action_mapping[right_action.id!],
-          action_sample_id: left_row.action_sample_id,
-          filename: left_row.filename,
-        },
-      }
-    }
-
-    let right_row = select_jaw_action_for_analysis.get({
-      action_id: right_action.id!,
-    })
-    if (right_row) {
-      return {
-        video: {
-          alternative_action_id: action_mapping[left_action.id!],
-          action_sample_id: right_row.action_sample_id,
-          filename: right_row.filename,
-        },
-      }
-    }
-
-    return {
-      video: null,
-    }
-  },
-})
-
 let select_action_score_range = db.prepare<
   { action_id: number },
   { score_min: number; score_max: number }
@@ -1414,7 +1377,7 @@ select
 , max(score_max) as max_score
 from action_sample
 inner join action_sample_score on action_sample_score.action_sample_id = action_sample.id
-where action_id = :action_id
+where action_sample.action_id = :action_id
   and action_sample_score.is_final = 1
 `)
 
@@ -1448,7 +1411,6 @@ export function getActionScoreRangeByAgeGroup(args: {
     for (let action_sample of filter(proxy.action_sample, {
       action_id: args.action_id,
       sampler_id: sampler.id!,
-      no_score: false,
     })) {
       let age = calcAge({
         date_of_birth: sampler.date_of_birth!,
@@ -1491,11 +1453,6 @@ function resetActionRange(args: { recorder_action_id: number }) {
 function getActionScoreRange(args: { recorder_action_id: number }) {
   let overall_range = select_action_score_range.get({
     action_id: args.recorder_action_id,
-  })
-  console.log({
-    ...args,
-    app_action_id: action_mapping[args.recorder_action_id],
-    overall_range,
   })
   for (let age = 20; age < 80; age += 10) {
     let range = getActionScoreRangeByAgeGroup({

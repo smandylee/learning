@@ -1,11 +1,9 @@
 import {
-  actionClassify,
   ActionContext,
-  ActionId,
-  calcActionScore,
+  actionContextToPixelUnit,
+  ActionFormula,
 } from './action-analyser'
 import { getVideoForScoreAnalysis, saveScoreAnalysisResult } from './api/action'
-import { uploadFiles } from './api/upload-files'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { getFaceLandmarker } from './singleton'
 import { createFaceLandmarksCanvas, DrawingContext } from './canvas'
@@ -16,7 +14,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import { showError } from './alert'
-import { captureVideoFrame, uploadSnapshot } from './video'
+import { uploadSnapshot } from './video'
 import {
   createJawLandmarker,
   detectJawLandmarks,
@@ -97,18 +95,18 @@ function isPaused() {
 }
 
 async function analyzeVideo(args: {
-  action_id: ActionId
+  formula: ActionFormula
   filename: string
   drawingContext: DrawingContext
 }) {
+  let { formula } = args
   let { canvas, context, drawingUtils } = args.drawingContext
 
-  let actionType = actionClassify(args.action_id)
-
   let faceLandmarker = await getFaceLandmarker({ runningMode: 'VIDEO' })
-  let tongueLandmarker =
-    actionType == 'tongue' ? await createTongueLandmarker() : null
-  let jawLandmarker = actionType == 'jaw' ? await createJawLandmarker() : null
+  let tongueLandmarker = formula.is_tongue
+    ? await createTongueLandmarker()
+    : null
+  let jawLandmarker = formula.is_jaw ? await createJawLandmarker() : null
 
   let video = document.createElement('video')
   video.style.maxWidth = 'calc(100dvw - 1rem)'
@@ -239,12 +237,11 @@ async function analyzeVideo(args: {
 
   let score_min = Infinity
   let score_max = -Infinity
-  let score_min_time = NaN
-  let score_max_time = NaN
-  let score_min_blob = null
-  let score_max_blob = null
-  let version
+  let score_min_dataUrl = ''
+  let score_max_dataUrl = ''
+  let detected_frames = 0
   let frames = 0
+  let last_timestamp = 0
 
   /* analyze video */
   timer = setInterval(() => {
@@ -259,9 +256,12 @@ async function analyzeVideo(args: {
     video.currentTime < video.duration;
     await new Promise(resolve => requestAnimationFrame(resolve))
   ) {
+    if (video.currentTime <= last_timestamp) {
+      continue
+    }
     frames++
-    let frameTime = video.currentTime
     takeSnapshot()
+    last_timestamp = video.currentTime
     let faceLandmarkResult = detectFaceLandmarks(
       faceLandmarker,
       snapshot_canvas,
@@ -288,26 +288,33 @@ async function analyzeVideo(args: {
       : {}
     if (jawLandmarker && !jawLandmarkResult.jaw_bottom) continue
 
+    /**
+     * benchmark of snapshot_canvas.toDataURL()
+     * - image/jpeg -> 7.8ms
+     * - image/png -> 33ms
+     * - image/webp -> 44ms
+     */
+
     let actionContext: ActionContext = {
       faceLandmarks: faceLandmarkResult.faceLandmarks[0],
       faceBlendshapes: faceLandmarkResult.faceBlendshapes[0],
       tongueLandmark: tongueLandmarkResult,
       jawLandmark: jawLandmarkResult,
     }
-    let scoreResult = calcActionScore({
-      action_id: args.action_id,
+    actionContext = actionContextToPixelUnit({
       context: actionContext,
+      canvas: snapshot_canvas,
     })
-    let score = scoreResult.score
-    if (score < score_min) {
+    let score = formula.calcScore(actionContext)
+    if (score != null && score < score_min) {
       score_min = score
-      score_min_time = frameTime
-      version = scoreResult.version
+      score_min_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
+      detected_frames++
     }
-    if (score > score_max) {
+    if (score != null && score > score_max) {
       score_max = score
-      score_max_time = frameTime
-      version = scoreResult.version
+      score_max_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
+      detected_frames++
     }
   }
   clearInterval(timer)
@@ -322,27 +329,12 @@ async function analyzeVideo(args: {
 
   let score = null
 
-  if (version) {
-    console.log('capture video frame, score_min_time:', score_min_time)
-    score_min_blob = await captureVideoFrame({
-      video,
-      canvas,
-      context,
-      timestamp: score_min_time,
-    })
-    console.log('capture video frame, score_max_time:', score_max_time)
-    score_max_blob = await captureVideoFrame({
-      video,
-      canvas,
-      context,
-      timestamp: score_max_time,
-    })
+  if (detected_frames > 0) {
     score = {
-      version,
       min: score_min,
       max: score_max,
-      min_blob: score_min_blob,
-      max_blob: score_max_blob,
+      min_dataUrl: score_min_dataUrl,
+      max_dataUrl: score_max_dataUrl,
     }
   }
 
@@ -356,28 +348,30 @@ function f2(x: number): string {
   return x.toFixed(2)
 }
 
-// let checking_recorder_action_id = 3
-
 async function local_analysis(input: {
-  recorder_action_id: number
+  formula: ActionFormula
   drawingContext: DrawingContext
 }) {
+  let { formula, drawingContext } = input
+  let { action_name, version } = formula
   for (;;) {
     console.log('getting video for analysis:', input)
     let json = await getVideoForScoreAnalysis({
-      query: { recorder_action_id: input.recorder_action_id },
+      query: { action_name, version },
     })
     if (!json.video) {
       break
     }
+    // TODO handle multi formula versions for face-at-rest videos
     let { score, frames, fps } = await analyzeVideo({
-      action_id: json.video.action_id as ActionId,
+      formula,
       filename: json.video.filename,
-      drawingContext: input.drawingContext,
+      drawingContext,
     })
     if (isPaused()) return
     console.log('analyzed video:', {
-      recorder_action_id: input.recorder_action_id,
+      action_name,
+      version,
       action_sample_id: json.video.action_sample_id,
       score,
       frames,
@@ -386,15 +380,16 @@ async function local_analysis(input: {
     await saveScoreAnalysisResult({
       body: {
         action_sample_id: json.video.action_sample_id,
+        action_name,
+        version,
         frames,
         fps,
         score: score
           ? {
-              version: score.version,
               min: score.min,
               max: score.max,
-              min_file_id: await uploadSnapshot(score.min_blob),
-              max_file_id: await uploadSnapshot(score.max_blob),
+              min_file_id: await uploadSnapshot(score.min_dataUrl),
+              max_file_id: await uploadSnapshot(score.max_dataUrl),
             }
           : null,
       },
@@ -402,82 +397,55 @@ async function local_analysis(input: {
   }
 }
 
-// async function fix_jaw_local() {
-//   switchToLocalServer()
-//   for (;;) {
-//     let json = await getJawVideoForAlternativeAnalysis({})
-//     if (!json.video) {
-//       break
-//     }
-//     let result = await analyzeVideo({
-//       action_id: json.video.alternative_action_id as ActionId,
-//       filename: json.video.filename,
-//     })
-//     console.log({
-//       alternative_action_id: json.video.alternative_action_id,
-//       action_sample_id: json.video.action_sample_id,
-//       result,
-//     })
-//     await saveJawVideoAlternativeAnalysisResult({
-//       body: {
-//         action_sample_id: json.video.action_sample_id,
-//         score_min_reversed: result.score_min,
-//         score_max_reversed: result.score_max,
-//       },
-//     })
-//   }
-// }
-
-// async function fix_jaw_remote() {
-//   for (;;) {
-//     switchToRemoteServer()
-//     let json = await getJawVideoForAlternativeAnalysis({})
-//     if (!json.video) {
-//       break
-//     }
-
-//     switchToLocalServer()
-//     let { score_min, score_max, score_min_reversed, score_max_reversed } =
-//       await getAnalysisResult({
-//         params: { action_sample_id: json.video.action_sample_id },
-//       })
-//     if (score_min_reversed && score_max_reversed) {
-//       continue
-//     }
-
-//     switchToRemoteServer()
-//     await saveJawVideoAlternativeAnalysisResult({
-//       body: {
-//         action_sample_id: json.video.action_sample_id,
-//         score_min_reversed: score_min!,
-//         score_max_reversed: score_max!,
-//       },
-//     })
-//   }
-// }
-
 async function main(args: { drawingContext: DrawingContext }) {
   // facial actions
   // let recorder_action_ids = [3, 4, 5, 6, 7, 2, 12]
   // tongue actions
   // let recorder_action_ids = [10]
-  let recorder_action_ids = [3, 4, 5, 6, 8, 9, 10, 11]
+  // let recorder_action_ids = [3, 4, 5, 6, 8, 9, 10, 11]
+
+  let formulas: ActionFormula[] = [
+    /* jaw */
+    // ActionFormula.open_mouth_v5,
+
+    /* lip retraction */
+    ActionFormula.lip_retraction_v4,
+
+    /* tongue t2 */
+    // ActionFormula.tongue_up_t2,
+    // ActionFormula.tongue_down_t2,
+    // ActionFormula.tongue_left_t2,
+    // ActionFormula.tongue_right_t2,
+
+    /* tongue t3 */
+    // ActionFormula.tongue_up_t3,
+    // ActionFormula.tongue_down_t3,
+    // ActionFormula.tongue_left_t3,
+    // ActionFormula.tongue_right_t3,
+
+    /* tongue t4 */
+    ActionFormula.tongue_left_t4,
+    ActionFormula.tongue_right_t4,
+    ActionFormula.tongue_up_t4,
+    ActionFormula.tongue_down_t4,
+
+    /* DDK */
+    // TODO call python API
+  ]
 
   // e.g. "MacIntel", "Win32", "Linux x86_64", "Linux armv81".
   let runner = navigator.platform
 
   // let different runner process different videos in parallel
   if (runner.includes('Mac')) {
-    recorder_action_ids.reverse()
+    formulas.reverse()
   }
 
-  for (let recorder_action_id of recorder_action_ids) {
+  for (let formula of formulas) {
     await local_analysis({
-      recorder_action_id,
+      formula,
       drawingContext: args.drawingContext,
     })
     if (isPaused()) return
   }
-  // await fix_jaw_local()
-  // await fix_jaw_remote()
 }

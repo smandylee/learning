@@ -793,73 +793,344 @@ def get_audio_profile(mode='low-precision'):
             
 
 #main 3: get mfcc features 
-output_folder=r"d:\projects\polyu\audio\orar-monorepo\pataka-timestamp-detect\res\mfcc\ka"
-folder_path=r"d:\projects\polyu\audio\orar-monorepo\orar-recorder\server\res\videos\DDK (ka)"
+# output_folder=r"d:\projects\polyu\audio\orar-monorepo\pataka-timestamp-detect\res\mfcc\ka"
+# folder_path=r"d:\projects\polyu\audio\orar-monorepo\orar-recorder\server\res\videos\DDK (ka)"
 
-for file_folder in os.listdir(folder_path):
-        f_folder_path=os.path.join(folder_path, file_folder)
-        for file_name in os.listdir(f_folder_path):
-            if file_name.endswith('.mp4'):
-                file_path = os.path.join(f_folder_path, file_name)
+# for file_folder in os.listdir(folder_path):
+#         f_folder_path=os.path.join(folder_path, file_folder)
+#         for file_name in os.listdir(f_folder_path):
+#             if file_name.endswith('.mp4'):
+#                 file_path = os.path.join(f_folder_path, file_name)
 
-#file_path=r"D:\projects\polyu\audio\orar-monorepo\orar-recorder\server\res\videos\(Word reading) 信\010 (4)\917b320b-101d-4edc-987e-b6046c406d9d.mp4"
-                try:
-                    y_resampled, sr = librosa.load(file_path, sr=16000)  # sr=None to preserve original sampling rate
-                    print(f'Loaded {file_path} with sampling rate {sr}')
-                except Exception as e:
-                    print(f'Error loading {file_path}: {e}')
+# #file_path=r"D:\projects\polyu\audio\orar-monorepo\orar-recorder\server\res\videos\(Word reading) 信\010 (4)\917b320b-101d-4edc-987e-b6046c406d9d.mp4"
+#                 try:
+#                     y_resampled, sr = librosa.load(file_path, sr=16000)  # sr=None to preserve original sampling rate
+#                     print(f'Loaded {file_path} with sampling rate {sr}')
+#                 except Exception as e:
+#                     print(f'Error loading {file_path}: {e}')
 
-                #cut the head and tail to reduce noise
-                y_resampled=y_resampled[8000:-8000]
-                # Resample the audio to 300 Hz
-                target_sr = 16000
+#                 #cut the head and tail to reduce noise
+#                 y_resampled=y_resampled[8000:-8000]
+#                 # Resample the audio to 300 Hz
+#                 target_sr = 16000
 
-                #reduce noise
-                noise_samples = []
-                voiced_ranges,noise_ranges = detect_voice_regions(y_resampled, 16000)
-                # prev_end = 0
-                for i in noise_ranges:
-                    noise_samples.append(y_resampled[i[0]:i[1]])
-                # # 合并所有噪声样本
-                # 在降噪处理前添加以下检查
-                MIN_NOISE_LENGTH = 2000  # 最小噪声样本长度
+#                 #reduce noise
+#                 noise_samples = []
+#                 voiced_ranges,noise_ranges = detect_voice_regions(y_resampled, 16000)
+#                 # prev_end = 0
+#                 for i in noise_ranges:
+#                     noise_samples.append(y_resampled[i[0]:i[1]])
+#                 # # 合并所有噪声样本
+#                 # 在降噪处理前添加以下检查
+#                 MIN_NOISE_LENGTH = 2000  # 最小噪声样本长度
 
-                # 合并噪声样本前检查
-                if len(noise_samples) == 0:
-                    print(f"未找到噪声样本，跳过降噪: {file_path}")
-                    reduced_noise = y_resampled
-                else:
-                    noise_profile = np.concatenate(noise_samples)
+#                 # 合并噪声样本前检查
+#                 if len(noise_samples) == 0:
+#                     print(f"未找到噪声样本，跳过降噪: {file_path}")
+#                     reduced_noise = y_resampled
+#                 else:
+#                     noise_profile = np.concatenate(noise_samples)
                      
-                # # 使用noisereduce进行降噪
-                # 检查总噪声长度
-                if len(noise_profile) < MIN_NOISE_LENGTH:
-                    print(f"噪声样本过短 ({len(noise_profile)} samples)，跳过降噪")
-                    reduced_noise = y_resampled
-                else:
-                    try:
-                        # 动态调整FFT参数
-                        dynamic_n_fft = min(256, len(noise_profile) // 2)
-                        dynamic_hop = max(64, dynamic_n_fft // 4)
+#                 # # 使用noisereduce进行降噪
+#                 # 检查总噪声长度
+#                 if len(noise_profile) < MIN_NOISE_LENGTH:
+#                     print(f"噪声样本过短 ({len(noise_profile)} samples)，跳过降噪")
+#                     reduced_noise = y_resampled
+#                 else:
+#                     try:
+#                         # 动态调整FFT参数
+#                         dynamic_n_fft = min(256, len(noise_profile) // 2)
+#                         dynamic_hop = max(64, dynamic_n_fft // 4)
                         
-                        reduced_noise = nr.reduce_noise(
-                            y=y_resampled,
-                            y_noise=noise_profile,
-                            sr=target_sr,
-                            stationary=True,
-                            prop_decrease=0.95,
-                            n_fft=dynamic_n_fft,
-                            hop_length=dynamic_hop
-                        )
-                    except Exception as e:
-                        print(f"降噪失败: {str(e)}，使用原始音频")
-                        reduced_noise = y_resampled
+#                         reduced_noise = nr.reduce_noise(
+#                             y=y_resampled,
+#                             y_noise=noise_profile,
+#                             sr=target_sr,
+#                             stationary=True,
+#                             prop_decrease=0.95,
+#                             n_fft=dynamic_n_fft,
+#                             hop_length=dynamic_hop
+#                         )
+#                     except Exception as e:
+#                         print(f"降噪失败: {str(e)}，使用原始音频")
+#                         reduced_noise = y_resampled
 
-                high_freq_count,frame_pos,frame_len= detect_time_for_words_t(reduced_noise,400)
-                #get the detected voice range
-                ranges=find_impulse_ranges_t(high_freq_count,frame_pos,frame_len,16000,file_path,threshold=0.17,min_below=1, min_duration=2)
-                #
-                for i in range(len(ranges)):
-                    features=get_features(reduced_noise[int(ranges[i][0]*16000):int(ranges[i][1]*16000)], 200,200,16000)
-                    write_features_to_json(features, output_folder, file_name, range_index=i)
+#                 high_freq_count,frame_pos,frame_len= detect_time_for_words_t(reduced_noise,400)
+#                 #get the detected voice range
+#                 ranges=find_impulse_ranges_t(high_freq_count,frame_pos,frame_len,16000,file_path,threshold=0.17,min_below=1, min_duration=2)
+#                 #
+#                 for i in range(len(ranges)):
+#                     features=get_features(reduced_noise[int(ranges[i][0]*16000):int(ranges[i][1]*16000)], 200,200,16000)
+#                     write_features_to_json(features, output_folder, file_name, range_index=i)
 
+
+#main 4 :api verision
+
+
+
+
+from sanic import Sanic, response
+import os
+
+def convert_numpy(obj):
+    """递归将 NumPy 数组/标量转换为 Python 原生类型"""
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()  # 转换数组为列表
+    elif isinstance(obj, (np.generic)):
+        return obj.item()    # 转换标量（如 np.float32 → float）
+    elif isinstance(obj, dict):
+        return {k: convert_numpy(v) for k, v in obj.items()}  # 递归处理字典
+    elif isinstance(obj, list):
+        return [convert_numpy(v) for v in obj]  # 递归处理列表
+    else:
+        return obj  # 其他类型（如 str/int）直接返回
+
+
+def process_audio(file_path):
+
+    try:
+        y_resampled, sr = librosa.load(file_path, sr=16000)  # sr=None to preserve original sampling rate
+        print(f'Loaded {file_path} with sampling rate {sr}')
+    except Exception as e:
+        print(f'Error loading {file_path}: {e}')
+
+    #cut the head and tail to reduce noise
+    y_resampled=y_resampled[8000:-8000]
+    # Resample the audio to 300 Hz
+    target_sr = 16000
+
+    #reduce noise
+    noise_samples = []
+    voiced_ranges,noise_ranges = detect_voice_regions(y_resampled, 16000)
+    # prev_end = 0
+    for i in noise_ranges:
+        noise_samples.append(y_resampled[i[0]:i[1]])
+    # # 合并所有噪声样本
+    # 在降噪处理前添加以下检查
+    MIN_NOISE_LENGTH = 2000  # 最小噪声样本长度
+
+    # 合并噪声样本前检查
+    if len(noise_samples) == 0:
+        print(f"未找到噪声样本，跳过降噪: {file_path}")
+        reduced_noise = y_resampled
+    else:
+        noise_profile = np.concatenate(noise_samples)
+            
+    # # 使用noisereduce进行降噪
+    # 检查总噪声长度
+    if len(noise_profile) < MIN_NOISE_LENGTH:
+        print(f"噪声样本过短 ({len(noise_profile)} samples)，跳过降噪")
+        reduced_noise = y_resampled
+    else:
+        try:
+            # 动态调整FFT参数
+            dynamic_n_fft = min(256, len(noise_profile) // 2)
+            dynamic_hop = max(64, dynamic_n_fft // 4)
+            
+            reduced_noise = nr.reduce_noise(
+                y=y_resampled,
+                y_noise=noise_profile,
+                sr=target_sr,
+                stationary=True,
+                prop_decrease=0.95,
+                n_fft=dynamic_n_fft,
+                hop_length=dynamic_hop
+            )
+        except Exception as e:
+            print(f"降噪失败: {str(e)}，使用原始音频")
+            reduced_noise = y_resampled
+
+    high_freq_count,frame_pos,frame_len= detect_time_for_words_t(reduced_noise,400)
+    #get the detected voice range
+    ranges=find_impulse_ranges_t(high_freq_count,frame_pos,frame_len,16000,file_path,threshold=0.17,min_below=1, min_duration=2)
+    #
+    for i in range(len(ranges)):
+        features=get_features(reduced_noise[int(ranges[i][0]*16000):int(ranges[i][1]*16000)], 200,200,16000)
+    return features
+
+
+
+
+
+
+
+# data=r"d:\projects\polyu\audio\orar-monorepo\orar-recorder\server\res\videos\DDK (pa)\014 (4)\454ccd91-11d7-4582-a9ff-939b67fe85bc.mp4"
+
+# features = process_audio(data)
+
+def ptk_classifier(features):
+    feature_dim = len(features)  # 特征维度（17：13个MFCC + 3个共振峰 + 1个ZCR）
+
+    # 创建零矩阵
+    # 获取当前样本的实际时间步长, 
+    max_timesteps = 30 
+    first_feature = next(iter(features.values()))
+    time_steps = min(len(first_feature), max_timesteps)
+    sample = np.zeros((max_timesteps, feature_dim))
+
+
+    # 填充特征矩阵
+    for i, (key, values) in enumerate(features.items()):
+        truncated = values[:time_steps]  # 截断或保持原长度
+        sample[:len(truncated), i] = truncated  # 填充到对应位置
+    model_path = r"d:\projects\polyu\audio\orar-monorepo\pataka-timestamp-detect\pythonpart\pataka_model_v2.h5"    
+    model = load_model(model_path)
+
+    sample = np.expand_dims(sample, axis=0) 
+    # Make prediction
+    prediction = model.predict(sample)
+
+    # Get the predicted class
+    class_names = ['pa', 'ta', 'ka']
+    predicted_class = class_names[np.argmax(prediction[0])]
+    confidence = np.max(prediction[0])
+
+    result= {
+        'predicted_class': predicted_class,
+        'confidence': float(confidence),
+        'probabilities': {
+            class_name: float(prob) 
+            for class_name, prob in zip(class_names, prediction[0])
+        }
+    }
+
+    return result
+
+
+
+
+
+import os
+import json
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense, Masking
+from tensorflow.keras.callbacks import EarlyStopping
+from tensorflow.keras.utils import to_categorical
+from tensorflow.keras.models import load_model
+def load_features(data_root):
+    """
+    加载特征数据并统一时间步长
+    返回形状为 (样本数, 最大时间步长, 特征维度) 的数组
+    """
+    class_folders = ['pa','ta','ka']
+    max_timesteps = 30  # 根据数据统计分析设置（覆盖95%样本的长度）
+    feature_dim = 17      # 13 MFCC + 3 Formants+zcr
+
+    X = []
+    y = []
+    dataset_type = []  # 0: 训练集, 1: 验证集
+
+    for class_idx, class_name in enumerate(class_folders):
+        class_path = os.path.join(data_root, class_name)
+
+        for filename in os.listdir(class_path):
+            if not filename.endswith('.json'):
+                continue
+
+            with open(os.path.join(class_path, filename)) as f:
+                features = json.load(f)
+
+            # 验证特征维度
+            assert len(features) == feature_dim, \
+                f"特征维度不匹配，应为{feature_dim}，实际{len(features)}"
+
+            # 转换为时间序列矩阵 (时间步长, 特征维度)
+            time_steps = min(len(next(iter(features.values()))), max_timesteps)
+            sample = np.zeros((max_timesteps, feature_dim))
+
+            for i, (key, values) in enumerate(features.items()):
+                # 截断/填充时间维度
+                truncated = values[:max_timesteps]
+                sample[:len(truncated), i] = truncated
+
+            #加一个标记是训练集还是验证集
+            if filename in train_files:
+                dataset_type.append(0)  # 训练集
+            elif filename in val_files:
+                dataset_type.append(1)  # 验证集
+
+
+
+            X.append(sample)
+            y.append(class_idx)
+
+
+    data_dict = {
+        'features': np.array(X),
+        'labels': np.array(y),
+        'type':np.array(dataset_type)
+    }
+    return data_dict
+
+#    return np.array(X), np.array(y)
+
+# 数据预处理流程
+def preprocess_data(X, y):
+    # 1. 归一化（按特征维度）
+    scalers = []
+    for i in range(X.shape[2]):
+        scaler = StandardScaler()
+        X[:, :, i] = scaler.fit_transform(X[:, :, i])
+        scalers.append(scaler)
+
+    # 2. 序列填充标记（处理不同长度）
+    model = Sequential([
+        Masking(mask_value=0., input_shape=(X.shape[1], X.shape[2])),
+        LSTM(64, return_sequences=True),
+        LSTM(32),
+        Dense(3, activation='softmax')
+    ])
+
+    return X, to_categorical(y), model
+
+
+
+
+
+
+
+
+
+
+
+app = Sanic("AudioAPI")
+
+
+@app.route("/score", methods=["POST"])
+async def analyze_audio(request):
+    try:
+        audio_files = request.files.getlist("audio")  # 关键修改点
+
+        # 强制单文件
+        if len(audio_files) != 1:
+            return response.json({"error": "Exactly one file required"}, status=400)
+        audio_file = audio_files[0]
+
+        # 检查文件名和类型
+        if not audio_file.name:
+            return response.json({"error": "Invalid file"}, status=400)
+        if not audio_file.name.lower().endswith((".wav", ".mp3", ".mp4")):
+            return response.json({"error": "Unsupported format"}, status=415)
+
+        # 保存并处理文件
+        temp_dir = "./tmp"
+        os.makedirs(temp_dir, exist_ok=True)  # 防止路径不存在
+        temp_path = os.path.join(temp_dir, audio_file.name)
+        with open(temp_path, "wb") as f:
+            f.write(audio_file.body)
+
+        features = process_audio(temp_path)
+        score= ptk_classifier(features)
+        #json_ready_features = convert_numpy(score)
+        os.remove(temp_path)  # 清理临时文件
+   
+        return response.json({"score": score})
+
+    except Exception as e:
+        return response.json({"error": str(e)}, status=500)
+
+        # 添加在文件末尾，确保缩进正确
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8000, debug=True)  # debug=True 可显示详细错误

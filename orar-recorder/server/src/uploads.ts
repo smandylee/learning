@@ -120,14 +120,6 @@ router.post('/:folder', (req, res) => {
   }
 })
 
-export function renameFile(row: File, dir: string, newFilename: string) {
-  let src = join(dir, row.filename)
-  let dest = join(dir, newFilename)
-  copyFileSync(src, dest)
-  row.filename = newFilename
-  unlinkSync(src)
-}
-
 router.use(express.static(uploadDir))
 
 let uploads = {

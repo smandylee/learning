@@ -306,12 +306,12 @@ export function getVideoForScoreAnalysis(input: GetVideoForScoreAnalysisInput): 
 }
 export type GetVideoForScoreAnalysisInput = {
   query: {
-    recorder_action_id: number
+    action_name: string
+    version: string
   }
 }
 export type GetVideoForScoreAnalysisOutput = {
   video: null | ({
-    action_id: number
     action_sample_id: number
     filename: string
   })
@@ -324,8 +324,9 @@ export function saveScoreAnalysisResult(input: SaveScoreAnalysisResultInput): Pr
 export type SaveScoreAnalysisResultInput = {
   body: {
     action_sample_id: number
+    action_name: string
+    version: string
     score: null | ({
-      version: string
       min: number
       max: number
       min_file_id: number
@@ -416,13 +417,14 @@ export type ImportActionScoresInput = {
     version: string
     action_samples: Array<{
       id: number
-      no_score: boolean
-      frames: number
-      fps: number
       filename: string
     }>
+    action_sample_no_scores: Array<{
+      action_sample_id: number
+      frames: number
+      fps: number
+    }>
     action_sample_scores: Array<{
-      id: number
       action_sample_id: number
       score_min: number
       score_max: number
@@ -462,18 +464,4 @@ export type GetAnalysisResultOutput = {
     min_filename: string
     max_filename: string
   }>
-}
-
-// GET /api/actions/analysis/fix/jaw
-export function getJawVideoForAlternativeAnalysis(input: GetJawVideoForAlternativeAnalysisInput): Promise<GetJawVideoForAlternativeAnalysisOutput & { error?: string }> {
-  return call('GET', api_origin + `/actions/analysis/fix/jaw`)
-}
-export type GetJawVideoForAlternativeAnalysisInput = {
-}
-export type GetJawVideoForAlternativeAnalysisOutput = {
-  video: null | ({
-    alternative_action_id: number
-    action_sample_id: number
-    filename: string
-  })
 }

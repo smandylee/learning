@@ -58,7 +58,7 @@
         /* bottom: 10dvh; */
         max-height: 80dvh;
         overflow: auto;
-        width: calc(min(80rem, 100vw - 3rem));
+        width: calc(100vw - 3rem);
       }
       .check-ddk--action-list {
         display: flex;
@@ -70,6 +70,20 @@
         display: flex;
         gap: 0.5rem;
         margin-top: 1rem;
+      }
+      .check-ddk--table-container {
+        max-height: 30rem;
+        overflow-y: auto;
+      }
+      .check-ddk--filter-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+      }
+      .check-ddk--filter-item select {
+        width: 10ch;
       }
       .check-ddk--container table {
         text-align: center;
@@ -84,13 +98,28 @@
       .check-ddk--container tr.active {
         background-color: lightcyan;
       }
-      #checkDDKChart {
+      .check-ddk--container tr.double-checked {
+        background-color: lightgreen;
+      }
+      .check-ddk--container tr.not-double-checked {
+        background-color: lightpink;
+      }
+      .check-ddk--sampler {
+        white-space: break-spaces;
+      }
+      .check-ddk--container {
+        --chart-width: 100%;
+      }
+      .check-ddk--container canvas {
         outline: 1px solid red;
-        width: 100%;
+        width: var(--chart-width);
         height: 15rem;
       }
       #checkDDKAudio {
         width: 100%;
+        position: sticky;
+        top: 3.5rem;
+        z-index: 1;
       }
       #wordReadingDialog {
         top: 10dvh;
@@ -1305,15 +1334,77 @@
       <dialog id="checkDDKDialog">
         <div class="controlBtnSet">
           <button onclick="checkDDKDialog.open = false">Close</button>
+          <button class="check-ddk--refresh-btn">Refresh</button>
         </div>
         <h2>Check DDK</h2>
-        <div class="check-ddk--action-list">
+        <div style="margin-bottom: 0.5rem">
+          <label>
+            Checker: <input type="text" class="check-ddk--checker" />
+          </label>
+          <div>e.g. "ST Ka Ming", "SA Marco", "IT Jerry"</div>
+        </div>
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
+          Chart Width:
+          <input
+            type="range"
+            min="100"
+            max="1000"
+            class="check-ddk--chart-width-slider"
+            step="1"
+            style="width: 15rem"
+          />
+          <span class="check-ddk--chart-width-value">100%</span>
+        </label>
+        <!-- TODO use flex with gap: 0.5rem instead of inline margin-bottom multiple times -->
+        <div class="check-ddk--action-list" style="margin-bottom: 0.5rem">
           <button class="check-ddk--action-item" data-status="incomplete">
             /pa/ (0/150)
           </button>
         </div>
+        <audio id="checkDDKAudio" controls></audio>
         <div class="check-ddk--container">
-          <div>
+          <div class="check-ddk--table-container">
+            <div class="check-ddk--filter-list">
+              <div class="check-ddk--filter-item">
+                <label>
+                  Healthy Filter:
+                  <select class="check-ddk--healthy-filter">
+                    <option value="all">All</option>
+                    <option value="stroke">Stroke</option>
+                    <option value="non_stroke">Non-stroke</option>
+                  </select>
+                </label>
+              </div>
+              <div class="check-ddk--filter-item">
+                <label>
+                  Completion Filter:
+                  <select class="check-ddk--completion-filter">
+                    <option value="all">All</option>
+                    <option value="not_filled">Not Filled</option>
+                    <option value="filled">Filled</option>
+                  </select>
+                </label>
+              </div>
+              <div class="check-ddk--filter-item">
+                <label title="double check is done by ST/RA">
+                  Double Check Filter:
+                  <select class="check-ddk--double-check-filter">
+                    <option value="all">All</option>
+                    <option value="double_checked">Double Checked</option>
+                    <option value="not_double_checked">
+                      Not Double Checked
+                    </option>
+                  </select>
+                </label>
+              </div>
+            </div>
             <table>
               <thead>
                 <tr>
@@ -1325,7 +1416,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>001</td>
+                  <td class="check-ddk--sampler">001<br />stroke</td>
                   <td>
                     <input class="check-ddk--total-times" inputmode="numeric" />
                   </td>
@@ -1345,9 +1436,9 @@
               </tbody>
             </table>
           </div>
-          <div style="flex-grow: 1">
-            <canvas id="checkDDKChart"></canvas>
-            <audio id="checkDDKAudio" controls></audio>
+          <div style="flex-grow: 1; overflow-x: auto">
+            <canvas id="checkDDKTimeDomainCanvas"></canvas>
+            <canvas id="checkDDKSpectrogramCanvas"></canvas>
           </div>
         </div>
       </dialog>
