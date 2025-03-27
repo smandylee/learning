@@ -3,14 +3,14 @@ import {
   FaceLandmarkerResult,
   NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
-import { TongueLandmarkerResult } from './tongue-landmarker'
+import { TongueLandmarkerResult } from './tongue-landmarker.js'
 import {
   getFaceBlendshapeScore,
   FaceLandmarkerIndex as Index,
-} from './face-landmarker'
-import { JawLandmarkerResult } from './jaw-landmarker'
-import { CropRegion } from './detect-face-region'
-import { BoundingBox } from './box-model'
+} from './face-landmarker.js'
+import { JawLandmarkerResult } from './jaw-landmarker.js'
+import { CropRegion } from './detect-face-region.js'
+import { BoundingBox } from './box-model.js'
 
 let { abs } = Math
 
@@ -1314,6 +1314,7 @@ export const ActionFormula = {
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
     lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
     is_tongue: true,
+    active: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return null
       let result = calcPerpendicularPoint(
@@ -1343,6 +1344,7 @@ export const ActionFormula = {
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
     lines: [innerEyeCornerLine, lipMiddleVerticalLine, tongueHorizontalLine],
     is_tongue: true,
+    active: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return null
       let result = calcPerpendicularPoint(
@@ -1372,6 +1374,7 @@ export const ActionFormula = {
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
     lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
     is_tongue: true,
+    active: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return null
       let result = calcPerpendicularPoint(
@@ -1401,6 +1404,7 @@ export const ActionFormula = {
       'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
     lines: [innerEyeCornerLine, lipMiddleHorizontalLine, tongueVerticalLine],
     is_tongue: true,
+    active: true,
     calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
       if (!tongue_tip) return null
       let result = calcPerpendicularPoint(

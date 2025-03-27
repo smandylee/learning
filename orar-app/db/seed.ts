@@ -522,9 +522,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  min_score: 0.0,
+  max_score: 1.2,
+  pass_score: 0.5,
 })
 
 // action_id = 11

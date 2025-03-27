@@ -30,6 +30,7 @@ import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { DAY } from '@beenotung/tslib/time.js'
+import { ActionFormula } from '../../../client/action-analyser.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -431,6 +432,15 @@ export function countActionPerform(args: {
   return groupActionPerformByDay(row)
 }
 
+// skip actions without active formula
+export function filterActiveAction(row: { action_id: number }) {
+  let action_name = proxy.action[row.action_id].name_en
+  return Object.values(ActionFormula).some(
+    formula =>
+      formula.action_name == action_name && (formula as ActionFormula).active,
+  )
+}
+
 export function countAllActionPerform(args: {
   patient_id: number
   type: DetectionType
@@ -443,6 +453,8 @@ export function countAllActionPerform(args: {
     is_diagnosis: type === 'diagnose' ? 1 : 0,
     start_time: get_week_start_time(),
   })
+
+  rows = rows.filter(row => filterActiveAction(row))
 
   return rows.map(row => {
     let counts = groupActionPerformByDay(row)
@@ -511,6 +523,7 @@ function get_final_score_chart_data(
   // TODO get last week average score
   let rows = select_training_data
     .all({ patient_id })
+    .filter(row => filterActiveAction(row))
     .map(row => {
       let action = proxy.action[row.action_id]
       let label = formatActionName(action, context)
