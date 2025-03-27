@@ -74,6 +74,7 @@
       .check-ddk--table-container {
         max-height: 30rem;
         overflow-y: auto;
+        flex-shrink: 0;
       }
       .check-ddk--filter-list {
         display: flex;
@@ -1334,6 +1335,25 @@
       <dialog id="checkDDKDialog">
         <div class="controlBtnSet">
           <button onclick="checkDDKDialog.open = false">Close</button>
+          <label
+            style="
+              display: flex;
+              align-items: center;
+              gap: 0.5rem;
+              margin-bottom: 0.5rem;
+            "
+          >
+            Chart Width:
+            <input
+              type="range"
+              min="100"
+              max="1000"
+              class="check-ddk--chart-width-slider"
+              step="1"
+              style="width: 15rem"
+            />
+            <span class="check-ddk--chart-width-value">100%</span>
+          </label>
           <button class="check-ddk--refresh-btn">Refresh</button>
         </div>
         <h2>Check DDK</h2>
@@ -1343,25 +1363,7 @@
           </label>
           <div>e.g. "ST Ka Ming", "SA Marco", "IT Jerry"</div>
         </div>
-        <label
-          style="
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.5rem;
-          "
-        >
-          Chart Width:
-          <input
-            type="range"
-            min="100"
-            max="1000"
-            class="check-ddk--chart-width-slider"
-            step="1"
-            style="width: 15rem"
-          />
-          <span class="check-ddk--chart-width-value">100%</span>
-        </label>
+
         <!-- TODO use flex with gap: 0.5rem instead of inline margin-bottom multiple times -->
         <div class="check-ddk--action-list" style="margin-bottom: 0.5rem">
           <button class="check-ddk--action-item" data-status="incomplete">
