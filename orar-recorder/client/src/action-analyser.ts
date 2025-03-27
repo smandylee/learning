@@ -9,6 +9,8 @@ import {
   FaceLandmarkerIndex as Index,
 } from './face-landmarker'
 import { JawLandmarkerResult } from './jaw-landmarker'
+import { CropRegion } from './detect-face-region'
+import { BoundingBox } from './box-model'
 
 let { abs } = Math
 
@@ -105,6 +107,7 @@ export type LineSegment = [start: number, end: number]
 const innerEyeCornerLine: Line = {
   name: 'inner eye corner distance',
   segments: [[Index.left_eye_inner, Index.right_eye_inner]],
+  width: 0.5,
 
   /* face style */
   // color: '#00FFFF',
@@ -1279,6 +1282,49 @@ export const ActionFormula = {
       }
     },
   },
+
+  tongue_left_t4: {
+    in_review: true,
+    version: 't4',
+    action_name: 'Tongue Left',
+    description:
+      'calculate the perpendicular distance from the tongue tip to the vertical line of the mouth top/bottom line',
+    lines: [
+      innerEyeCornerLine,
+      lipMiddleVerticalLine,
+      {
+        ...tongueTipLine,
+        calc_lines(faceLandmarks, tongueLandmarkResult) {
+          if (!tongueLandmarkResult.tongue_tip) return []
+          let tongue_tip = tongueLandmarkResult.tongue_tip.center
+          let result = calcPerpendicularPoint(
+            [
+              faceLandmarks[Index.upper_lip_top_middle],
+              faceLandmarks[Index.lower_lip_bottom_middle],
+            ],
+            tongue_tip,
+          )
+          return [[result.intersectionPoint, tongue_tip]]
+        },
+      },
+    ],
+    is_tongue: true,
+    calcScore({ faceLandmarks, tongueLandmark: { tongue_tip } }) {
+      if (!tongue_tip) return -1
+      let result = calcPerpendicularPoint(
+        [
+          faceLandmarks[Index.upper_lip_top_middle],
+          faceLandmarks[Index.lower_lip_bottom_middle],
+        ],
+        tongue_tip.center,
+      )
+      let innerEyeDistance = calcDistance(
+        faceLandmarks[Index.left_eye_inner],
+        faceLandmarks[Index.right_eye_inner],
+      )
+      return result.distance / innerEyeDistance
+    },
+  },
 } satisfies Record<string, ActionFormula>
 
 export function lookupActionFormula(args: {
@@ -1318,6 +1364,117 @@ export function calcActionScore(args: {
   throw new Error(`no formula for action name: ${action_name}`)
 }
 
+export function actionContextToPixelUnit(args: {
+  context: ActionContext
+  canvas: HTMLCanvasElement
+}): ActionContext {
+  let { faceLandmarks, faceBlendshapes, jawLandmark, tongueLandmark } =
+    args.context
+  let { width, height } = args.canvas
+  return {
+    faceLandmarks: faceLandmarks.map(normalized =>
+      landmarkToPixelUnit({
+        normalized,
+        width,
+        height,
+      }),
+    ),
+    faceBlendshapes: faceBlendshapes,
+    jawLandmark: {
+      jaw_region: jawLandmark.jaw_region
+        ? cropRegionToPixelUnit({
+            cropRegion: jawLandmark.jaw_region,
+            width,
+            height,
+          })
+        : undefined,
+      jaw_bottom: jawLandmark.jaw_bottom
+        ? boundingBoxToPixelUnit({
+            boundingBox: jawLandmark.jaw_bottom,
+            width,
+            height,
+          })
+        : undefined,
+    },
+    tongueLandmark: {
+      mouth_region: tongueLandmark.mouth_region
+        ? cropRegionToPixelUnit({
+            cropRegion: tongueLandmark.mouth_region,
+            width,
+            height,
+          })
+        : undefined,
+      tongue_tip: tongueLandmark.tongue_tip
+        ? boundingBoxToPixelUnit({
+            boundingBox: tongueLandmark.tongue_tip,
+            width,
+            height,
+          })
+        : undefined,
+    },
+  }
+}
+
+function landmarkToPixelUnit(args: {
+  normalized: NormalizedLandmark
+  width: number
+  height: number
+}): NormalizedLandmark {
+  let { normalized, width, height } = args
+  return {
+    x: normalized.x * width,
+    y: normalized.y * height,
+    z: normalized.z * Math.sqrt(width * height),
+    visibility: normalized.visibility,
+  }
+}
+
+function landmarkToNormalizedUnit(args: {
+  pixel: NormalizedLandmark
+  width: number
+  height: number
+}): NormalizedLandmark {
+  let { pixel, width, height } = args
+  return {
+    x: pixel.x / width,
+    y: pixel.y / height,
+    z: pixel.z / Math.sqrt(width * height),
+    visibility: pixel.visibility,
+  }
+}
+
+function cropRegionToPixelUnit(args: {
+  cropRegion: CropRegion
+  width: number
+  height: number
+}): CropRegion {
+  let { cropRegion, width, height } = args
+  return {
+    left: cropRegion.left * width,
+    right: cropRegion.right * width,
+    top: cropRegion.top * height,
+    bottom: cropRegion.bottom * height,
+  }
+}
+
+function boundingBoxToPixelUnit(args: {
+  boundingBox: BoundingBox
+  width: number
+  height: number
+}): BoundingBox {
+  let { boundingBox, width, height } = args
+  return {
+    center: landmarkToPixelUnit({
+      normalized: boundingBox.center,
+      width,
+      height,
+    }),
+    confidence: boundingBox.confidence,
+    width: boundingBox.width * width,
+    height: boundingBox.height * height,
+  }
+}
+
 function calcMidpoint(
   p1: NormalizedLandmark,
   p2: NormalizedLandmark,
@@ -1334,6 +1491,187 @@ export function calcDistance(p1: NormalizedLandmark, p2: NormalizedLandmark) {
   let dy = p1.y - p2.y
   let dz = p1.z - p2.z
   return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+function testPerpendicularPoint() {
+  function test(args: {
+    left: { x: number; y: number }
+    right: { x: number; y: number }
+    tip: { x: number; y: number }
+    intersectionPoint: { x: number; y: number }
+  }) {
+    let { left, right, tip } = args
+    let z = 0
+    let visibility = 1
+    let result = calcPerpendicularPoint(
+      [
+        { x: left.x, y: left.y, z, visibility },
+        { x: right.x, y: right.y, z, visibility },
+      ],
+      { x: tip.x, y: tip.y, z, visibility },
+    )
+    console.log('test:', { args, result })
+    if (
+      result.intersectionPoint.x != args.intersectionPoint.x ||
+      result.intersectionPoint.y != args.intersectionPoint.y
+    ) {
+      console.error('intersectionPoint mismatch')
+      debugger
+    }
+    let distance = calcDistance(
+      { x: tip.x, y: tip.y, z, visibility },
+      result.intersectionPoint,
+    )
+    if (distance != result.distance) {
+      console.error('distance mismatch')
+      debugger
+    }
+  }
+
+  /* case 1: slope of 1 */
+  test({
+    left: { x: 1, y: 0 },
+    right: { x: 2, y: 1 },
+    tip: { x: 0, y: 1 },
+    intersectionPoint: { x: 1, y: 0 },
+  })
+
+  /* case 2: slope of 2 */
+  test({
+    left: { x: 1, y: 0 },
+    right: { x: 2, y: 1 },
+    tip: { x: 0, y: 3 },
+    intersectionPoint: { x: 2, y: 1 },
+  })
+
+  /* case 3: horizontal line */
+  test({
+    left: { x: -1, y: 0 },
+    right: { x: +1, y: 0 },
+    tip: { x: 0.5, y: -0.5 },
+    intersectionPoint: { x: 0.5, y: 0 },
+  })
+
+  /* case 4: vertical line */
+  test({
+    left: { x: 0, y: -1 },
+    right: { x: 0, y: +1 },
+    tip: { x: +0.5, y: 0.5 },
+    intersectionPoint: { x: 0, y: 0.5 },
+  })
+}
+
+// testPerpendicularPoint()
+
+function calcPerpendicularPoint(
+  linePoints: [NormalizedLandmark, NormalizedLandmark],
+  tipPoint: NormalizedLandmark,
+) {
+  /* coordinate of intersection point */
+  var x: number
+  var y: number
+
+  // check if x are the same
+  if (linePoints[0].x == linePoints[1].x) {
+    x = linePoints[0].x
+    y = tipPoint.y
+  }
+  // check if y are the same
+  else if (linePoints[0].y == linePoints[1].y) {
+    y = linePoints[0].y
+    x = tipPoint.x
+  }
+  // x and y are different, it's a sloppy line
+  else {
+    let referenceLine = calcLineParameter(linePoints)
+    let perpendicularLine = calcPerpendicularLine(referenceLine, tipPoint)
+    var { x, y } = calcIntersection(referenceLine, perpendicularLine)
+  }
+  let intersectionPoint: NormalizedLandmark = {
+    x,
+    y,
+    z: tipPoint.z,
+    visibility: tipPoint.visibility,
+  }
+  let distance = calcDistance(tipPoint, intersectionPoint)
+  return { distance, intersectionPoint }
+}
+
+type LineParameter = {
+  m: number
+  c: number
+}
+
+function calcLineParameter(
+  line: [NormalizedLandmark, NormalizedLandmark],
+): LineParameter {
+  let [a, b] = line
+  let dx = b.x - a.x
+  let dy = b.y - a.y
+  if (dx == 0) {
+    throw new Error('slope is infinite')
+  }
+  let m = dy / dx
+  let c = calcLineC({ m, x: a.x, y: a.y })
+  return { m, c }
+}
+
+function calcLineC(args: { m: number; x: number; y: number }) {
+  let { m, x, y } = args
+  /**
+   * y = mx + c
+   * c = y - mx
+   */
+  let c = y - m * x
+  return c
+}
+
+function calcPerpendicularLine(
+  line: LineParameter,
+  point: NormalizedLandmark,
+): LineParameter {
+  if (line.m == 0) {
+    throw new Error('slope is infinite')
+  }
+  let m = -1 / line.m
+  let c = calcLineC({ m, x: point.x, y: point.y })
+  return { m, c }
+}
+
+// y = mx + c
+function calcY(args: { line: LineParameter; x: number }) {
+  let {
+    line: { m, c },
+    x,
+  } = args
+  let y = m * x + c
+  return y
+}
+
+function calcX(args: { line: LineParameter; y: number }) {
+  let {
+    line: { m, c },
+    y,
+  } = args
+  /**
+   * y = mx + c
+   * x = (y - c) / m
+   */
+  let x = (y - c) / m
+  return x
+}
+function calcIntersection(line1: LineParameter, line2: LineParameter) {
+  /**
+   * y = m1x + c1
+   * y = m2x + c2
+   *
+   * m1x + c1 = m2x + c2
+   * x(m1 - m2) = c2 - c1
+   * x = (c2 - c1) / (m1 - m2)
+   */
+  let x = (line2.c - line1.c) / (line1.m - line2.m)
+  let y = calcY({ line: line1, x })
+  return { x, y }
 }
 
 // 添加计算多边形面积的函数
@@ -1473,8 +1811,8 @@ function calcTetrahedronVolume(
 
 export function drawActionFormula(
   formula: ActionFormula,
-  faceLandmarkerResult: FaceLandmarkerResult,
-  tongueLandmarkerResult: TongueLandmarkerResult,
+  actionContext: ActionContext,
+  canvas: HTMLCanvasElement,
   drawingUtils: DrawingUtils,
   options?: {
     /* 0 to 1 */
@@ -1482,41 +1820,62 @@ export function drawActionFormula(
   },
 ) {
   let opacity = options?.opacity ?? 1
+  let { width, height } = canvas
+  let landmarks = actionContext.faceLandmarks
 
-  for (let landmarks of faceLandmarkerResult.faceLandmarks) {
-    for (let line of formula.lines) {
-      let color = line.color ?? '#00FFFF'
-      let alpha = Math.floor(opacity * (line.opacity ?? 1) * 255)
-        .toString(16)
-        .padStart(2, '0')
+  for (let line of formula.lines) {
+    let color = line.color ?? '#00FFFF'
+    let alpha = Math.floor(opacity * (line.opacity ?? 1) * 255)
+      .toString(16)
+      .padStart(2, '0')
 
-      if ('segments' in line) {
-        let connections = line.segments.map(([start, end]) => ({
-          start,
-          end,
-        }))
-        drawingUtils.drawConnectors(landmarks, connections, {
+    if ('segments' in line) {
+      let connections = line.segments.map(([start, end]) => ({
+        start,
+        end,
+      }))
+      drawingUtils.drawConnectors(
+        landmarks.map(pixel =>
+          landmarkToNormalizedUnit({ pixel, width, height }),
+        ),
+        connections,
+        {
           color: color + alpha,
           lineWidth: 8 * (line.width ?? 1),
-        })
-      }
+        },
+      )
+      console.log('draw line', {
+        name: line.name,
+        line: connections.map(({ start, end }) => [
+          landmarks[start],
+          landmarks[end],
+        ]),
+      })
+    }
 
-      if ('calc_lines' in line) {
-        let lines = line.calc_lines(landmarks, tongueLandmarkerResult)
-        let points: NormalizedLandmark[] = []
-        let connections: { start: number; end: number }[] = []
-        let index = 0
-        for (let [start, end] of lines) {
-          points.push(start)
-          points.push(end)
-          connections.push({ start: index, end: index + 1 })
-          index += 2
-        }
-        drawingUtils.drawConnectors(points, connections, {
+    if ('calc_lines' in line) {
+      let lines = line.calc_lines(landmarks, actionContext.tongueLandmark)
+      let points: NormalizedLandmark[] = []
+      let connections: { start: number; end: number }[] = []
+      let index = 0
+      for (let [start, end] of lines) {
+        points.push(start)
+        points.push(end)
+        connections.push({ start: index, end: index + 1 })
+        index += 2
+      }
+      drawingUtils.drawConnectors(
+        points.map(pixel => landmarkToNormalizedUnit({ pixel, width, height })),
+        connections,
+        {
           color: color + alpha,
           lineWidth: 8 * (line.width ?? 1),
-        })
-      }
+        },
+      )
+      console.log('draw line', {
+        name: line.name,
+        line: connections.map(({ start, end }) => [points[start], points[end]]),
+      })
     }
   }
 }

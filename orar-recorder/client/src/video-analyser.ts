@@ -1,4 +1,8 @@
-import { ActionContext, ActionFormula } from './action-analyser'
+import {
+  ActionContext,
+  actionContextToPixelUnit,
+  ActionFormula,
+} from './action-analyser'
 import { getVideoForScoreAnalysis, saveScoreAnalysisResult } from './api/action'
 import { detectFaceLandmarks, drawFaceLandmarks } from './face-landmarker'
 import { getFaceLandmarker } from './singleton'
@@ -297,6 +301,10 @@ async function analyzeVideo(args: {
       tongueLandmark: tongueLandmarkResult,
       jawLandmark: jawLandmarkResult,
     }
+    actionContext = actionContextToPixelUnit({
+      context: actionContext,
+      canvas: snapshot_canvas,
+    })
     let score = formula.calcScore(actionContext)
     if (score < score_min) {
       score_min = score
@@ -398,22 +406,25 @@ async function main(args: { drawingContext: DrawingContext }) {
 
   let formulas: ActionFormula[] = [
     /* jaw */
-    ActionFormula.open_mouth_v5,
+    // ActionFormula.open_mouth_v5,
 
     /* lip retraction */
-    ActionFormula.lip_retraction_v4,
+    // ActionFormula.lip_retraction_v4,
 
     /* tongue t2 */
-    ActionFormula.tongue_up_t2,
-    ActionFormula.tongue_down_t2,
-    ActionFormula.tongue_left_t2,
-    ActionFormula.tongue_right_t2,
+    // ActionFormula.tongue_up_t2,
+    // ActionFormula.tongue_down_t2,
+    // ActionFormula.tongue_left_t2,
+    // ActionFormula.tongue_right_t2,
 
     /* tongue t3 */
-    ActionFormula.tongue_up_t3,
-    ActionFormula.tongue_down_t3,
-    ActionFormula.tongue_left_t3,
-    ActionFormula.tongue_right_t3,
+    // ActionFormula.tongue_up_t3,
+    // ActionFormula.tongue_down_t3,
+    // ActionFormula.tongue_left_t3,
+    // ActionFormula.tongue_right_t3,
+
+    /* tongue t4 */
+    ActionFormula.tongue_left_t4,
 
     /* DDK */
     // TODO call python API
