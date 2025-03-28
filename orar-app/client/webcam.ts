@@ -1467,7 +1467,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
                     )
                     gameState.currentRice = null
                   }
-                }, 300)
+                }, 5000)
               }
             }
           }
