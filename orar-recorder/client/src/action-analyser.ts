@@ -1940,13 +1940,6 @@ export function drawActionFormula(
           lineWidth: 8 * (line.width ?? 1),
         },
       )
-      console.log('draw line', {
-        name: line.name,
-        line: connections.map(({ start, end }) => [
-          landmarks[start],
-          landmarks[end],
-        ]),
-      })
     }
 
     if ('calc_lines' in line) {
@@ -1968,10 +1961,6 @@ export function drawActionFormula(
           lineWidth: 8 * (line.width ?? 1),
         },
       )
-      console.log('draw line', {
-        name: line.name,
-        line: connections.map(({ start, end }) => [points[start], points[end]]),
-      })
     }
   }
 }
