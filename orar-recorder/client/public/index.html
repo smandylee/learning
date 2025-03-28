@@ -102,7 +102,7 @@
         gap: 0.25rem;
       }
       .check-ddk--container tr.active {
-        background-color: lightcyan;
+        background-color: lightcyan !important;
       }
       .check-ddk--container tr.double-checked {
         background-color: lightgreen;
@@ -1352,7 +1352,7 @@
             <input
               type="range"
               min="100"
-              max="1000"
+              max="5000"
               class="check-ddk--chart-width-slider"
               step="1"
               style="width: 15rem"
@@ -1456,8 +1456,11 @@
             </table>
           </div>
           <div style="flex-grow: 1; overflow-x: auto">
-            <canvas id="checkDDKTimeDomainCanvas"></canvas>
-            <canvas id="checkDDKSpectrogramCanvas"></canvas>
+            <div id="checkDDKChartText"></div>
+            <div style="width: 100%; overflow-x: auto">
+              <canvas id="checkDDKTimeDomainCanvas"></canvas>
+              <canvas id="checkDDKSpectrogramCanvas"></canvas>
+            </div>
             <div class="check-ddk--hint">
               Click the chart once to pause, click again to resume.
             </div>

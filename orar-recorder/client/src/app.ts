@@ -54,7 +54,6 @@ import {
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
-  getSamplerS1Status,
   getAllFormProgress,
 } from './api/sampler'
 import {
@@ -106,7 +105,6 @@ import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 import './confidence-analyser'
 // import './audio-analyser'
-import { d2 } from 'cast.ts'
 import {
   deleteEMGSample,
   getsEMGTypes,
@@ -123,7 +121,6 @@ import {
   getTongueLandmarker,
 } from './singleton'
 import {
-  actionClassify,
   ActionContext,
   actionContextToPixelUnit,
   ActionFormula,
@@ -136,6 +133,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import {
+  analysisDDKByTimeDomain,
   decodeAudio,
   drawSpectrogram,
   getAudioProfile,
@@ -1393,6 +1391,8 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--refresh-btn',
   ) as HTMLButtonElement
 
+  let chartText = querySelector('#checkDDKChartText') as HTMLDivElement
+
   let timeDomainCanvas = querySelector(
     '#checkDDKTimeDomainCanvas',
   ) as HTMLCanvasElement
@@ -1430,6 +1430,8 @@ cameraControlBtn.addEventListener('click', () => {
 
   let checker = querySelector('.check-ddk--checker') as HTMLInputElement
 
+  let container = querySelector('.check-ddk--container') as HTMLElement
+
   let chartWidthSlider = querySelector(
     '.check-ddk--chart-width-slider',
   ) as HTMLInputElement
@@ -1437,13 +1439,18 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--chart-width-value',
   ) as HTMLSpanElement
   chartWidthSlider.value = '100'
-  chartWidthValue.textContent = '100%'
+  chartWidthSlider.value = '4600' // for debugging by comparing w/wo merging segments
+  updateChartWidth()
 
-  let updateTimeDomainTimer = setTimeout(() => {})
-  chartWidthSlider.oninput = () => {
+  function updateChartWidth() {
     let value = `${chartWidthSlider.value}%`
     chartWidthValue.textContent = value
     container.style.setProperty('--chart-width', value)
+  }
+
+  let updateTimeDomainTimer = setTimeout(() => {})
+  chartWidthSlider.oninput = () => {
+    updateChartWidth()
     clearTimeout(updateTimeDomainTimer)
     updateTimeDomainTimer = setTimeout(() => initTimeDomainImageData(), 500)
     drawProgress()
@@ -1504,14 +1511,26 @@ cameraControlBtn.addEventListener('click', () => {
     timeDomainCanvas.height,
   )
   function initTimeDomainImageData() {
-    let n = audioData.length
-    let maxValue = 0
-    for (let i = 0; i < n; i++) {
-      let value = Math.abs(audioData[i])
-      if (value > maxValue) {
-        maxValue = value
-      }
-    }
+    let frameDuration = 1 / sampleRate
+    let windowSize = 0.002 / frameDuration // 32
+    let hopSize = windowSize / 4 // 8
+    let minFrames = 0.075 / frameDuration // 1200
+    let {
+      preprocessedAudioData,
+      maxValue,
+      averageValue,
+      upperThresholdValue,
+      lowerThresholdValue,
+      segments,
+      combinedSegments,
+    } = analysisDDKByTimeDomain({
+      audioData,
+      windowSize,
+      hopSize,
+      minFrames,
+    })
+    let n = preprocessedAudioData.length
+
     let rect = timeDomainCanvas.getBoundingClientRect()
     timeDomainCanvas.width = Math.min(n, rect.width)
     timeDomainCanvas.height = Math.max(maxValue, rect.height)
@@ -1521,17 +1540,66 @@ cameraControlBtn.addEventListener('click', () => {
       timeDomainCanvas.width,
       timeDomainCanvas.height,
     )
+
+    // draw sliding window
+    for (let segment of segments) {
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = right - left
+      let value = segment.maxValue / maxValue
+      let top = Math.floor((1 - value) * timeDomainCanvas.height)
+      if (top < 0) top = 0
+      let height = 1
+      timeDomainContext.fillStyle = '#0000ff'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+    for (let i = 0; i < combinedSegments.length; i++) {
+      let segment = combinedSegments[i]
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = right - left
+      let top = 0
+      let height = timeDomainCanvas.height
+      timeDomainContext.fillStyle = i % 2 == 0 ? '#55ff0022' : '#00ff5522'
+      timeDomainContext.fillRect(left, top, width, height)
+
+      let value = segment.maxValue / maxValue
+      top = Math.floor(
+        (1 - value) * timeDomainCanvas.height - timeDomainCanvas.height * 0.1,
+      )
+      if (top < 0) top = 0
+      height = 3
+      width = (minFrames / n) * timeDomainCanvas.width
+      timeDomainContext.fillStyle = '#ff00ff55'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+
+    // draw time domain (absolute amplitude)
     for (let i = 0; i < n; i++) {
       let left = (i / n) * timeDomainCanvas.width
       let width = 1
-      let value = Math.floor(
-        (Math.abs(audioData[i]) / maxValue) * timeDomainCanvas.height,
-      )
-      let top = timeDomainCanvas.height - value
-      let height = value
+      let value = preprocessedAudioData[i]
+      let height = Math.floor(value * timeDomainCanvas.height)
+      let top = timeDomainCanvas.height - height
       timeDomainContext.fillStyle = 'red'
       timeDomainContext.fillRect(left, top, width, height)
     }
+    chartText.innerText = `Detected ${combinedSegments.length} articulation(s)`
+
+    // draw DDK lines
+    drawHorizontalLine(upperThresholdValue, '#0000ffaa')
+    drawHorizontalLine(averageValue, '#ff0000aa')
+    drawHorizontalLine(lowerThresholdValue, '#ff00ffaa')
+
+    function drawHorizontalLine(value: number, color: string) {
+      let left = 0
+      let width = timeDomainCanvas.width
+      let top = Math.floor((1 - value / maxValue) * timeDomainCanvas.height)
+      let height = 1
+      timeDomainContext.fillStyle = color
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+
     timeDomainImageData = timeDomainContext.getImageData(
       0,
       0,
@@ -1564,8 +1632,8 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--double-check-filter',
   ) as HTMLSelectElement
 
-  let container = querySelector('.check-ddk--container') as HTMLElement
-  container.style.setProperty('--chart-width', '100%')
+  let profile = getAudioProfile('low-precision')
+  let { sampleRate, windowSize, hopSize, maxFrequency } = profile
 
   let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
 
@@ -1722,8 +1790,6 @@ cameraControlBtn.addEventListener('click', () => {
             audio.playbackRate = audioSpeedSlider.valueAsNumber
             audio.play()
 
-            let profile = getAudioProfile('low-precision')
-            let { sampleRate, windowSize, hopSize, maxFrequency } = profile
             let res = await fetch(audio.src)
             let arrayBuffer = await res.arrayBuffer()
             let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)

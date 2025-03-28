@@ -196,3 +196,235 @@ export function getAudioProfile(
   }
   throw new Error(`Unsupported mode: ${mode}`)
 }
+
+function downSampleTimeDomainData(inputs: {
+  audioData: Float32Array
+  windowSize: number
+  hopSize: number
+}) {
+  let { audioData, windowSize, hopSize } = inputs
+
+  let n = audioData.length
+  let preprocessedAudioData = new Float32Array(n)
+
+  let radius = Math.floor(windowSize / 2)
+  for (let i = 0; i < n; i += hopSize) {
+    let total = 0
+    let start = Math.max(0, Math.round(i - radius * 0.5))
+    let end = Math.min(n, Math.round(i + radius * 0.5))
+    for (let i = start; i < end; i++) {
+      let value = Math.abs(audioData[i])
+      total += value
+    }
+    let count = end - start
+    let average = total / count
+    preprocessedAudioData[i] = average
+  }
+  return preprocessedAudioData
+}
+
+/**
+ * input is time domain audio data
+ * - absolute the value
+ * - normalize the value to 0-1
+ * - clip the value at 0.9 * maxValue
+ */
+function preprocessTimeDomainData(audioData: Float32Array) {
+  let n = audioData.length
+  let preprocessedAudioData = new Float32Array(n)
+
+  // find max absolute value
+  let maxValue = 0
+  for (let i = 0; i < n; i++) {
+    let value = Math.abs(audioData[i])
+    if (value > maxValue) {
+      maxValue = value
+    }
+  }
+  maxValue *= 0.9
+
+  let totalValue = 0
+
+  for (let i = 0; i < n; i++) {
+    let value = Math.abs(audioData[i])
+    // clip the value at 0.9 * maxValue
+    if (value > maxValue) {
+      value = maxValue
+    }
+    // normalize to 0-1
+    value = value / maxValue
+    totalValue += value
+    preprocessedAudioData[i] = value
+  }
+
+  let averageValue = totalValue / n
+
+  return { preprocessedAudioData, maxValue, averageValue }
+}
+
+type AudioSegment = {
+  start: number
+  end: number
+  maxValue: number
+}
+
+// sampling with sliding window
+export function detectArticulation(inputs: {
+  preprocessedAudioData: Float32Array
+  windowSize: number
+  hopSize: number
+  threshold: number
+  minFrames: number
+}) {
+  let { preprocessedAudioData, windowSize, hopSize, threshold, minFrames } =
+    inputs
+
+  let segmentCount =
+    Math.floor((preprocessedAudioData.length - windowSize) / hopSize) + 1
+
+  let segments = new Array<AudioSegment>(segmentCount)
+
+  // scan with sliding window
+  for (let i = 0; i < segmentCount; i++) {
+    let start = i * hopSize
+    let end = start + windowSize
+
+    let maxValue = 0
+    for (let i = start; i < end; i++) {
+      let value = preprocessedAudioData[i]
+      if (value > maxValue) {
+        maxValue = value
+      }
+    }
+    segments[i] = { start, end, maxValue }
+  }
+
+  // combine continuous segments with threshold
+  let combinedSegments: AudioSegment[] = []
+  {
+    let lastSegment: AudioSegment = { ...segments[0] }
+    combinedSegments.push(lastSegment)
+    for (let i = 1; i < segmentCount; i++) {
+      let segment = segments[i]
+      let lastSegmentActive = lastSegment.maxValue > threshold
+      let thisSegmentActive = segment.maxValue > threshold
+      if (lastSegmentActive == thisSegmentActive) {
+        lastSegment.end = segment.end
+        lastSegment.maxValue = Math.max(lastSegment.maxValue, segment.maxValue)
+      } else {
+        lastSegment = { ...segment }
+        combinedSegments.push(lastSegment)
+      }
+    }
+  }
+
+  // remove segments being too quiet
+  combinedSegments = combinedSegments.filter(
+    segment => segment.maxValue > threshold,
+  )
+
+  // merge nearby segments
+  function mergeSegments() {
+    let gapThreshold = minFrames
+    for (;;) {
+      let pairs = []
+      for (let i = 1; i < combinedSegments.length; i++) {
+        let lastSegment = combinedSegments[i - 1]
+        let thisSegment = combinedSegments[i]
+
+        let gap = thisSegment.start - lastSegment.end
+        if (gap >= gapThreshold) continue
+
+        let lastDuration = lastSegment.end - lastSegment.start
+        let thisDuration = thisSegment.end - thisSegment.start
+
+        let lastShort = lastDuration < minFrames
+        let thisShort = thisDuration < minFrames
+
+        let lastLong = !lastShort
+        let thisLong = !thisShort
+
+        if (lastLong && thisLong) continue
+
+        if (lastLong && thisShort) continue
+
+        pairs.push({ gap, index: i })
+      }
+      if (pairs.length == 0) break
+      pairs.sort((a, b) => a.gap - b.gap)
+      let { index } = pairs[0]
+      let lastSegment = combinedSegments[index - 1]
+      let thisSegment = combinedSegments[index]
+      lastSegment.end = thisSegment.end
+      lastSegment.maxValue = Math.max(
+        lastSegment.maxValue,
+        thisSegment.maxValue,
+      )
+      combinedSegments.splice(index, 1)
+    }
+  }
+  mergeSegments()
+
+  // adjust to start with some buffer, and stop after peak
+  for (let segment of combinedSegments) {
+    let duration = segment.end - segment.start
+    let total = 0
+    let acc = 0
+    for (let i = segment.start; i < segment.end; i++) {
+      let value = preprocessedAudioData[i]
+      acc += i * value
+      total += value
+    }
+    let centerOfMass = acc / total
+
+    let startDuration = centerOfMass - segment.start
+    let endDuration = segment.end - centerOfMass
+
+    startDuration *= 1.1
+    endDuration *= 0.2
+
+    // startDuration = 10
+    // endDuration = 10
+
+    segment.start = Math.max(0, centerOfMass - startDuration)
+    segment.end = Math.min(
+      preprocessedAudioData.length,
+      centerOfMass + endDuration,
+    )
+  }
+
+  return { segments, combinedSegments }
+}
+
+export function analysisDDKByTimeDomain(inputs: {
+  audioData: Float32Array
+  windowSize: number
+  hopSize: number
+  minFrames: number
+}) {
+  let { audioData, windowSize, hopSize, minFrames } = inputs
+
+  let { preprocessedAudioData, maxValue, averageValue } =
+    preprocessTimeDomainData(audioData)
+
+  let upperThresholdValue = averageValue * 2
+  let lowerThresholdValue = averageValue / 2
+
+  let { segments, combinedSegments } = detectArticulation({
+    preprocessedAudioData,
+    windowSize,
+    hopSize,
+    threshold: lowerThresholdValue,
+    minFrames,
+  })
+
+  return {
+    preprocessedAudioData,
+    maxValue,
+    averageValue,
+    upperThresholdValue,
+    lowerThresholdValue,
+    segments,
+    combinedSegments,
+  }
+}
