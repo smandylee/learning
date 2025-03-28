@@ -306,12 +306,12 @@ async function analyzeVideo(args: {
       canvas: snapshot_canvas,
     })
     let score = formula.calcScore(actionContext)
-    if (score < score_min) {
+    if (score != null && score < score_min) {
       score_min = score
       score_min_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
       detected_frames++
     }
-    if (score > score_max) {
+    if (score != null && score > score_max) {
       score_max = score
       score_max_dataUrl = snapshot_canvas.toDataURL('image/jpeg')
       detected_frames++
