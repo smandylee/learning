@@ -1,5 +1,5 @@
 import { fetch, Agent } from 'undici'
-import { filter, notNull, pick } from 'better-sqlite3-proxy'
+import { filter, find, notNull, pick } from 'better-sqlite3-proxy'
 import { proxy } from '../src/proxy'
 import { existsSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -12,7 +12,7 @@ import { calcFileChecksum } from '../src/fs'
 import { db } from '../src/db'
 
 async function main() {
-  let action_scores: { action_id: number; version: string }[] = [
+  let action_scores = [
     /* round 1 */
     /*
     { action_id: 2, version: 'v1' },
@@ -28,22 +28,25 @@ async function main() {
     { action_id: 12, version: 'v1' },
     { action_id: 12, version: 'v2' },
     */
+
     /* round 2 */
-    // /*
-    { action_id: 3, version: 'v4' },
-    { action_id: 4, version: 'v4' },
-    { action_id: 5, version: 'v4' },
-    { action_id: 6, version: 'v4' },
-    // { action_id: 7, version: 'v4' },
-    // { action_id: 2, version: 'v4' },
-    // { action_id: 12, version: 'v4' },
-    // */
-    /* round 3 */
-    /*
-    { action_id: 4, version: 'v5' },
-    { action_id: 5, version: 'v5' },
-    */
-  ]
+    { action_name: 'Open jaw wide', version: 'v5' },
+    { action_name: 'Lip retraction', version: 'v4' },
+    { action_name: 'Tongue Left', version: 't4' },
+    { action_name: 'Tongue Right', version: 't4' },
+    { action_name: 'Tongue Up', version: 't4' },
+    { action_name: 'Tongue Down', version: 't4' },
+  ].map(({ action_name, version }) => {
+    let action = find(proxy.action, { name: action_name })
+    if (!action) {
+      throw new Error('Action not found, name: ' + action_name)
+    }
+    return {
+      action_id: action.id!,
+      action_name,
+      version,
+    }
+  })
   for (let action_score of action_scores) {
     await upload(action_score)
   }
@@ -59,16 +62,20 @@ from action_sample
 inner join file on file.id = action_sample.file_id
 where action_id = :action_id
 -- skip samples not scanned
-  and id in (
+  and action_sample.id in (
     select action_sample_id from action_sample_score where action_sample_id = action_sample.id and version = :version
     union
     select action_sample_id from action_sample_no_score where action_sample_id = action_sample.id and version = :version
   )
 `)
 
-async function upload(args: { action_id: number; version: string }) {
-  let { action_id, version } = args
-  console.log('upload:', { action_id, version })
+async function upload(args: {
+  action_id: number
+  action_name: string
+  version: string
+}) {
+  let { action_id, action_name, version } = args
+  console.log('upload:', { action_id, action_name, version })
 
   /* only include action sample appearing in the server */
   // call getActionSamples() API
