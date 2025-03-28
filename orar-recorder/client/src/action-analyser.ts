@@ -295,6 +295,7 @@ export const ActionFormula = {
     action_name: 'Open jaw wide',
     description:
       'using the ratio of distance between philtrum top and jaw bottom / distance between inner eye corners',
+    active: true,
     lines: [
       {
         name: 'Philtrum Top to Jaw Bottom Distance',
@@ -605,6 +606,7 @@ export const ActionFormula = {
     version: 'v4',
     action_name: 'Lip retraction',
     description: 'use the eye distance and the mouth width',
+    active: true,
     lines: [
       innerEyeCornerLine,
       {
