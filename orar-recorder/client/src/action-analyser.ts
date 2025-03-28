@@ -1124,7 +1124,7 @@ export const ActionFormula = {
   },
 
   tongue_left_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Left',
     description:
@@ -1171,7 +1171,7 @@ export const ActionFormula = {
   },
 
   tongue_right_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Right',
     description:
@@ -1218,7 +1218,7 @@ export const ActionFormula = {
   },
 
   tongue_up_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Up',
     description:
@@ -1262,7 +1262,7 @@ export const ActionFormula = {
   },
 
   tongue_down_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Down',
     description:
