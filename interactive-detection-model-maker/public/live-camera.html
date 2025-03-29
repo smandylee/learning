@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Camera</title>
+    <style>
+      #camera-container {
+        position: relative;
+        height: calc(100dvh - 6rem);
+      }
+      #cameraVideo {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      #cameraCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .button-text {
+        padding: 0.25rem 0.5rem;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live Camera <span id="model-name"></span></h1>
+    <p id="status">Loading...</p>
+    <div>
+      <button id="start-front-camera" disabled>
+        <span class="button-text">Start Front Camera</span>
+      </button>
+      <button id="start-back-camera" disabled>
+        <span class="button-text">Start Back Camera</span>
+      </button>
+      <button id="stop-camera" disabled>
+        <span class="button-text">Stop Camera</span>
+      </button>
+    </div>
+    <div id="camera-container">
+      <video id="cameraVideo" autoplay muted playsinline></video>
+      <canvas id="cameraCanvas"></canvas>
+    </div>
+    <script type="module">
+      let { init, get, post, querySelector } = await import('./utils.js')
+      let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
+      let { detectKeypoints, calcIoU, modelName } = await import(
+        './plugins/detect-keypoint.js'
+      )
+
+      init(async () => {
+        let dom = {
+          canvas: querySelector('#cameraCanvas'),
+          video: querySelector('#cameraVideo'),
+          model_name: querySelector('#model-name'),
+          status: querySelector('#status'),
+          start_front_camera: querySelector('#start-front-camera'),
+          start_back_camera: querySelector('#start-back-camera'),
+          stop_camera: querySelector('#stop-camera'),
+        }
+
+        dom.model_name.textContent = `(${modelName})`
+
+        let { canvas, video } = dom
+        let context = canvas.getContext('2d')
+
+        let snapshot_canvas = document.createElement('canvas')
+        let snapshot_context = snapshot_canvas.getContext('2d')
+
+        let stop = () => {
+          // placeholder to be replaced when start camera
+        }
+
+        let current_epoch = 0
+
+        async function startCamera(facingMode) {
+          stop()
+          let stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: facingMode,
+            },
+          })
+          stop = () => {
+            stream.getTracks().forEach(track => track.stop())
+            video.srcObject = null
+          }
+          let p = new Promise(resolve => {
+            video.onloadedmetadata = () => {
+              resolve()
+            }
+          })
+          video.srcObject = stream
+          video.play()
+          await p
+
+          let container = video.parentElement
+          let rect = container.getBoundingClientRect()
+
+          // Calculate scaling to maintain aspect ratio within container bounds
+          let scale = Math.min(
+            rect.width / video.videoWidth,
+            rect.height / video.videoHeight,
+          )
+
+          let width = video.videoWidth * scale
+          let height = video.videoHeight * scale
+
+          video.width = width
+          video.height = height
+
+          canvas.width = width
+          canvas.height = height
+
+          snapshot_canvas.width = width
+          snapshot_canvas.height = height
+
+          let space = (rect.width - width) / 2
+          if (space > 0) {
+            video.style.left = space + 'px'
+            canvas.style.left = space + 'px'
+          }
+
+          context.fillStyle = 'red'
+          current_epoch++
+          requestAnimationFrame(() => tick(current_epoch))
+        }
+
+        async function tick(epoch) {
+          if (epoch !== current_epoch) return
+          snapshot_context.drawImage(
+            video,
+            0,
+            0,
+            video.videoWidth,
+            video.videoHeight,
+          )
+          let keypoints = await detectKeypoints(snapshot_canvas)
+          let box = keypoints[0]
+          let x = box.x * video.videoWidth
+          let y = box.y * video.videoHeight
+          let width = box.width * video.videoWidth
+          let height = box.height * video.videoHeight
+          let left = x - width / 2
+          let top = y - height / 2
+
+          let confidence = (box.confidence * 100).toFixed(2)
+          dom.status.textContent = `Confidence: ${confidence}%`
+
+          context.clearRect(0, 0, canvas.width, canvas.height)
+          context.fillRect(left, top, width, height)
+
+          requestAnimationFrame(() => tick(epoch))
+        }
+
+        function disableButtons() {
+          dom.start_front_camera.disabled = true
+          dom.start_back_camera.disabled = true
+          dom.stop_camera.disabled = true
+        }
+
+        function enableButtons() {
+          dom.start_front_camera.disabled = false
+          dom.start_back_camera.disabled = false
+          dom.stop_camera.disabled = false
+        }
+
+        dom.start_front_camera.onclick = async () => {
+          enableButtons()
+          dom.start_front_camera.disabled = true
+          await startCamera('user')
+        }
+
+        dom.start_back_camera.onclick = async () => {
+          enableButtons()
+          dom.start_back_camera.disabled = true
+          await startCamera('environment')
+        }
+
+        dom.stop_camera.onclick = () => {
+          enableButtons()
+          dom.stop_camera.disabled = true
+          stop()
+        }
+
+        enableButtons()
+        dom.stop_camera.disabled = true
+
+        dom.status.textContent = 'Ready'
+      })
+    </script>
+  </body>
+</html>
