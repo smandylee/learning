@@ -1,9 +1,9 @@
 import { Timer } from '@beenotung/tslib/timer'
-import { existsSync, mkdirSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync } from 'fs'
 import { basename, extname, join } from 'path'
 import { db } from './db'
 import { saveTextFile } from './fs'
-import { proxy } from './proxy'
+import { BoundingBox, proxy } from './proxy'
 import { env } from './env'
 import { filter, find, notNull, pick } from 'better-sqlite3-proxy'
 import sharp from 'sharp'
@@ -18,12 +18,11 @@ function initDir(group: 'train' | 'val' | 'test') {
 }
 
 // compose dataset in yolov8 format
-export async function composeDataset(options: {
-  timer: Timer
-  object_class: ObjectClass
-  task: 'pose' | 'detect' | 'classify' | 'segment'
-}) {
-  let { timer, object_class, task } = options
+export async function composeDataset(options: { timer: Timer }) {
+  let { timer } = options
+
+  let object_class = getObjectClass()
+  let task = env.YOLO_TASK
 
   timer.next('compose dataset')
 
@@ -31,15 +30,35 @@ export async function composeDataset(options: {
   initDir('val')
   initDir('train')
 
+  let class_names = getClassNames()
+  if (class_names.length == 0) {
+    throw new Error('no class names setup')
+  }
+
   // data.yaml
-  {
-    let keypoints = object_class.keypoints
+  function genDataYaml() {
+    let data_yaml = `
+train: ../train/images
+val: ../val/images
+test: ../test/images
+
+nc: ${class_names.length} # Number of classes
+names: ${toString(class_names)} # Class names
+
+${task == 'pose' ? getKeypointDataYaml().trim() : ''}
+`
+    saveTextFile(join(dataset_dir, 'data.yaml'), data_yaml)
+  }
+
+  function getKeypointDataYaml() {
+    let keypoints = checkedGetObjectClass().keypoints
+    if (keypoints.length == 0) {
+      throw new Error('no keypoints setup')
+    }
 
     // kpt_shape: [number of keypoints, number of dims (2 for x,y or 3 for x,y,visible)]
     let num_keypoints = keypoints.length
     let num_dims = env.ANNOTATE_VISIBILITY ? 3 : 2
-
-    let class_names = getClassNames({ object_class, task })
 
     /**
      * flip_idx: array of index starting from 0
@@ -59,25 +78,14 @@ export async function composeDataset(options: {
         -1,
     )
 
-    let data_yaml = `
-train: ../train/images
-val: ../val/images
-test: ../test/images
-
-nc: ${class_names.length} # Number of classes
-names: ${toString(class_names)} # Class names
-`
-
-    if (task == 'pose') {
-      data_yaml += `
+    return `
 # Keypoints: ${toString(keypoints.map(keypoint => keypoint.name))}
 kpt_shape: [${num_keypoints}, ${num_dims}]
 flip_idx: ${toString(flip_idx)}
 `
-    }
-
-    saveTextFile(join(dataset_dir, 'data.yaml'), data_yaml)
   }
+
+  genDataYaml()
 
   // select annotated data
   let boxes = filter(proxy.bounding_box, { no_keypoint: notNull })
@@ -123,8 +131,21 @@ flip_idx: ${toString(flip_idx)}
     let dataset_label_file = join(dataset_dir, group, 'labels', label_filename)
 
     if (!existsSync(dataset_image_file)) {
+      let result = await setupImage(bounding_box)
+      if (result == 'skip') {
+        timer.tick()
+        continue
+      }
+    }
+
+    async function setupImage(bounding_box: BoundingBox) {
       if (!existsSync(image_path)) {
         await populateImage(image)
+      }
+
+      if (!env.AUTO_BOUND) {
+        copyFileSync(image_path, dataset_image_file)
+        return
       }
 
       let imageSharp = sharp(image_path)
@@ -153,16 +174,14 @@ flip_idx: ${toString(flip_idx)}
         overflow_count++
         console.log()
         console.log(`[${overflow_count}] overflowing width`)
-        timer.tick()
-        continue
+        return 'skip' as const
       }
       if (top + height >= rect.height) {
         // height = rect.height - top
         overflow_count++
         console.log()
         console.log(`[${overflow_count}] overflowing height`)
-        timer.tick()
-        continue
+        return 'skip' as const
       }
 
       await imageSharp
@@ -188,8 +207,10 @@ flip_idx: ${toString(flip_idx)}
       let keypoints = pick(proxy.keypoint, ['x', 'y', 'index'], {
         bounding_box_id: bounding_box.id!,
       })
+      keypoints.sort((a, b) => a.index - b.index)
       if (
         !bounding_box.no_keypoint &&
+        object_class &&
         keypoints.length != object_class.keypoints.length
       ) {
         console.debug('')
@@ -224,14 +245,39 @@ flip_idx: ${toString(flip_idx)}
 
       // TODO: support multiple objects in each image
 
-      // object detection format
-      let label_content = renderLabel()
+      // object detection or keypoint pose format
+      let label_content = renderLabel(bounding_box)
 
-      function renderLabel(): string {
-        if (keypoints.length == 0) {
+      function adjustKeypointRelativeToBoundingBox(bounding_box: BoundingBox) {
+        if (env.AUTO_BOUND) {
+          // relative to the bounding box, as the image is cropped
+          // the stored position is already relative to the bounding box
+          return keypoints
+        } else {
+          // relative to the entire image, as the image is not cropped
+          // convert from relative-to-box to relative-to-image coordinates
+          return keypoints.map(point => ({
+            x:
+              bounding_box.x -
+              bounding_box.width / 2 +
+              point.x * bounding_box.width,
+            y:
+              bounding_box.y -
+              bounding_box.height / 2 +
+              point.y * bounding_box.height,
+            index: point.index,
+          }))
+        }
+      }
+
+      function renderLabel(bounding_box: BoundingBox): string {
+        if (env.AUTO_BOUND) {
+          keypoints = adjustKeypointRelativeToBoundingBox(bounding_box)
+        }
+        if (task == 'pose' && keypoints.length == 0) {
           return ''
         }
-        if (task == 'pose') {
+        if (task == 'pose' && env.AUTO_BOUND) {
           let class_idx = 0
 
           let min_x = Math.min(...keypoints.map(point => point.x))
@@ -256,7 +302,19 @@ flip_idx: ${toString(flip_idx)}
             .map(point => `${point.x} ${point.y}`)
             .join(' ')}`
         }
-        if (task == 'detect') {
+        if (task == 'pose') {
+          let class_idx = 0
+
+          let box_x = bounding_box.x
+          let box_y = bounding_box.y
+          let box_w = bounding_box.width
+          let box_h = bounding_box.height
+
+          return `${class_idx} ${box_x} ${box_y} ${box_w} ${box_h} ${keypoints
+            .map(point => `${point.x} ${point.y}`)
+            .join(' ')}`
+        }
+        if (task == 'detect' && env.AUTO_BOUND) {
           return keypoints
             .map(keypoint => {
               let class_idx = keypoint.index
@@ -267,6 +325,11 @@ flip_idx: ${toString(flip_idx)}
               return `${class_idx} ${center_x} ${center_y} ${width} ${height}`
             })
             .join('\n')
+        }
+        if (task == 'detect') {
+          let class_idx = class_names.indexOf(bounding_box.class_name)
+          let { x, y, width, height } = bounding_box
+          return `${class_idx} ${x} ${y} ${width} ${height}`
         }
         throw new Error(`unsupported task: "${task}"`)
       }
@@ -314,29 +377,49 @@ export function getObjectClass(): ObjectClass | null {
       }
     }
   }
-
   return null
-  throw new Error('No class with keypoints found')
 }
 
-function getClassNames(options: {
-  object_class: ObjectClass
-  task: 'pose' | 'detect' | 'classify' | 'segment'
-}): string[] {
-  let { object_class, task } = options
-  switch (task) {
-    case 'pose':
-      return [object_class.class.name]
-    case 'detect':
-      return object_class.keypoints.map(point => {
-        if (!point.name) {
-          throw new Error(`keypoint.name is not set for index ${point.index}`)
-        }
-        return point.name
-      })
-    default:
-      throw new Error(`unsupported task: "${task}"`)
+export function checkedGetObjectClass(): ObjectClass {
+  let object_class = getObjectClass()
+  if (!object_class) {
+    throw new Error('No class with keypoints found')
   }
+  return object_class
+}
+
+let select_box_class_names = db
+  .prepare<void[], string>(
+    /* sql */ `
+select class_name
+from class
+order by "index" asc
+`,
+  )
+  .pluck()
+
+function getClassNames(): string[] {
+  let task = env.YOLO_TASK
+  if (task == 'detect' && env.AUTO_BOUND) {
+    let object_class = checkedGetObjectClass()
+    return object_class.keypoints.map(point => {
+      let name = point.name
+      if (!name) {
+        throw new Error(
+          `keypoint.name is not set (box class: ${object_class.class.name}, keypoint index: ${point.index})`,
+        )
+      }
+      return name
+    })
+  }
+  if (task == 'detect' && !env.AUTO_BOUND) {
+    return select_box_class_names.all()
+  }
+  if (task == 'pose') {
+    let object_class = checkedGetObjectClass()
+    return [object_class.class.name]
+  }
+  throw new Error(`unsupported task: "${task}"`)
 }
 
 function toString(data: unknown): string {

@@ -1,3 +1,23 @@
+# Interactive Detection Model Maker
+
+## Dataset Composition
+
+**Yolo Model Task:**
+
+- pose -> keypoint detection
+- detect -> object detection
+
+**Bounding Box Formation:**
+
+- with auto bound -> auto infer position expanded from keypoints
+- without auto bound -> annotated position
+
+**Class Names:**
+
+- detect, auto -> name of keypoint
+- detect, manual -> class name of bounding box
+- pose -> the only class name with keypoints
+
 ## env setup
 
 ### Option 1: use colab to run the python code

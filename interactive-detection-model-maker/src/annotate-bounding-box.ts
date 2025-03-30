@@ -91,8 +91,9 @@ export function postBoundingBoxAnnotation(options: {
   if (body.bounding_boxes.length > 1) {
     throw new Error('multi bounding boxes not supported')
   }
+  // also auto annotate the class to image
   return db.transaction(() => {
-    // also auto annotate the class to image
+    // has bounding box
     for (let box of body.bounding_boxes) {
       // only set image.no_bounding_box if it is null
       if (image.no_bounding_box != false) {
@@ -144,12 +145,17 @@ export function postBoundingBoxAnnotation(options: {
       }
       return { bounding_box_id }
     }
+
     // no bounding box
     let class_name = 'not_present'
     if (!count(proxy.class, { class_name })) {
       throw new Error('class "not_present" not found')
     }
     saveImageAnnotation({ image_id, class_name })
+    if (image.no_bounding_box != true) {
+      image.no_bounding_box = true
+    }
+
     return { bounding_box_id: null }
   })()
 }

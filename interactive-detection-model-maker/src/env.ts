@@ -25,7 +25,7 @@ export let env = {
   PORT: 3000,
 
   // annotation parameters
-  AUTO_BOUND: 'none' as 'none' | 'throat' | 'mouth' | 'jaw',
+  AUTO_BOUND: 'none' as 'none' | 'throat' | 'mouth' | 'jaw' | '',
   ANNOTATE_VISIBILITY: 0,
 
   // auto infer bounding box based on keypoints
@@ -39,7 +39,13 @@ export let env = {
   // e.g. bounding box detection model: 'yolo11n.pt'
   // e.g. classification model: 'yolo11n-cls.pt'
   YOLO_BASE_MODEL: 'skip',
-  YOLO_TASK: 'auto' as 'auto' | 'pose' | 'detect' | 'classify' | 'segment' | '',
+  YOLO_TASK: (process.env.YOLO_TASK || 'auto') as
+    | 'auto'
+    | 'pose'
+    | 'detect'
+    | 'classify'
+    | 'segment'
+    | '',
 
   SECRET: process.env.SECRET || '',
 }
@@ -51,6 +57,10 @@ if (!env.SECRET) {
 }
 
 populateEnv(env, { mode: 'halt' })
+
+if (env.AUTO_BOUND == 'none') {
+  env.AUTO_BOUND = ''
+}
 
 if (env.SEED_FILE == 'skip') {
   env.SEED_FILE = ''
