@@ -245,6 +245,7 @@ function preprocessTimeDomainData(audioData: Float32Array) {
   maxValue *= 0.9
 
   let totalValue = 0
+  let maxDerivative = 0
 
   for (let i = 0; i < n; i++) {
     let value = Math.abs(audioData[i])
@@ -258,16 +259,25 @@ function preprocessTimeDomainData(audioData: Float32Array) {
     preprocessedAudioData[i] = value
 
     // calculate the delta change in value
+    let delta = 0
     if (i > 0) {
-      derivative[i] = preprocessedAudioData[i] - preprocessedAudioData[i - 1]
-    } else {
-      derivative[i] = 0
+      delta = preprocessedAudioData[i] - preprocessedAudioData[i - 1]
     }
+    if (Math.abs(delta) > maxDerivative) {
+      maxDerivative = Math.abs(delta)
+    }
+    derivative[i] = delta
   }
 
   let averageValue = totalValue / n
 
-  return { preprocessedAudioData, derivative, maxValue, averageValue }
+  return {
+    preprocessedAudioData,
+    derivative,
+    maxValue,
+    averageValue,
+    maxDerivative,
+  }
 }
 
 type AudioSegment = {
@@ -499,8 +509,13 @@ export function analysisDDKByTimeDomain(inputs: {
 }) {
   let { audioData, windowSize, hopSize, minFrames } = inputs
 
-  let { preprocessedAudioData, derivative, maxValue, averageValue } =
-    preprocessTimeDomainData(audioData)
+  let {
+    preprocessedAudioData,
+    derivative,
+    maxValue,
+    averageValue,
+    maxDerivative,
+  } = preprocessTimeDomainData(audioData)
 
   let upperThresholdValue = averageValue * 2
   let lowerThresholdValue = averageValue / 2
@@ -518,6 +533,7 @@ export function analysisDDKByTimeDomain(inputs: {
     derivative,
     maxValue,
     averageValue,
+    maxDerivative,
     upperThresholdValue,
     lowerThresholdValue,
     segments,

@@ -1517,8 +1517,10 @@ cameraControlBtn.addEventListener('click', () => {
     let minFrames = 0.075 / frameDuration // 1200
     let {
       preprocessedAudioData,
+      derivative,
       maxValue,
       averageValue,
+      maxDerivative,
       upperThresholdValue,
       lowerThresholdValue,
       segments,
@@ -1588,15 +1590,28 @@ cameraControlBtn.addEventListener('click', () => {
     }
 
     // draw time domain (absolute amplitude)
-    for (let i = 0; i < n; i++) {
-      let left = (i / n) * timeDomainCanvas.width
-      let width = 1
-      let value = preprocessedAudioData[i]
-      let height = Math.floor(value * timeDomainCanvas.height)
+    // for (let i = 0; i < n; i++) {
+    //   let left = (i / n) * timeDomainCanvas.width
+    //   let width = 1
+    //   let value = preprocessedAudioData[i]
+    //   let height = Math.floor(value * timeDomainCanvas.height)
+    //   let top = timeDomainCanvas.height - height
+    //   timeDomainContext.fillStyle = 'red'
+    //   timeDomainContext.fillRect(left, top, width, height)
+    // }
+
+    // draw delta change
+    for (let segment of segments) {
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = left - right
+      let value = segment.maxDerivative / maxDerivative
+      let height = Math.floor(Math.abs(value) * timeDomainCanvas.height)
       let top = timeDomainCanvas.height - height
-      timeDomainContext.fillStyle = 'red'
+      timeDomainContext.fillStyle = value > 0 ? 'red' : 'green'
       timeDomainContext.fillRect(left, top, width, height)
     }
+
     chartText.innerText = `Detected ${combinedSegments.length} articulation(s)`
 
     // draw DDK lines
