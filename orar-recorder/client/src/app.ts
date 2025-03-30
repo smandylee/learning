@@ -1398,6 +1398,7 @@ cameraControlBtn.addEventListener('click', () => {
 
   let chartText_detected = querySelector('#checkDDKChartText-detected')
   let chartText_marked = querySelector('#checkDDKChartText-marked')
+  let chartText_accurate = querySelector('#checkDDKChartText-accurate')
 
   let timeDomainCanvas = querySelector(
     '#checkDDKTimeDomainCanvas',
@@ -1551,6 +1552,10 @@ cameraControlBtn.addEventListener('click', () => {
       ).length
       chartText_marked.textContent = `${i}/${n}`
     }
+
+    chartText_accurate.textContent = selectedSample.segments
+      .filter(segment => segment.status == 'accurate')
+      .length.toString()
   }
 
   function lookupSegment(
