@@ -225,6 +225,18 @@ days_per_week integer
 times_per_day integer
 
 
+vital_signs
+-----------
+id integer PK
+patient_id integer FK >- patient.id
+start_blood_oxygen real NULL
+start_heart_rate real NULL
+end_blood_oxygen real NULL
+end_heart_rate real NULL
+start_time integer
+end_time integer
+
+
 # zoom: 1.000
 # view: (209, 378)
 # text-bg: #6495ed
@@ -253,3 +265,4 @@ times_per_day integer
 # action_perform (1267, 1374)
 # diagnosis_report_action (396, 1730)
 # training_plan (573, 1492)
+# vital_signs (573, 1592)
