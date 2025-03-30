@@ -1398,6 +1398,9 @@ cameraControlBtn.addEventListener('click', () => {
   ) as HTMLCanvasElement
   let timeDomainContext = timeDomainCanvas.getContext('2d')!
 
+  let deltaCanvas = querySelector('#checkDDKDeltaCanvas') as HTMLCanvasElement
+  let deltaContext = deltaCanvas.getContext('2d')!
+
   let spectrogramCanvas = querySelector(
     '#checkDDKSpectrogramCanvas',
   ) as HTMLCanvasElement
@@ -1414,17 +1417,8 @@ cameraControlBtn.addEventListener('click', () => {
     }
     startTimer()
   }
-  spectrogramCanvas.onclick = event => {
-    let rect = spectrogramCanvas.getBoundingClientRect()
-    let progress = (event.clientX - rect.left) / rect.width
-    audio.currentTime = progress * audio.duration
-    if (audio.paused) {
-      audio.play()
-    } else {
-      audio.pause()
-    }
-    startTimer()
-  }
+  deltaCanvas.onclick = timeDomainCanvas.onclick
+  spectrogramCanvas.onclick = timeDomainCanvas.onclick
 
   let chartContainer = timeDomainCanvas.parentElement!
 
@@ -1468,6 +1462,7 @@ cameraControlBtn.addEventListener('click', () => {
     draw_spectrogram()
     let progress = audio.currentTime / audio.duration
     drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
+    drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
     drawProgressOnCanvas(spectrogramCanvas, spectrogramContext, progress)
     let rect = chartContainer.getBoundingClientRect()
     let scrollLeft = chartContainer.scrollWidth * progress - rect.width / 2
@@ -1500,6 +1495,7 @@ cameraControlBtn.addEventListener('click', () => {
 
   function draw_time_domain() {
     timeDomainContext.putImageData(timeDomainImageData, 0, 0)
+    deltaContext.putImageData(deltaImageData, 0, 0)
   }
 
   // placeholder, to be replaced when the audioData is available
@@ -1509,6 +1505,12 @@ cameraControlBtn.addEventListener('click', () => {
     0,
     timeDomainCanvas.width,
     timeDomainCanvas.height,
+  )
+  let deltaImageData = deltaContext.getImageData(
+    0,
+    0,
+    deltaCanvas.width,
+    deltaCanvas.height,
   )
   function initTimeDomainImageData() {
     let frameDuration = 1 / sampleRate
@@ -1520,6 +1522,7 @@ cameraControlBtn.addEventListener('click', () => {
       derivative,
       maxValue,
       averageValue,
+      averageDerivative,
       maxDerivative,
       upperThresholdValue,
       lowerThresholdValue,
@@ -1542,6 +1545,9 @@ cameraControlBtn.addEventListener('click', () => {
       timeDomainCanvas.width,
       timeDomainCanvas.height,
     )
+    deltaCanvas.width = timeDomainCanvas.width
+    deltaCanvas.height = timeDomainCanvas.height
+    deltaContext.clearRect(0, 0, deltaCanvas.width, deltaCanvas.height)
 
     // draw sliding window
     for (let segment of segments) {
@@ -1589,16 +1595,19 @@ cameraControlBtn.addEventListener('click', () => {
       }
     }
 
+    let drawMode = 'absolute'
+    drawMode = 'delta'
+
     // draw time domain (absolute amplitude)
-    // for (let i = 0; i < n; i++) {
-    //   let left = (i / n) * timeDomainCanvas.width
-    //   let width = 1
-    //   let value = preprocessedAudioData[i]
-    //   let height = Math.floor(value * timeDomainCanvas.height)
-    //   let top = timeDomainCanvas.height - height
-    //   timeDomainContext.fillStyle = 'red'
-    //   timeDomainContext.fillRect(left, top, width, height)
-    // }
+    for (let i = 0; i < n; i++) {
+      let left = (i / n) * timeDomainCanvas.width
+      let width = 1
+      let value = preprocessedAudioData[i]
+      let height = Math.floor(value * timeDomainCanvas.height)
+      let top = timeDomainCanvas.height - height
+      timeDomainContext.fillStyle = 'red'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
 
     // draw delta change
     for (let segment of segments) {
@@ -1608,18 +1617,27 @@ cameraControlBtn.addEventListener('click', () => {
       let value = segment.maxDerivative / maxDerivative
       let height = Math.floor(Math.abs(value) * timeDomainCanvas.height)
       let top = timeDomainCanvas.height - height
-      timeDomainContext.fillStyle = value > 0 ? 'red' : 'green'
-      timeDomainContext.fillRect(left, top, width, height)
+      deltaContext.fillStyle = value > 0 ? 'red' : 'green'
+      deltaContext.fillRect(left, top, width, height)
     }
 
     chartText.innerText = `Detected ${combinedSegments.length} articulation(s)`
 
     // draw DDK lines
-    drawHorizontalLine(upperThresholdValue, '#0000ffaa')
-    drawHorizontalLine(averageValue, '#ff0000aa')
-    drawHorizontalLine(lowerThresholdValue, '#ff00ffaa')
+    drawHorizontalLine(timeDomainContext, upperThresholdValue, '#0000ffaa')
+    drawHorizontalLine(timeDomainContext, averageValue, '#ff0000aa')
+    drawHorizontalLine(timeDomainContext, lowerThresholdValue, '#ff00ffaa')
 
-    function drawHorizontalLine(value: number, color: string) {
+    // draw delta lines
+    drawHorizontalLine(deltaContext, averageDerivative * 2, '#0000ffaa')
+    drawHorizontalLine(deltaContext, averageDerivative, '#ff0000aa')
+    drawHorizontalLine(deltaContext, averageDerivative / 2, '#ff00ffaa')
+
+    function drawHorizontalLine(
+      context: CanvasRenderingContext2D,
+      value: number,
+      color: string,
+    ) {
       let left = 0
       let width = timeDomainCanvas.width
       let top = Math.floor((1 - value / maxValue) * timeDomainCanvas.height)
@@ -1633,6 +1651,12 @@ cameraControlBtn.addEventListener('click', () => {
       0,
       timeDomainCanvas.width,
       timeDomainCanvas.height,
+    )
+    deltaImageData = deltaContext.getImageData(
+      0,
+      0,
+      deltaCanvas.width,
+      deltaCanvas.height,
     )
   }
 

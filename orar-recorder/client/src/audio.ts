@@ -245,6 +245,7 @@ function preprocessTimeDomainData(audioData: Float32Array) {
   maxValue *= 0.9
 
   let totalValue = 0
+  let totalDerivative = 0
   let maxDerivative = 0
 
   for (let i = 0; i < n; i++) {
@@ -266,17 +267,19 @@ function preprocessTimeDomainData(audioData: Float32Array) {
     if (Math.abs(delta) > maxDerivative) {
       maxDerivative = Math.abs(delta)
     }
+    totalDerivative += Math.abs(delta)
     derivative[i] = delta
   }
 
   let averageValue = totalValue / n
-
+  let averageDerivative = totalDerivative / n
   return {
     preprocessedAudioData,
     derivative,
     maxValue,
     averageValue,
     maxDerivative,
+    averageDerivative,
   }
 }
 
@@ -355,7 +358,7 @@ export function detectArticulation(inputs: {
     let segmentCount = Math.floor((frameCount - windowSize) / hopSize) + 1
 
     let totalValue = 0
-
+    let totalDerivative = 0
     let segments = new Array<AudioSegment>(segmentCount)
     for (let i = 0; i < segmentCount; i++) {
       let start = options.start + i * hopSize
@@ -376,13 +379,15 @@ export function detectArticulation(inputs: {
           maxValue = value
         }
         totalValue += value
+        totalDerivative += maxDerivative
       }
       segments[i] = { start, end, maxValue, maxDerivative }
     }
 
     let averageValue = totalValue / frameCount
+    let averageDerivative = totalDerivative / frameCount
 
-    return { segments, averageValue }
+    return { segments, averageValue, averageDerivative }
   }
 
   // combine continuous segments with threshold
@@ -515,6 +520,7 @@ export function analysisDDKByTimeDomain(inputs: {
     maxValue,
     averageValue,
     maxDerivative,
+    averageDerivative,
   } = preprocessTimeDomainData(audioData)
 
   let upperThresholdValue = averageValue * 2
@@ -531,6 +537,7 @@ export function analysisDDKByTimeDomain(inputs: {
   return {
     preprocessedAudioData,
     derivative,
+    averageDerivative,
     maxValue,
     averageValue,
     maxDerivative,
