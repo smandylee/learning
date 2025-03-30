@@ -35,7 +35,7 @@ export async function detectKeypoints(canvas) {
   let results = await detectBox({
     model,
     tf,
-    num_classes: 1,
+    num_classes: model.class_names.length,
     maxOutputSize: 1,
     pixels: canvas,
   })
