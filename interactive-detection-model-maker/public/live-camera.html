@@ -46,7 +46,7 @@
     <script type="module">
       let { init, get, post, querySelector } = await import('./utils.js')
       let { detectFaceRegion } = await import('./plugins/detect-face-region.js')
-      let { detectKeypoints, calcIoU, modelName } = await import(
+      let { detectKeypoints, calcIoU, modelName, model } = await import(
         './plugins/detect-keypoint.js'
       )
 
@@ -122,7 +122,8 @@
             canvas.style.left = space + 'px'
           }
 
-          context.fillStyle = 'red'
+          context.strokeStyle = 'red'
+          context.lineWidth = 3
           current_epoch++
           requestAnimationFrame(() => tick(current_epoch))
         }
@@ -146,10 +147,11 @@
           let top = y - height / 2
 
           let confidence = (box.confidence * 100).toFixed(2)
-          dom.status.textContent = `Confidence: ${confidence}%`
+          let class_name = model.class_names[box.class_index]
+          dom.status.textContent = `Class: ${class_name} | Confidence: ${confidence}%`
 
           context.clearRect(0, 0, canvas.width, canvas.height)
-          context.fillRect(left, top, width, height)
+          context.strokeRect(left, top, width, height)
 
           requestAnimationFrame(() => tick(epoch))
         }
