@@ -232,6 +232,7 @@ function downSampleTimeDomainData(inputs: {
 function preprocessTimeDomainData(audioData: Float32Array) {
   let n = audioData.length
   let preprocessedAudioData = new Float32Array(n)
+  let derivative = new Float32Array(n)
 
   // find max absolute value
   let maxValue = 0
@@ -255,27 +256,37 @@ function preprocessTimeDomainData(audioData: Float32Array) {
     value = value / maxValue
     totalValue += value
     preprocessedAudioData[i] = value
+
+    // calculate the delta change in value
+    if (i > 0) {
+      derivative[i] = preprocessedAudioData[i] - preprocessedAudioData[i - 1]
+    } else {
+      derivative[i] = 0
+    }
   }
 
   let averageValue = totalValue / n
 
-  return { preprocessedAudioData, maxValue, averageValue }
+  return { preprocessedAudioData, derivative, maxValue, averageValue }
 }
 
 type AudioSegment = {
   start: number
   end: number
   maxValue: number
+  maxDerivative: number
 }
 
 // sampling with sliding window
 export function detectArticulation(inputs: {
   preprocessedAudioData: Float32Array
+  derivative: Float32Array
   windowSize: number
   hopSize: number
   minFrames: number
 }) {
-  let { preprocessedAudioData, windowSize, hopSize, minFrames } = inputs
+  let { preprocessedAudioData, derivative, windowSize, hopSize, minFrames } =
+    inputs
 
   return multiScan()
 
@@ -309,9 +320,14 @@ export function detectArticulation(inputs: {
     })
     let upperThresholdValue = averageValue * 2
     let lowerThresholdValue = averageValue / 2
-    let threshold = lowerThresholdValue
-    let combinedSegments = combineContinuousSegments(segments, threshold)
-    combinedSegments = removeQuietSegments(combinedSegments, threshold)
+    let valueThreshold = lowerThresholdValue
+    let derivativeThreshold = 0.05
+    let combinedSegments = combineContinuousSegments(
+      segments,
+      valueThreshold,
+      derivativeThreshold,
+    )
+    combinedSegments = removeQuietSegments(combinedSegments, valueThreshold)
     mergeNearBySegments(combinedSegments)
     for (let segment of combinedSegments) {
       if (preprocessedAudioData[segment.start] == undefined) {
@@ -339,14 +355,19 @@ export function detectArticulation(inputs: {
       let end = start + windowSize
 
       let maxValue = 0
+      let maxDerivative = 0
       for (let i = start; i < end; i++) {
         let value = preprocessedAudioData[i]
+        let delta = Math.abs(derivative[i])
+        if (delta > maxDerivative) {
+          maxDerivative = delta
+        }
         if (value > maxValue) {
           maxValue = value
         }
         totalValue += value
       }
-      segments[i] = { start, end, maxValue }
+      segments[i] = { start, end, maxValue, maxDerivative }
     }
 
     let averageValue = totalValue / frameCount
@@ -357,17 +378,26 @@ export function detectArticulation(inputs: {
   // combine continuous segments with threshold
   function combineContinuousSegments(
     segments: AudioSegment[],
-    threshold: number,
+    valueThreshold: number,
+    derivativeThreshold: number,
   ) {
     let combinedSegments: AudioSegment[] = []
     let lastSegment: AudioSegment = { ...segments[0] }
     combinedSegments.push(lastSegment)
     for (let segment of segments) {
-      let lastSegmentActive = lastSegment.maxValue > threshold
-      let thisSegmentActive = segment.maxValue > threshold
+      let lastSegmentActive =
+        lastSegment.maxValue > valueThreshold ||
+        lastSegment.maxDerivative > derivativeThreshold
+      let thisSegmentActive =
+        segment.maxValue > valueThreshold ||
+        segment.maxDerivative > derivativeThreshold
       if (lastSegmentActive == thisSegmentActive) {
         lastSegment.end = segment.end
         lastSegment.maxValue = Math.max(lastSegment.maxValue, segment.maxValue)
+        lastSegment.maxDerivative = Math.max(
+          lastSegment.maxDerivative,
+          segment.maxDerivative,
+        )
       } else {
         lastSegment = { ...segment }
         combinedSegments.push(lastSegment)
@@ -469,7 +499,7 @@ export function analysisDDKByTimeDomain(inputs: {
 }) {
   let { audioData, windowSize, hopSize, minFrames } = inputs
 
-  let { preprocessedAudioData, maxValue, averageValue } =
+  let { preprocessedAudioData, derivative, maxValue, averageValue } =
     preprocessTimeDomainData(audioData)
 
   let upperThresholdValue = averageValue * 2
@@ -477,6 +507,7 @@ export function analysisDDKByTimeDomain(inputs: {
 
   let { segments, combinedSegments } = detectArticulation({
     preprocessedAudioData,
+    derivative,
     windowSize,
     hopSize,
     minFrames,
@@ -484,6 +515,7 @@ export function analysisDDKByTimeDomain(inputs: {
 
   return {
     preprocessedAudioData,
+    derivative,
     maxValue,
     averageValue,
     upperThresholdValue,
