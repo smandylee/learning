@@ -1406,7 +1406,12 @@ cameraControlBtn.addEventListener('click', () => {
   ) as HTMLCanvasElement
   let spectrogramContext = spectrogramCanvas.getContext('2d')!
 
-  timeDomainCanvas.onclick = event => {
+  timeDomainCanvas.onclick = seekProgress
+  spectrogramCanvas.onclick = seekProgress
+  deltaCanvas.onclick = markSegment
+  deltaCanvas.oncontextmenu = deleteSegment
+
+  function seekProgress(event: MouseEvent) {
     let rect = timeDomainCanvas.getBoundingClientRect()
     let progress = (event.clientX - rect.left) / rect.width
     audio.currentTime = progress * audio.duration
@@ -1417,8 +1422,109 @@ cameraControlBtn.addEventListener('click', () => {
     }
     startTimer()
   }
-  deltaCanvas.onclick = timeDomainCanvas.onclick
-  spectrogramCanvas.onclick = timeDomainCanvas.onclick
+
+  type MarkSegment = {
+    start_time: number
+    end_time: number
+    status: 'accurate' | 'inaccurate' | null
+  }
+  let markSegments: MarkSegment[] = []
+
+  let markStartTime: number | null = null
+
+  function markSegment(event: MouseEvent) {
+    let { time, segment } = lookupSegment(event)
+    if (!segment) {
+      if (markStartTime == null) {
+        markStartTime = time
+        return
+      } else {
+        if (time > markStartTime) {
+          segment = {
+            start_time: markStartTime,
+            end_time: time,
+            status: null,
+          }
+        } else {
+          segment = {
+            start_time: time,
+            end_time: markStartTime,
+            status: null,
+          }
+        }
+        markStartTime = null
+        markSegments.push(segment)
+      }
+    } else {
+      switch (segment.status) {
+        case 'accurate':
+          segment.status = 'inaccurate'
+          break
+        case null:
+        case 'inaccurate':
+          segment.status = 'accurate'
+          break
+      }
+    }
+    drawProgress()
+    playSegment(segment)
+  }
+
+  async function playSegment(segment: MarkSegment) {
+    audio.currentTime = segment.start_time
+    audio.playbackRate = audioSpeedSlider.valueAsNumber
+    audio.play()
+    // cancelAnimationFrame(timer)
+    // drawProgress()
+    let interval =
+      ((segment.end_time - segment.start_time) /
+        audioSpeedSlider.valueAsNumber) *
+      1000
+    console.log({ interval })
+    setTimeout(() => {
+      audio.pause()
+      // cancelAnimationFrame(timer)
+    }, interval)
+  }
+
+  function deleteSegment(event: MouseEvent) {
+    let { segment } = lookupSegment(event)
+    if (!segment) return
+    let index = markSegments.indexOf(segment)
+    markSegments.splice(index, 1)
+    drawProgress()
+    event.preventDefault()
+  }
+
+  function lookupSegment(event: MouseEvent) {
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    let time = progress * audio.duration
+    let segment = markSegments.find(
+      segment => segment.start_time <= time && segment.end_time >= time,
+    )
+    return { time, segment }
+  }
+
+  function draw_segment() {
+    deltaContext.putImageData(deltaImageData, 0, 0)
+    let progress = audio.currentTime / audio.duration
+    drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
+    for (let segment of markSegments) {
+      let left = (segment.start_time / audio.duration) * deltaCanvas.width
+      let right = (segment.end_time / audio.duration) * deltaCanvas.width
+      let width = right - left
+      let top = 0
+      let height = deltaCanvas.height
+      deltaContext.fillStyle =
+        segment.status == 'accurate'
+          ? '#00ff0055'
+          : segment.status == 'inaccurate'
+            ? '#ff000055'
+            : '#ffff0055'
+      deltaContext.fillRect(left, top, width, height)
+    }
+  }
 
   let chartContainer = timeDomainCanvas.parentElement!
 
@@ -1446,7 +1552,10 @@ cameraControlBtn.addEventListener('click', () => {
   chartWidthSlider.oninput = () => {
     updateChartWidth()
     clearTimeout(updateTimeDomainTimer)
-    updateTimeDomainTimer = setTimeout(() => initTimeDomainImageData(), 500)
+    updateTimeDomainTimer = setTimeout(() => {
+      initTimeDomainImageData()
+      drawProgress()
+    }, 500)
     drawProgress()
   }
 
@@ -1459,6 +1568,7 @@ cameraControlBtn.addEventListener('click', () => {
 
   function drawProgress() {
     draw_time_domain()
+    draw_segment()
     draw_spectrogram()
     let progress = audio.currentTime / audio.duration
     drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
