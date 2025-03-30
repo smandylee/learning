@@ -41,9 +41,14 @@ export async function detectJawLandmarks(
   faceLandmarker: FaceLandmarkerResult,
   src: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement,
   srcSize: { width: number; height: number },
+  options?: { skip_threshold?: boolean },
 ): Promise<JawLandmarkerResult> {
+  let conf = config
+  if (options?.skip_threshold) {
+    conf = { ...conf, confidence_threshold: 0 }
+  }
   let result = await detectBoxLandmarks(
-    config,
+    conf,
     jawModel,
     faceLandmarker,
     src,

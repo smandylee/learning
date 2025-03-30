@@ -1185,6 +1185,7 @@ cameraControlBtn.addEventListener('click', () => {
                     faceLandmarkerResult,
                     scoreImage,
                     canvas,
+                    { skip_threshold: true },
                   )
                 : {}
             let jawLandmarkerResult: JawLandmarkerResult = jawLandmarker
@@ -1193,6 +1194,7 @@ cameraControlBtn.addEventListener('click', () => {
                   faceLandmarkerResult,
                   scoreImage,
                   canvas,
+                  { skip_threshold: true },
                 )
               : {}
 
