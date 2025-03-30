@@ -1456,7 +1456,16 @@
             </table>
           </div>
           <div style="flex-grow: 1; overflow-x: auto">
-            <div id="checkDDKChartText"></div>
+            <div id="checkDDKChartText">
+              <span>
+                Detected
+                <span id="checkDDKChartText-detected">0</span> articulation(s)
+              </span>
+              |
+              <span>
+                Marked <span id="checkDDKChartText-marked">0</span> segment(s)
+              </span>
+            </div>
             <div style="width: 100%; overflow-x: auto">
               <canvas id="checkDDKTimeDomainCanvas"></canvas>
               <canvas id="checkDDKDeltaCanvas"></canvas>
@@ -1484,8 +1493,11 @@
               Right-click the 2nd chart segment to delete it.
             </div>
             <div class="check-ddk--hint">
-              Click the 3rd chart to indicate the starting time (of the 10
+              Click the 3rd chart to indicate the start/end time (of the 10
               seconds).
+            </div>
+            <div class="check-ddk--hint">
+              Remember to save the changes by clicking the "Save" button.
             </div>
           </div>
         </div>

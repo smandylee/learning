@@ -144,7 +144,12 @@ import {
   drawJawLandmarks,
   JawLandmarkerResult,
 } from './jaw-landmarker'
-import { getDDKActionList, getDDKSampleList, saveDDKSample } from './api/ddk'
+import {
+  getDDKActionList,
+  getDDKSampleList,
+  GetDDKSampleListOutput,
+  saveDDKSample,
+} from './api/ddk'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -1391,7 +1396,8 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--refresh-btn',
   ) as HTMLButtonElement
 
-  let chartText = querySelector('#checkDDKChartText') as HTMLDivElement
+  let chartText_detected = querySelector('#checkDDKChartText-detected')
+  let chartText_marked = querySelector('#checkDDKChartText-marked')
 
   let timeDomainCanvas = querySelector(
     '#checkDDKTimeDomainCanvas',
@@ -1407,9 +1413,13 @@ cameraControlBtn.addEventListener('click', () => {
   let spectrogramContext = spectrogramCanvas.getContext('2d')!
 
   timeDomainCanvas.onclick = seekProgress
-  spectrogramCanvas.onclick = seekProgress
   deltaCanvas.onclick = markSegment
   deltaCanvas.oncontextmenu = deleteSegment
+  spectrogramCanvas.onclick = markActionStartTime
+
+  let selectedSample: GetDDKSampleListOutput['samples'][number] | null = null
+  let ddkAnalysisResult: ReturnType<typeof analysisDDKByTimeDomain> | null =
+    null
 
   function seekProgress(event: MouseEvent) {
     let rect = timeDomainCanvas.getBoundingClientRect()
@@ -1428,12 +1438,12 @@ cameraControlBtn.addEventListener('click', () => {
     end_time: number
     status: 'accurate' | 'inaccurate' | null
   }
-  let markSegments: MarkSegment[] = []
 
   let markStartTime: number | null = null
 
   function markSegment(event: MouseEvent) {
-    let { time, segment } = lookupSegment(event)
+    if (!selectedSample) return
+    let { time, segment } = lookupSegment(event, selectedSample)
     if (!segment) {
       if (markStartTime == null) {
         markStartTime = time
@@ -1453,7 +1463,7 @@ cameraControlBtn.addEventListener('click', () => {
           }
         }
         markStartTime = null
-        markSegments.push(segment)
+        selectedSample.segments.push(segment)
       }
     } else {
       switch (segment.status) {
@@ -1467,6 +1477,7 @@ cameraControlBtn.addEventListener('click', () => {
       }
     }
     drawProgress()
+    updateSegmentText()
     playSegment(segment)
   }
 
@@ -1488,29 +1499,79 @@ cameraControlBtn.addEventListener('click', () => {
   }
 
   function deleteSegment(event: MouseEvent) {
-    let { segment } = lookupSegment(event)
+    if (!selectedSample) return
+    let { segment } = lookupSegment(event, selectedSample)
     if (!segment) return
-    let index = markSegments.indexOf(segment)
-    markSegments.splice(index, 1)
+    let index = selectedSample.segments.indexOf(segment)
+    selectedSample.segments.splice(index, 1)
     drawProgress()
+    updateSegmentText()
     event.preventDefault()
   }
 
-  function lookupSegment(event: MouseEvent) {
+  function updateSegmentText() {
+    if (!selectedSample) {
+      chartText_detected.textContent =
+        ddkAnalysisResult?.combinedSegments.length.toString() ?? '-'
+      chartText_marked.textContent = '-'
+      return
+    }
+
+    // show auto detected segments
+    let start_time = selectedSample.action_start_time
+    let end_time = selectedSample.action_end_time
+    if (start_time && !end_time) {
+      end_time = start_time + actionTimeDuration
+    }
+    if (!start_time) {
+      start_time = 0
+      end_time = audio.duration
+    }
+    if (!ddkAnalysisResult) {
+      chartText_detected.textContent = '-'
+    } else {
+      let n = 0
+      for (let segment of ddkAnalysisResult.combinedSegments) {
+        let total =
+          ddkAnalysisResult.segments[ddkAnalysisResult.segments.length - 1].end
+        let start = (segment.start / total) * audio.duration
+        let end = (segment.end / total) * audio.duration
+        if ((start >= start_time! && end <= end_time!) || !start_time) {
+          n++
+        }
+      }
+      chartText_detected.textContent = `${n}`
+    }
+
+    // show manually marked segments
+    {
+      let n = selectedSample.segments.length
+      let i = selectedSample.segments.filter(
+        segment => segment.status != null,
+      ).length
+      chartText_marked.textContent = `${i}/${n}`
+    }
+  }
+
+  function lookupSegment(
+    event: MouseEvent,
+    sample: GetDDKSampleListOutput['samples'][number],
+  ) {
     let rect = timeDomainCanvas.getBoundingClientRect()
     let progress = (event.clientX - rect.left) / rect.width
     let time = progress * audio.duration
-    let segment = markSegments.find(
+    let segment = sample.segments.find(
       segment => segment.start_time <= time && segment.end_time >= time,
     )
     return { time, segment }
   }
 
   function draw_segment() {
+    if (!selectedSample) return
     deltaContext.putImageData(deltaImageData, 0, 0)
     let progress = audio.currentTime / audio.duration
     drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
-    for (let segment of markSegments) {
+    for (let segment of selectedSample.segments) {
       let left = (segment.start_time / audio.duration) * deltaCanvas.width
       let right = (segment.end_time / audio.duration) * deltaCanvas.width
       let width = right - left
@@ -1524,6 +1585,61 @@ cameraControlBtn.addEventListener('click', () => {
             : '#ffff0055'
       deltaContext.fillRect(left, top, width, height)
     }
+  }
+
+  let actionTimeDuration = 10
+
+  function markActionStartTime(event: MouseEvent) {
+    if (!selectedSample) return
+    let rect = spectrogramCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    let time = progress * audio.duration
+    if (selectedSample.action_start_time == null) {
+      selectedSample.action_start_time = time
+    } else if (
+      selectedSample.action_end_time == null &&
+      time > selectedSample.action_start_time
+    ) {
+      selectedSample.action_end_time = time
+    } else {
+      selectedSample.action_start_time = time
+      selectedSample.action_end_time = null
+    }
+    drawProgress()
+  }
+
+  function drawActionStartTime() {
+    if (!selectedSample) return
+    if (selectedSample.action_start_time == null) return
+
+    let start = 0
+    let end = selectedSample.action_start_time / audio.duration
+    drawDimRegion(timeDomainCanvas, timeDomainContext, start, end)
+    drawDimRegion(deltaCanvas, deltaContext, start, end)
+    drawDimRegion(spectrogramCanvas, spectrogramContext, start, end)
+
+    start =
+      (selectedSample.action_end_time ??
+        selectedSample.action_start_time + actionTimeDuration) / audio.duration
+    end = 1
+    drawDimRegion(timeDomainCanvas, timeDomainContext, start, end)
+    drawDimRegion(deltaCanvas, deltaContext, start, end)
+    drawDimRegion(spectrogramCanvas, spectrogramContext, start, end)
+  }
+
+  function drawDimRegion(
+    canvas: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    start: number,
+    end: number,
+  ) {
+    let left = start * canvas.width
+    let right = end * canvas.width
+    let width = right - left
+    let top = 0
+    let height = canvas.height
+    context.fillStyle = '#00000055'
+    context.fillRect(left, top, width, height)
   }
 
   let chartContainer = timeDomainCanvas.parentElement!
@@ -1574,6 +1690,8 @@ cameraControlBtn.addEventListener('click', () => {
     drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
     drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
     drawProgressOnCanvas(spectrogramCanvas, spectrogramContext, progress)
+    drawActionStartTime()
+    updateSegmentText()
     let rect = chartContainer.getBoundingClientRect()
     let scrollLeft = chartContainer.scrollWidth * progress - rect.width / 2
     if (scrollLeft < 0) {
@@ -1627,6 +1745,12 @@ cameraControlBtn.addEventListener('click', () => {
     let windowSize = 0.002 / frameDuration // 32
     let hopSize = windowSize / 4 // 8
     let minFrames = 0.075 / frameDuration // 1200
+    ddkAnalysisResult = analysisDDKByTimeDomain({
+      audioData,
+      windowSize,
+      hopSize,
+      minFrames,
+    })
     let {
       preprocessedAudioData,
       derivative,
@@ -1638,12 +1762,7 @@ cameraControlBtn.addEventListener('click', () => {
       lowerThresholdValue,
       segments,
       combinedSegments,
-    } = analysisDDKByTimeDomain({
-      audioData,
-      windowSize,
-      hopSize,
-      minFrames,
-    })
+    } = ddkAnalysisResult
     let n = preprocessedAudioData.length
 
     let rect = timeDomainCanvas.getBoundingClientRect()
@@ -1731,29 +1850,58 @@ cameraControlBtn.addEventListener('click', () => {
       deltaContext.fillRect(left, top, width, height)
     }
 
-    chartText.innerText = `Detected ${combinedSegments.length} articulation(s)`
-
     // draw DDK lines
-    drawHorizontalLine(timeDomainContext, upperThresholdValue, '#0000ffaa')
-    drawHorizontalLine(timeDomainContext, averageValue, '#ff0000aa')
-    drawHorizontalLine(timeDomainContext, lowerThresholdValue, '#ff00ffaa')
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      upperThresholdValue,
+      '#0000ffaa',
+    )
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      averageValue,
+      '#ff0000aa',
+    )
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      lowerThresholdValue,
+      '#ff00ffaa',
+    )
 
     // draw delta lines
-    drawHorizontalLine(deltaContext, averageDerivative * 2, '#0000ffaa')
-    drawHorizontalLine(deltaContext, averageDerivative, '#ff0000aa')
-    drawHorizontalLine(deltaContext, averageDerivative / 2, '#ff00ffaa')
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative * 2,
+      '#0000ffaa',
+    )
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative,
+      '#ff0000aa',
+    )
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative / 2,
+      '#ff00ffaa',
+    )
 
     function drawHorizontalLine(
+      canvas: HTMLCanvasElement,
       context: CanvasRenderingContext2D,
       value: number,
       color: string,
     ) {
       let left = 0
-      let width = timeDomainCanvas.width
-      let top = Math.floor((1 - value / maxValue) * timeDomainCanvas.height)
+      let width = canvas.width
+      let top = Math.floor((1 - value / maxValue) * canvas.height)
       let height = 1
-      timeDomainContext.fillStyle = color
-      timeDomainContext.fillRect(left, top, width, height)
+      context.fillStyle = color
+      context.fillRect(left, top, width, height)
     }
 
     timeDomainImageData = timeDomainContext.getImageData(
@@ -1915,7 +2063,6 @@ cameraControlBtn.addEventListener('click', () => {
             return +value || null
           }
 
-          // TODO save to server
           saveButton.onclick = async () => {
             if (!checker.value) {
               showError({
@@ -1932,6 +2079,9 @@ cameraControlBtn.addEventListener('click', () => {
                   total_times: toNumber(totalTimes.value),
                   correct_times: toNumber(correctTimes.value),
                   checker: checker.value,
+                  action_start_time: sample.action_start_time,
+                  action_end_time: sample.action_end_time,
+                  segments: sample.segments,
                 },
               })
               setButtonText(saveButton, 'Saved')
@@ -1942,6 +2092,9 @@ cameraControlBtn.addEventListener('click', () => {
 
           playButton.onclick = async () => {
             abortController.abort()
+            markStartTime = null
+            selectedSample = sample
+            updateSegmentText()
 
             for (let eachRow of row.parentElement!.children) {
               eachRow.classList.remove('active')

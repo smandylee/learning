@@ -123,6 +123,17 @@ action_sample_id integer FK >0- action_sample.id
 total_times integer NULL
 correct_times integer NULL
 checker text NULL
+action_start_time real NULL
+action_end_time real NULL
+
+
+ddk_segment
+-----------
+id integer PK
+ddk_sample_score_id integer FK >0- ddk_sample_score.id
+start_time real
+end_time real
+status enum('accurate','inaccurate') NULL
 
 
 action_sample_no_score

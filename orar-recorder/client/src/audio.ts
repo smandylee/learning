@@ -320,6 +320,7 @@ export function detectArticulation(inputs: {
     //     combinedSegments.splice(i, 1, ...newScanResult.combinedSegments)
     //   }
     // }
+    combinedSegments = removeShortSegments(combinedSegments)
     shiftSegments(combinedSegments)
     console.log(lastScanResult)
     return lastScanResult
@@ -471,6 +472,13 @@ export function detectArticulation(inputs: {
   }
 
   function expandToLastSegment() {}
+
+  // remove segments that are too short
+  function removeShortSegments(combinedSegments: AudioSegment[]) {
+    return combinedSegments.filter(
+      segment => segment.end - segment.start > minFrames,
+    )
+  }
 
   // adjust to start with some buffer, and stop after peak
   function shiftSegments(combinedSegments: AudioSegment[]) {
