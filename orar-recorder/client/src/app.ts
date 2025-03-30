@@ -1439,7 +1439,7 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--chart-width-value',
   ) as HTMLSpanElement
   chartWidthSlider.value = '100'
-  chartWidthSlider.value = '4600' // for debugging by comparing w/wo merging segments
+  // chartWidthSlider.value = '4600' // for debugging by comparing w/wo merging segments
   updateChartWidth()
 
   function updateChartWidth() {
@@ -1563,15 +1563,28 @@ cameraControlBtn.addEventListener('click', () => {
       timeDomainContext.fillStyle = i % 2 == 0 ? '#55ff0022' : '#00ff5522'
       timeDomainContext.fillRect(left, top, width, height)
 
-      let value = segment.maxValue / maxValue
-      top = Math.floor(
-        (1 - value) * timeDomainCanvas.height - timeDomainCanvas.height * 0.1,
-      )
-      if (top < 0) top = 0
-      height = 3
-      width = (minFrames / n) * timeDomainCanvas.width
-      timeDomainContext.fillStyle = '#ff00ff55'
-      timeDomainContext.fillRect(left, top, width, height)
+      {
+        let total = 0
+        let max = 0
+        for (let i = segment.start; i < segment.end; i++) {
+          let value = preprocessedAudioData[i]
+          total += value
+          if (value > max) {
+            max = value
+          }
+        }
+        let average = total / (segment.end - segment.start)
+        top = Math.floor((1 - average) * timeDomainCanvas.height)
+        height = timeDomainCanvas.height * 0.1
+        top -= height / 2
+        timeDomainContext.fillStyle = '#ff00ff55'
+        timeDomainContext.fillRect(left, top, width, height)
+
+        top = Math.floor((1 - max) * timeDomainCanvas.height)
+        top -= height / 2
+        timeDomainContext.fillStyle = '#ff000055'
+        timeDomainContext.fillRect(left, top, width, height)
+      }
     }
 
     // draw time domain (absolute amplitude)

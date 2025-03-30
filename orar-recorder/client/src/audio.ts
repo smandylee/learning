@@ -273,39 +273,96 @@ export function detectArticulation(inputs: {
   preprocessedAudioData: Float32Array
   windowSize: number
   hopSize: number
-  threshold: number
   minFrames: number
 }) {
-  let { preprocessedAudioData, windowSize, hopSize, threshold, minFrames } =
-    inputs
+  let { preprocessedAudioData, windowSize, hopSize, minFrames } = inputs
 
-  let segmentCount =
-    Math.floor((preprocessedAudioData.length - windowSize) / hopSize) + 1
+  return multiScan()
 
-  let segments = new Array<AudioSegment>(segmentCount)
+  function multiScan() {
+    let lastScanResult = singleScan({
+      start: 0,
+      end: preprocessedAudioData.length,
+    })
+    let combinedSegments = lastScanResult.combinedSegments
+    // for (let i = 0; i < combinedSegments.length; i++) {
+    //   let segment = combinedSegments[i]
+    //   let newScanResult = singleScan({
+    //     start: segment.start,
+    //     end: segment.end,
+    //   })
+    //   if (newScanResult.combinedSegments.length > 1) {
+    //     // further break down
+    //     combinedSegments.splice(i, 1, ...newScanResult.combinedSegments)
+    //   }
+    // }
+    shiftSegments(combinedSegments)
+    console.log(lastScanResult)
+    return lastScanResult
+  }
 
-  // scan with sliding window
-  for (let i = 0; i < segmentCount; i++) {
-    let start = i * hopSize
-    let end = start + windowSize
-
-    let maxValue = 0
-    for (let i = start; i < end; i++) {
-      let value = preprocessedAudioData[i]
-      if (value > maxValue) {
-        maxValue = value
+  // scan the segment once, may produce segment with multiple articulations
+  function singleScan(options: { start: number; end: number }) {
+    let { segments, averageValue } = segmentBySlidingWindow({
+      start: options.start,
+      end: options.end,
+    })
+    let upperThresholdValue = averageValue * 2
+    let lowerThresholdValue = averageValue / 2
+    let threshold = lowerThresholdValue
+    let combinedSegments = combineContinuousSegments(segments, threshold)
+    combinedSegments = removeQuietSegments(combinedSegments, threshold)
+    mergeNearBySegments(combinedSegments)
+    for (let segment of combinedSegments) {
+      if (preprocessedAudioData[segment.start] == undefined) {
+        debugger
       }
     }
-    segments[i] = { start, end, maxValue }
+    return { segments, combinedSegments }
+  }
+
+  // scan with sliding window
+  function segmentBySlidingWindow(options: { start: number; end: number }) {
+    let { start, end } = options
+
+    let frameCount = end - start
+    let segmentCount = Math.floor((frameCount - windowSize) / hopSize) + 1
+
+    let totalValue = 0
+
+    let segments = new Array<AudioSegment>(segmentCount)
+    for (let i = 0; i < segmentCount; i++) {
+      let start = options.start + i * hopSize
+      if (!Number.isInteger(start)) {
+        debugger
+      }
+      let end = start + windowSize
+
+      let maxValue = 0
+      for (let i = start; i < end; i++) {
+        let value = preprocessedAudioData[i]
+        if (value > maxValue) {
+          maxValue = value
+        }
+        totalValue += value
+      }
+      segments[i] = { start, end, maxValue }
+    }
+
+    let averageValue = totalValue / frameCount
+
+    return { segments, averageValue }
   }
 
   // combine continuous segments with threshold
-  let combinedSegments: AudioSegment[] = []
-  {
+  function combineContinuousSegments(
+    segments: AudioSegment[],
+    threshold: number,
+  ) {
+    let combinedSegments: AudioSegment[] = []
     let lastSegment: AudioSegment = { ...segments[0] }
     combinedSegments.push(lastSegment)
-    for (let i = 1; i < segmentCount; i++) {
-      let segment = segments[i]
+    for (let segment of segments) {
       let lastSegmentActive = lastSegment.maxValue > threshold
       let thisSegmentActive = segment.maxValue > threshold
       if (lastSegmentActive == thisSegmentActive) {
@@ -316,15 +373,19 @@ export function detectArticulation(inputs: {
         combinedSegments.push(lastSegment)
       }
     }
+    return combinedSegments
   }
 
   // remove segments being too quiet
-  combinedSegments = combinedSegments.filter(
-    segment => segment.maxValue > threshold,
-  )
+  function removeQuietSegments(
+    combinedSegments: AudioSegment[],
+    threshold: number,
+  ) {
+    return combinedSegments.filter(segment => segment.maxValue > threshold)
+  }
 
   // merge nearby segments
-  function mergeSegments() {
+  function mergeNearBySegments(combinedSegments: AudioSegment[]) {
     let gapThreshold = minFrames
     for (;;) {
       let pairs = []
@@ -363,37 +424,41 @@ export function detectArticulation(inputs: {
       combinedSegments.splice(index, 1)
     }
   }
-  mergeSegments()
+
+  function expandToLastSegment() {}
 
   // adjust to start with some buffer, and stop after peak
-  for (let segment of combinedSegments) {
-    let duration = segment.end - segment.start
-    let total = 0
-    let acc = 0
-    for (let i = segment.start; i < segment.end; i++) {
-      let value = preprocessedAudioData[i]
-      acc += i * value
-      total += value
+  function shiftSegments(combinedSegments: AudioSegment[]) {
+    for (let segment of combinedSegments) {
+      let duration = segment.end - segment.start
+      let total = 0
+      let acc = 0
+      for (let i = segment.start; i < segment.end; i++) {
+        let value = preprocessedAudioData[i]
+        acc += i * value
+        total += value
+      }
+      let centerOfMass = acc / total
+
+      let startDuration = centerOfMass - segment.start
+      let endDuration = segment.end - centerOfMass
+
+      startDuration *= 1.1
+      endDuration *= 0.2
+
+      // startDuration = 10
+      // endDuration = 10
+
+      segment.start = clip(centerOfMass - startDuration)
+      segment.end = clip(centerOfMass + endDuration)
     }
-    let centerOfMass = acc / total
-
-    let startDuration = centerOfMass - segment.start
-    let endDuration = segment.end - centerOfMass
-
-    startDuration *= 1.1
-    endDuration *= 0.2
-
-    // startDuration = 10
-    // endDuration = 10
-
-    segment.start = Math.max(0, centerOfMass - startDuration)
-    segment.end = Math.min(
-      preprocessedAudioData.length,
-      centerOfMass + endDuration,
-    )
   }
 
-  return { segments, combinedSegments }
+  function clip(value: number) {
+    value = Math.round(value)
+    if (value < 0) return 0
+    return Math.min(preprocessedAudioData.length, value)
+  }
 }
 
 export function analysisDDKByTimeDomain(inputs: {
@@ -414,7 +479,6 @@ export function analysisDDKByTimeDomain(inputs: {
     preprocessedAudioData,
     windowSize,
     hopSize,
-    threshold: lowerThresholdValue,
     minFrames,
   })
 
