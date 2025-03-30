@@ -33,6 +33,7 @@ import {
   JawLandmarkerResult,
 } from './jaw-landmarker'
 import { Random } from '@beenotung/tslib/random.js'
+import { SECOND } from '@beenotung/tslib/time.js'
 
 // Rice game styles
 const riceGameStyles = document.createElement('style')
@@ -1457,6 +1458,8 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 }
 
                 // 定时移除米粒
+                // TODO also reduce the difficulty in next round
+                let tongueGameTimeoutInterval = 5 * SECOND
                 setTimeout(() => {
                   if (
                     gameState.currentRice &&
@@ -1467,7 +1470,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
                     )
                     gameState.currentRice = null
                   }
-                }, 5000)
+                }, tongueGameTimeoutInterval)
               }
             }
           }
