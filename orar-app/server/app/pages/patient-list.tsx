@@ -427,7 +427,7 @@ function Main(attrs: {}, context: Context) {
         <Locale
           en="Import / Export Service User Data"
           zh_hk="匯入/匯出服務使用者數據"
-          zh_cn="匯入/匯出服務使用者數據"
+          zh_cn="导入/导出服務使用者數據"
         />
       </h2>
       <ion-button onclick="downloadImportTemplate()">
@@ -436,15 +436,15 @@ function Main(attrs: {}, context: Context) {
       <ion-button onclick="importPatientData()">
         <Locale
           en="Import Service User Data"
-          zh_hk="導入服務使用者數據"
-          zh_cn="導入服務使用者數據"
+          zh_hk="匯入服務使用者數據"
+          zh_cn="导入服務使用者數據"
         />
       </ion-button>
       <ion-button onclick="exportPatientData()">
         <Locale
           en="Export Service User Data"
-          zh_hk="導出服務使用者數據"
-          zh_cn="導出服務使用者數據"
+          zh_hk="匯出服務使用者數據"
+          zh_cn="导出服務使用者數據"
         />
       </ion-button>
     </>
