@@ -14,7 +14,7 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { email, object, string, values } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
-import { Locale } from '../components/locale.js'
+import { Locale, Title } from '../components/locale.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -28,9 +28,10 @@ import { toRouteUrl } from '../../url.js'
 import { Script } from '../components/script.js'
 import { array } from 'cast.ts'
 import { Router } from 'express'
-
-let pageTitle = 'Patients'
-let addPageTitle = 'Add Patient'
+import {
+  manageServiceUserListTitle,
+  serviceUserListTitle,
+} from '../components/wording.js'
 
 let style = Style(/* css */ `
 #PatientList {
@@ -349,7 +350,7 @@ let page = (
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title role="heading" aria-level="1">
-          {<Locale en="Service Users" zh_hk="服務使用者" zh_cn="服务使用者" />}
+          {manageServiceUserListTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
@@ -463,7 +464,7 @@ function AddPageContent(attrs: {}, context: Context) {
 `)}
       <ion-header>
         <ion-toolbar>
-          <IonBackButton href="/patient-list" backText={pageTitle} />
+          <IonBackButton href="/patient-list" backText={serviceUserListTitle} />
           <ion-title role="heading" aria-level="1">
             {
               <Locale
@@ -1006,13 +1007,27 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
 
 let routes = {
   '/patient-list': {
-    title: title(pageTitle),
-    description: 'TODO',
+    title: (
+      <Title
+        t={<Locale en="Service Users" zh_hk="服務使用者" zh_cn="服务使用者" />}
+      />
+    ),
+    description: 'Manage service users by clinicians',
     node: page,
   },
   '/patient-list/add': {
-    title: title(addPageTitle),
-    description: 'TODO',
+    title: (
+      <Title
+        t={
+          <Locale
+            en="Add Service User"
+            zh_hk="新增服務使用者"
+            zh_cn="新增服务使用者"
+          />
+        }
+      />
+    ),
+    description: 'Create ',
     node: <AddPage />,
     streaming: false,
   },
@@ -1030,13 +1045,13 @@ let routes = {
   },
   '/api/import-patients': {
     title: apiEndpointTitle,
-    description: 'Import patients from CSV',
+    description: 'Import service users from CSV',
     node: <ImportPatients />,
     streaming: false,
   },
   '/api/export-patients': {
     title: apiEndpointTitle,
-    description: 'Export patients to CSV',
+    description: 'Export service users to CSV',
     node: <ExportPatients />,
     streaming: false,
   },

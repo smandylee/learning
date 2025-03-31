@@ -68,7 +68,7 @@ function TrainList(attrs: {}, context: DynamicContext) {
               href={`/diagnose-list?patient=${patient_id}`}
               backText={
                 <Locale
-                  en="Patients"
+                  en="Service User Profile"
                   zh_hk="服務使用者資料"
                   zh_cn="服务使用者资料"
                 />

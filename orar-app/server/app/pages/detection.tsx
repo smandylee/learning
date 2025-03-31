@@ -32,6 +32,7 @@ import { EarlyTerminate, MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
+import { manageServiceUserListTitle } from '../components/wording.js'
 
 let dev = env.MODE === 'dev'
 
@@ -322,7 +323,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     return (
       <Page id="detection" title={title}>
         <p class="error">Patient not found</p>
-        <BackToLink title="Patient List" href="/patient-list" />
+        <BackToLink title={manageServiceUserListTitle} href="/patient-list" />
       </Page>
     )
   }

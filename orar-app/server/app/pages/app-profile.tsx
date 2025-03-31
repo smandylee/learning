@@ -38,6 +38,7 @@ import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
+import { serviceUserListTitle } from '../components/wording.js'
 
 let dev = env.MODE === 'dev'
 
@@ -87,13 +88,7 @@ function Header(attrs: { title: string }, context: DynamicContext) {
         {id ? (
           <IonBackButton
             href="/patient-list"
-            backText={
-              <Locale
-                en="Service User List"
-                zh_hk="服務使用者列表"
-                zh_cn="服务使用者列表"
-              />
-            }
+            backText={serviceUserListTitle}
             color="light"
           />
         ) : null}
@@ -137,16 +132,7 @@ function PatientProfile(
             zh_cn={`找不到服务使用者 #${patient_id} 。`}
           />
         </p>
-        <BackToLink
-          title={
-            <Locale
-              en="Service User List"
-              zh_hk="服務使用者列表"
-              zh_cn="服务使用者列表"
-            />
-          }
-          href="/patient-list"
-        />
+        <BackToLink title={serviceUserListTitle} href="/patient-list" />
       </div>
     )
   }

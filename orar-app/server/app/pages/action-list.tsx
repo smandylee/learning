@@ -30,6 +30,12 @@ import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { DAY } from '@beenotung/tslib/time.js'
+import {
+  manageServiceUserListTitle,
+  NotFoundServiceUserText,
+  NotFoundText,
+  serviceUserListTitle,
+} from '../components/wording.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -632,8 +638,10 @@ function Main(
   if (!patient) {
     return (
       <div>
-        <p class="error">Patient not found.</p>
-        <BackToLink title="Patient List" href="/patient-list" />
+        <p class="error">
+          <NotFoundServiceUserText />
+        </p>
+        <BackToLink title={manageServiceUserListTitle} href="/patient-list" />
       </div>
     )
   }
