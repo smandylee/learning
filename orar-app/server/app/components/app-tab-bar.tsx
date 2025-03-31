@@ -11,7 +11,9 @@ let clinician_tabs = (
       {
         tab: 'patients',
         icon: 'happy',
-        label: <Locale en="Patients" zh_hk="病人" zh_cn="病人" />,
+        label: (
+          <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />
+        ),
         href: '/patient-list',
       },
       {

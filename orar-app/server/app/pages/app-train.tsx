@@ -204,7 +204,11 @@ function TrainingPage(
               href={profileUrl({ id: patient.id! })}
               color="light"
               backText={Locale(
-                { en: 'Patient Profile', zh_hk: '病人資料', zh_cn: '病人资料' },
+                {
+                  en: 'Service User Profile',
+                  zh_hk: '服務使用者資料',
+                  zh_cn: '服务使用者资料',
+                },
                 context,
               )}
             />

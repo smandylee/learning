@@ -197,7 +197,13 @@ function ActionListPage(
           {role === 'clinician' ? (
             <IonBackButton
               href={`/app/profile?id=${patient_id}`}
-              backText={<Locale en="Patient" zh_hk="病人" zh_cn="病人" />}
+              backText={
+                <Locale
+                  en="Service User"
+                  zh_hk="服務使用者"
+                  zh_cn="服务使用者"
+                />
+              }
             />
           ) : (
             <IonBackButton

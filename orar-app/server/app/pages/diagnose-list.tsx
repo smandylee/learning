@@ -108,7 +108,11 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             <IonBackButton
               href={`/app/profile?id=${patient_id}`}
               backText={
-                <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
+                <Locale
+                  en="Service User"
+                  zh_hk="服務使用者"
+                  zh_cn="服务使用者"
+                />
               }
             />
           )}
