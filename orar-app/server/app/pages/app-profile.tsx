@@ -519,7 +519,7 @@ function Main(attrs: {}, context: DynamicContext) {
           <Locale
             en="Only clinicians can view service user profiles."
             zh_hk="只有治療師可以查看服務使用者資料。"
-            zh_cn="只有临床医生可以查看服务使用者资料。"
+            zh_cn="只有治疗师可以查看服务使用者资料。"
           />
         </p>
         <IonButton url="/logout">
@@ -540,7 +540,7 @@ function Main(attrs: {}, context: DynamicContext) {
         <Locale
           en="This is page is only for clinicians and service users."
           zh_hk="此頁只供治療師及服務使用者使用。"
-          zh_cn="此页只供临床医生及服务使用者使用。"
+          zh_cn="此页只供治疗师及服务使用者使用。"
         />
       </p>
       <IonButton url="/logout">

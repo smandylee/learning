@@ -259,7 +259,7 @@ function importPatientData() {
 }
 
 function exportPatientData() {
-  // 获取当前临床医生的所有服務使用者数据
+  // 获取当前治疗师的所有服務使用者数据
   fetch('/api/export-patients', {
     method: 'POST',
     headers: {
