@@ -382,7 +382,7 @@ function saveEndVitalSigns() {
         form.innerHTML = formContent;
         
         // 直接跳转到训练页面
-        window.location.href = \`/app/train\${patientId ? \`?patient=\${patientId}\` : ''}\`;
+        window.location.href = '/app/train' + (patientId ? "?patient=" + patientId : '');
       }, 200);
     } else {
       countdownElement.textContent = countdown.toString();
@@ -413,7 +413,7 @@ function skipEndVitalSigns() {
   }
   
   // 直接跳转到训练页面
-  window.location.href = \`/app/train\${patientId ? \`?patient=\${patientId}\` : ''}\`;
+  window.location.href = '/app/train' + (patientId ? '?patient=' + patientId : '');
 }
 `)
 
