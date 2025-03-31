@@ -177,21 +177,6 @@ function formatDuration(duration: number) {
   )
 }
 
-let select_training_score = db.prepare<
-  { patient_id: number },
-  { submit_time: number; score: number; action_id: number }
->(/* sql */ `
-select
-  submit_time
-, (score - action.min_score) / (action.max_score - action.min_score) as score
-, action_id
-from action_perform
-inner join action on action.id = action_perform.action_id
-where patient_id = :patient_id
-  and action_perform.is_training = 1
-order by submit_time asc
-`)
-
 // 修改每日训练次数统计查询，添加按动作分组的临时表查询
 let select_daily_train_count = db.prepare<
   { patient_id: number },
@@ -409,6 +394,7 @@ function HomePage(attrs: { title: string }, context: Context) {
   let role = getAuthUserRole(context)
   let isPatient = role === 'patient'
 
+  // TODO support historical version of training plan
   // 获取病人所有的训练计划
   let training_plans = filter(proxy.training_plan, { patient_id })
 
@@ -452,35 +438,6 @@ function HomePage(attrs: { title: string }, context: Context) {
       count => (count / daily_required_count) * 100,
     )
   }
-
-  // 保留原有的评分数据以备将来可能需要
-  let rows = select_training_score.all({
-    patient_id,
-  })
-  type Score = { date: string; values: number[]; time: number }
-  let scores: Score[] = []
-  for (let row of rows) {
-    let date = new TimezoneDate(row.submit_time)
-    date.timezone = +8
-    let y = date.getFullYear()
-    let m = date.getMonth() + 1
-    let d = date.getDate()
-    let dateStr = `${m}-${d}`
-
-    let score = scores.find(score => score.date == dateStr)
-    if (score) {
-      score.values.push(row.score)
-    } else {
-      scores.push({
-        date: dateStr,
-        values: [row.score],
-        time: row.submit_time,
-      })
-    }
-  }
-  scores.sort((a, b) => a.time - b.time)
-  let score_labels = scores.map(score => score.date)
-  let score_values = scores.map(score => average(score.values) * 100)
 
   // 计算达标周数
   let compliantWeeksCount = calculateComplianceWeeks(patient_id)
@@ -609,18 +566,6 @@ function HomePage(attrs: { title: string }, context: Context) {
                         {
                           label: Locale(
                             {
-                              en: 'Daily Training Count',
-                              zh_hk: '每日訓練次數',
-                              zh_cn: '每日训练次数',
-                            },
-                            context,
-                          ),
-                          data: train_values,
-                          borderColor: '#3880ff',
-                        },
-                        {
-                          label: Locale(
-                            {
                               en: 'Completion Rate (%)',
                               zh_hk: '完成率 (%)',
                               zh_cn: '完成率 (%)',
@@ -628,8 +573,6 @@ function HomePage(attrs: { title: string }, context: Context) {
                             context,
                           ),
                           data: completion_rate_values,
-                          borderColor: '#ff3860',
-                          backgroundColor: 'rgba(255, 56, 96, 0.1)',
                         },
                       ]}
                       data_labels={train_labels}
