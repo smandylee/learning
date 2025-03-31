@@ -147,6 +147,50 @@ ion-accordion[value="edit-training-plan"] {
 .daily-chart canvas {
   max-height: 100%;
 }
+
+.training-status-list .item-label {
+  font-weight: bold;
+  flex: 2;
+}
+
+.training-status-list .daily-status,
+.training-status-list .weekly-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+}
+
+.training-status-list ion-icon {
+  font-size: 1.5rem;
+}
+
+.training-status-list .completed {
+  color: var(--ion-color-success);
+}
+
+.training-status-list .incomplete {
+  color: var(--ion-color-danger);
+}
+
+.training-status-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ion-border-color);
+  background: var(--ion-item-background);
+}
+
+.training-status-header div {
+  flex: 1;
+  text-align: center;
+  font-weight: bold;
+}
+
+.training-status-header div:first-child {
+  flex: 2;
+  text-align: left;
+}
 `)
 
 let script = Script(/* js */ `
@@ -924,6 +968,101 @@ function Main(
           )
         })()}
       </ion-card>
+
+      {/* 训练状态列表 */}
+      {type === 'training' ? (
+        <ion-list data-patient-id={patient_id} class="training-status-list">
+          <ion-list-header>
+            <Locale en="Training Status" zh_hk="訓練狀態" zh_cn="训练状态" />
+          </ion-list-header>
+
+          <ion-card>
+            <div class="training-status-header">
+              <div>
+                <Locale en="Exercise" zh_hk="練習" zh_cn="练习" />
+              </div>
+              <div>
+                <Locale en="Today" zh_hk="今日" zh_cn="今日" />
+              </div>
+              <div>
+                <Locale en="Weekly" zh_hk="本週" zh_cn="本周" />
+              </div>
+            </div>
+            {(() => {
+              return mapArray(
+                actionPerforms,
+                ({ action_id, daily_perform_count, times_performed }) => {
+                  let train_plan = getTrainingPlan({
+                    patient_id,
+                    action_id,
+                  })
+
+                  if (!train_plan) return null
+
+                  let action = proxy.action[action_id]
+
+                  let dailyProgress = formatDailyProgress(
+                    {
+                      daily_perform_count,
+                      times_per_day: train_plan.times_per_day,
+                    },
+                    context,
+                  )
+
+                  let weeklyProgress = formatWeeklyProgress(
+                    {
+                      times_performed,
+                      days_per_week: train_plan.days_per_week,
+                      times_per_day: train_plan.times_per_day,
+                    },
+                    context,
+                  )
+
+                  return (
+                    <ion-item>
+                      <div class="item-label">
+                        <Locale
+                          en={action.name_en}
+                          zh_hk={action.name_zh_hk}
+                          zh_cn={action.name_zh_cn}
+                        />
+                      </div>
+                      <div class="daily-status">
+                        <ion-icon
+                          name={
+                            dailyProgress.daily_completed
+                              ? 'checkmark-circle'
+                              : 'close-circle'
+                          }
+                          class={
+                            dailyProgress.daily_completed
+                              ? 'completed'
+                              : 'incomplete'
+                          }
+                        ></ion-icon>
+                      </div>
+                      <div class="weekly-status">
+                        <ion-icon
+                          name={
+                            weeklyProgress.weekly_completed
+                              ? 'checkmark-circle'
+                              : 'close-circle'
+                          }
+                          class={
+                            weeklyProgress.weekly_completed
+                              ? 'completed'
+                              : 'incomplete'
+                          }
+                        ></ion-icon>
+                      </div>
+                    </ion-item>
+                  )
+                },
+              )
+            })()}
+          </ion-card>
+        </ion-list>
+      ) : null}
 
       {/* 显示生命体征数据 */}
       {type === 'training' ? (
