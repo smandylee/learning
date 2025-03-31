@@ -110,6 +110,17 @@ export type DdkSampleScore = {
   total_times: null | number
   correct_times: null | number
   checker: null | string
+  action_start_time: null | number
+  action_end_time: null | number
+}
+
+export type DdkSegment = {
+  id?: null | number
+  ddk_sample_score_id: number
+  ddk_sample_score?: DdkSampleScore
+  start_time: number
+  end_time: number
+  status: null | ('accurate' | 'inaccurate')
 }
 
 export type ActionSampleNoScore = {
@@ -468,6 +479,7 @@ export type DBProxy = {
   sampler: Sampler[]
   action_sample: ActionSample[]
   ddk_sample_score: DdkSampleScore[]
+  ddk_segment: DdkSegment[]
   action_sample_no_score: ActionSampleNoScore[]
   action_sample_score: ActionSampleScore[]
   action_sample_no_confidence: ActionSampleNoConfidence[]
@@ -535,6 +547,13 @@ export let proxy = proxySchema<DBProxy>({
     ddk_sample_score: [
       /* foreign references */
       ['action_sample', { field: 'action_sample_id', table: 'action_sample' }],
+    ],
+    ddk_segment: [
+      /* foreign references */
+      [
+        'ddk_sample_score',
+        { field: 'ddk_sample_score_id', table: 'ddk_sample_score' },
+      ],
     ],
     action_sample_no_score: [
       /* foreign references */

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'fs'
+import { existsSync, mkdirSync, renameSync } from 'fs'
 import { File } from './proxy'
 import { extname, join } from 'path'
 import { env } from './env'
@@ -24,17 +24,22 @@ export async function getVideoPath(fileRow: File) {
   if (env.NODE_ENV === 'development' && !existsSync(publicFilePath)) {
     // download video
     let url = `${env.REMOTE_ORIGIN}/uploads/sample/${filename}`
+    let tmpFile = publicFilePath + '.tmp'
     console.log()
     await downloadFileQueue.runTask(() =>
-      download_file(url, publicFilePath, progress => {
+      download_file(url, tmpFile, progress => {
         process.stdout.write(
           `\r  download video ${filename}: ${((progress.current / progress.total!) * 100).toFixed(2)}%`,
         )
-      }).catch((res: Response) => {
-        throw new Error(
-          `Failed to download file: ${url}, status: ${res.status}`,
-        )
-      }),
+      })
+        .then(() => {
+          renameSync(tmpFile, publicFilePath)
+        })
+        .catch((res: Response) => {
+          throw new Error(
+            `Failed to download file: ${url}, status: ${res.status}`,
+          )
+        }),
     )
     console.log()
   }

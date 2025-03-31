@@ -97,6 +97,7 @@ export type Line = {
   | {
       calc_lines(
         context: ActionContext,
+        context: ActionContext,
       ): [start: NormalizedLandmark, end: NormalizedLandmark][]
     }
 )
@@ -1126,7 +1127,7 @@ export const ActionFormula = {
   },
 
   tongue_left_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Left',
     description:
@@ -1173,7 +1174,7 @@ export const ActionFormula = {
   },
 
   tongue_right_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Right',
     description:
@@ -1220,7 +1221,7 @@ export const ActionFormula = {
   },
 
   tongue_up_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Up',
     description:
@@ -1264,7 +1265,7 @@ export const ActionFormula = {
   },
 
   tongue_down_t3: {
-    in_review: true,
+    in_review: false,
     version: 't3',
     action_name: 'Tongue Down',
     description:
@@ -1946,13 +1947,6 @@ export function drawActionFormula(
           lineWidth: 8 * (line.width ?? 1),
         },
       )
-      console.log('draw line', {
-        name: line.name,
-        line: connections.map(({ start, end }) => [
-          landmarks[start],
-          landmarks[end],
-        ]),
-      })
     }
 
     if ('calc_lines' in line) {
@@ -1974,10 +1968,6 @@ export function drawActionFormula(
           lineWidth: 8 * (line.width ?? 1),
         },
       )
-      console.log('draw line', {
-        name: line.name,
-        line: connections.map(({ start, end }) => [points[start], points[end]]),
-      })
     }
   }
 }

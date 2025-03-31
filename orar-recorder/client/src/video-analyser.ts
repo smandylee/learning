@@ -406,7 +406,7 @@ async function main(args: { drawingContext: DrawingContext }) {
 
   let formulas: ActionFormula[] = [
     /* jaw */
-    // ActionFormula.open_mouth_v5,
+    ActionFormula.open_mouth_v5,
 
     /* lip retraction */
     ActionFormula.lip_retraction_v4,

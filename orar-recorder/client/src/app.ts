@@ -54,7 +54,6 @@ import {
   saveSamplerD2Form,
   getSamplerD2Form,
   SaveSamplerD2FormInput,
-  getSamplerS1Status,
   getAllFormProgress,
 } from './api/sampler'
 import {
@@ -106,7 +105,6 @@ import { checkWord, CheckWordOutput, getWords } from './api/word'
 import './video-analyser'
 import './confidence-analyser'
 // import './audio-analyser'
-import { d2 } from 'cast.ts'
 import {
   deleteEMGSample,
   getsEMGTypes,
@@ -123,7 +121,6 @@ import {
   getTongueLandmarker,
 } from './singleton'
 import {
-  actionClassify,
   ActionContext,
   actionContextToPixelUnit,
   ActionFormula,
@@ -136,6 +133,7 @@ import {
   TongueLandmarkerResult,
 } from './tongue-landmarker'
 import {
+  analysisDDKByTimeDomain,
   decodeAudio,
   drawSpectrogram,
   getAudioProfile,
@@ -146,7 +144,12 @@ import {
   drawJawLandmarks,
   JawLandmarkerResult,
 } from './jaw-landmarker'
-import { getDDKActionList, getDDKSampleList, saveDDKSample } from './api/ddk'
+import {
+  getDDKActionList,
+  getDDKSampleList,
+  GetDDKSampleListOutput,
+  saveDDKSample,
+} from './api/ddk'
 
 let is_local = location.hostname.includes('localhost')
 let dev_formula_version = 't1'
@@ -1182,6 +1185,7 @@ cameraControlBtn.addEventListener('click', () => {
                     faceLandmarkerResult,
                     scoreImage,
                     canvas,
+                    { skip_threshold: true },
                   )
                 : {}
             let jawLandmarkerResult: JawLandmarkerResult = jawLandmarker
@@ -1190,6 +1194,7 @@ cameraControlBtn.addEventListener('click', () => {
                   faceLandmarkerResult,
                   scoreImage,
                   canvas,
+                  { skip_threshold: true },
                 )
               : {}
 
@@ -1393,19 +1398,262 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--refresh-btn',
   ) as HTMLButtonElement
 
+  let chartText_detected = querySelector('#checkDDKChartText-detected')
+  let chartText_marked = querySelector('#checkDDKChartText-marked')
+  let chartText_accurate = querySelector('#checkDDKChartText-accurate')
+
   let timeDomainCanvas = querySelector(
     '#checkDDKTimeDomainCanvas',
   ) as HTMLCanvasElement
   let timeDomainContext = timeDomainCanvas.getContext('2d')!
+
+  let deltaCanvas = querySelector('#checkDDKDeltaCanvas') as HTMLCanvasElement
+  let deltaContext = deltaCanvas.getContext('2d')!
 
   let spectrogramCanvas = querySelector(
     '#checkDDKSpectrogramCanvas',
   ) as HTMLCanvasElement
   let spectrogramContext = spectrogramCanvas.getContext('2d')!
 
+  timeDomainCanvas.onclick = seekProgress
+  deltaCanvas.onclick = markSegment
+  deltaCanvas.oncontextmenu = deleteSegment
+  spectrogramCanvas.onclick = markActionStartTime
+
+  let selectedSample: GetDDKSampleListOutput['samples'][number] | null = null
+  let ddkAnalysisResult: ReturnType<typeof analysisDDKByTimeDomain> | null =
+    null
+
+  function seekProgress(event: MouseEvent) {
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    audio.currentTime = progress * audio.duration
+    if (audio.paused) {
+      audio.play()
+    } else {
+      audio.pause()
+    }
+    startTimer()
+  }
+
+  type MarkSegment = {
+    start_time: number
+    end_time: number
+    status: 'accurate' | 'inaccurate' | null
+  }
+
+  let markStartTime: number | null = null
+
+  function markSegment(event: MouseEvent) {
+    if (!selectedSample) return
+    let { time, segment } = lookupSegment(event, selectedSample)
+    if (!segment) {
+      if (markStartTime == null) {
+        markStartTime = time
+        return
+      } else {
+        if (time > markStartTime) {
+          segment = {
+            start_time: markStartTime,
+            end_time: time,
+            status: null,
+          }
+        } else {
+          segment = {
+            start_time: time,
+            end_time: markStartTime,
+            status: null,
+          }
+        }
+        markStartTime = null
+        selectedSample.segments.push(segment)
+      }
+    } else {
+      switch (segment.status) {
+        case 'accurate':
+          segment.status = 'inaccurate'
+          break
+        case null:
+        case 'inaccurate':
+          segment.status = 'accurate'
+          break
+      }
+    }
+    drawProgress()
+    updateSegmentText()
+    playSegment(segment)
+  }
+
+  async function playSegment(segment: MarkSegment) {
+    audio.currentTime = segment.start_time
+    audio.playbackRate = audioSpeedSlider.valueAsNumber
+    audio.play()
+    // cancelAnimationFrame(timer)
+    // drawProgress()
+    let interval =
+      ((segment.end_time - segment.start_time) /
+        audioSpeedSlider.valueAsNumber) *
+      1000
+    console.log({ interval })
+    setTimeout(() => {
+      audio.pause()
+      // cancelAnimationFrame(timer)
+    }, interval)
+  }
+
+  function deleteSegment(event: MouseEvent) {
+    if (!selectedSample) return
+    let { segment } = lookupSegment(event, selectedSample)
+    if (!segment) return
+    let index = selectedSample.segments.indexOf(segment)
+    selectedSample.segments.splice(index, 1)
+    drawProgress()
+    updateSegmentText()
+    event.preventDefault()
+  }
+
+  function updateSegmentText() {
+    if (!selectedSample) {
+      chartText_detected.textContent =
+        ddkAnalysisResult?.combinedSegments.length.toString() ?? '-'
+      chartText_marked.textContent = '-'
+      return
+    }
+
+    // show auto detected segments
+    let start_time = selectedSample.action_start_time
+    let end_time = selectedSample.action_end_time
+    if (start_time && !end_time) {
+      end_time = start_time + actionTimeDuration
+    }
+    if (!start_time) {
+      start_time = 0
+      end_time = audio.duration
+    }
+    if (!ddkAnalysisResult) {
+      chartText_detected.textContent = '-'
+    } else {
+      let n = 0
+      for (let segment of ddkAnalysisResult.combinedSegments) {
+        let total =
+          ddkAnalysisResult.segments[ddkAnalysisResult.segments.length - 1].end
+        let start = (segment.start / total) * audio.duration
+        let end = (segment.end / total) * audio.duration
+        if ((start >= start_time! && end <= end_time!) || !start_time) {
+          n++
+        }
+      }
+      chartText_detected.textContent = `${n}`
+    }
+
+    // show manually marked segments
+    {
+      let n = selectedSample.segments.length
+      let i = selectedSample.segments.filter(
+        segment => segment.status != null,
+      ).length
+      chartText_marked.textContent = `${i}/${n}`
+    }
+
+    chartText_accurate.textContent = selectedSample.segments
+      .filter(segment => segment.status == 'accurate')
+      .length.toString()
+  }
+
+  function lookupSegment(
+    event: MouseEvent,
+    sample: GetDDKSampleListOutput['samples'][number],
+  ) {
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    let time = progress * audio.duration
+    let segment = sample.segments.find(
+      segment => segment.start_time <= time && segment.end_time >= time,
+    )
+    return { time, segment }
+  }
+
+  function draw_segment() {
+    if (!selectedSample) return
+    deltaContext.putImageData(deltaImageData, 0, 0)
+    let progress = audio.currentTime / audio.duration
+    drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
+    for (let segment of selectedSample.segments) {
+      let left = (segment.start_time / audio.duration) * deltaCanvas.width
+      let right = (segment.end_time / audio.duration) * deltaCanvas.width
+      let width = right - left
+      let top = 0
+      let height = deltaCanvas.height
+      deltaContext.fillStyle =
+        segment.status == 'accurate'
+          ? '#00ff0055'
+          : segment.status == 'inaccurate'
+            ? '#ff000055'
+            : '#ffff0055'
+      deltaContext.fillRect(left, top, width, height)
+    }
+  }
+
+  let actionTimeDuration = 10
+
+  function markActionStartTime(event: MouseEvent) {
+    if (!selectedSample) return
+    let rect = spectrogramCanvas.getBoundingClientRect()
+    let progress = (event.clientX - rect.left) / rect.width
+    let time = progress * audio.duration
+    if (selectedSample.action_start_time == null) {
+      selectedSample.action_start_time = time
+    } else if (
+      selectedSample.action_end_time == null &&
+      time > selectedSample.action_start_time
+    ) {
+      selectedSample.action_end_time = time
+    } else {
+      selectedSample.action_start_time = time
+      selectedSample.action_end_time = null
+    }
+    drawProgress()
+  }
+
+  function drawActionStartTime() {
+    if (!selectedSample) return
+    if (selectedSample.action_start_time == null) return
+
+    let start = 0
+    let end = selectedSample.action_start_time / audio.duration
+    drawDimRegion(timeDomainCanvas, timeDomainContext, start, end)
+    drawDimRegion(deltaCanvas, deltaContext, start, end)
+    drawDimRegion(spectrogramCanvas, spectrogramContext, start, end)
+
+    start =
+      (selectedSample.action_end_time ??
+        selectedSample.action_start_time + actionTimeDuration) / audio.duration
+    end = 1
+    drawDimRegion(timeDomainCanvas, timeDomainContext, start, end)
+    drawDimRegion(deltaCanvas, deltaContext, start, end)
+    drawDimRegion(spectrogramCanvas, spectrogramContext, start, end)
+  }
+
+  function drawDimRegion(
+    canvas: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    start: number,
+    end: number,
+  ) {
+    let left = start * canvas.width
+    let right = end * canvas.width
+    let width = right - left
+    let top = 0
+    let height = canvas.height
+    context.fillStyle = '#00000055'
+    context.fillRect(left, top, width, height)
+  }
+
   let chartContainer = timeDomainCanvas.parentElement!
 
   let checker = querySelector('.check-ddk--checker') as HTMLInputElement
+
+  let container = querySelector('.check-ddk--container') as HTMLElement
 
   let chartWidthSlider = querySelector(
     '.check-ddk--chart-width-slider',
@@ -1414,12 +1662,281 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--chart-width-value',
   ) as HTMLSpanElement
   chartWidthSlider.value = '100'
-  chartWidthValue.textContent = '100%'
+  // chartWidthSlider.value = '4600' // for debugging by comparing w/wo merging segments
+  updateChartWidth()
 
-  chartWidthSlider.oninput = () => {
+  function updateChartWidth() {
     let value = `${chartWidthSlider.value}%`
     chartWidthValue.textContent = value
     container.style.setProperty('--chart-width', value)
+  }
+
+  let updateTimeDomainTimer = setTimeout(() => {})
+  chartWidthSlider.oninput = () => {
+    updateChartWidth()
+    clearTimeout(updateTimeDomainTimer)
+    updateTimeDomainTimer = setTimeout(() => {
+      initTimeDomainImageData()
+      drawProgress()
+    }, 500)
+    drawProgress()
+  }
+
+  let timer = requestAnimationFrame(() => {})
+
+  function startTimer() {
+    cancelAnimationFrame(timer)
+    timer = requestAnimationFrame(drawProgress)
+  }
+
+  function drawProgress() {
+    draw_time_domain()
+    draw_segment()
+    draw_spectrogram()
+    let progress = audio.currentTime / audio.duration
+    drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
+    drawProgressOnCanvas(deltaCanvas, deltaContext, progress)
+    drawProgressOnCanvas(spectrogramCanvas, spectrogramContext, progress)
+    drawActionStartTime()
+    updateSegmentText()
+    let rect = chartContainer.getBoundingClientRect()
+    let scrollLeft = chartContainer.scrollWidth * progress - rect.width / 2
+    if (scrollLeft < 0) {
+      scrollLeft = 0
+    }
+    chartContainer.scrollLeft = scrollLeft
+    if (audio.paused) {
+      return
+    }
+    timer = requestAnimationFrame(drawProgress)
+  }
+
+  function drawProgressOnCanvas(
+    canvas: HTMLCanvasElement,
+    context: CanvasRenderingContext2D,
+    progress: number,
+  ) {
+    let left = progress * canvas.width
+    let top = 0
+    let width = 1
+    let height = canvas.height
+    context.fillStyle = 'red'
+    context.fillRect(left, top, width, height)
+  }
+
+  let draw_spectrogram = () => {
+    // placeholder, to be replaced by spectrogram.draw()
+  }
+
+  function draw_time_domain() {
+    timeDomainContext.putImageData(timeDomainImageData, 0, 0)
+    deltaContext.putImageData(deltaImageData, 0, 0)
+  }
+
+  // placeholder, to be replaced when the audioData is available
+  let audioData: Float32Array = new Float32Array()
+  let timeDomainImageData = timeDomainContext.getImageData(
+    0,
+    0,
+    timeDomainCanvas.width,
+    timeDomainCanvas.height,
+  )
+  let deltaImageData = deltaContext.getImageData(
+    0,
+    0,
+    deltaCanvas.width,
+    deltaCanvas.height,
+  )
+  function initTimeDomainImageData() {
+    let frameDuration = 1 / sampleRate
+    let windowSize = 0.002 / frameDuration // 32
+    let hopSize = windowSize / 4 // 8
+    let minFrames = 0.075 / frameDuration // 1200
+    ddkAnalysisResult = analysisDDKByTimeDomain({
+      audioData,
+      windowSize,
+      hopSize,
+      minFrames,
+    })
+    let {
+      preprocessedAudioData,
+      derivative,
+      maxValue,
+      averageValue,
+      averageDerivative,
+      maxDerivative,
+      upperThresholdValue,
+      lowerThresholdValue,
+      segments,
+      combinedSegments,
+    } = ddkAnalysisResult
+    let n = preprocessedAudioData.length
+
+    let rect = timeDomainCanvas.getBoundingClientRect()
+    timeDomainCanvas.width = Math.min(n, rect.width)
+    timeDomainCanvas.height = Math.max(maxValue, rect.height)
+    timeDomainContext.clearRect(
+      0,
+      0,
+      timeDomainCanvas.width,
+      timeDomainCanvas.height,
+    )
+    deltaCanvas.width = timeDomainCanvas.width
+    deltaCanvas.height = timeDomainCanvas.height
+    deltaContext.clearRect(0, 0, deltaCanvas.width, deltaCanvas.height)
+
+    // draw sliding window
+    for (let segment of segments) {
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = right - left
+      let value = segment.maxValue / maxValue
+      let top = Math.floor((1 - value) * timeDomainCanvas.height)
+      if (top < 0) top = 0
+      let height = 1
+      timeDomainContext.fillStyle = '#0000ff'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+    for (let i = 0; i < combinedSegments.length; i++) {
+      let segment = combinedSegments[i]
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = right - left
+      let top = 0
+      let height = timeDomainCanvas.height
+      timeDomainContext.fillStyle = i % 2 == 0 ? '#55ff0022' : '#00ff5522'
+      timeDomainContext.fillRect(left, top, width, height)
+
+      {
+        let total = 0
+        let max = 0
+        for (let i = segment.start; i < segment.end; i++) {
+          let value = preprocessedAudioData[i]
+          total += value
+          if (value > max) {
+            max = value
+          }
+        }
+        let average = total / (segment.end - segment.start)
+        top = Math.floor((1 - average) * timeDomainCanvas.height)
+        height = timeDomainCanvas.height * 0.1
+        top -= height / 2
+        timeDomainContext.fillStyle = '#ff00ff55'
+        timeDomainContext.fillRect(left, top, width, height)
+
+        top = Math.floor((1 - max) * timeDomainCanvas.height)
+        top -= height / 2
+        timeDomainContext.fillStyle = '#ff000055'
+        timeDomainContext.fillRect(left, top, width, height)
+      }
+    }
+
+    let drawMode = 'absolute'
+    drawMode = 'delta'
+
+    // draw time domain (absolute amplitude)
+    for (let i = 0; i < n; i++) {
+      let left = (i / n) * timeDomainCanvas.width
+      let width = 1
+      let value = preprocessedAudioData[i]
+      let height = Math.floor(value * timeDomainCanvas.height)
+      let top = timeDomainCanvas.height - height
+      timeDomainContext.fillStyle = 'red'
+      timeDomainContext.fillRect(left, top, width, height)
+    }
+
+    // draw delta change
+    for (let segment of segments) {
+      let left = (segment.start / n) * timeDomainCanvas.width
+      let right = (segment.end / n) * timeDomainCanvas.width
+      let width = left - right
+      let value = segment.maxDerivative / maxDerivative
+      let height = Math.floor(Math.abs(value) * timeDomainCanvas.height)
+      let top = timeDomainCanvas.height - height
+      deltaContext.fillStyle = value > 0 ? 'red' : 'green'
+      deltaContext.fillRect(left, top, width, height)
+    }
+
+    // draw DDK lines
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      upperThresholdValue,
+      '#0000ffaa',
+    )
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      averageValue,
+      '#ff0000aa',
+    )
+    drawHorizontalLine(
+      timeDomainCanvas,
+      timeDomainContext,
+      lowerThresholdValue,
+      '#ff00ffaa',
+    )
+
+    // draw delta lines
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative * 2,
+      '#0000ffaa',
+    )
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative,
+      '#ff0000aa',
+    )
+    drawHorizontalLine(
+      deltaCanvas,
+      deltaContext,
+      averageDerivative / 2,
+      '#ff00ffaa',
+    )
+
+    function drawHorizontalLine(
+      canvas: HTMLCanvasElement,
+      context: CanvasRenderingContext2D,
+      value: number,
+      color: string,
+    ) {
+      let left = 0
+      let width = canvas.width
+      let top = Math.floor((1 - value / maxValue) * canvas.height)
+      let height = 1
+      context.fillStyle = color
+      context.fillRect(left, top, width, height)
+    }
+
+    timeDomainImageData = timeDomainContext.getImageData(
+      0,
+      0,
+      timeDomainCanvas.width,
+      timeDomainCanvas.height,
+    )
+    deltaImageData = deltaContext.getImageData(
+      0,
+      0,
+      deltaCanvas.width,
+      deltaCanvas.height,
+    )
+  }
+
+  let audioSpeedSlider = querySelector(
+    '.check-ddk--audio-speed-slider',
+  ) as HTMLInputElement
+  let audioSpeedValue = querySelector(
+    '.check-ddk--audio-speed-value',
+  ) as HTMLSpanElement
+  audioSpeedSlider.value = '1.00'
+  audioSpeedValue.textContent = '1.00'
+  audioSpeedSlider.oninput = () => {
+    let value = audioSpeedSlider.valueAsNumber
+    audioSpeedValue.textContent = value.toFixed(2)
+    audio.playbackRate = value
   }
 
   let healthyFilter = querySelector(
@@ -1432,10 +1949,18 @@ cameraControlBtn.addEventListener('click', () => {
     '.check-ddk--double-check-filter',
   ) as HTMLSelectElement
 
-  let container = querySelector('.check-ddk--container') as HTMLElement
-  container.style.setProperty('--chart-width', '100%')
+  let profile = getAudioProfile('low-precision')
+  let { sampleRate, windowSize, hopSize, maxFrequency } = profile
 
   let audio = querySelector('#checkDDKAudio') as HTMLAudioElement
+
+  audio.onplay = () => {
+    startTimer()
+  }
+
+  audio.onpause = () => {
+    cancelAnimationFrame(timer)
+  }
 
   let abortController = new AbortController()
 
@@ -1545,7 +2070,6 @@ cameraControlBtn.addEventListener('click', () => {
             return +value || null
           }
 
-          // TODO save to server
           saveButton.onclick = async () => {
             if (!checker.value) {
               showError({
@@ -1562,6 +2086,9 @@ cameraControlBtn.addEventListener('click', () => {
                   total_times: toNumber(totalTimes.value),
                   correct_times: toNumber(correctTimes.value),
                   checker: checker.value,
+                  action_start_time: sample.action_start_time,
+                  action_end_time: sample.action_end_time,
+                  segments: sample.segments,
                 },
               })
               setButtonText(saveButton, 'Saved')
@@ -1570,58 +2097,11 @@ cameraControlBtn.addEventListener('click', () => {
             }
           }
 
-          let timer = requestAnimationFrame(drawProgress)
-          function startTimer() {
-            cancelAnimationFrame(timer)
-            timer = requestAnimationFrame(drawProgress)
-          }
-
-          let draw_spectrogram = () => {
-            // placeholder, to be replaced by spectrogram.draw()
-          }
-
-          let draw_time_domain = () => {
-            // placeholder, to be replaced when mono audio data is available
-          }
-
-          function drawProgressOnCanvas(
-            canvas: HTMLCanvasElement,
-            context: CanvasRenderingContext2D,
-            progress: number,
-          ) {
-            let left = progress * canvas.width
-            let top = 0
-            let width = 1
-            let height = canvas.height
-            context.fillStyle = 'red'
-            context.fillRect(left, top, width, height)
-          }
-
-          function drawProgress() {
-            draw_time_domain()
-            draw_spectrogram()
-            let progress = audio.currentTime / audio.duration
-            drawProgressOnCanvas(timeDomainCanvas, timeDomainContext, progress)
-            drawProgressOnCanvas(
-              spectrogramCanvas,
-              spectrogramContext,
-              progress,
-            )
-            if (audio.paused) {
-              return
-            }
-            let rect = chartContainer.getBoundingClientRect()
-            let scrollLeft =
-              chartContainer.scrollWidth * progress - rect.width / 2
-            if (scrollLeft < 0) {
-              scrollLeft = 0
-            }
-            chartContainer.scrollLeft = scrollLeft
-            timer = requestAnimationFrame(drawProgress)
-          }
-
           playButton.onclick = async () => {
             abortController.abort()
+            markStartTime = null
+            selectedSample = sample
+            updateSegmentText()
 
             for (let eachRow of row.parentElement!.children) {
               eachRow.classList.remove('active')
@@ -1629,45 +2109,13 @@ cameraControlBtn.addEventListener('click', () => {
             row.classList.add('active')
 
             audio.src = sample.url
+            audio.playbackRate = audioSpeedSlider.valueAsNumber
             audio.play()
 
-            timeDomainCanvas.onclick = event => {
-              let rect = timeDomainCanvas.getBoundingClientRect()
-              let progress = (event.clientX - rect.left) / rect.width
-              audio.currentTime = progress * audio.duration
-              if (audio.paused) {
-                audio.play()
-              } else {
-                audio.pause()
-              }
-              startTimer()
-            }
-            spectrogramCanvas.onclick = event => {
-              let rect = spectrogramCanvas.getBoundingClientRect()
-              let progress = (event.clientX - rect.left) / rect.width
-              audio.currentTime = progress * audio.duration
-              if (audio.paused) {
-                audio.play()
-              } else {
-                audio.pause()
-              }
-              startTimer()
-            }
-
-            audio.onplay = () => {
-              startTimer()
-            }
-
-            audio.onpause = () => {
-              cancelAnimationFrame(timer)
-            }
-
-            let profile = getAudioProfile('low-precision')
-            let { sampleRate, windowSize, hopSize, maxFrequency } = profile
             let res = await fetch(audio.src)
             let arrayBuffer = await res.arrayBuffer()
             let audioBuffer = await decodeAudio(arrayBuffer, sampleRate)
-            let audioData = getMonoAudioData(audioBuffer)
+            audioData = getMonoAudioData(audioBuffer)
             abortController = new AbortController()
             let spectrogram = drawSpectrogram({
               audioData,
@@ -1679,46 +2127,7 @@ cameraControlBtn.addEventListener('click', () => {
               abortSignal: abortController.signal,
             })
             draw_spectrogram = spectrogram.draw
-            {
-              /* init time domain canvas */
-              let n = audioData.length
-              let maxValue = 0
-              for (let i = 0; i < n; i++) {
-                let value = Math.abs(audioData[i])
-                if (value > maxValue) {
-                  maxValue = value
-                }
-              }
-              let rect = timeDomainCanvas.getBoundingClientRect()
-              timeDomainCanvas.width = Math.min(n, rect.width)
-              timeDomainCanvas.height = Math.max(maxValue, rect.height)
-              timeDomainContext.clearRect(
-                0,
-                0,
-                timeDomainCanvas.width,
-                timeDomainCanvas.height,
-              )
-              for (let i = 0; i < n; i++) {
-                let left = (i / n) * timeDomainCanvas.width
-                let width = 1
-                let value = Math.floor(
-                  (Math.abs(audioData[i]) / maxValue) * timeDomainCanvas.height,
-                )
-                let top = timeDomainCanvas.height - value
-                let height = value
-                timeDomainContext.fillStyle = 'red'
-                timeDomainContext.fillRect(left, top, width, height)
-              }
-              let imageData = timeDomainContext.getImageData(
-                0,
-                0,
-                timeDomainCanvas.width,
-                timeDomainCanvas.height,
-              )
-              draw_time_domain = () => {
-                timeDomainContext.putImageData(imageData, 0, 0)
-              }
-            }
+            initTimeDomainImageData()
             await spectrogram.promise
           }
 

@@ -38,6 +38,13 @@ export type GetDDKSampleListOutput = {
     correct_times: null | number
     url: string
     checker: null | string
+    action_start_time: null | number
+    action_end_time: null | number
+    segments: Array<{
+      start_time: number
+      end_time: number
+      status: null | ("accurate" | "inaccurate")
+    }>
   }>
 }
 
@@ -51,6 +58,13 @@ export type SaveDDKSampleInput = {
     total_times: null | number
     correct_times: null | number
     checker: string
+    action_start_time: null | number
+    action_end_time: null | number
+    segments: Array<{
+      start_time: number
+      end_time: number
+      status: null | ("accurate" | "inaccurate")
+    }>
   }
 }
 export type SaveDDKSampleOutput = {

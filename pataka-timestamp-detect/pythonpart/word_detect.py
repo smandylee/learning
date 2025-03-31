@@ -958,6 +958,9 @@ def process_audio(file_path):
 
 # features = process_audio(data)
 
+model_path = r"pataka_model_v2.h5"
+model = load_model(model_path)
+
 def ptk_classifier(features):
     feature_dim = len(features)  # 特征维度（17：13个MFCC + 3个共振峰 + 1个ZCR）
 
@@ -973,8 +976,6 @@ def ptk_classifier(features):
     for i, (key, values) in enumerate(features.items()):
         truncated = values[:time_steps]  # 截断或保持原长度
         sample[:len(truncated), i] = truncated  # 填充到对应位置
-    model_path = r"d:\projects\polyu\audio\orar-monorepo\pataka-timestamp-detect\pythonpart\pataka_model_v2.h5"    
-    model = load_model(model_path)
 
     sample = np.expand_dims(sample, axis=0) 
     # Make prediction
