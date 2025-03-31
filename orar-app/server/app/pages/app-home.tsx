@@ -1,4 +1,4 @@
-import { HOUR, MINUTE, SECOND } from '@beenotung/tslib/time.js'
+import { HOUR, MINUTE, MONTH, SECOND } from '@beenotung/tslib/time.js'
 import { title } from '../../config.js'
 import { env } from '../../env.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -13,11 +13,15 @@ import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import Home from './home.js'
 import { db } from '../../../db/db.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { get_date_start_time } from './action-list.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { TimezoneDate } from 'timezone-date.ts'
 import { average } from '@beenotung/tslib/array.js'
+import { DAY } from '@beenotung/tslib/time.js'
+import { filter } from 'better-sqlite3-proxy'
+import { proxy } from '../../../db/proxy.js'
+import { Link } from '../components/router.js'
 
 let sz = env.MODE === 'SZ-demo'
 let dev = env.MODE === 'dev'
@@ -173,19 +177,45 @@ function formatDuration(duration: number) {
   )
 }
 
-let select_training_score = db.prepare<
+// 修改每日训练次数统计查询，添加按动作分组的临时表查询
+let select_daily_train_count = db.prepare<
   { patient_id: number },
-  { submit_time: number; score: number; action_id: number }
+  { train_date: number; count: number }
 >(/* sql */ `
-select
-  submit_time
-, (score - action.min_score) / (action.max_score - action.min_score) as score
-, action_id
-from action_perform
-inner join action on action.id = action_perform.action_id
-where patient_id = :patient_id
-  and action_perform.is_training = 1
-order by submit_time asc
+WITH ActionCounts AS (
+  SELECT 
+    (submit_time - submit_time % 86400000) as train_date,
+    action_id,
+    COUNT(*) as action_count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+  GROUP BY train_date, action_id
+),
+TrainingPlans AS (
+  SELECT
+    action_id,
+    times_per_day
+  FROM training_plan
+  WHERE patient_id = :patient_id
+),
+LimitedCounts AS (
+  SELECT
+    a.train_date,
+    a.action_id,
+    CASE 
+      WHEN a.action_count > tp.times_per_day THEN tp.times_per_day
+      ELSE a.action_count
+    END as limited_count
+  FROM ActionCounts a
+  JOIN TrainingPlans tp ON a.action_id = tp.action_id
+)
+SELECT 
+  train_date,
+  SUM(limited_count) as count
+FROM LimitedCounts
+GROUP BY train_date
+ORDER BY train_date ASC
 `)
 
 let select_today_first_train = db.prepare<
@@ -217,43 +247,214 @@ order by submit_time desc
 limit 1
 `)
 
+// 查询指定周内每个动作的训练次数，限制最大计数为训练计划次数
+let count_weekly_action_performs = db.prepare<
+  {
+    patient_id: number
+    start_time: number
+    end_time: number
+  },
+  {
+    action_id: number
+    week_start: number
+    perform_count: number
+    required_count: number
+  }
+>(/* sql */ `
+WITH ActionCounts AS (
+  SELECT 
+    action_id,
+    (submit_time - submit_time % (86400000 * 7)) as week_start,
+    COUNT(*) as count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+    AND submit_time >= :start_time
+    AND submit_time <= :end_time
+  GROUP BY action_id, week_start
+),
+WeeklyRequirements AS (
+  SELECT
+    action_id,
+    (times_per_day * days_per_week) as weekly_required
+  FROM training_plan
+  WHERE patient_id = :patient_id
+)
+SELECT 
+  a.action_id,
+  a.week_start,
+  CASE 
+    WHEN a.count > wr.weekly_required THEN wr.weekly_required
+    ELSE a.count
+  END as perform_count,
+  wr.weekly_required as required_count
+FROM ActionCounts a
+JOIN WeeklyRequirements wr ON a.action_id = wr.action_id
+ORDER BY a.week_start DESC
+`)
+
+// 查询今日所有动作的训练计划和已完成次数（修改为限制最大计数为目标次数）
+let select_today_training_completion = db.prepare<
+  {
+    patient_id: number
+    date_start_time: number
+  },
+  {
+    action_id: number
+    actual_count: number
+    required_count: number
+  }
+>(/* sql */ `
+WITH ActionCounts AS (
+  SELECT
+    action_id,
+    COUNT(*) as full_count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+    AND submit_time >= :date_start_time
+  GROUP BY action_id
+)
+SELECT
+  tp.action_id,
+  CASE 
+    WHEN ac.full_count > tp.times_per_day THEN tp.times_per_day
+    ELSE ac.full_count
+  END as actual_count,
+  tp.times_per_day as required_count
+FROM training_plan tp
+LEFT JOIN ActionCounts ac ON tp.action_id = ac.action_id
+WHERE tp.patient_id = :patient_id
+`)
+
+// calculate how many weeks has finished all actions' training plan
+function calculateComplianceWeeks(patient_id: number): number {
+  // get training plan of all actions for this patient
+  let training_plans = filter(proxy.training_plan, { patient_id })
+  if (!training_plans || training_plans.length === 0) return 0
+
+  // get last 90 days training data
+  let today_time = get_date_start_time()
+  let start_time = today_time - 90 * DAY
+  let end_time = today_time + 1 * DAY
+
+  /**
+   * Count all training performed by this patient in the last 90 days, and group by week.
+   * Exceed training will be clipped to training plan.
+   */
+  const weeklyPerforms = count_weekly_action_performs.all({
+    patient_id,
+    start_time,
+    end_time,
+  })
+
+  // week_start -> action_id -> { actual: number; required: number }
+  const weekMap = new Map<
+    number,
+    Map<number, { actual: number; required: number }>
+  >()
+
+  for (const perform of weeklyPerforms) {
+    if (!weekMap.has(perform.week_start)) {
+      weekMap.set(
+        perform.week_start,
+        new Map<number, { actual: number; required: number }>(),
+      )
+    }
+    weekMap.get(perform.week_start)!.set(perform.action_id, {
+      actual: perform.perform_count,
+      required: perform.required_count,
+    })
+  }
+
+  // 计算每周是否达标
+  let compliantWeeks = 0
+
+  for (const [weekStart, actionCounts] of weekMap.entries()) {
+    let weekCompliant = true
+
+    // 检查每个动作是否达到计划的训练次数
+    for (const plan of training_plans) {
+      const actionId = plan.action_id
+      const actionData = actionCounts.get(actionId)
+
+      // 如果没有该动作的数据，或者实际计数小于要求计数，则不达标
+      if (!actionData || actionData.actual < actionData.required) {
+        weekCompliant = false
+        break
+      }
+    }
+
+    if (weekCompliant) {
+      compliantWeeks++
+    }
+  }
+
+  return compliantWeeks
+}
+
 function HomePage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
   let patient_id = user?.id!
+  let role = getAuthUserRole(context)
+  let isPatient = role === 'patient'
 
-  // get stats data on training score
-  let rows = select_training_score.all({
+  // TODO support historical version of training plan
+  // 获取病人所有的训练计划
+  let training_plans = filter(proxy.training_plan, { patient_id })
+
+  // 计算总计划训练次数（每天）
+  let daily_required_count = 0
+  for (const plan of training_plans) {
+    const timesPerDay = plan.times_per_day || 0
+    daily_required_count += timesPerDay
+  }
+
+  // 获取每日训练次数数据（已经在SQL中限制了每个动作的最大计数为每日训练目标次数）
+  let dailyTrainCounts = select_daily_train_count.all({
     patient_id,
   })
-  type Score = { date: string; values: number[]; time: number }
-  let scores: Score[] = []
-  for (let row of rows) {
-    let date = new TimezoneDate(row.submit_time)
+
+  type DailyCount = { date: string; count: number; time: number }
+  let trainCounts: DailyCount[] = []
+
+  for (let row of dailyTrainCounts) {
+    let date = new TimezoneDate(row.train_date)
     date.timezone = +8
-    let y = date.getFullYear()
     let m = date.getMonth() + 1
     let d = date.getDate()
     let dateStr = `${m}-${d}`
 
-    let score = scores.find(score => score.date == dateStr)
-    if (score) {
-      score.values.push(row.score)
-    } else {
-      scores.push({
-        date: dateStr,
-        values: [row.score],
-        time: row.submit_time,
-      })
-    }
+    trainCounts.push({
+      date: dateStr,
+      count: row.count,
+      time: row.train_date,
+    })
   }
-  scores.sort((a, b) => a.time - b.time)
-  let score_labels = scores.map(score => score.date)
-  let score_values = scores.map(score => average(score.values) * 100)
 
-  // calculate highest streak
-  let highest_streak = <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
+  trainCounts.sort((a, b) => a.time - b.time)
+  let train_labels = trainCounts.map(item => item.date)
+  let train_values = trainCounts.map(item => item.count)
 
-  // calculate today's duration
+  // 计算完成率数据
+  let completion_rate_values: number[] = []
+  if (daily_required_count > 0) {
+    completion_rate_values = train_values.map(
+      count => (count / daily_required_count) * 100,
+    )
+  }
+
+  // 计算达标周数
+  let compliantWeeksCount = calculateComplianceWeeks(patient_id)
+  let ComplianceWeeks = (
+    <Locale
+      en={`${compliantWeeksCount} Weeks`}
+      zh_hk={`${compliantWeeksCount}週`}
+      zh_cn={`${compliantWeeksCount}周`}
+    />
+  )
+
+  // 计算今日训练状态
   let date_start_time = get_date_start_time()
   let first_train = select_today_first_train.get({
     patient_id,
@@ -263,6 +464,55 @@ function HomePage(attrs: { title: string }, context: Context) {
     patient_id,
     date_start_time,
   })
+
+  // 获取今日训练完成情况
+  let today_completion_status = select_today_training_completion.all({
+    patient_id,
+    date_start_time,
+  })
+
+  // 默认训练状态为未开始
+  let training_status = 'not_started'
+
+  // 如果有训练记录，则至少是进行中
+  if (today_completion_status.length > 0) {
+    training_status = 'in_progress'
+
+    // 检查是否所有训练计划都已完成
+    let allCompleted = true
+
+    for (const status of today_completion_status) {
+      // 如果任何一个动作未完成要求次数，则标记为未全部完成
+      if (status.actual_count < status.required_count) {
+        allCompleted = false
+        break
+      }
+    }
+
+    // 如果所有训练都已完成，则标记为已完成
+    if (allCompleted && training_plans.length > 0) {
+      training_status = 'completed'
+    }
+  }
+
+  // 根据训练状态设置显示文本和颜色
+  let today_status_text
+  let today_card_color = 'light' // 默认背景色
+
+  if (training_status === 'not_started') {
+    today_status_text = (
+      <Locale en="Not started" zh_hk="未開始" zh_cn="未开始" />
+    )
+  } else if (training_status === 'in_progress') {
+    today_status_text = (
+      <Locale en="In progress" zh_hk="進行中" zh_cn="进行中" />
+    )
+    today_card_color = 'tertiary' // 使用浅紫色
+  } else {
+    today_status_text = <Locale en="Completed" zh_hk="已完成" zh_cn="已完成" />
+    today_card_color = 'primary' // 使用与达标周数相同的背景色
+  }
+
   let today_duration =
     last_train?.submit_time! -
     first_train?.submit_time! +
@@ -291,14 +541,19 @@ function HomePage(attrs: { title: string }, context: Context) {
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
             {sz ? null : (
-              <IonButton class="see-all" fill="clear" url="/stats-detail">
+              <IonButton
+                class="see-all"
+                fill="clear"
+                url="/stats-detail"
+                hidden
+              >
                 <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
               </IonButton>
             )}
           </h2>
           <ion-card color="light">
             <ion-card-content>
-              {score_values.length === 0 ? (
+              {train_values.length === 0 ? (
                 <p>
                   <Locale
                     en="No training data yet"
@@ -316,16 +571,16 @@ function HomePage(attrs: { title: string }, context: Context) {
                         {
                           label: Locale(
                             {
-                              en: 'Daily Process',
-                              zh_hk: '每日進度',
-                              zh_cn: '每日进度',
+                              en: 'Completion Rate (%)',
+                              zh_hk: '完成率 (%)',
+                              zh_cn: '完成率 (%)',
                             },
                             context,
                           ),
-                          data: score_values,
+                          data: completion_rate_values,
                         },
                       ]}
-                      data_labels={score_labels}
+                      data_labels={train_labels}
                     />
                   </div>
                 </>
@@ -333,21 +588,38 @@ function HomePage(attrs: { title: string }, context: Context) {
             </ion-card-content>
           </ion-card>
           <div class="d-flex card-row">
-            <ion-card color="light" class="flex-grow">
+            <ion-card color="primary" class="flex-grow">
               <ion-card-header align="center">
-                <ion-card-title>{highest_streak}</ion-card-title>
+                <ion-card-title>{ComplianceWeeks}</ion-card-title>
                 <ion-card-subtitle>
                   <Locale
-                    en="Highest Streak"
-                    zh_hk="最高連續紀錄"
-                    zh_cn="最高连续记录"
+                    en="Compliance Weeks"
+                    zh_hk="達標週數"
+                    zh_cn="达标周数"
                   />
                 </ion-card-subtitle>
               </ion-card-header>
             </ion-card>
-            <ion-card color="light" class="flex-grow">
+
+            <Link
+              href="/app/train"
+              tagName="ion-card"
+              color={today_card_color}
+              class="flex-grow"
+              style="cursor: pointer;"
+            >
               <ion-card-header align="center">
-                <ion-card-title>{today_duration_str}</ion-card-title>
+                <ion-card-title
+                  color={
+                    training_status === 'completed'
+                      ? 'success'
+                      : training_status === 'in_progress'
+                        ? 'warning'
+                        : 'medium'
+                  }
+                >
+                  {today_status_text}
+                </ion-card-title>
                 <ion-card-subtitle>
                   <Locale
                     en="Today's Practice Time"
@@ -356,9 +628,9 @@ function HomePage(attrs: { title: string }, context: Context) {
                   />
                 </ion-card-subtitle>
               </ion-card-header>
-            </ion-card>
+            </Link>
           </div>
-          {sz ? null : (
+          {sz || isPatient ? null : (
             <>
               <h2>
                 <span>
