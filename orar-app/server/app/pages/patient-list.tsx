@@ -160,7 +160,7 @@ function importPatientData() {
         
         // 必须有昵称
         if (nicknameIndex < 0 || !values[nicknameIndex].trim()) {
-          parseErrors.push('第' + (i+1) + '行缺少必要的昵称字段，无法导入');
+          parseErrors.push('第' + (i+1) + '行缺少必要的昵称字段，無法匯入');
           continue;
         }
         
@@ -197,14 +197,14 @@ function importPatientData() {
           // 一次性显示所有解析错误
           alert('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n'));
         } else {
-          alert('没有有效的服務使用者数据可导入');
+          alert('没有有效的服務使用者數據可匯入');
         }
         return;
       }
       
       // 如果有解析错误，显示警告但继续导入有效数据
       if (parseErrors.length > 0) {
-        if (!confirm('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n') + '\\n\\n是否继续导入其余有效数据？')) {
+        if (!confirm('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n') + '\\n\\n是否繼續匯入其余有效數據？')) {
           return;
         }
       }
@@ -226,12 +226,12 @@ function importPatientData() {
         
         let result = await response.json()
         if (result.success) {
-          let message = '导入成功！共导入 ' + result.count + ' 名服務使用者。';
+          let message = '成功匯入 ' + result.count + ' 名服務使用者。';
           
           if (result.importedPatients && result.importedPatients.length > 0) {
-            message += '\\n\\n成功导入的服務使用者：';
+            message += '\\n\\n成功匯入的服務使用者：';
             for (let patient of result.importedPatients) {
-              message += '\\n编号: ' + patient.code + ', 昵称: ' + patient.nickname;
+              message += '\\n編號: ' + patient.code + ', 暱稱: ' + patient.nickname;
             }
           }
           
@@ -243,11 +243,11 @@ function importPatientData() {
           // 刷新页面以显示新导入的服務使用者
           window.location.reload()
         } else {
-          alert('导入失败：' + (result.error || '未知错误'))
+          alert('匯入失敗：' + (result.error || '未知錯誤'))
         }
       } catch (error) {
-        console.error('导入错误:', error);
-        alert('导入过程中发生错误：' + error.message)
+        console.error('匯入錯誤:', error);
+        alert('匯入過程中發生錯誤：' + error.message)
       }
     }
     
@@ -426,25 +426,25 @@ function Main(attrs: {}, context: Context) {
       <h2>
         <Locale
           en="Import / Export Service User Data"
-          zh_hk="导入/导出服務使用者数据"
-          zh_cn="导入/导出服务使用者数据"
+          zh_hk="匯入/匯出服務使用者數據"
+          zh_cn="匯入/匯出服務使用者數據"
         />
       </h2>
       <ion-button onclick="downloadImportTemplate()">
-        <Locale en="Download Template" zh_hk="下载模板" zh_cn="下载模板" />
+        <Locale en="Download Template" zh_hk="下載模板" zh_cn="下载模板" />
       </ion-button>
       <ion-button onclick="importPatientData()">
         <Locale
           en="Import Service User Data"
           zh_hk="導入服務使用者數據"
-          zh_cn="导入服务使用者数据"
+          zh_cn="導入服務使用者數據"
         />
       </ion-button>
       <ion-button onclick="exportPatientData()">
         <Locale
           en="Export Service User Data"
           zh_hk="導出服務使用者數據"
-          zh_cn="导出服务使用者数据"
+          zh_cn="導出服務使用者數據"
         />
       </ion-button>
     </>
@@ -809,7 +809,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
         })
         if (existingPatients && existingPatients.length > 0) {
           warnings.push(
-            `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，导入失败`,
+            `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，匯入失敗`,
           )
           continue
         }
@@ -1097,7 +1097,7 @@ function attachRoutes(app: Router) {
           })
           if (existingPatients && existingPatients.length > 0) {
             warnings.push(
-              `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，导入失败`,
+              `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，匯入失敗`,
             )
             continue
           }
