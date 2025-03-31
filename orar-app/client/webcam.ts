@@ -69,10 +69,15 @@ let targetScore = 0.4
 
 // 添加rice相关的变量和资源
 let riceContainer: HTMLDivElement | null = null
-let riceImagePaths = [
-  '/assets/tongue-game/rice1.png',
-  '/assets/tongue-game/rice2.png',
-  '/assets/tongue-game/rice3.png',
+let leftRightFoodPaths = [
+  '/assets/tongue-game/rice.webp',
+  '/assets/tongue-game/cake.webp',
+  '/assets/tongue-game/donut.webp',
+]
+let upDownFoodPaths = [
+  '/assets/tongue-game/candy.webp',
+  '/assets/tongue-game/marshmallow.webp',
+  '/assets/tongue-game/lollipop.webp',
 ]
 declare var eatingSound: HTMLAudioElement
 
@@ -90,12 +95,30 @@ function preloadRice() {
 }
 
 // 创建rice元素
-function createRice(parentElement: HTMLElement, x: number, y: number) {
+function createRice(
+  parentElement: HTMLElement,
+  x: number,
+  y: number,
+  foodType: 'leftRight' | 'upDown' = 'leftRight',
+) {
   const rice = document.createElement('img')
-  rice.src = Random.element(riceImagePaths)
+  const foodSrc =
+    foodType === 'leftRight'
+      ? Random.element(leftRightFoodPaths)
+      : Random.element(upDownFoodPaths)
+  rice.src = foodSrc
   rice.className = 'rice'
   rice.style.position = 'absolute'
-  rice.style.width = '25px'
+
+  // 根据不同食物设置不同的尺寸
+  if (foodSrc.includes('lollipop')) {
+    rice.style.width = '60px' // 棒棒糖更大
+  } else if (foodSrc.includes('cake')) {
+    rice.style.width = '55px' // 蛋糕更大
+  } else {
+    rice.style.width = '40px' // 其他食物保持原来大小
+  }
+
   rice.style.height = 'auto'
   rice.style.left = `${x}px`
   rice.style.top = `${y}px`
@@ -848,7 +871,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 },
               })
 
-              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.currentRice = createRice(
+                riceContainer,
+                riceX,
+                riceY,
+                'leftRight',
+              )
               gameState.hasRice = true
               gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
             }
@@ -1026,7 +1054,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 },
               })
 
-              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.currentRice = createRice(
+                riceContainer,
+                riceX,
+                riceY,
+                'leftRight',
+              )
               gameState.hasRice = true
               gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
             }
@@ -1204,7 +1237,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 },
               })
 
-              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.currentRice = createRice(
+                riceContainer,
+                riceX,
+                riceY,
+                'upDown',
+              )
               gameState.hasRice = true
               gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
             }
@@ -1380,7 +1418,12 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 },
               })
 
-              gameState.currentRice = createRice(riceContainer, riceX, riceY)
+              gameState.currentRice = createRice(
+                riceContainer,
+                riceX,
+                riceY,
+                'upDown',
+              )
               gameState.hasRice = true
               gameState.hasTongueReturned = false // 重置状态，等待舌头再次返回中间
             }
