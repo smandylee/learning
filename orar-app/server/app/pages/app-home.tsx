@@ -1,4 +1,4 @@
-import { HOUR, MINUTE, SECOND } from '@beenotung/tslib/time.js'
+import { HOUR, MINUTE, MONTH, SECOND } from '@beenotung/tslib/time.js'
 import { title } from '../../config.js'
 import { env } from '../../env.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -327,23 +327,28 @@ LEFT JOIN ActionCounts ac ON tp.action_id = ac.action_id
 WHERE tp.patient_id = :patient_id
 `)
 
-// 计算病人达标周数
+// calculate how many weeks has finished all actions' training plan
 function calculateComplianceWeeks(patient_id: number): number {
-  // 获取所有训练计划
+  // get training plan of all actions for this patient
   let training_plans = filter(proxy.training_plan, { patient_id })
   if (!training_plans || training_plans.length === 0) return 0
 
-  // 获取最早开始训练的时间，默认为12个月前
-  const oneYearAgo = Date.now() - 365 * DAY
+  // get last 90 days training data
+  let today_time = get_date_start_time()
+  let start_time = today_time - 90 * DAY
+  let end_time = today_time + 1 * DAY
 
-  // 获取病人在该时间段内的所有训练数据，按周分组 - 结果中already包含了限制后的perform_count
+  /**
+   * Count all training performed by this patient in the last 90 days, and group by week.
+   * Exceed training will be clipped to training plan.
+   */
   const weeklyPerforms = count_weekly_action_performs.all({
     patient_id,
-    start_time: oneYearAgo,
-    end_time: Date.now(),
+    start_time,
+    end_time,
   })
 
-  // 按周分组训练数据
+  // week_start -> action_id -> { actual: number; required: number }
   const weekMap = new Map<
     number,
     Map<number, { actual: number; required: number }>
