@@ -749,9 +749,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   />
                 ) : (
                   <Locale
-                    en="Start Diagnosis"
-                    zh_hk="開始診斷"
-                    zh_cn="开始诊断"
+                    en="Start Assessment"
+                    zh_hk="開始評估"
+                    zh_cn="开始评估"
                   />
                 )}
               </span>
@@ -760,9 +760,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
                   <Locale en="End Training" zh_hk="結束練習" zh_cn="结束练习" />
                 ) : (
                   <Locale
-                    en="End Diagnosis"
-                    zh_hk="結束診斷"
-                    zh_cn="结束诊断"
+                    en="End Assessment"
+                    zh_hk="結束評估"
+                    zh_cn="结束评估"
                   />
                 )}
               </span>
@@ -1104,7 +1104,7 @@ function UpdateRemark(attrs: {}, context: WsContext) {
     // TODO access control checking
     let { diagnosis_report_id, action_id, remark } = context.args![0] as any
     if (!(diagnosis_report_id in proxy.diagnosis_report)) {
-      throw `Error: diagnosis report not found: #${diagnosis_report_id}`
+      throw `Error: assessment report not found: #${diagnosis_report_id}`
     }
     if (!(action_id in proxy.action)) {
       throw `Error: action not found: #${action_id}`
@@ -1335,7 +1335,7 @@ let routes = {
       let type = params.get('type')! as DetectionType
       let t =
         type === 'diagnose'
-          ? Locale({ en: 'Diagnosis', zh_hk: '診斷', zh_cn: '诊断' }, context)
+          ? Locale({ en: 'Assessment', zh_hk: '評估', zh_cn: '评估' }, context)
           : Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
       return {
         title: title(t),
@@ -1346,7 +1346,7 @@ let routes = {
   },
   '/detection/remark': {
     title: apiEndpointTitle,
-    description: 'update per-action remark in diagnosis report',
+    description: 'update per-action remark in assessment report',
     node: <UpdateRemark />,
   },
   '/detection/landmarks': placeholderForAttachRoutes,

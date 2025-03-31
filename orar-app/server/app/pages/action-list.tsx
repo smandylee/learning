@@ -238,9 +238,9 @@ function ActionListPage(
                   </ion-buttons>
                   <ion-title>
                     <Locale
-                      en="Diagnosis Remark"
-                      zh_hk="診斷備註"
-                      zh_cn="诊断备注"
+                      en="Assessment Remark"
+                      zh_hk="評估備註"
+                      zh_cn="评估备注"
                     />
                   </ion-title>
                 </ion-toolbar>
@@ -1096,9 +1096,9 @@ function Main(
                           />
                         ) : (
                           <Locale
-                            en="Start Diagnosis"
-                            zh_hk="開始診斷"
-                            zh_cn="开始诊断"
+                            en="Start Assessment"
+                            zh_hk="開始評估"
+                            zh_cn="开始评估"
                           />
                         )}
                       </IonButton>
@@ -1298,23 +1298,23 @@ let routes = {
       let type = params.get('type') as DetectionType
       let t =
         type === 'diagnose'
-          ? Locale({ en: 'Diagnosis', zh_hk: '診斷', zh_cn: '诊断' }, context)
+          ? Locale({ en: 'Assessment', zh_hk: '評估', zh_cn: '评估' }, context)
           : Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
       return {
         title: title(t),
-        description: 'show list of actions for diagnosis or training',
+        description: 'show list of actions for assessment or training',
         node: <ActionListPage title={t} params={params} />,
       }
     },
   },
   '/diagnosis-report/remark/save': {
     title: apiEndpointTitle,
-    description: 'save diagnosis report remark',
+    description: 'save assessment report remark',
     node: <SaveDiagnosisReportRemark />,
   },
   '/action-perform/final': {
     title: apiEndpointTitle,
-    description: 'mark an action performed as final for diagnosis report',
+    description: 'mark an action performed as final for assessment report',
     node: <MarkActionPerformAsFinal />,
   },
   '/training-plan/save': {

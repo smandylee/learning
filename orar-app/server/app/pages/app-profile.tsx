@@ -243,7 +243,7 @@ function PatientProfile(
       {env.MODE === 'SZ-demo' ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
-            <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
+            <Locale en="Assessment Report" zh_hk="評估報告" zh_cn="评估报告" />
             <IonButton
               color="primary"
               size="small"
@@ -259,9 +259,9 @@ function PatientProfile(
           {reports.length === 0 ? (
             <ion-item>
               <Locale
-                en="No diagnosis report."
-                zh_hk="未有診斷報告。"
-                zh_cn="未有诊断报告。"
+                en="No assessment report."
+                zh_hk="未有評估報告。"
+                zh_cn="未有评估报告。"
               />
             </ion-item>
           ) : null}
@@ -277,9 +277,9 @@ function PatientProfile(
               href={actionListUrl({ type: 'diagnose', patient: patient_id })}
             >
               <Locale
-                en="Perform diagnosis"
-                zh_hk="進行診斷"
-                zh_cn="进行诊断"
+                en="Perform assessment"
+                zh_hk="進行評估"
+                zh_cn="进行评估"
               />
             </Link>
           ) : null}
