@@ -818,7 +818,11 @@ function Main(
                         class="flex-grow"
                         style="flex-shrink: 0; max-width: 100%"
                       >
-                        <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                        {type === 'diagnose' ? (
+                          <Locale en="Item " zh_hk="項目" zh_cn="项目" />
+                        ) : (
+                          <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                        )}
                         {index + 1}:{' '}
                         <Locale
                           en={action.name_en}
