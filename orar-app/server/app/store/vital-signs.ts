@@ -1,6 +1,7 @@
 import { proxy } from '../../../db/proxy.js'
 import { filter } from 'better-sqlite3-proxy'
-import { average } from '@beenotung/tslib/array.js'
+import { average, last } from '@beenotung/tslib/array.js'
+import { db } from '../../../db/db.js'
 
 export function saveVitalSigns(args: {
   patient_id: number
@@ -21,106 +22,35 @@ export function saveVitalSigns(args: {
   })
 }
 
+let select_vital_signs = db
+  .prepare<{ patient_id: number }, number>(
+    /* sql */ `
+select id from vital_signs
+where patient_id = :patient_id
+order by id desc
+limit 1
+`,
+  )
+  .pluck()
+
 export function getCurrentVitalSigns(args: { patient_id: number }) {
   const { patient_id } = args
 
-  // 获取最新的生命体征数据
-  const vitalSigns = filter(proxy.vital_signs, {
-    patient_id,
-  }).sort((a, b) => b.start_time - a.start_time) // 按时间降序排序
+  let id = select_vital_signs.get({ patient_id })
 
-  // 如果没有数据，返回null
-  if (vitalSigns.length === 0) {
+  // check if not started
+  if (!id) {
     return null
   }
 
-  // 只获取最新的一条记录
-  const latestSign = vitalSigns[0]
+  const latestSign = proxy.vital_signs[id]
 
-  return {
-    blood_oxygen:
-      latestSign.start_blood_oxygen !== null
-        ? {
-            value: latestSign.start_blood_oxygen,
-            time: latestSign.start_time,
-          }
-        : null,
-    heart_rate:
-      latestSign.start_heart_rate !== null
-        ? {
-            value: latestSign.start_heart_rate,
-            time: latestSign.start_time,
-          }
-        : null,
-    end_blood_oxygen:
-      latestSign.end_blood_oxygen !== null && latestSign.end_time !== 0
-        ? {
-            value: latestSign.end_blood_oxygen,
-            time: latestSign.end_time,
-          }
-        : null,
-    end_heart_rate:
-      latestSign.end_heart_rate !== null && latestSign.end_time !== 0
-        ? {
-            value: latestSign.end_heart_rate,
-            time: latestSign.end_time,
-          }
-        : null,
-  }
-}
-
-// 获取最近的一次生命体征数据（即使不是当次的）
-export function getLatestVitalSigns(args: { patient_id: number }) {
-  const { patient_id } = args
-
-  // 获取所有生命体征数据并按时间降序排序
-  const allVitalSigns = filter(proxy.vital_signs, {
-    patient_id,
-  }).sort((a, b) => b.start_time - a.start_time)
-
-  // 如果没有数据，返回null
-  if (allVitalSigns.length === 0) {
+  // check if already ended
+  if (latestSign.end_time) {
     return null
   }
 
-  // 查找最近的血氧数据
-  let latestBloodOxygen = null
-  let bloodOxygenTime = null
-  for (const sign of allVitalSigns) {
-    if (sign.start_blood_oxygen !== null) {
-      latestBloodOxygen = sign.start_blood_oxygen
-      bloodOxygenTime = sign.start_time
-      break
-    }
-  }
-
-  // 查找最近的心率数据
-  let latestHeartRate = null
-  let heartRateTime = null
-  for (const sign of allVitalSigns) {
-    if (sign.start_heart_rate !== null) {
-      latestHeartRate = sign.start_heart_rate
-      heartRateTime = sign.start_time
-      break
-    }
-  }
-
-  return {
-    blood_oxygen:
-      latestBloodOxygen !== null
-        ? {
-            value: latestBloodOxygen,
-            time: bloodOxygenTime,
-          }
-        : null,
-    heart_rate:
-      latestHeartRate !== null
-        ? {
-            value: latestHeartRate,
-            time: heartRateTime,
-          }
-        : null,
-  }
+  return latestSign
 }
 
 // 更新结束生命体征数据

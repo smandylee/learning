@@ -33,22 +33,8 @@ import { DAY } from '@beenotung/tslib/time.js'
 import { ActionFormula } from '../../../client/action-analyser.js'
 import {
   getCurrentVitalSigns,
-  getLatestVitalSigns,
   updateVitalSignsEnd,
 } from '../store/vital-signs.js'
-
-// 定义生命体征数据的类型
-interface VitalSignData {
-  value: number
-  time: number | null
-}
-
-interface VitalSigns {
-  blood_oxygen: VitalSignData | null
-  heart_rate: VitalSignData | null
-  end_blood_oxygen?: VitalSignData | null
-  end_heart_rate?: VitalSignData | null
-}
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -891,19 +877,9 @@ function Main(
   })
 
   // 获取当次生命体征数据
-  const currentVitalSigns: VitalSigns | null =
+  const currentVitalSigns =
     type === 'training'
       ? getCurrentVitalSigns({
-          patient_id,
-        })
-      : null
-
-  // 获取最近的一次生命体征数据（如果当次没有记录）
-  const latestVitalSigns: VitalSigns | null =
-    type === 'training' &&
-    (!currentVitalSigns ||
-      (!currentVitalSigns.blood_oxygen && !currentVitalSigns.heart_rate))
-      ? getLatestVitalSigns({
           patient_id,
         })
       : null
@@ -911,7 +887,9 @@ function Main(
   return (
     <>
       <ion-card data-radar-chart={patient_id} class="ion-padding">
-        <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
+        <h4>
+          <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
+        </h4>
         {(() => {
           let chartData = get_final_score_chart_data(
             {
@@ -932,11 +910,13 @@ function Main(
             </>
           )
         })()}
+      </ion-card>
 
-        {/* 显示生命体征数据 */}
-        {type === 'training' ? (
+      {/* 显示生命体征数据 */}
+      {type === 'training' ? (
+        <ion-card data-radar-chart={patient_id} class="ion-padding">
           <div class="vital-signs-data">
-            <h4 style="margin-top: 20px; color: #9b5cff;">
+            <h4 style="margin-top: 20px; color: #9b5cff; display: flex; align-items: center;">
               <Locale
                 en="Current Vital Signs"
                 zh_hk="當次身體指標"
@@ -1033,36 +1013,43 @@ function Main(
               </ion-modal>
             </h4>
 
+            {/* start time display */}
+            {currentVitalSigns?.start_time ? (
+              <div style="margin: 5px 0; display: flex; align-items: center;">
+                <span style="width: 100px;">
+                  <Locale en="Start Time" zh_hk="開始時間" zh_cn="开始时间" />:
+                </span>
+                <span style="margin-left: 10px;">
+                  <span style="font-weight: bold;">
+                    {formatDateTimeText(
+                      {
+                        time: currentVitalSigns.start_time,
+                        options: {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: true,
+                        },
+                      },
+                      context,
+                    )}
+                  </span>
+                </span>
+              </div>
+            ) : null}
+
             {/* 血氧数据显示 */}
             <div style="margin: 5px 0; display: flex; align-items: center;">
               <span style="width: 100px;">
                 <Locale en="Blood Oxygen" zh_hk="血氧" zh_cn="血氧" />:
               </span>
-              {currentVitalSigns?.blood_oxygen ? (
+              {currentVitalSigns?.start_blood_oxygen ? (
                 <>
                   <span style="margin-left: 10px;">
                     <span style="font-weight: bold;">
-                      {currentVitalSigns.blood_oxygen.value.toFixed(1)}%
+                      {currentVitalSigns.start_blood_oxygen.toFixed(1)}%
                     </span>
-                    {currentVitalSigns.blood_oxygen.time ? (
-                      <span style="color: #666; margin-left: 5px;">
-                        (
-                        {formatDateTimeText(
-                          {
-                            time: currentVitalSigns.blood_oxygen.time,
-                            options: {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              hour12: true,
-                            },
-                          },
-                          context,
-                        )}
-                        )
-                      </span>
-                    ) : null}
                   </span>
 
                   {/* 显示结束血氧数据 */}
@@ -1073,57 +1060,11 @@ function Main(
                         style="margin: 0 5px; color: #666;"
                       ></ion-icon>
                       <span style="font-weight: bold; color: #4caf50;">
-                        {currentVitalSigns.end_blood_oxygen.value.toFixed(1)}%
+                        {currentVitalSigns.end_blood_oxygen.toFixed(1)}%
                       </span>
-                      {currentVitalSigns.end_blood_oxygen.time ? (
-                        <span style="color: #666; margin-left: 5px;">
-                          (
-                          {formatDateTimeText(
-                            {
-                              time: currentVitalSigns.end_blood_oxygen.time,
-                              options: {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                hour12: true,
-                              },
-                            },
-                            context,
-                          )}
-                          )
-                        </span>
-                      ) : null}
                     </span>
                   ) : null}
                 </>
-              ) : latestVitalSigns?.blood_oxygen ? (
-                <span style="margin-left: 10px;">
-                  <Locale
-                    en="No current records"
-                    zh_hk="沒有當次記錄"
-                    zh_cn="没有当次记录"
-                  />
-                  (
-                  <span style="color: #666;">
-                    {latestVitalSigns.blood_oxygen.value.toFixed(1)}%{' '}
-                    {latestVitalSigns.blood_oxygen.time &&
-                      formatDateTimeText(
-                        {
-                          time: latestVitalSigns.blood_oxygen.time,
-                          options: {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                          },
-                        },
-                        context,
-                      )}
-                  </span>
-                  )
-                </span>
               ) : (
                 <span style="color: #666; margin-left: 10px;">
                   <Locale en="No records" zh_hk="沒有記錄" zh_cn="没有记录" />
@@ -1136,32 +1077,13 @@ function Main(
               <span style="width: 100px;">
                 <Locale en="Heart Rate" zh_hk="心率" zh_cn="心率" />:
               </span>
-              {currentVitalSigns?.heart_rate ? (
+              {currentVitalSigns?.start_heart_rate ? (
                 <>
                   <span style="margin-left: 10px;">
                     <span style="font-weight: bold;">
-                      {currentVitalSigns.heart_rate.value.toFixed(0)}{' '}
+                      {currentVitalSigns.start_heart_rate.toFixed(0)}{' '}
                       <Locale en="bpm" zh_hk="次/分" zh_cn="次/分" />
                     </span>
-                    {currentVitalSigns.heart_rate.time ? (
-                      <span style="color: #666; margin-left: 5px;">
-                        (
-                        {formatDateTimeText(
-                          {
-                            time: currentVitalSigns.heart_rate.time,
-                            options: {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              hour12: true,
-                            },
-                          },
-                          context,
-                        )}
-                        )
-                      </span>
-                    ) : null}
                   </span>
 
                   {/* 显示结束心率数据 */}
@@ -1172,59 +1094,12 @@ function Main(
                         style="margin: 0 5px; color: #666;"
                       ></ion-icon>
                       <span style="font-weight: bold; color: #4caf50;">
-                        {currentVitalSigns.end_heart_rate.value.toFixed(0)}{' '}
+                        {currentVitalSigns.end_heart_rate.toFixed(0)}{' '}
                         <Locale en="bpm" zh_hk="次/分" zh_cn="次/分" />
                       </span>
-                      {currentVitalSigns.end_heart_rate.time ? (
-                        <span style="color: #666; margin-left: 5px;">
-                          (
-                          {formatDateTimeText(
-                            {
-                              time: currentVitalSigns.end_heart_rate.time,
-                              options: {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                hour12: true,
-                              },
-                            },
-                            context,
-                          )}
-                          )
-                        </span>
-                      ) : null}
                     </span>
                   ) : null}
                 </>
-              ) : latestVitalSigns?.heart_rate ? (
-                <span style="margin-left: 10px;">
-                  <Locale
-                    en="No current records"
-                    zh_hk="沒有當次記錄"
-                    zh_cn="没有当次记录"
-                  />
-                  (
-                  <span style="color: #666;">
-                    {latestVitalSigns.heart_rate.value.toFixed(0)}{' '}
-                    <Locale en="bpm" zh_hk="次/分" zh_cn="次/分" />{' '}
-                    {latestVitalSigns.heart_rate.time &&
-                      formatDateTimeText(
-                        {
-                          time: latestVitalSigns.heart_rate.time,
-                          options: {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                          },
-                        },
-                        context,
-                      )}
-                  </span>
-                  )
-                </span>
               ) : (
                 <span style="color: #666; margin-left: 10px;">
                   <Locale en="No records" zh_hk="沒有記錄" zh_cn="没有记录" />
@@ -1232,8 +1107,8 @@ function Main(
               )}
             </div>
           </div>
-        ) : null}
-      </ion-card>
+        </ion-card>
+      ) : null}
 
       <ion-list data-patient-id={patient_id}>
         <ion-list-header>
