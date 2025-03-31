@@ -192,17 +192,43 @@ where patient_id = :patient_id
 order by submit_time asc
 `)
 
-// 获取每日训练次数统计
+// 修改每日训练次数统计查询，添加按动作分组的临时表查询
 let select_daily_train_count = db.prepare<
   { patient_id: number },
   { train_date: number; count: number }
 >(/* sql */ `
+WITH ActionCounts AS (
+  SELECT 
+    (submit_time - submit_time % 86400000) as train_date,
+    action_id,
+    COUNT(*) as action_count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+  GROUP BY train_date, action_id
+),
+TrainingPlans AS (
+  SELECT
+    action_id,
+    times_per_day
+  FROM training_plan
+  WHERE patient_id = :patient_id
+),
+LimitedCounts AS (
+  SELECT
+    a.train_date,
+    a.action_id,
+    CASE 
+      WHEN a.action_count > tp.times_per_day THEN tp.times_per_day
+      ELSE a.action_count
+    END as limited_count
+  FROM ActionCounts a
+  JOIN TrainingPlans tp ON a.action_id = tp.action_id
+)
 SELECT 
-  (submit_time - submit_time % 86400000) as train_date,
-  COUNT(*) as count
-FROM action_perform
-WHERE patient_id = :patient_id
-  AND is_training = 1
+  train_date,
+  SUM(limited_count) as count
+FROM LimitedCounts
 GROUP BY train_date
 ORDER BY train_date ASC
 `)
@@ -236,7 +262,7 @@ order by submit_time desc
 limit 1
 `)
 
-// 查询指定周内每个动作的训练次数
+// 查询指定周内每个动作的训练次数，限制最大计数为训练计划次数
 let count_weekly_action_performs = db.prepare<
   {
     patient_id: number
@@ -247,22 +273,42 @@ let count_weekly_action_performs = db.prepare<
     action_id: number
     week_start: number
     perform_count: number
+    required_count: number
   }
 >(/* sql */ `
+WITH ActionCounts AS (
+  SELECT 
+    action_id,
+    (submit_time - submit_time % (86400000 * 7)) as week_start,
+    COUNT(*) as count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+    AND submit_time >= :start_time
+    AND submit_time <= :end_time
+  GROUP BY action_id, week_start
+),
+WeeklyRequirements AS (
+  SELECT
+    action_id,
+    (times_per_day * days_per_week) as weekly_required
+  FROM training_plan
+  WHERE patient_id = :patient_id
+)
 SELECT 
-  action_id,
-  (submit_time - submit_time % (86400000 * 7)) as week_start,
-  COUNT(*) as perform_count
-FROM action_perform
-WHERE patient_id = :patient_id
-  AND is_training = 1
-  AND submit_time >= :start_time
-  AND submit_time <= :end_time
-GROUP BY action_id, week_start
-ORDER BY week_start DESC
+  a.action_id,
+  a.week_start,
+  CASE 
+    WHEN a.count > wr.weekly_required THEN wr.weekly_required
+    ELSE a.count
+  END as perform_count,
+  wr.weekly_required as required_count
+FROM ActionCounts a
+JOIN WeeklyRequirements wr ON a.action_id = wr.action_id
+ORDER BY a.week_start DESC
 `)
 
-// 查询今日所有动作的训练计划和已完成次数
+// 查询今日所有动作的训练计划和已完成次数（修改为限制最大计数为目标次数）
 let select_today_training_completion = db.prepare<
   {
     patient_id: number
@@ -271,16 +317,29 @@ let select_today_training_completion = db.prepare<
   {
     action_id: number
     actual_count: number
+    required_count: number
   }
 >(/* sql */ `
+WITH ActionCounts AS (
+  SELECT
+    action_id,
+    COUNT(*) as full_count
+  FROM action_perform
+  WHERE patient_id = :patient_id
+    AND is_training = 1
+    AND submit_time >= :date_start_time
+  GROUP BY action_id
+)
 SELECT
-  action_id,
-  COUNT(*) as actual_count
-FROM action_perform
-WHERE patient_id = :patient_id
-  AND is_training = 1
-  AND submit_time >= :date_start_time
-GROUP BY action_id
+  tp.action_id,
+  CASE 
+    WHEN ac.full_count > tp.times_per_day THEN tp.times_per_day
+    ELSE ac.full_count
+  END as actual_count,
+  tp.times_per_day as required_count
+FROM training_plan tp
+LEFT JOIN ActionCounts ac ON tp.action_id = ac.action_id
+WHERE tp.patient_id = :patient_id
 `)
 
 // 计算病人达标周数
@@ -292,7 +351,7 @@ function calculateComplianceWeeks(patient_id: number): number {
   // 获取最早开始训练的时间，默认为12个月前
   const oneYearAgo = Date.now() - 365 * DAY
 
-  // 获取病人在该时间段内的所有训练数据，按周分组
+  // 获取病人在该时间段内的所有训练数据，按周分组 - 结果中already包含了限制后的perform_count
   const weeklyPerforms = count_weekly_action_performs.all({
     patient_id,
     start_time: oneYearAgo,
@@ -300,15 +359,22 @@ function calculateComplianceWeeks(patient_id: number): number {
   })
 
   // 按周分组训练数据
-  const weekMap = new Map<number, Map<number, number>>()
+  const weekMap = new Map<
+    number,
+    Map<number, { actual: number; required: number }>
+  >()
 
   for (const perform of weeklyPerforms) {
     if (!weekMap.has(perform.week_start)) {
-      weekMap.set(perform.week_start, new Map<number, number>())
+      weekMap.set(
+        perform.week_start,
+        new Map<number, { actual: number; required: number }>(),
+      )
     }
-    weekMap
-      .get(perform.week_start)!
-      .set(perform.action_id, perform.perform_count)
+    weekMap.get(perform.week_start)!.set(perform.action_id, {
+      actual: perform.perform_count,
+      required: perform.required_count,
+    })
   }
 
   // 计算每周是否达标
@@ -320,18 +386,10 @@ function calculateComplianceWeeks(patient_id: number): number {
     // 检查每个动作是否达到计划的训练次数
     for (const plan of training_plans) {
       const actionId = plan.action_id
-      const timesPerDay = plan.times_per_day || 0
-      const daysPerWeek = plan.days_per_week || 0
+      const actionData = actionCounts.get(actionId)
 
-      if (!timesPerDay || !daysPerWeek) continue
-
-      // 该动作本周计划的总训练次数
-      const requiredCount = timesPerDay * daysPerWeek
-      // 该动作本周实际训练次数
-      const actualCount = actionCounts.get(actionId) || 0
-
-      // 如果任何一个动作未达标，则整周不达标
-      if (actualCount < requiredCount) {
+      // 如果没有该动作的数据，或者实际计数小于要求计数，则不达标
+      if (!actionData || actionData.actual < actionData.required) {
         weekCompliant = false
         break
       }
@@ -361,7 +419,7 @@ function HomePage(attrs: { title: string }, context: Context) {
     daily_required_count += timesPerDay
   }
 
-  // 获取每日训练次数数据
+  // 获取每日训练次数数据（已经在SQL中限制了每个动作的最大计数为每日训练目标次数）
   let dailyTrainCounts = select_daily_train_count.all({
     patient_id,
   })
@@ -461,16 +519,9 @@ function HomePage(attrs: { title: string }, context: Context) {
     // 检查是否所有训练计划都已完成
     let allCompleted = true
 
-    for (const plan of training_plans) {
-      // 查找该动作的当前完成次数
-      const completion = today_completion_status.find(
-        item => item.action_id === plan.action_id,
-      )
-      const actual_count = completion ? completion.actual_count : 0
-      const required_count = plan.times_per_day || 0
-
+    for (const status of today_completion_status) {
       // 如果任何一个动作未完成要求次数，则标记为未全部完成
-      if (actual_count < required_count) {
+      if (status.actual_count < status.required_count) {
         allCompleted = false
         break
       }
