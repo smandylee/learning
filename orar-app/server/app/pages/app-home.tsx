@@ -21,6 +21,7 @@ import { average } from '@beenotung/tslib/array.js'
 import { DAY } from '@beenotung/tslib/time.js'
 import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../../../db/proxy.js'
+import { Link } from '../components/router.js'
 
 let sz = env.MODE === 'SZ-demo'
 let dev = env.MODE === 'dev'
@@ -191,6 +192,21 @@ where patient_id = :patient_id
 order by submit_time asc
 `)
 
+// 获取每日训练次数统计
+let select_daily_train_count = db.prepare<
+  { patient_id: number },
+  { train_date: number; count: number }
+>(/* sql */ `
+SELECT 
+  (submit_time - submit_time % 86400000) as train_date,
+  COUNT(*) as count
+FROM action_perform
+WHERE patient_id = :patient_id
+  AND is_training = 1
+GROUP BY train_date
+ORDER BY train_date ASC
+`)
+
 let select_today_first_train = db.prepare<
   { patient_id: number; date_start_time: number },
   { submit_time: number; duration: number }
@@ -244,6 +260,27 @@ WHERE patient_id = :patient_id
   AND submit_time <= :end_time
 GROUP BY action_id, week_start
 ORDER BY week_start DESC
+`)
+
+// 查询今日所有动作的训练计划和已完成次数
+let select_today_training_completion = db.prepare<
+  {
+    patient_id: number
+    date_start_time: number
+  },
+  {
+    action_id: number
+    actual_count: number
+  }
+>(/* sql */ `
+SELECT
+  action_id,
+  COUNT(*) as actual_count
+FROM action_perform
+WHERE patient_id = :patient_id
+  AND is_training = 1
+  AND submit_time >= :date_start_time
+GROUP BY action_id
 `)
 
 // 计算病人达标周数
@@ -314,7 +351,51 @@ function HomePage(attrs: { title: string }, context: Context) {
   let role = getAuthUserRole(context)
   let isPatient = role === 'patient'
 
-  // get stats data on training score
+  // 获取病人所有的训练计划
+  let training_plans = filter(proxy.training_plan, { patient_id })
+
+  // 计算总计划训练次数（每天）
+  let daily_required_count = 0
+  for (const plan of training_plans) {
+    const timesPerDay = plan.times_per_day || 0
+    daily_required_count += timesPerDay
+  }
+
+  // 获取每日训练次数数据
+  let dailyTrainCounts = select_daily_train_count.all({
+    patient_id,
+  })
+
+  type DailyCount = { date: string; count: number; time: number }
+  let trainCounts: DailyCount[] = []
+
+  for (let row of dailyTrainCounts) {
+    let date = new TimezoneDate(row.train_date)
+    date.timezone = +8
+    let m = date.getMonth() + 1
+    let d = date.getDate()
+    let dateStr = `${m}-${d}`
+
+    trainCounts.push({
+      date: dateStr,
+      count: row.count,
+      time: row.train_date,
+    })
+  }
+
+  trainCounts.sort((a, b) => a.time - b.time)
+  let train_labels = trainCounts.map(item => item.date)
+  let train_values = trainCounts.map(item => item.count)
+
+  // 计算完成率数据
+  let completion_rate_values: number[] = []
+  if (daily_required_count > 0) {
+    completion_rate_values = train_values.map(
+      count => (count / daily_required_count) * 100,
+    )
+  }
+
+  // 保留原有的评分数据以备将来可能需要
   let rows = select_training_score.all({
     patient_id,
   })
@@ -353,7 +434,7 @@ function HomePage(attrs: { title: string }, context: Context) {
     />
   )
 
-  // calculate today's duration
+  // 计算今日训练状态
   let date_start_time = get_date_start_time()
   let first_train = select_today_first_train.get({
     patient_id,
@@ -363,6 +444,58 @@ function HomePage(attrs: { title: string }, context: Context) {
     patient_id,
     date_start_time,
   })
+
+  // 获取今日训练完成情况
+  let today_completion_status = select_today_training_completion.all({
+    patient_id,
+    date_start_time,
+  })
+
+  // 默认训练状态为未开始
+  let training_status = 'not_started'
+
+  // 如果有训练记录，则至少是进行中
+  if (today_completion_status.length > 0) {
+    training_status = 'in_progress'
+
+    // 检查是否所有训练计划都已完成
+    let allCompleted = true
+
+    for (const plan of training_plans) {
+      // 查找该动作的当前完成次数
+      const completion = today_completion_status.find(
+        item => item.action_id === plan.action_id,
+      )
+      const actual_count = completion ? completion.actual_count : 0
+      const required_count = plan.times_per_day || 0
+
+      // 如果任何一个动作未完成要求次数，则标记为未全部完成
+      if (actual_count < required_count) {
+        allCompleted = false
+        break
+      }
+    }
+
+    // 如果所有训练都已完成，则标记为已完成
+    if (allCompleted && training_plans.length > 0) {
+      training_status = 'completed'
+    }
+  }
+
+  // 根据训练状态设置显示文本
+  let today_status_text
+  if (training_status === 'not_started') {
+    today_status_text = (
+      <Locale en="Not started" zh_hk="未開始" zh_cn="未开始" />
+    )
+  } else if (training_status === 'in_progress') {
+    today_status_text = (
+      <Locale en="In progress" zh_hk="進行中" zh_cn="进行中" />
+    )
+  } else {
+    today_status_text = <Locale en="Completed" zh_hk="已完成" zh_cn="已完成" />
+  }
+
   let today_duration =
     last_train?.submit_time! -
     first_train?.submit_time! +
@@ -403,7 +536,7 @@ function HomePage(attrs: { title: string }, context: Context) {
           </h2>
           <ion-card color="light">
             <ion-card-content>
-              {score_values.length === 0 ? (
+              {train_values.length === 0 ? (
                 <p>
                   <Locale
                     en="No training data yet"
@@ -421,16 +554,30 @@ function HomePage(attrs: { title: string }, context: Context) {
                         {
                           label: Locale(
                             {
-                              en: 'Daily Process',
-                              zh_hk: '每日進度',
-                              zh_cn: '每日进度',
+                              en: 'Daily Training Count',
+                              zh_hk: '每日訓練次數',
+                              zh_cn: '每日训练次数',
                             },
                             context,
                           ),
-                          data: score_values,
+                          data: train_values,
+                          borderColor: '#3880ff',
+                        },
+                        {
+                          label: Locale(
+                            {
+                              en: 'Completion Rate (%)',
+                              zh_hk: '完成率 (%)',
+                              zh_cn: '完成率 (%)',
+                            },
+                            context,
+                          ),
+                          data: completion_rate_values,
+                          borderColor: '#ff3860',
+                          backgroundColor: 'rgba(255, 56, 96, 0.1)',
                         },
                       ]}
-                      data_labels={score_labels}
+                      data_labels={train_labels}
                     />
                   </div>
                 </>
@@ -450,9 +597,25 @@ function HomePage(attrs: { title: string }, context: Context) {
                 </ion-card-subtitle>
               </ion-card-header>
             </ion-card>
-            <ion-card color="light" class="flex-grow">
+
+            <Link
+              href="/app/train"
+              tagName="ion-card"
+              class="flex-grow"
+              style="cursor: pointer;"
+            >
               <ion-card-header align="center">
-                <ion-card-title>{today_duration_str}</ion-card-title>
+                <ion-card-title
+                  color={
+                    training_status === 'completed'
+                      ? 'success'
+                      : training_status === 'in_progress'
+                        ? 'warning'
+                        : 'medium'
+                  }
+                >
+                  {today_status_text}
+                </ion-card-title>
                 <ion-card-subtitle>
                   <Locale
                     en="Today's Practice Time"
@@ -461,7 +624,7 @@ function HomePage(attrs: { title: string }, context: Context) {
                   />
                 </ion-card-subtitle>
               </ion-card-header>
-            </ion-card>
+            </Link>
           </div>
           {sz || isPatient ? null : (
             <>
