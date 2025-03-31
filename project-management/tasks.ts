@@ -198,6 +198,10 @@ tasks.push({
                   steps: [
                     { name: 'e.g. hold 1 second switch to next photo' },
                     { name: 'total 5 second, 5 images', desc: 'the apple is bitten after each second' },
+                    { name: 'default hold 5 seconds, configurable by clinician' },
+                    { name: 'eat entire apple after holding full duration (dynamic duration)' },
+                    { name: 'store both max score and duration above threshold' },
+                    { name: 'support multiple versions in history view' },
                   ],
                 },
                 { name: 'show both size and duration to clinician' },
@@ -221,6 +225,30 @@ tasks.push({
             {
               name: 'tongue left / right - lick rice / candy on face',
               status: 'todo',
+              steps: [
+                { name: 'add doughnut and cake shapes for variety' },
+                { name: 'randomize object position toward easier direction' },
+                { name: 'use Euler distance (circle) for training mode' },
+                { name: 'allow reset game with tongue back to center' },
+                { name: 'add 5 second timeout for easier next attempt' },
+                { name: 'set default 20 times training' },
+                {
+                  name: 'combine left/right into same game',
+                  desc: 'lower priority',
+                },
+              ],
+            },
+            {
+              name: 'tongue up/down training',
+              status: 'todo',
+              steps: [
+                { name: 'add cotton candy and stick candy shapes' },
+                { name: 'use different shapes instead of just colors' },
+                {
+                  name: 'combine up/down into same game',
+                  desc: 'lower priority',
+                },
+              ],
             },
             {
               name: 'DDK',
@@ -472,6 +500,14 @@ tasks.push({
                 },
                 { name: 'How many times per day', status: 'done' },
                 { name: 'What is the target score', status: 'todo' },
+                {
+                  name: 'auto set training plan',
+                  desc: 'based on diagnosis record',
+                  steps: [
+                    { name: 'use 70% of diagnosis score as default target score' },
+                    { name: 'allow clinician to adjust target score' },
+                  ],
+                },
                 {
                   name: 'track the training progress',
                   status: 'todo',
@@ -734,6 +770,11 @@ tasks.push({
               name: 'store game stats',
               desc: ['include device id, age, gender, timestamp, action id, score, time used'],
             },
+            {
+              name: 'difficulty levels',
+              desc: 'lower priority',
+              steps: [{ name: 'Easy (-1.5 SD)' }, { name: 'Medium (0 SD)' }, { name: 'Hard (1.5 SD)' }],
+            },
           ],
         },
       ],
@@ -807,6 +848,147 @@ tasks.push({
           desc: 'helper call the phone number',
         },
       ],
+    },
+  ],
+})
+
+tasks.push({
+  name: 'Follow up of meeting on Mar 28',
+  deadline: '2024-04-01', // For FBL demo and report
+  steps: [
+    {
+      name: 'Game Updates',
+      steps: [
+        {
+          name: 'Tongue Games Refinements',
+          steps: [
+            {
+              name: 'tongue movement mechanics',
+              desc: 'apply to all tongue games',
+              steps: [
+                { name: 'no need to hold position' },
+                {
+                  name: "don't require action reset by moving tongue back to center, start next target directly with non-overlapping random position",
+                },
+                { name: 'add 5 second timeout, next target will be easier' },
+                { name: 'randomize position toward easier direction' },
+                { name: 'use perpendicular distance for diagnosis mode' },
+                { name: 'use Euler distance (circle) for training mode' },
+                { name: 'set default 20 times training' },
+              ],
+            },
+            {
+              name: 'tongue left/right improvements',
+              steps: [
+                { name: 'add doughnut shape' },
+                { name: 'add cake shape' },
+                { name: 'use different shapes instead of just colors' },
+              ],
+            },
+            {
+              name: 'tongue up/down improvements',
+              steps: [
+                { name: 'add cotton candy shape' },
+                { name: 'add stick candy shape' },
+                { name: 'use different shapes instead of just colors' },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'Open Mouth Game Updates',
+          steps: [
+            { name: 'require holding position' },
+            { name: 'default 5 seconds hold time' },
+            { name: 'allow clinician to configure hold duration' },
+            { name: 'eat entire apple after full duration hold' },
+            { name: 'store max score and duration above threshold' },
+            { name: 'support multiple versions in history view' },
+            {
+              name: 'when hold 1 second, each time bit the apple',
+              steps: [{ name: 'replace image' }, { name: 'play sound effect' }],
+            },
+          ],
+        },
+        {
+          name: 'DDK Game Updates',
+          steps: [
+            { name: 'set default 5 second duration' },
+            {
+              name: 'prepare DDK game for FBL demo',
+              desc: ['having the game is more important, improve the accuracy later'],
+            },
+          ],
+        },
+        {
+          name: 'iPad Compatibility',
+          steps: [
+            { name: 'ensure live camera area is not too small' },
+            { name: 'make game objects larger and easier to see' },
+            { name: 'test all games on iPad' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'FBL Demo Preparation',
+      deadline: '2024-04-01',
+      steps: [
+        {
+          name: 'Demo Accounts Setup',
+          steps: [
+            { name: 'create clinician role account' },
+            { name: 'create 2-3 demo patient accounts' },
+            { name: 'add sample diagnosis data' },
+            { name: 'add sample training data' },
+            { name: 'use fixed verification code for demo accounts' },
+          ],
+        },
+        { name: 'hide unfinished functions' },
+        { name: 'remove game elements from diagnosis mode' },
+        { name: 'prepare diagnosis report UI' },
+      ],
+    },
+    {
+      name: 'Training Plan Updates',
+      steps: [
+        {
+          name: 'auto set training plan',
+          desc: 'based on diagnosis record',
+          steps: [
+            { name: 'use 70% of diagnosis score as default target score' },
+            { name: 'allow clinician to adjust target score' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'Vital Signs Tracking',
+      steps: [
+        {
+          name: 'add vital signs input',
+          desc: 'optional input before/after training',
+          steps: [{ name: 'add to training progress page' }, { name: 'support multiple training actions' }],
+        },
+      ],
+    },
+    {
+      name: 'Content and Documentation',
+      steps: [
+        { name: 'get game descriptions from Ka Ming' },
+        {
+          name: 'add report bug button',
+          desc: 'lower priority',
+        },
+      ],
+    },
+    {
+      name: 'Data Export',
+      steps: [{ name: 'implement diagnosis data export' }],
+    },
+    {
+      name: 'Task Assignments',
+      steps: [{ name: 'SA to help with ah sound detection' }],
     },
   ],
 })
