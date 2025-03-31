@@ -37,6 +37,9 @@ import {
   NotFoundText,
   serviceUserListTitle,
 } from '../components/wording.js'
+  getCurrentVitalSigns,
+  updateVitalSignsEnd,
+} from '../store/vital-signs.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -179,6 +182,229 @@ function updateTrainingPlan(event) {
     days_per_week,
     times_per_day,
   })
+}
+
+// 保存结束生命体征数据
+function saveEndVitalSigns() {
+  // 获取输入值
+  const bloodOxygenInput = document.getElementById('end-blood-oxygen');
+  const heartRateInput = document.getElementById('end-heart-rate');
+  const bloodOxygen = bloodOxygenInput.value.trim();
+  const heartRate = heartRateInput.value.trim();
+  const patientId = document.getElementById('end-vital-signs-form').dataset.patientId;
+  const errorMessage = document.getElementById('end-vital-signs-error');
+  
+  // 重置错误消息
+  errorMessage.textContent = '';
+  errorMessage.style.display = 'none';
+  
+  // 验证输入 (只验证非空的输入)
+  let isValid = true;
+  let bloodOxygenValue = null;
+  let heartRateValue = null;
+  
+  if (bloodOxygen !== '') {
+    if (!/^\\d+(\\.\\d+)?$/.test(bloodOxygen) || parseFloat(bloodOxygen) < 1 || parseFloat(bloodOxygen) > 100) {
+      isValid = false;
+      bloodOxygenInput.classList.add('error-input');
+    } else {
+      bloodOxygenValue = parseFloat(bloodOxygen);
+      bloodOxygenInput.classList.remove('error-input');
+    }
+  }
+  
+  if (heartRate !== '') {
+    if (!/^\\d+(\\.\\d+)?$/.test(heartRate) || parseFloat(heartRate) < 30 || parseFloat(heartRate) > 220) {
+      isValid = false;
+      heartRateInput.classList.add('error-input');
+    } else {
+      heartRateValue = parseFloat(heartRate);
+      heartRateInput.classList.remove('error-input');
+    }
+  }
+  
+  // 如果验证失败，显示错误消息
+  if (!isValid) {
+    errorMessage.textContent = '不符合规定：请输入有效的数值';
+    errorMessage.style.display = 'block';
+    return;
+  }
+  
+  // 如果有数据输入，则在表单中显示成功提示，不关闭模态框
+  const form = document.getElementById('end-vital-signs-form');
+  const formContent = form.innerHTML;
+  
+  // 隐藏表单上的所有元素
+  const formElements = form.querySelectorAll('*:not(#end-vital-signs-error)');
+  formElements.forEach(el => {
+    el.style.display = 'none';
+  });
+  
+  // 显示成功消息
+  const successMessageDiv = document.createElement('div');
+  successMessageDiv.style.textAlign = 'center';
+  successMessageDiv.style.padding = '30px 20px';
+  successMessageDiv.style.background = '#f8fffa';
+  successMessageDiv.style.borderRadius = '12px';
+  successMessageDiv.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.05)';
+  successMessageDiv.style.color = '#333';
+  successMessageDiv.style.fontSize = '18px';
+  successMessageDiv.style.maxWidth = '100%';
+  successMessageDiv.style.margin = '20px auto';
+  
+  // 创建成功图标
+  const iconElement = document.createElement('div');
+  iconElement.innerHTML = '<ion-icon name="checkmark-circle" style="font-size: 60px; color: #4caf50;"></ion-icon>';
+  iconElement.style.marginBottom = '20px';
+  
+  // 创建成功文本
+  const titleElement = document.createElement('div');
+  titleElement.textContent = '身體指標結束數據保存成功';
+  titleElement.style.fontSize = '20px';
+  titleElement.style.fontWeight = 'bold';
+  titleElement.style.color = '#4caf50';
+  titleElement.style.marginBottom = '10px';
+  
+  // 创建倒计时元素
+  const countdownElement = document.createElement('div');
+  countdownElement.style.width = '40px';
+  countdownElement.style.height = '40px';
+  countdownElement.style.lineHeight = '36px';
+  countdownElement.style.borderRadius = '50%';
+  countdownElement.style.border = '2px solid #4caf50';
+  countdownElement.style.color = '#4caf50';
+  countdownElement.style.fontSize = '18px';
+  countdownElement.style.fontWeight = 'bold';
+  countdownElement.style.margin = '0 auto 15px';
+  countdownElement.textContent = '3';
+  
+  // 创建数据摘要容器
+  const dataElement = document.createElement('div');
+  dataElement.style.marginTop = '10px';
+  dataElement.style.background = '#f0f9f1';
+  dataElement.style.padding = '15px';
+  dataElement.style.borderRadius = '8px';
+  dataElement.style.fontSize = '14px';
+  dataElement.style.fontWeight = '500';
+  
+  // 添加血氧数据
+  if (bloodOxygenValue !== null) {
+    const bloodOxygenElement = document.createElement('div');
+    bloodOxygenElement.style.margin = '5px 0';
+    bloodOxygenElement.style.display = 'flex';
+    bloodOxygenElement.style.justifyContent = 'space-between';
+    
+    const label = document.createElement('span');
+    label.textContent = "結束血氧:";
+    label.style.color = '#666';
+    
+    const value = document.createElement('span');
+    value.textContent = bloodOxygenValue.toFixed(1) + "%";
+    value.style.fontWeight = 'bold';
+    value.style.color = '#4caf50';
+    
+    bloodOxygenElement.appendChild(label);
+    bloodOxygenElement.appendChild(value);
+    dataElement.appendChild(bloodOxygenElement);
+  }
+  
+  // 添加心率数据
+  if (heartRateValue !== null) {
+    const heartRateElement = document.createElement('div');
+    heartRateElement.style.margin = '5px 0';
+    heartRateElement.style.display = 'flex';
+    heartRateElement.style.justifyContent = 'space-between';
+    
+    const label = document.createElement('span');
+    label.textContent = "結束心率:";
+    label.style.color = '#666';
+    
+    const value = document.createElement('span');
+    value.textContent = heartRateValue.toFixed(0) + " 次/分";
+    value.style.fontWeight = 'bold';
+    value.style.color = '#4caf50';
+    
+    heartRateElement.appendChild(label);
+    heartRateElement.appendChild(value);
+    dataElement.appendChild(heartRateElement);
+  }
+  
+  // 组装所有元素
+  successMessageDiv.appendChild(iconElement);
+  successMessageDiv.appendChild(titleElement);
+  successMessageDiv.appendChild(countdownElement);
+  
+  // 只有在有数据时才添加数据摘要
+  if (bloodOxygenValue !== null || heartRateValue !== null) {
+    successMessageDiv.appendChild(dataElement);
+  }
+  
+  form.appendChild(successMessageDiv);
+  
+  // 在后台静默发送数据
+  setTimeout(() => {
+    fetch('/api/update-vital-signs-end', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: parseInt(patientId),
+        blood_oxygen: bloodOxygenValue,
+        heart_rate: heartRateValue
+      })
+    }).catch(err => console.error('Error saving end vital signs:', err));
+  }, 0);
+  
+  // 实现倒计时动画
+  let countdown = 3;
+  const countdownInterval = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) {
+      clearInterval(countdownInterval);
+      countdownElement.textContent = '0';
+      
+      // 倒计时结束后关闭模态框
+      setTimeout(() => {
+        const modal = document.getElementById('end-vital-signs-modal');
+        if (modal) {
+          modal.dismiss();
+        }
+        
+        // 恢复表单原始内容，以便下次打开
+        form.innerHTML = formContent;
+        
+        // 直接跳转到训练页面
+        window.location.href = '/app/train' + (patientId ? "?patient=" + patientId : '');
+      }, 200);
+    } else {
+      countdownElement.textContent = countdown.toString();
+    }
+  }, 1000);
+}
+
+// 跳过结束生命体征记录
+function skipEndVitalSigns() {
+  const modal = document.getElementById('end-vital-signs-modal');
+  const patientId = document.getElementById('end-vital-signs-form').dataset.patientId;
+  
+  // 在后台静默发送数据，表示用户跳过了输入
+  setTimeout(() => {
+    fetch('/api/update-vital-signs-end', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: parseInt(patientId),
+        blood_oxygen: null,
+        heart_rate: null
+      })
+    }).catch(err => console.error('Error skipping end vital signs:', err));
+  }, 0);
+  
+  if (modal) {
+    modal.dismiss();
+  }
+  
+  // 直接跳转到训练页面
+  window.location.href = '/app/train' + (patientId ? '?patient=' + patientId : '');
 }
 `)
 
@@ -444,6 +670,15 @@ export function countActionPerform(args: {
   return groupActionPerformByDay(row)
 }
 
+// skip actions without active formula
+export function filterActiveAction(row: { action_id: number }) {
+  let action_name = proxy.action[row.action_id].name_en
+  return Object.values(ActionFormula).some(
+    formula =>
+      formula.action_name == action_name && (formula as ActionFormula).active,
+  )
+}
+
 export function countAllActionPerform(args: {
   patient_id: number
   type: DetectionType
@@ -456,6 +691,8 @@ export function countAllActionPerform(args: {
     is_diagnosis: type === 'diagnose' ? 1 : 0,
     start_time: get_week_start_time(),
   })
+
+  rows = rows.filter(row => filterActiveAction(row))
 
   return rows.map(row => {
     let counts = groupActionPerformByDay(row)
@@ -650,10 +887,21 @@ function Main(
     patient_id,
     type,
   })
+
+  // 获取当次生命体征数据
+  const currentVitalSigns =
+    type === 'training'
+      ? getCurrentVitalSigns({
+          patient_id,
+        })
+      : null
+
   return (
     <>
       <ion-card data-radar-chart={patient_id} class="ion-padding">
-        <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
+        <h4>
+          <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
+        </h4>
         {(() => {
           let chartData = get_final_score_chart_data(
             {
@@ -675,6 +923,205 @@ function Main(
           )
         })()}
       </ion-card>
+
+      {/* 显示生命体征数据 */}
+      {type === 'training' ? (
+        <ion-card data-radar-chart={patient_id} class="ion-padding">
+          <div class="vital-signs-data">
+            <h4 style="margin-top: 20px; color: #9b5cff; display: flex; align-items: center;">
+              <Locale
+                en="Current Vital Signs"
+                zh_hk="當次身體指標"
+                zh_cn="本次身体指标"
+              />
+              <ion-button
+                id="end-vital-signs-button"
+                size="small"
+                fill="outline"
+                color="primary"
+                style="margin-left: 10px;"
+              >
+                <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+                <Locale en="End Records" zh_hk="結束記錄" zh_cn="结束记录" />
+              </ion-button>
+
+              {/* 结束生命体征数据输入模态框 */}
+              <ion-modal
+                id="end-vital-signs-modal"
+                trigger="end-vital-signs-button"
+              >
+                <ion-header>
+                  <ion-toolbar color="primary">
+                    <ion-title>
+                      <Locale
+                        en="Record End Vital Signs"
+                        zh_hk="記錄結束身體指標"
+                        zh_cn="记录结束身体指标"
+                      />
+                    </ion-title>
+                  </ion-toolbar>
+                </ion-header>
+                <ion-content class="ion-padding vital-signs-modal">
+                  <form id="end-vital-signs-form" data-patient-id={patient_id}>
+                    <p>
+                      <Locale
+                        en="Please enter your end vital signs (optional)"
+                        zh_hk="請輸入您結束時的身體指標（可選）"
+                        zh_cn="请输入您结束时的身体指标（可选）"
+                      />
+                    </p>
+
+                    <div
+                      id="end-vital-signs-error"
+                      class="vital-signs-error"
+                    ></div>
+
+                    <div class="input-group">
+                      <label htmlFor="end-blood-oxygen">
+                        <Locale
+                          en="Blood Oxygen (%)"
+                          zh_hk="血氧 (%)"
+                          zh_cn="血氧 (%)"
+                        />
+                      </label>
+                      <input
+                        type="number"
+                        id="end-blood-oxygen"
+                        min="1"
+                        max="100"
+                        step="0.1"
+                        placeholder="95.0"
+                      />
+                    </div>
+
+                    <div class="input-group">
+                      <label htmlFor="end-heart-rate">
+                        <Locale
+                          en="Heart Rate (bpm)"
+                          zh_hk="心率 (次/分)"
+                          zh_cn="心率 (次/分)"
+                        />
+                      </label>
+                      <input
+                        type="number"
+                        id="end-heart-rate"
+                        min="30"
+                        max="220"
+                        step="1"
+                        placeholder="75"
+                      />
+                    </div>
+
+                    <div class="buttons">
+                      <ion-button onClick="skipEndVitalSigns()" fill="outline">
+                        <Locale en="Skip" zh_hk="跳過" zh_cn="跳过" />
+                      </ion-button>
+                      <ion-button onClick="saveEndVitalSigns()" color="primary">
+                        <Locale en="Continue" zh_hk="繼續" zh_cn="继续" />
+                      </ion-button>
+                    </div>
+                  </form>
+                </ion-content>
+              </ion-modal>
+            </h4>
+
+            {/* start time display */}
+            {currentVitalSigns?.start_time ? (
+              <div style="margin: 5px 0; display: flex; align-items: center;">
+                <span style="width: 100px;">
+                  <Locale en="Start Time" zh_hk="開始時間" zh_cn="开始时间" />:
+                </span>
+                <span style="margin-left: 10px;">
+                  <span style="font-weight: bold;">
+                    {formatDateTimeText(
+                      {
+                        time: currentVitalSigns.start_time,
+                        options: {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: true,
+                        },
+                      },
+                      context,
+                    )}
+                  </span>
+                </span>
+              </div>
+            ) : null}
+
+            {/* 血氧数据显示 */}
+            <div style="margin: 5px 0; display: flex; align-items: center;">
+              <span style="width: 100px;">
+                <Locale en="Blood Oxygen" zh_hk="血氧" zh_cn="血氧" />:
+              </span>
+              {currentVitalSigns?.start_blood_oxygen ? (
+                <>
+                  <span style="margin-left: 10px;">
+                    <span style="font-weight: bold;">
+                      {currentVitalSigns.start_blood_oxygen.toFixed(1)}%
+                    </span>
+                  </span>
+
+                  {/* 显示结束血氧数据 */}
+                  {currentVitalSigns.end_blood_oxygen ? (
+                    <span style="margin-left: 15px; display: flex; align-items: center;">
+                      <ion-icon
+                        name="arrow-forward-outline"
+                        style="margin: 0 5px; color: #666;"
+                      ></ion-icon>
+                      <span style="font-weight: bold; color: #4caf50;">
+                        {currentVitalSigns.end_blood_oxygen.toFixed(1)}%
+                      </span>
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span style="color: #666; margin-left: 10px;">
+                  <Locale en="No records" zh_hk="沒有記錄" zh_cn="没有记录" />
+                </span>
+              )}
+            </div>
+
+            {/* 心率数据显示 */}
+            <div style="margin: 5px 0; display: flex; align-items: center;">
+              <span style="width: 100px;">
+                <Locale en="Heart Rate" zh_hk="心率" zh_cn="心率" />:
+              </span>
+              {currentVitalSigns?.start_heart_rate ? (
+                <>
+                  <span style="margin-left: 10px;">
+                    <span style="font-weight: bold;">
+                      {currentVitalSigns.start_heart_rate.toFixed(0)}{' '}
+                      <Locale en="bpm" zh_hk="次/分" zh_cn="次/分" />
+                    </span>
+                  </span>
+
+                  {/* 显示结束心率数据 */}
+                  {currentVitalSigns.end_heart_rate ? (
+                    <span style="margin-left: 15px; display: flex; align-items: center;">
+                      <ion-icon
+                        name="arrow-forward-outline"
+                        style="margin: 0 5px; color: #666;"
+                      ></ion-icon>
+                      <span style="font-weight: bold; color: #4caf50;">
+                        {currentVitalSigns.end_heart_rate.toFixed(0)}{' '}
+                        <Locale en="bpm" zh_hk="次/分" zh_cn="次/分" />
+                      </span>
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span style="color: #666; margin-left: 10px;">
+                  <Locale en="No records" zh_hk="沒有記錄" zh_cn="没有记录" />
+                </span>
+              )}
+            </div>
+          </div>
+        </ion-card>
+      ) : null}
+
       <ion-list data-patient-id={patient_id}>
         <ion-list-header>
           <Locale
@@ -827,11 +1274,7 @@ function Main(
                         class="flex-grow"
                         style="flex-shrink: 0; max-width: 100%"
                       >
-                        {type === 'diagnose' ? (
-                          <Locale en="Item " zh_hk="項目" zh_cn="项目" />
-                        ) : (
-                          <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
-                        )}
+                        <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
                         {index + 1}:{' '}
                         <Locale
                           en={action.name_en}
@@ -1109,9 +1552,9 @@ function Main(
                           />
                         ) : (
                           <Locale
-                            en="Start Assessment"
-                            zh_hk="開始評估"
-                            zh_cn="开始评估"
+                            en="Start Diagnosis"
+                            zh_hk="開始診斷"
+                            zh_cn="开始诊断"
                           />
                         )}
                       </IonButton>
@@ -1304,6 +1747,32 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   ])
 }
 
+function UpdateVitalSignsEndApi(attrs: {}, context: DynamicContext) {
+  // 获取请求数据
+  let data
+
+  if (context.type === 'express') {
+    data = context.req.body || {}
+  } else if (context.type === 'ws') {
+    // WS环境中，数据直接在args中
+    data = context.args?.[0] || {}
+  } else {
+    data = {}
+  }
+
+  const { patient_id, blood_oxygen, heart_rate } = data
+
+  // 更新结束生命体征数据
+  updateVitalSignsEnd({
+    patient_id,
+    blood_oxygen,
+    heart_rate,
+  })
+
+  // 不返回任何内容
+  return null
+}
+
 let routes = {
   '/action-list': {
     resolve(context) {
@@ -1334,6 +1803,11 @@ let routes = {
     title: apiEndpointTitle,
     description: 'save training plan',
     node: <SaveTrainingPlan />,
+  },
+  '/api/update-vital-signs-end': {
+    title: apiEndpointTitle,
+    description: 'update end vital signs data',
+    node: <UpdateVitalSignsEndApi />,
   },
 } satisfies Routes
 

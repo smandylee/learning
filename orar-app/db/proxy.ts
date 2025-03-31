@@ -124,10 +124,10 @@ export type Patient = {
   birthday_year: null | number
   birthday_month: null | number
   birthday_day: null | number
-  clinician_id: null | number
-  clinician?: Clinician
   address_id: null | number
   address?: Address
+  clinician_id: null | number
+  clinician?: Clinician
 }
 
 export type DiagnosisReport = {
@@ -213,6 +213,18 @@ export type TrainingPlan = {
   times_per_day: number
 }
 
+export type VitalSigns = {
+  id?: null | number
+  patient_id: number
+  patient?: Patient
+  start_blood_oxygen: null | number
+  start_heart_rate: null | number
+  end_blood_oxygen: null | number
+  end_heart_rate: null | number
+  start_time: number
+  end_time: number
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -234,6 +246,7 @@ export type DBProxy = {
   action_perform: ActionPerform[]
   diagnosis_report_action: DiagnosisReportAction[]
   training_plan: TrainingPlan[]
+  vital_signs: VitalSigns[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -256,7 +269,10 @@ export let proxy = proxySchema<DBProxy>({
       ['method', { field: 'method_id', table: 'method' }],
       ['url', { field: 'url_id', table: 'url' }],
       ['user_agent', { field: 'user_agent_id', table: 'user_agent' }],
-      ['request_session', { field: 'request_session_id', table: 'request_session' }],
+      [
+        'request_session',
+        { field: 'request_session_id', table: 'request_session' },
+      ],
       ['user', { field: 'user_id', table: 'user' }],
     ],
     verification_attempt: [],
@@ -293,13 +309,20 @@ export let proxy = proxySchema<DBProxy>({
     ],
     diagnosis_report_action: [
       /* foreign references */
-      ['diagnosis_report', { field: 'diagnosis_report_id', table: 'diagnosis_report' }],
+      [
+        'diagnosis_report',
+        { field: 'diagnosis_report_id', table: 'diagnosis_report' },
+      ],
       ['action', { field: 'action_id', table: 'action' }],
     ],
     training_plan: [
       /* foreign references */
       ['patient', { field: 'patient_id', table: 'patient' }],
       ['action', { field: 'action_id', table: 'action' }],
+    ],
+    vital_signs: [
+      /* foreign references */
+      ['patient', { field: 'patient_id', table: 'patient' }],
     ],
   },
 })
