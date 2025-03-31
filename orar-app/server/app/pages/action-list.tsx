@@ -37,6 +37,7 @@ import {
   NotFoundText,
   serviceUserListTitle,
 } from '../components/wording.js'
+import {
   getCurrentVitalSigns,
   updateVitalSignsEnd,
 } from '../store/vital-signs.js'
