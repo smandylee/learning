@@ -482,8 +482,10 @@ function HomePage(attrs: { title: string }, context: Context) {
     }
   }
 
-  // 根据训练状态设置显示文本
+  // 根据训练状态设置显示文本和颜色
   let today_status_text
+  let today_card_color = 'light' // 默认背景色
+
   if (training_status === 'not_started') {
     today_status_text = (
       <Locale en="Not started" zh_hk="未開始" zh_cn="未开始" />
@@ -492,8 +494,10 @@ function HomePage(attrs: { title: string }, context: Context) {
     today_status_text = (
       <Locale en="In progress" zh_hk="進行中" zh_cn="进行中" />
     )
+    today_card_color = 'tertiary' // 使用浅紫色
   } else {
     today_status_text = <Locale en="Completed" zh_hk="已完成" zh_cn="已完成" />
+    today_card_color = 'primary' // 使用与达标周数相同的背景色
   }
 
   let today_duration =
@@ -585,7 +589,7 @@ function HomePage(attrs: { title: string }, context: Context) {
             </ion-card-content>
           </ion-card>
           <div class="d-flex card-row">
-            <ion-card color="light" class="flex-grow">
+            <ion-card color="primary" class="flex-grow">
               <ion-card-header align="center">
                 <ion-card-title>{ComplianceWeeks}</ion-card-title>
                 <ion-card-subtitle>
@@ -601,6 +605,7 @@ function HomePage(attrs: { title: string }, context: Context) {
             <Link
               href="/app/train"
               tagName="ion-card"
+              color={today_card_color}
               class="flex-grow"
               style="cursor: pointer;"
             >
