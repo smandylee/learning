@@ -115,50 +115,38 @@ ion-card-subtitle {
 // 添加脚本处理生命体征数据录入和保存
 let vitalSignsScript = Script(/* js */ `
 function saveVitalSigns() {
-  // 获取输入值
-  const bloodOxygenInput = document.getElementById('blood-oxygen');
-  const heartRateInput = document.getElementById('heart-rate');
-  const bloodOxygen = bloodOxygenInput.value.trim();
-  const heartRate = heartRateInput.value.trim();
-  const patientId = document.getElementById('vital-signs-form').dataset.patientId;
-  const errorMessage = document.getElementById('vital-signs-error');
-  
-  // 重置错误消息
-  errorMessage.textContent = '';
-  errorMessage.style.display = 'none';
-  
-  // 验证输入 (只验证非空的输入)
-  let isValid = true;
-  let bloodOxygenValue = null;
-  let heartRateValue = null;
-  
-  if (bloodOxygen !== '') {
-    if (!/^\\d+(\\.\\d+)?$/.test(bloodOxygen) || parseFloat(bloodOxygen) < 1 || parseFloat(bloodOxygen) > 100) {
-      isValid = false;
-      bloodOxygenInput.classList.add('error-input');
-    } else {
-      bloodOxygenValue = parseFloat(bloodOxygen);
-      bloodOxygenInput.classList.remove('error-input');
-    }
+  let patientId = document.getElementById('vital-signs-form').dataset.patientId;
+
+  let isValid = true
+  let bloodOxygenValue = +bloodOxygenInput.value || null
+  let heartRateValue = +heartRateInput.value || null
+
+  if (bloodOxygenInput.value != '' && !(bloodOxygenValue >= 80 && bloodOxygenValue <= 100)) {
+    bloodOxygenError.textContent = '輸入無效，血氧應為 80 - 100 之間的百分比';
+    bloodOxygenError.style.display = 'block'
+    bloodOxygenInput.classList.add('error-input')
+    isValid = false
+  } else {
+    bloodOxygenError.textContent = ''
+    bloodOxygenError.style.display = 'none'
+    bloodOxygenInput.classList.remove('error-input')
   }
-  
-  if (heartRate !== '') {
-    if (!/^\\d+(\\.\\d+)?$/.test(heartRate) || parseFloat(heartRate) < 30 || parseFloat(heartRate) > 220) {
-      isValid = false;
-      heartRateInput.classList.add('error-input');
-    } else {
-      heartRateValue = parseFloat(heartRate);
-      heartRateInput.classList.remove('error-input');
-    }
+
+  if (heartRateInput.value != '' && !(heartRateValue >= 40 && heartRateValue <= 120)) {
+    heartRateError.textContent = '輸入無效，心率應為 40 - 120 之間的次/分';
+    heartRateError.style.display = 'block'
+    heartRateInput.classList.add('error-input')
+    isValid = false
+  } else {
+    heartRateError.textContent = ''
+    heartRateError.style.display = 'none'
+    heartRateInput.classList.remove('error-input')
   }
-  
-  // 如果验证失败，显示错误消息
+
   if (!isValid) {
-    errorMessage.textContent = '不符合规定：请输入有效的数值';
-    errorMessage.style.display = 'block';
-    return;
+    return
   }
-  
+
   // 获取要跳转的URL
   const startButton = document.getElementById('start-training-button');
   const actionListUrl = startButton ? startButton.dataset.url : null;
@@ -502,10 +490,8 @@ function TrainingPage(
                   />
                 </p>
 
-                <div id="vital-signs-error" class="vital-signs-error"></div>
-
                 <div class="input-group">
-                  <label htmlFor="blood-oxygen">
+                  <label htmlFor="bloodOxygenInput">
                     <Locale
                       en="Blood Oxygen (%)"
                       zh_hk="血氧 (%)"
@@ -513,17 +499,16 @@ function TrainingPage(
                     />
                   </label>
                   <input
-                    type="number"
-                    id="blood-oxygen"
-                    min="1"
-                    max="100"
-                    step="0.1"
+                    id="bloodOxygenInput"
+                    type="text"
+                    inputmode="numeric"
                     placeholder="95.0"
                   />
                 </div>
+                <div id="bloodOxygenError" class="vital-signs-error"></div>
 
                 <div class="input-group">
-                  <label htmlFor="heart-rate">
+                  <label htmlFor="heartRateInput">
                     <Locale
                       en="Heart Rate (bpm)"
                       zh_hk="心率 (次/分)"
@@ -531,14 +516,13 @@ function TrainingPage(
                     />
                   </label>
                   <input
-                    type="number"
-                    id="heart-rate"
-                    min="30"
-                    max="220"
-                    step="1"
+                    id="heartRateInput"
+                    type="text"
+                    inputmode="numeric"
                     placeholder="75"
                   />
                 </div>
+                <div id="heartRateError" class="vital-signs-error"></div>
 
                 <div class="buttons">
                   <ion-button onClick="skipVitalSigns()" fill="outline">
