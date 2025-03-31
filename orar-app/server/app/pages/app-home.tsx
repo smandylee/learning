@@ -13,7 +13,7 @@ import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import Home from './home.js'
 import { db } from '../../../db/db.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { get_date_start_time } from './action-list.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { TimezoneDate } from 'timezone-date.ts'
@@ -220,6 +220,8 @@ limit 1
 function HomePage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
   let patient_id = user?.id!
+  let role = getAuthUserRole(context)
+  let isPatient = role === 'patient'
 
   // get stats data on training score
   let rows = select_training_score.all({
@@ -358,7 +360,7 @@ function HomePage(attrs: { title: string }, context: Context) {
               </ion-card-header>
             </ion-card>
           </div>
-          {sz ? null : (
+          {sz || isPatient ? null : (
             <>
               <h2>
                 <span>
