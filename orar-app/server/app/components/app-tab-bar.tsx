@@ -16,12 +16,12 @@ let clinician_tabs = (
         ),
         href: '/patient-list',
       },
-      {
-        tab: 'bookings',
-        icon: 'calendar',
-        label: <Locale en="Bookings" zh_hk="預約" zh_cn="预约" />,
-        href: '/app/home',
-      },
+      // {
+      //   tab: 'bookings',
+      //   icon: 'calendar',
+      //   label: <Locale en="Bookings" zh_hk="預約" zh_cn="预约" />,
+      //   href: '/app/home',
+      // },
       {
         tab: 'profile',
         icon: 'person-circle',

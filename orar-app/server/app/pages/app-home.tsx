@@ -21,7 +21,7 @@ import { average } from '@beenotung/tslib/array.js'
 import { DAY } from '@beenotung/tslib/time.js'
 import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../../../db/proxy.js'
-import { Link } from '../components/router.js'
+import { Link, Redirect } from '../components/router.js'
 
 let sz = env.MODE === 'SZ-demo'
 let dev = env.MODE === 'dev'
@@ -398,6 +398,10 @@ function HomePage(attrs: { title: string }, context: Context) {
   let patient_id = user?.id!
   let role = getAuthUserRole(context)
   let isPatient = role === 'patient'
+
+  if (role == 'clinician') {
+    return <Redirect href="/patient-list" />
+  }
 
   // TODO support historical version of training plan
   // 获取病人所有的训练计划
