@@ -932,7 +932,7 @@ function Main(
             <h4 style="margin-top: 20px; color: #9b5cff; display: flex; align-items: center;">
               <Locale
                 en="Current Vital Signs"
-                zh_hk="當次身體指標"
+                zh_hk="本次身體指標"
                 zh_cn="本次身体指标"
               />
               <ion-button
