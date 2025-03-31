@@ -14,7 +14,7 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { email, object, string, values } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
-import { Locale } from '../components/locale.js'
+import { Locale, Title } from '../components/locale.js'
 import { renderError } from '../components/error.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -28,9 +28,10 @@ import { toRouteUrl } from '../../url.js'
 import { Script } from '../components/script.js'
 import { array } from 'cast.ts'
 import { Router } from 'express'
-
-let pageTitle = 'Patients'
-let addPageTitle = 'Add Patient'
+import {
+  manageServiceUserListTitle,
+  serviceUserListTitle,
+} from '../components/wording.js'
 
 let style = Style(/* css */ `
 #PatientList {
@@ -79,7 +80,7 @@ function downloadImportTemplate() {
   URL.revokeObjectURL(url)
   
   // TODO move the hint to in-page display, with Locale
-  alert('提示：\\n1. 出生年月日与年龄可以只填写一项\\n2. 出生年月日可以只填写部分信息\\n3. 如果提供了出生年份但没有年龄，系统会自动计算年龄\\n4. Code字段可以留空，系统会自动分配不重复的编号；\\n如果手动输入Code字段，系统会检查是否与现有病人编号重复，如果重复则该条记录导入失败')
+  alert('提示：\\n1. 出生年月日与年龄可以只填写一项\\n2. 出生年月日可以只填写部分信息\\n3. 如果提供了出生年份但没有年龄，系统会自动计算年龄\\n4. Code字段可以留空，系统会自动分配不重复的编号；\\n如果手动输入Code字段，系统会检查是否与现有服務使用者编号重复，如果重复则该条记录导入失败')
 }
 
 // TODO move this to server side
@@ -160,7 +161,7 @@ function importPatientData() {
         
         // 必须有昵称
         if (nicknameIndex < 0 || !values[nicknameIndex].trim()) {
-          parseErrors.push('第' + (i+1) + '行缺少必要的昵称字段，无法导入');
+          parseErrors.push('第' + (i+1) + '行缺少必要的昵称字段，無法匯入');
           continue;
         }
         
@@ -197,14 +198,14 @@ function importPatientData() {
           // 一次性显示所有解析错误
           alert('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n'));
         } else {
-          alert('没有有效的病人数据可导入');
+          alert('没有有效的服務使用者數據可匯入');
         }
         return;
       }
       
       // 如果有解析错误，显示警告但继续导入有效数据
       if (parseErrors.length > 0) {
-        if (!confirm('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n') + '\\n\\n是否继续导入其余有效数据？')) {
+        if (!confirm('解析CSV文件时发生以下错误：\\n' + parseErrors.join('\\n') + '\\n\\n是否繼續匯入其余有效數據？')) {
           return;
         }
       }
@@ -226,12 +227,12 @@ function importPatientData() {
         
         let result = await response.json()
         if (result.success) {
-          let message = '导入成功！共导入 ' + result.count + ' 名病人。';
+          let message = '成功匯入 ' + result.count + ' 名服務使用者。';
           
           if (result.importedPatients && result.importedPatients.length > 0) {
-            message += '\\n\\n成功导入的病人：';
+            message += '\\n\\n成功匯入的服務使用者：';
             for (let patient of result.importedPatients) {
-              message += '\\n编号: ' + patient.code + ', 昵称: ' + patient.nickname;
+              message += '\\n編號: ' + patient.code + ', 暱稱: ' + patient.nickname;
             }
           }
           
@@ -240,14 +241,14 @@ function importPatientData() {
           }
           
           alert(message);
-          // 刷新页面以显示新导入的病人
+          // 刷新页面以显示新导入的服務使用者
           window.location.reload()
         } else {
-          alert('导入失败：' + (result.error || '未知错误'))
+          alert('匯入失敗：' + (result.error || '未知錯誤'))
         }
       } catch (error) {
-        console.error('导入错误:', error);
-        alert('导入过程中发生错误：' + error.message)
+        console.error('匯入錯誤:', error);
+        alert('匯入過程中發生錯誤：' + error.message)
       }
     }
     
@@ -259,7 +260,7 @@ function importPatientData() {
 }
 
 function exportPatientData() {
-  // 获取当前临床医生的所有病人数据
+  // 获取当前治疗师的所有服務使用者数据
   fetch('/api/export-patients', {
     method: 'POST',
     headers: {
@@ -285,7 +286,7 @@ function exportPatientData() {
       }
       
       if (!data.patients || !data.patients.length) {
-        alert('没有可导出的病人数据');
+        alert('没有可导出的服務使用者数据');
         return;
       }
       
@@ -329,8 +330,8 @@ function exportPatientData() {
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
       
-      // 显示导出成功信息，包括导出的病人数量和详细信息
-      let message = '导出成功！共导出 ' + data.patients.length + ' 名病人。\\n\\n导出的病人：';
+      // 显示导出成功信息，包括导出的服務使用者数量和详细信息
+      let message = '导出成功！共导出 ' + data.patients.length + ' 名服務使用者。\\n\\n导出的服務使用者：';
       for (let patient of data.patients) {
         message += '\\n编号: ' + patient.code + ', 昵称: ' + patient.nickname;
       }
@@ -349,7 +350,7 @@ let page = (
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title role="heading" aria-level="1">
-          {<Locale en="Patients" zh_hk="病人" zh_cn="病人" />}
+          {manageServiceUserListTitle}
         </ion-title>
       </ion-toolbar>
     </ion-header>
@@ -379,8 +380,8 @@ function Main(attrs: {}, context: Context) {
         {
           <Locale
             en="This page is only available to clinicians"
-            zh_hk="此頁面僅供臨床醫生使用"
-            zh_cn="此页面仅供临床医生使用"
+            zh_hk="此頁面僅供治療師使用"
+            zh_cn="此页面仅供治疗师使用"
           />
         }
       </p>
@@ -401,8 +402,14 @@ function Main(attrs: {}, context: Context) {
             >
               <div>
                 <div>
-                  {<Locale en="Patient" zh_hk="病人" zh_cn="病人" />} •{' '}
-                  {patient.code}
+                  {
+                    <Locale
+                      en="Service User"
+                      zh_hk="服務使用者"
+                      zh_cn="服务使用者"
+                    />
+                  }{' '}
+                  • {patient.code}
                 </div>
                 <b>{getUserNickname(user, context)}</b> ({user.fullname})
               </div>
@@ -411,30 +418,34 @@ function Main(attrs: {}, context: Context) {
         })}
       </ion-list>
       <IonButton url={toRouteUrl(routes, '/patient-list/add')}>
-        <Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />
+        <Locale
+          en="Add Service User"
+          zh_hk="添加服務使用者"
+          zh_cn="添加服务使用者"
+        />
       </IonButton>
       <h2>
         <Locale
-          en="Import / Export Patient Data"
-          zh_hk="导入/导出病人数据"
-          zh_cn="导入/导出病人数据"
+          en="Import / Export Service User Data"
+          zh_hk="匯入/匯出服務使用者數據"
+          zh_cn="导入/导出服務使用者數據"
         />
       </h2>
       <ion-button onclick="downloadImportTemplate()">
-        <Locale en="Download Template" zh_hk="下载模板" zh_cn="下载模板" />
+        <Locale en="Download Template" zh_hk="下載模板" zh_cn="下载模板" />
       </ion-button>
       <ion-button onclick="importPatientData()">
         <Locale
-          en="Import Patient Data"
-          zh_hk="導入病人數據"
-          zh_cn="导入病人数据"
+          en="Import Service User Data"
+          zh_hk="匯入服務使用者數據"
+          zh_cn="导入服務使用者數據"
         />
       </ion-button>
       <ion-button onclick="exportPatientData()">
         <Locale
-          en="Export Patient Data"
-          zh_hk="導出病人數據"
-          zh_cn="导出病人数据"
+          en="Export Service User Data"
+          zh_hk="匯出服務使用者數據"
+          zh_cn="导出服務使用者數據"
         />
       </ion-button>
     </>
@@ -453,9 +464,15 @@ function AddPageContent(attrs: {}, context: Context) {
 `)}
       <ion-header>
         <ion-toolbar>
-          <IonBackButton href="/patient-list" backText={pageTitle} />
+          <IonBackButton href="/patient-list" backText={serviceUserListTitle} />
           <ion-title role="heading" aria-level="1">
-            {<Locale en="Add Patient" zh_hk="添加病人" zh_cn="添加病人" />}
+            {
+              <Locale
+                en="Add Service User"
+                zh_hk="添加服務使用者"
+                zh_cn="添加服务使用者"
+              />
+            }
           </ion-title>
         </ion-toolbar>
       </ion-header>
@@ -715,9 +732,9 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
           <ion-title role="heading" aria-level="1">
             {
               <Locale
-                en="Submitted Patients"
-                zh_hk="病人已提交"
-                zh_cn="病人已提交"
+                en="Submitted Service Users"
+                zh_hk="服務使用者已提交"
+                zh_cn="服务使用者已提交"
               />
             }
           </ion-title>
@@ -741,9 +758,9 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
             <Link href="/patient-list" tagName="ion-button">
               {
                 <Locale
-                  en="Back to Patients"
-                  zh_hk="返回病人界面"
-                  zh_cn="返回病人界面"
+                  en="Back to Service Users"
+                  zh_hk="返回服務使用者界面"
+                  zh_cn="返回服务使用者界面"
                 />
               }
             </Link>
@@ -754,25 +771,26 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
   )
 }
 
-// 导入病人数据的API端点
+// 导入服務使用者数据的API端点
 function ImportPatients(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to import patients'
+    if (!user) throw 'You must be logged in to import service users'
     let role = getAuthUserRole(context)
-    if (role !== 'clinician') throw 'You must be a clinician to import patients'
+    if (role !== 'clinician')
+      throw 'You must be a clinician to import service users'
 
     let clinician_id = user!.id!
     let body = getContextFormBody(context) as any
 
     if (!body.patients || !Array.isArray(body.patients)) {
-      throw 'Invalid patient data format'
+      throw 'Invalid service user data format'
     }
 
     let patients = body.patients
     let importedCount = 0
     let warnings = []
-    let successfulImports = [] // 记录成功导入的病人信息
+    let successfulImports = [] // 记录成功导入的服務使用者信息
 
     for (let i = 0; i < patients.length; i++) {
       let patientData = patients[i]
@@ -786,13 +804,13 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
 
       // 检查code是否已存在
       if (patientData.code && patientData.code.trim()) {
-        // 查找是否有相同code的病人
+        // 查找是否有相同code的服務使用者
         const existingPatients = filter(proxy.patient, {
           code: patientData.code.trim(),
         })
         if (existingPatients && existingPatients.length > 0) {
           warnings.push(
-            `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，导入失败`,
+            `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，匯入失敗`,
           )
           continue
         }
@@ -859,7 +877,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
 
       // 如果有严重错误，跳过此行
       if (hasDateError && !birthday_year) {
-        warnings.push(`第${i + 1}行：由于日期/年龄错误，此病人记录已跳过`)
+        warnings.push(`第${i + 1}行：由于日期/年龄错误，此服務使用者记录已跳过`)
         continue
       }
 
@@ -882,7 +900,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           is_muted: null,
         })
 
-        // 创建病人记录
+        // 创建服務使用者记录
         proxy.patient[patient_id] = {
           code:
             patientData.code && patientData.code.trim()
@@ -895,7 +913,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           address_id: null,
         }
 
-        // 记录成功导入的病人信息
+        // 记录成功导入的服務使用者信息
         successfulImports.push({
           code: proxy.patient[patient_id].code,
           nickname: nickname,
@@ -913,7 +931,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
       success: true,
       count: importedCount,
       warnings: warnings.length > 0 ? warnings : undefined,
-      importedPatients: successfulImports, // 返回成功导入的病人信息
+      importedPatients: successfulImports, // 返回成功导入服務使用者的信息
     }
   } catch (error) {
     console.error('Import error:', error)
@@ -924,23 +942,24 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
   }
 }
 
-// 导出病人数据的API端点
+// 导出服務使用者数据的API端点
 function ExportPatients(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to export patients'
+    if (!user) throw 'You must be logged in to export service users'
     let role = getAuthUserRole(context)
-    if (role !== 'clinician') throw 'You must be a clinician to export patients'
+    if (role !== 'clinician')
+      throw 'You must be a clinician to export service users'
 
     let clinician_id = user!.id!
     let patients = filter(proxy.patient, { clinician_id })
     let errors = [] // 收集所有错误
 
     if (!patients || patients.length === 0) {
-      errors.push('没有找到可导出的病人数据')
+      errors.push('没有找到可导出的服務使用者数据')
       return {
         success: false,
-        error: '没有找到可导出的病人数据',
+        error: '没有找到可导出的服務使用者数据',
         errors: errors,
       }
     }
@@ -988,13 +1007,27 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
 
 let routes = {
   '/patient-list': {
-    title: title(pageTitle),
-    description: 'TODO',
+    title: (
+      <Title
+        t={<Locale en="Service Users" zh_hk="服務使用者" zh_cn="服务使用者" />}
+      />
+    ),
+    description: 'Manage service users by clinicians',
     node: page,
   },
   '/patient-list/add': {
-    title: title(addPageTitle),
-    description: 'TODO',
+    title: (
+      <Title
+        t={
+          <Locale
+            en="Add Service User"
+            zh_hk="新增服務使用者"
+            zh_cn="新增服务使用者"
+          />
+        }
+      />
+    ),
+    description: 'Create ',
     node: <AddPage />,
     streaming: false,
   },
@@ -1012,13 +1045,13 @@ let routes = {
   },
   '/api/import-patients': {
     title: apiEndpointTitle,
-    description: 'Import patients from CSV',
+    description: 'Import service users from CSV',
     node: <ImportPatients />,
     streaming: false,
   },
   '/api/export-patients': {
     title: apiEndpointTitle,
-    description: 'Export patients to CSV',
+    description: 'Export service users to CSV',
     node: <ExportPatients />,
     streaming: false,
   },
@@ -1026,7 +1059,7 @@ let routes = {
 
 // 添加Express路由处理POST请求
 function attachRoutes(app: Router) {
-  // 处理导入病人数据的POST请求
+  // 处理导入服務使用者数据的POST请求
   app.post('/api/import-patients', async (req, res, next) => {
     try {
       let context = toExpressContext(req, res, next)
@@ -1034,7 +1067,7 @@ function attachRoutes(app: Router) {
       if (!user) {
         return res.status(401).json({
           success: false,
-          error: 'You must be logged in to import patients',
+          error: 'You must be logged in to import service users',
         })
       }
 
@@ -1042,7 +1075,7 @@ function attachRoutes(app: Router) {
       if (role !== 'clinician') {
         return res.status(403).json({
           success: false,
-          error: 'You must be a clinician to import patients',
+          error: 'You must be a clinician to import service users',
         })
       }
 
@@ -1052,14 +1085,14 @@ function attachRoutes(app: Router) {
       if (!body.patients || !Array.isArray(body.patients)) {
         return res.status(400).json({
           success: false,
-          error: 'Invalid patient data format',
+          error: 'Invalid service user data format',
         })
       }
 
       let patients = body.patients
       let importedCount = 0
       let warnings = []
-      let successfulImports = [] // 记录成功导入的病人信息
+      let successfulImports = [] // 记录成功导入的服務使用者信息
 
       for (let i = 0; i < patients.length; i++) {
         let patientData = patients[i]
@@ -1073,13 +1106,13 @@ function attachRoutes(app: Router) {
 
         // 检查code是否已存在
         if (patientData.code && patientData.code.trim()) {
-          // 查找是否有相同code的病人
+          // 查找是否有相同code的服務使用者
           const existingPatients = filter(proxy.patient, {
             code: patientData.code.trim(),
           })
           if (existingPatients && existingPatients.length > 0) {
             warnings.push(
-              `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，导入失败`,
+              `第${i + 1}行：编号(Code) "${patientData.code.trim()}" 已存在，匯入失敗`,
             )
             continue
           }
@@ -1148,7 +1181,9 @@ function attachRoutes(app: Router) {
 
         // 如果有严重错误，跳过此行
         if (hasDateError && !birthday_year) {
-          warnings.push(`第${i + 1}行：由于日期/年龄错误，此病人记录已跳过`)
+          warnings.push(
+            `第${i + 1}行：由于日期/年龄错误，此服務使用者记录已跳过`,
+          )
           continue
         }
 
@@ -1171,7 +1206,7 @@ function attachRoutes(app: Router) {
             is_muted: null,
           })
 
-          // 创建病人记录
+          // 创建服務使用者记录
           proxy.patient[patient_id] = {
             code:
               patientData.code && patientData.code.trim()
@@ -1184,7 +1219,7 @@ function attachRoutes(app: Router) {
             address_id: null,
           }
 
-          // 记录成功导入的病人信息
+          // 记录成功导入的服務使用者信息
           successfulImports.push({
             code: proxy.patient[patient_id].code,
             nickname: nickname,
@@ -1202,7 +1237,7 @@ function attachRoutes(app: Router) {
         success: true,
         count: importedCount,
         warnings: warnings.length > 0 ? warnings : undefined,
-        importedPatients: successfulImports, // 返回成功导入的病人信息
+        importedPatients: successfulImports, // 返回成功导入的服務使用者信息
       })
     } catch (error) {
       console.error('Import error:', error)
@@ -1213,7 +1248,7 @@ function attachRoutes(app: Router) {
     }
   })
 
-  // 处理导出病人数据的POST请求
+  // 处理导出服務使用者数据的POST请求
   app.post('/api/export-patients', (req, res, next) => {
     try {
       let context = toExpressContext(req, res, next)
@@ -1221,8 +1256,8 @@ function attachRoutes(app: Router) {
       if (!user) {
         return res.status(401).json({
           success: false,
-          error: 'You must be logged in to export patients',
-          errors: ['You must be logged in to export patients'],
+          error: 'You must be logged in to export service users',
+          errors: ['You must be logged in to export service users'],
         })
       }
 
@@ -1230,8 +1265,8 @@ function attachRoutes(app: Router) {
       if (role !== 'clinician') {
         return res.status(403).json({
           success: false,
-          error: 'You must be a clinician to export patients',
-          errors: ['You must be a clinician to export patients'],
+          error: 'You must be a clinician to export service users',
+          errors: ['You must be a clinician to export service users'],
         })
       }
 
@@ -1240,10 +1275,10 @@ function attachRoutes(app: Router) {
       let errors = [] // 收集所有错误
 
       if (!patients || patients.length === 0) {
-        errors.push('没有找到可导出的病人数据')
+        errors.push('没有找到可导出的服務使用者数据')
         return res.status(404).json({
           success: false,
-          error: '没有找到可导出的病人数据',
+          error: '没有找到可导出的服務使用者数据',
           errors: errors,
         })
       }

@@ -580,9 +580,9 @@ tasks.push({
             {
               name: 'export data wording',
               steps: [
-                { name: 'export patient list', desc: ['病人基本資料', 'patient profile'] },
+                { name: 'export patient list', desc: ['服務使用者基本資料', 'patient profile'] },
                 { name: 'export diagnose data', desc: ['Assessment report', '評估報告'] },
-                { name: 'export training plan', desc: ['病人訓練計劃', 'treatment plan'] },
+                { name: 'export training plan', desc: ['服務使用者訓練計劃', 'treatment plan'] },
                 { name: 'export training data', desc: ['進度報告', 'progress report'] },
               ],
             },
@@ -994,4 +994,4 @@ tasks.push({
 })
 
 async function main() {}
-main().catch(e => console.error(e))
+main().catch((e) => console.error(e))

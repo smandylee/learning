@@ -53,3 +53,13 @@ yolo-ts/tongue-seg-v1_web_model/
 
 # log files
 *.log
+
+# python notebook
+*.ipynb
+
+# AI models
+*.h5
+model-url.txt
+
+# ddk exp files
+dev-compare

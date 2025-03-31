@@ -41,7 +41,7 @@ function TrainList(attrs: {}, context: DynamicContext) {
   let patient_id = +(params.get('patient') || '')
   let user = getAuthUser(context)
 
-  // 如果没有指定病人ID，使用当前登录用户的ID
+  // 如果没有指定服務使用者ID，使用当前登录用户的ID
   if (!patient_id && user) {
     patient_id = user.id!
   }
@@ -67,7 +67,11 @@ function TrainList(attrs: {}, context: DynamicContext) {
             <IonBackButton
               href={`/diagnose-list?patient=${patient_id}`}
               backText={
-                <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
+                <Locale
+                  en="Service User Profile"
+                  zh_hk="服務使用者資料"
+                  zh_cn="服务使用者资料"
+                />
               }
             />
           )}

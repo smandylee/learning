@@ -31,6 +31,12 @@ import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { DAY } from '@beenotung/tslib/time.js'
 import { ActionFormula } from '../../../client/action-analyser.js'
+import {
+  manageServiceUserListTitle,
+  NotFoundServiceUserText,
+  NotFoundText,
+  serviceUserListTitle,
+} from '../components/wording.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -198,7 +204,13 @@ function ActionListPage(
           {role === 'clinician' ? (
             <IonBackButton
               href={`/app/profile?id=${patient_id}`}
-              backText={<Locale en="Patient" zh_hk="病人" zh_cn="病人" />}
+              backText={
+                <Locale
+                  en="Service User"
+                  zh_hk="服務使用者"
+                  zh_cn="服务使用者"
+                />
+              }
             />
           ) : (
             <IonBackButton
@@ -233,9 +245,9 @@ function ActionListPage(
                   </ion-buttons>
                   <ion-title>
                     <Locale
-                      en="Diagnosis Remark"
-                      zh_hk="診斷備註"
-                      zh_cn="诊断备注"
+                      en="Assessment Remark"
+                      zh_hk="評估備註"
+                      zh_cn="评估备注"
                     />
                   </ion-title>
                 </ion-toolbar>
@@ -432,15 +444,6 @@ export function countActionPerform(args: {
   return groupActionPerformByDay(row)
 }
 
-// skip actions without active formula
-export function filterActiveAction(row: { action_id: number }) {
-  let action_name = proxy.action[row.action_id].name_en
-  return Object.values(ActionFormula).some(
-    formula =>
-      formula.action_name == action_name && (formula as ActionFormula).active,
-  )
-}
-
 export function countAllActionPerform(args: {
   patient_id: number
   type: DetectionType
@@ -453,8 +456,6 @@ export function countAllActionPerform(args: {
     is_diagnosis: type === 'diagnose' ? 1 : 0,
     start_time: get_week_start_time(),
   })
-
-  rows = rows.filter(row => filterActiveAction(row))
 
   return rows.map(row => {
     let counts = groupActionPerformByDay(row)
@@ -523,7 +524,6 @@ function get_final_score_chart_data(
   // TODO get last week average score
   let rows = select_training_data
     .all({ patient_id })
-    .filter(row => filterActiveAction(row))
     .map(row => {
       let action = proxy.action[row.action_id]
       let label = formatActionName(action, context)
@@ -639,8 +639,10 @@ function Main(
   if (!patient) {
     return (
       <div>
-        <p class="error">Patient not found.</p>
-        <BackToLink title="Patient List" href="/patient-list" />
+        <p class="error">
+          <NotFoundServiceUserText />
+        </p>
+        <BackToLink title={manageServiceUserListTitle} href="/patient-list" />
       </div>
     )
   }
@@ -825,7 +827,11 @@ function Main(
                         class="flex-grow"
                         style="flex-shrink: 0; max-width: 100%"
                       >
-                        <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                        {type === 'diagnose' ? (
+                          <Locale en="Item " zh_hk="項目" zh_cn="项目" />
+                        ) : (
+                          <Locale en="Exercise " zh_hk="練習" zh_cn="练习" />
+                        )}
                         {index + 1}:{' '}
                         <Locale
                           en={action.name_en}
@@ -1103,9 +1109,9 @@ function Main(
                           />
                         ) : (
                           <Locale
-                            en="Start Diagnosis"
-                            zh_hk="開始診斷"
-                            zh_cn="开始诊断"
+                            en="Start Assessment"
+                            zh_hk="開始評估"
+                            zh_cn="开始评估"
                           />
                         )}
                       </IonButton>
@@ -1305,23 +1311,23 @@ let routes = {
       let type = params.get('type') as DetectionType
       let t =
         type === 'diagnose'
-          ? Locale({ en: 'Diagnosis', zh_hk: '診斷', zh_cn: '诊断' }, context)
+          ? Locale({ en: 'Assessment', zh_hk: '評估', zh_cn: '评估' }, context)
           : Locale({ en: 'Training', zh_hk: '訓練', zh_cn: '训练' }, context)
       return {
         title: title(t),
-        description: 'show list of actions for diagnosis or training',
+        description: 'show list of actions for assessment or training',
         node: <ActionListPage title={t} params={params} />,
       }
     },
   },
   '/diagnosis-report/remark/save': {
     title: apiEndpointTitle,
-    description: 'save diagnosis report remark',
+    description: 'save assessment report remark',
     node: <SaveDiagnosisReportRemark />,
   },
   '/action-perform/final': {
     title: apiEndpointTitle,
-    description: 'mark an action performed as final for diagnosis report',
+    description: 'mark an action performed as final for assessment report',
     node: <MarkActionPerformAsFinal />,
   },
   '/training-plan/save': {

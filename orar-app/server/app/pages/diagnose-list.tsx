@@ -62,9 +62,9 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
 
   if (!patient_id) return null
 
-  // 获取每个动作的最新诊断记录和训练记录
+  // 获取每个动作的最新评估记录和训练记录
   function getLastPerform(action_id: number) {
-    // 获取诊断记录
+    // 获取评估记录
     let action_performs = filter(proxy.action_perform, {
       action_id,
       patient_id,
@@ -75,7 +75,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
       action_performs.sort((a, b) => b.submit_time - a.submit_time)[0]
     if (last_diagnose) return last_diagnose
 
-    // 如果没有诊断记录，获取训练记录
+    // 如果没有评估记录，获取训练记录
     action_performs = filter(proxy.action_perform, {
       action_id,
       patient_id,
@@ -108,12 +108,16 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             <IonBackButton
               href={`/app/profile?id=${patient_id}`}
               backText={
-                <Locale en="Patients" zh_hk="病人資料" zh_cn="病人资料" />
+                <Locale
+                  en="Service User"
+                  zh_hk="服務使用者"
+                  zh_cn="服务使用者"
+                />
               }
             />
           )}
           <ion-title role="heading" aria-level="1">
-            <Locale en="Diagnosis Records" zh_hk="診斷紀錄" zh_cn="诊断记录" />
+            <Locale en="Assessment Records" zh_hk="評估紀錄" zh_cn="评估记录" />
           </ion-title>
         </ion-toolbar>
       </ion-header>
@@ -145,7 +149,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
           let last_perform = getLastPerform(action_id)
           let is_training_score = last_perform?.is_training
 
-          // 获取诊断报告
+          // 获取评估报告
           let action_remark = find(proxy.diagnosis_report_action, {
             diagnosis_report_id: report?.id!,
             action_id,
@@ -185,9 +189,9 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     ) : (
                       <ion-badge color="medium">
                         <Locale
-                          en="Not diagnosed"
-                          zh_hk="未診斷"
-                          zh_cn="未诊断"
+                          en="Not assessed"
+                          zh_hk="未評估"
+                          zh_cn="未评估"
                         />
                       </ion-badge>
                     )}
@@ -263,8 +267,8 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
 
 let routes = {
   '/diagnose-list': {
-    title: title('Diagnosis Records'),
-    description: 'List of diagnosis records',
+    title: title('Assessment Records'),
+    description: 'List of assessment records',
     node: <DiagnoseList />,
   },
 } satisfies Routes

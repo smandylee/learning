@@ -38,6 +38,7 @@ import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
+import { serviceUserListTitle } from '../components/wording.js'
 
 let dev = env.MODE === 'dev'
 
@@ -87,9 +88,7 @@ function Header(attrs: { title: string }, context: DynamicContext) {
         {id ? (
           <IonBackButton
             href="/patient-list"
-            backText={
-              <Locale en="Patient List" zh_hk="病人列表" zh_cn="病人列表" />
-            }
+            backText={serviceUserListTitle}
             color="light"
           />
         ) : null}
@@ -128,15 +127,12 @@ function PatientProfile(
       <div>
         <p class="error">
           <Locale
-            en={`Patient #${patient_id} is not found.`}
-            zh_hk={`找不到病人 #${patient_id} 。`}
-            zh_cn={`找不到病人 #${patient_id} 。`}
+            en={`Service User #${patient_id} is not found.`}
+            zh_hk={`找不到服務使用者 #${patient_id} 。`}
+            zh_cn={`找不到服务使用者 #${patient_id} 。`}
           />
         </p>
-        <BackToLink
-          title={<Locale en="Patient List" zh_hk="病人列表" zh_cn="病人列表" />}
-          href="/patient-list"
-        />
+        <BackToLink title={serviceUserListTitle} href="/patient-list" />
       </div>
     )
   }
@@ -177,7 +173,8 @@ function PatientProfile(
       </div>
       <ion-list inset mode="ios">
         <ion-list-header>
-          <Locale en="Patient" zh_hk="病人" zh_cn="病人" /> • {patient.code}
+          <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" /> •{' '}
+          {patient.code}
         </ion-list-header>
         <ion-item>
           <b>
@@ -232,7 +229,7 @@ function PatientProfile(
       {env.MODE === 'SZ-demo' ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
-            <Locale en="Diagnosis Report" zh_hk="診斷報告" zh_cn="诊断报告" />
+            <Locale en="Assessment Report" zh_hk="評估報告" zh_cn="评估报告" />
             <IonButton
               color="primary"
               size="small"
@@ -248,9 +245,9 @@ function PatientProfile(
           {reports.length === 0 ? (
             <ion-item>
               <Locale
-                en="No diagnosis report."
-                zh_hk="未有診斷報告。"
-                zh_cn="未有诊断报告。"
+                en="No assessment report."
+                zh_hk="未有評估報告。"
+                zh_cn="未有评估报告。"
               />
             </ion-item>
           ) : null}
@@ -266,9 +263,9 @@ function PatientProfile(
               href={actionListUrl({ type: 'diagnose', patient: patient_id })}
             >
               <Locale
-                en="Perform diagnosis"
-                zh_hk="進行診斷"
-                zh_cn="进行诊断"
+                en="Perform assessment"
+                zh_hk="進行評估"
+                zh_cn="进行评估"
               />
             </Link>
           ) : null}
@@ -383,8 +380,8 @@ function ClinicianProfile(
         <p class="error">
           <Locale
             en={`Clinician #${clinician_id} is not found.`}
-            zh_hk={`臨床醫師 #${clinician_id} 不存在。`}
-            zh_cn={`临床医生 #${clinician_id} 不存在。`}
+            zh_hk={`治療師 #${clinician_id} 不存在。`}
+            zh_cn={`治疗师 #${clinician_id} 不存在。`}
           />
         </p>
         <IonButton url="/logout">
@@ -424,7 +421,7 @@ function ClinicianProfile(
       </div>
       <ion-list inset mode="ios">
         <ion-list-header>
-          <Locale en="Clinician" zh_hk="臨床醫師" zh_cn="临床医生" /> •{' '}
+          <Locale en="Clinician" zh_hk="治療師" zh_cn="治疗师" /> •{' '}
           {clinician.code}
         </ion-list-header>
         <ion-item>
@@ -506,9 +503,9 @@ function Main(attrs: {}, context: DynamicContext) {
       <div>
         <p class="error">
           <Locale
-            en="Only clinicians can view patient profiles."
-            zh_hk="只有臨床醫師可以查看病人資料。"
-            zh_cn="只有临床医生可以查看患者资料。"
+            en="Only clinicians can view service user profiles."
+            zh_hk="只有治療師可以查看服務使用者資料。"
+            zh_cn="只有治疗师可以查看服务使用者资料。"
           />
         </p>
         <IonButton url="/logout">
@@ -527,13 +524,13 @@ function Main(attrs: {}, context: DynamicContext) {
     <div>
       <p class="error">
         <Locale
-          en="This is page is only for clinicians and patients."
-          zh_hk="此頁只供臨床醫師及病人使用。"
-          zh_cn="此页只供临床医生及患者使用。"
+          en="This is page is only for clinicians and service users."
+          zh_hk="此頁只供治療師及服務使用者使用。"
+          zh_cn="此页只供治疗师及服务使用者使用。"
         />
       </p>
       <IonButton url="/logout">
-        <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换��色" />
+        <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换角色" />
       </IonButton>
     </div>
   )
@@ -559,7 +556,11 @@ let routes = {
       let id = +params.get('id')!
       let t = id
         ? Locale(
-            { en: 'Patient Profile', zh_hk: '病人資料', zh_cn: '病人资料' },
+            {
+              en: 'Service User Profile',
+              zh_hk: '服務使用者資料',
+              zh_cn: '服务使用者资料',
+            },
             context,
           )
         : Locale(

@@ -88,11 +88,11 @@ function HomePage(attrs: {}, context: Context) {
         <ion-list>
           {sz ? null : (
             <Link tagName="ion-item" href="/role/clinician">
-              <Locale en="Clinician" zh_hk="臨床人員" zh_cn="临床人员" />
+              <Locale en="Clinician" zh_hk="治療師" zh_cn="治疗师" />
             </Link>
           )}
           <Link tagName="ion-item" href="/role/patient">
-            <Locale en="Patient" zh_hk="病人" zh_cn="病人" />
+            <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />
           </Link>
         </ion-list>
       </ion-content>
@@ -122,8 +122,8 @@ function ClinicianPage(attrs: {}, context: Context) {
       title={
         <Locale
           en="Clinician OnBoarding"
-          zh_hk="臨床人員登錄"
-          zh_cn="临床人员登录"
+          zh_hk="治療師登錄"
+          zh_cn="治疗师登录"
         />
       }
       color="primary"
@@ -139,8 +139,8 @@ function ClinicianPage(attrs: {}, context: Context) {
               label={Locale(
                 {
                   en: 'Clinician Code',
-                  zh_hk: '臨床人員代碼',
-                  zh_cn: '临床人员代码',
+                  zh_hk: '治療師代碼',
+                  zh_cn: '治疗师代码',
                 },
                 context,
               )}
@@ -166,7 +166,11 @@ function PatientPage(attrs: {}, context: Context) {
     <Page
       id="PatientPage"
       title={
-        <Locale en="Patient OnBoarding" zh_hk="病人登入" zh_cn="病人登入" />
+        <Locale
+          en="Service User OnBoarding"
+          zh_hk="服務使用者登入"
+          zh_cn="服务使用者登入"
+        />
       }
       color="primary"
       backHref="/"
@@ -179,7 +183,11 @@ function PatientPage(attrs: {}, context: Context) {
           <ion-item>
             <ion-input
               label={Locale(
-                { en: 'Patient Code', zh_hk: '病人代碼', zh_cn: '病人代码' },
+                {
+                  en: 'Service User Code',
+                  zh_hk: '服務使用者代碼',
+                  zh_cn: '服务使用者代码',
+                },
                 context,
               )}
               label-placement="floating"
@@ -216,8 +224,8 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
             {
               <Locale
                 en="Invalid clinician code"
-                zh_hk="臨床人員編號錯誤"
-                zh_cn="临床人员编号错误"
+                zh_hk="治療師編號錯誤"
+                zh_cn="治疗师编号错误"
               />
             }
           </p>
@@ -225,8 +233,8 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
             title={
               <Locale
                 en="Clinician Onboarding"
-                zh_hk="臨床人員登錄"
-                zh_cn="临床人员登录"
+                zh_hk="治療師登錄"
+                zh_cn="治疗师登录"
               />
             }
             href="/role/clinician"
@@ -248,18 +256,18 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
           <p class="error">
             {
               <Locale
-                en="Invalid patient code"
-                zh_hk="病人編號錯誤"
-                zh_cn="病人编号错误"
+                en="Invalid service user code"
+                zh_hk="服務使用者編號錯誤"
+                zh_cn="服务使用者编号错误"
               />
             }
           </p>
           <BackToLink
             title={
               <Locale
-                en="Patient Onboarding"
-                zh_hk="病人登錄"
-                zh_cn="病人登录"
+                en="Service User Onboarding"
+                zh_hk="服務使用者登錄"
+                zh_cn="服务使用者登录"
               />
             }
             href="/role/patient"

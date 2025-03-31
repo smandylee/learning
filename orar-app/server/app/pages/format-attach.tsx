@@ -28,7 +28,7 @@ function FormatAttach(attrs: {}, context: DynamicContext) {
   let action_id = +(params.get('action') || '')
   // console.log(patient_id, action_id)
 
-  // 获取特定动作的诊断报告动作记录
+  // 获取特定动作的评估报告动作记录
   let report_action = proxy.diagnosis_report_action.find(ra => {
     if (!ra || !ra.diagnosis_report) return false
     return (
@@ -51,7 +51,11 @@ function FormatAttach(attrs: {}, context: DynamicContext) {
           <IonBackButton
             href={`/diagnose-list?patient=${patient_id}`}
             backText={
-              <Locale en="Diagnose Record" zh_hk="診斷記錄" zh_cn="诊断记录" />
+              <Locale
+                en="Assessment Record"
+                zh_hk="評估記錄"
+                zh_cn="评估记录"
+              />
             }
           />
           <ion-title role="heading" aria-level="1">
@@ -90,9 +94,9 @@ function FormatAttach(attrs: {}, context: DynamicContext) {
               <div class="ion-text-center ion-padding">
                 <ion-label color="medium">
                   <Locale
-                    en="No diagnosis report available"
-                    zh_hk="暫無診斷報告"
-                    zh_cn="暂无诊断报告"
+                    en="No assessment report available"
+                    zh_hk="暫無評估報告"
+                    zh_cn="暂无评估报告"
                   />
                 </ion-label>
               </div>

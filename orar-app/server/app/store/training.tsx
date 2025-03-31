@@ -4,7 +4,7 @@ import { proxy } from '../../../db/proxy.js'
 let default_days_per_week = 0
 let default_times_per_day = 0
 
-// TODO suggest setting based on diagnosis result
+// TODO suggest setting based on assessment result
 export function getTrainingPlan(args: {
   patient_id: number
   action_id: number
