@@ -438,6 +438,12 @@ function ClinicianProfile(
         </ion-item>
         <ion-item>
           <b>
+            <Locale en="Organization" zh_hk="機構" zh_cn="机构" />
+          </b>
+          : {clinician.organization_name}
+        </ion-item>
+        <ion-item>
+          <b>
             <Locale en="Gender" zh_hk="性別" zh_cn="性别" />
           </b>
           : {translateGender(user.gender, context)}

@@ -66,6 +66,7 @@ function seedClinician(args: {
   proxy.clinician[user_id] = {
     code: args.code,
     address_id: seedAddress(user_id),
+    organization_name: 'PolyU Orar Clinic',
   }
 
   return user_id

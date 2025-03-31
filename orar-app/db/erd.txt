@@ -131,6 +131,7 @@ clinician
 id integer PK FK >- user.id
 code text NULL unique
 address_id integer NULL FK >- address.id
+organization_name text NULL
 
 
 patient

@@ -115,6 +115,7 @@ export type Clinician = {
   code: null | string
   address_id: null | number
   address?: Address
+  organization_name: null | string
 }
 
 export type Patient = {
@@ -269,10 +270,7 @@ export let proxy = proxySchema<DBProxy>({
       ['method', { field: 'method_id', table: 'method' }],
       ['url', { field: 'url_id', table: 'url' }],
       ['user_agent', { field: 'user_agent_id', table: 'user_agent' }],
-      [
-        'request_session',
-        { field: 'request_session_id', table: 'request_session' },
-      ],
+      ['request_session', { field: 'request_session_id', table: 'request_session' }],
       ['user', { field: 'user_id', table: 'user' }],
     ],
     verification_attempt: [],
@@ -290,8 +288,8 @@ export let proxy = proxySchema<DBProxy>({
     patient: [
       /* foreign references */
       ['user', { field: 'id', table: 'user' }],
-      ['clinician', { field: 'clinician_id', table: 'clinician' }],
       ['address', { field: 'address_id', table: 'address' }],
+      ['clinician', { field: 'clinician_id', table: 'clinician' }],
     ],
     diagnosis_report: [
       /* foreign references */
@@ -309,10 +307,7 @@ export let proxy = proxySchema<DBProxy>({
     ],
     diagnosis_report_action: [
       /* foreign references */
-      [
-        'diagnosis_report',
-        { field: 'diagnosis_report_id', table: 'diagnosis_report' },
-      ],
+      ['diagnosis_report', { field: 'diagnosis_report_id', table: 'diagnosis_report' }],
       ['action', { field: 'action_id', table: 'action' }],
     ],
     training_plan: [
