@@ -18,6 +18,9 @@ import { get_date_start_time } from './action-list.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { TimezoneDate } from 'timezone-date.ts'
 import { average } from '@beenotung/tslib/array.js'
+import { DAY } from '@beenotung/tslib/time.js'
+import { filter } from 'better-sqlite3-proxy'
+import { proxy } from '../../../db/proxy.js'
 
 let sz = env.MODE === 'SZ-demo'
 let dev = env.MODE === 'dev'
@@ -217,6 +220,94 @@ order by submit_time desc
 limit 1
 `)
 
+// 查询指定周内每个动作的训练次数
+let count_weekly_action_performs = db.prepare<
+  {
+    patient_id: number
+    start_time: number
+    end_time: number
+  },
+  {
+    action_id: number
+    week_start: number
+    perform_count: number
+  }
+>(/* sql */ `
+SELECT 
+  action_id,
+  (submit_time - submit_time % (86400000 * 7)) as week_start,
+  COUNT(*) as perform_count
+FROM action_perform
+WHERE patient_id = :patient_id
+  AND is_training = 1
+  AND submit_time >= :start_time
+  AND submit_time <= :end_time
+GROUP BY action_id, week_start
+ORDER BY week_start DESC
+`)
+
+// 计算病人达标周数
+function calculateComplianceWeeks(patient_id: number): number {
+  // 获取所有训练计划
+  let training_plans = filter(proxy.training_plan, { patient_id })
+  if (!training_plans || training_plans.length === 0) return 0
+
+  // 获取最早开始训练的时间，默认为12个月前
+  const oneYearAgo = Date.now() - 365 * DAY
+
+  // 获取病人在该时间段内的所有训练数据，按周分组
+  const weeklyPerforms = count_weekly_action_performs.all({
+    patient_id,
+    start_time: oneYearAgo,
+    end_time: Date.now(),
+  })
+
+  // 按周分组训练数据
+  const weekMap = new Map<number, Map<number, number>>()
+
+  for (const perform of weeklyPerforms) {
+    if (!weekMap.has(perform.week_start)) {
+      weekMap.set(perform.week_start, new Map<number, number>())
+    }
+    weekMap
+      .get(perform.week_start)!
+      .set(perform.action_id, perform.perform_count)
+  }
+
+  // 计算每周是否达标
+  let compliantWeeks = 0
+
+  for (const [weekStart, actionCounts] of weekMap.entries()) {
+    let weekCompliant = true
+
+    // 检查每个动作是否达到计划的训练次数
+    for (const plan of training_plans) {
+      const actionId = plan.action_id
+      const timesPerDay = plan.times_per_day || 0
+      const daysPerWeek = plan.days_per_week || 0
+
+      if (!timesPerDay || !daysPerWeek) continue
+
+      // 该动作本周计划的总训练次数
+      const requiredCount = timesPerDay * daysPerWeek
+      // 该动作本周实际训练次数
+      const actualCount = actionCounts.get(actionId) || 0
+
+      // 如果任何一个动作未达标，则整周不达标
+      if (actualCount < requiredCount) {
+        weekCompliant = false
+        break
+      }
+    }
+
+    if (weekCompliant) {
+      compliantWeeks++
+    }
+  }
+
+  return compliantWeeks
+}
+
 function HomePage(attrs: { title: string }, context: Context) {
   let user = getAuthUser(context)
   let patient_id = user?.id!
@@ -252,8 +343,15 @@ function HomePage(attrs: { title: string }, context: Context) {
   let score_labels = scores.map(score => score.date)
   let score_values = scores.map(score => average(score.values) * 100)
 
-  // calculate highest streak
-  let highest_streak = <Locale en="3 Days" zh_hk="三天" zh_cn="三天" />
+  // 计算达标周数
+  let compliantWeeksCount = calculateComplianceWeeks(patient_id)
+  let ComplianceWeeks = (
+    <Locale
+      en={`${compliantWeeksCount} Weeks`}
+      zh_hk={`${compliantWeeksCount}週`}
+      zh_cn={`${compliantWeeksCount}周`}
+    />
+  )
 
   // calculate today's duration
   let date_start_time = get_date_start_time()
@@ -293,7 +391,12 @@ function HomePage(attrs: { title: string }, context: Context) {
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
             {sz ? null : (
-              <IonButton class="see-all" fill="clear" url="/stats-detail">
+              <IonButton
+                class="see-all"
+                fill="clear"
+                url="/stats-detail"
+                hidden
+              >
                 <Locale en="See more" zh_hk="查看更多" zh_cn="查看更多" />
               </IonButton>
             )}
@@ -337,12 +440,12 @@ function HomePage(attrs: { title: string }, context: Context) {
           <div class="d-flex card-row">
             <ion-card color="light" class="flex-grow">
               <ion-card-header align="center">
-                <ion-card-title>{highest_streak}</ion-card-title>
+                <ion-card-title>{ComplianceWeeks}</ion-card-title>
                 <ion-card-subtitle>
                   <Locale
-                    en="Highest Streak"
-                    zh_hk="最高連續紀錄"
-                    zh_cn="最高连续记录"
+                    en="Compliance Weeks"
+                    zh_hk="達標週數"
+                    zh_cn="达标周数"
                   />
                 </ion-card-subtitle>
               </ion-card-header>
