@@ -139,9 +139,6 @@ function seedPatient(args: {
 }
 
 function seedAction(action: Action) {
-  if (!action.pass_score) {
-    action.pass_score = (action.min_score! + action.max_score!) / 2 || null
-  }
   action_id++
   proxy.action[action_id] = action
 }
@@ -345,9 +342,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 2.208,
-  max_score: 2.832,
-  pass_score: null,
+  score_mean: 2.8319545454545465,
+  score_deviation: 0.3119122737141109,
+  formula_version: 'v5',
 })
 
 // action_id = 2
@@ -363,9 +360,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.0,
-  max_score: 1.2,
-  pass_score: 0.8,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 3
@@ -381,9 +378,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.0,
-  max_score: 1.2,
-  pass_score: 0.8,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 4
@@ -399,9 +396,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 1.467,
-  max_score: 1.852,
-  pass_score: null,
+  score_mean: 1.8516208791208795,
+  score_deviation: 0.1923598842963774,
+  formula_version: 'v4',
 })
 
 // action_id = 5
@@ -417,9 +414,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.8,
-  max_score: 1.0,
-  pass_score: 0.9,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 6
@@ -434,9 +431,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 7
@@ -452,9 +449,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 8
@@ -470,9 +467,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: -0.13,
-  max_score: 0.313,
-  pass_score: null,
+  score_mean: 0.31307182320441995,
+  score_deviation: 0.22170513533743585,
+  formula_version: 't4',
 })
 
 // action_id = 9
@@ -488,9 +485,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.489,
-  max_score: 1.08,
-  pass_score: null,
+  score_mean: 1.0798044692737427,
+  score_deviation: 0.29529233426647333,
+  formula_version: 't4',
 })
 
 // action_id = 10
@@ -506,9 +503,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.542,
-  max_score: 0.889,
-  pass_score: null,
+  score_mean: 0.8889055555555555,
+  score_deviation: 0.17353297940458004,
+  formula_version: 't4',
 })
 
 // action_id = 11
@@ -524,9 +521,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.539,
-  max_score: 0.892,
-  pass_score: null,
+  score_mean: 0.89185635359116,
+  score_deviation: 0.1762598817591256,
+  formula_version: 't4',
 })
 
 // action_id = 23
@@ -544,9 +541,9 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 24
@@ -564,9 +561,9 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 25
@@ -584,9 +581,9 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 27
@@ -604,9 +601,9 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 // action_id = 28
@@ -621,9 +618,9 @@ seedAction({
   is_speech: true,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  score_mean: null,
+  score_deviation: null,
+  formula_version: null,
 })
 
 for (let action of proxy.action) {

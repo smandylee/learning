@@ -127,18 +127,15 @@ function run(action_name: string, version: string) {
     action_name: action.name,
     mean,
     sd,
-    bar_range: {
-      min: (-2.0 * sd + mean).toFixed(3),
-      max: (+0.0 * sd + mean).toFixed(3),
-    },
+    version,
   })
 }
 
-// run('Open jaw wide', 'v5')
-// run('Lip retraction', 'v4')
-// run('Tongue Up', 't4')
-// run('Tongue Down', 't4')
-// run('Tongue Left', 't4')
+run('Open jaw wide', 'v5')
+run('Lip retraction', 'v4')
+run('Tongue Up', 't4')
+run('Tongue Down', 't4')
+run('Tongue Left', 't4')
 run('Tongue Right', 't4')
 
 // run('Frowning')

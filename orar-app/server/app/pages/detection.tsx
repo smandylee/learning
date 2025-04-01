@@ -30,7 +30,7 @@ import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
-import { formatActionDesc } from '../format/action.js'
+import { formatActionDesc, getActionScoreRange } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
 import { showError } from '../components/error.js'
@@ -359,6 +359,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       </Page>
     )
   }
+
+  let scoreBarRange = getActionScoreRange(action)
 
   let formula = getActiveActionFormula({ action_name: action.name_en! })
 
@@ -905,8 +907,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               /* TODO support loading more models if needed when switch to next action */
               load_tongue: ${formula.is_tongue || true},
               load_jaw: ${formula.is_jaw || true},
-              scoreMin: ${action.min_score},
-              scoreMax: ${action.max_score},
+              scoreMin: ${scoreBarRange.min},
+              scoreMax: ${scoreBarRange.max},
               // TODO use duration from action
               duration: ${duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
@@ -960,8 +962,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               return
             }
             let score = +scoreMaxSpan.textContent
-            let min = ${action.min_score}
-            let max = ${action.max_score}
+            let min = ${scoreBarRange.min}
+            let max = ${scoreBarRange.max}
             let left = (score - min) / (max - min) * 100
             scoreBarIndex.style.left = left + '%'
             let startTime = session.all_timestamps[0]
@@ -1020,7 +1022,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           Score (max): <span id="scoreMaxSpan"></span>
         </div>
         <div class="ion-margin-horizontal" hidden={show_score ? undefined : ''}>
-          Score ({action.min_score} - {action.max_score}):{' '}
+          Score ({scoreBarRange.min} - {scoreBarRange.max}):{' '}
           <span id="scoreSpan"></span>
         </div>
         <div id="scoreBar">

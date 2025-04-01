@@ -1,4 +1,4 @@
-import { Action } from '../../../db/proxy.js'
+import { Action, ActionPerform } from '../../../db/proxy.js'
 import { Locale } from '../components/locale.js'
 import { DynamicContext } from '../context.js'
 import { DetectionType } from '../pages/detection.js'
@@ -29,4 +29,25 @@ export function formatActionDesc(
   )
   let duration = type === 'diagnose' ? 10 : 5
   return desc.replace('[n]', duration.toString())
+}
+
+export function calcActionPerformStandardScore(actionPerform: ActionPerform) {
+  let score = actionPerform.score!
+  let action = actionPerform.action!
+  let mean = action.score_mean!
+  let deviation = action.score_deviation!
+  let standardScore = (score - mean) / deviation
+  return standardScore
+}
+
+export function isTongueAction(action: Action) {
+  return action.name_en?.toLowerCase().includes('tongue')
+}
+
+export function getActionScoreRange(action: Action) {
+  let mean = action.score_mean!
+  let deviation = action.score_deviation!
+  let min = mean + deviation * -2.0
+  let max = mean + deviation * +0.0
+  return { min, max }
 }

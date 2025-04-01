@@ -171,9 +171,9 @@ export type Action = {
   is_speech: null | boolean
   is_diagnosis: null | boolean
   is_training: null | boolean
-  min_score: null | number
-  max_score: null | number
-  pass_score: null | number
+  score_mean: null | number
+  score_deviation: null | number
+  formula_version: null | string
 }
 
 export type ActionPerform = {

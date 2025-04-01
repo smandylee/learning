@@ -25,7 +25,13 @@ import { d2, number, object } from 'cast.ts'
 import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
-import { formatActionDesc, formatActionName } from '../format/action.js'
+import {
+  calcActionPerformStandardScore,
+  formatActionDesc,
+  formatActionName,
+  getActionScoreRange,
+  isTongueAction,
+} from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -784,7 +790,7 @@ where t2.id is null
 
 function map_action_type(action: Action) {
   if (action.is_speech) return 1
-  if (action.is_tongue) return 2
+  if (isTongueAction(action)) return 2
   if (action.is_oral_motor) return 3
   return 4
 }
@@ -1301,6 +1307,7 @@ function Main(
                   context,
                 )
             let action = proxy.action[action_id]
+            let scoreBarRange = getActionScoreRange(action)
             let last_perform_id = select_last_perform.get({
               action_id,
               patient_id,
@@ -1339,7 +1346,7 @@ function Main(
                   <div class="diagnose--record-score-container">
                     <div>
                       <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
-                      {action.min_score} - {action.max_score}){' '}
+                      {scoreBarRange.min} - {scoreBarRange.max}){' '}
                     </div>
                     <ion-badge
                       color="primary"
@@ -1451,7 +1458,7 @@ function Main(
                                 />
                               </ion-badge>
                             ) : null}
-                            {action.is_tongue ? (
+                            {isTongueAction(action) ? (
                               <ion-badge color="light">
                                 <Locale en="Tongue" zh_hk="舌頭" zh_cn="舌头" />
                               </ion-badge>
@@ -1712,11 +1719,8 @@ function getActionPerformState(
   if (!record) {
     return 'not-performed'
   }
-  let action = record.action!
-  let score = record.score!
-  let mid = (action.min_score! + action.max_score!) / 2
-  // TODO change the score with the standard score
-  if (score < mid) {
+  let standardScore = calcActionPerformStandardScore(record)
+  if (standardScore <= -1.5) {
     return 'abnormal'
   } else {
     return 'normal'

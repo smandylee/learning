@@ -704,10 +704,10 @@ let submitParser = object({
 function Submit(attrs: {}, context: DynamicContext) {
   try {
     let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to submit ' + pageTitle
+    if (!user) throw 'You must be logged in to submit service user'
     let role = getAuthUserRole(context)
     if (role !== 'clinician')
-      throw 'You must be a clinician to submit ' + pageTitle
+      throw 'You must be a clinician to submit service user'
     let clinician_id = user!.id!
     let body = getContextFormBody(context)
     let input = submitParser.parse(body)
