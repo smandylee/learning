@@ -478,7 +478,7 @@ function ClinicianProfile(
         ) : null}
       </ion-list>
       <div class="ion-padding-horizontal">
-        <ion-button color="dark" href="/logout">
+        <ion-button color="dark" href="/logout" fill="block">
           <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
         </ion-button>
       </div>
