@@ -364,6 +364,22 @@ function PatientProfile(
           ))}
         </ion-list>
       )}
+
+      {role == 'patient' ? (
+        <>
+          <h2 class="ion-margin-horizontal">
+            <Locale
+              en="Choose your language"
+              zh_hk="選擇你的語言"
+              zh_cn="选择你的语言"
+            />
+          </h2>
+          <ion-list inset mode="ios">
+            <LanguageRadioGroup />
+          </ion-list>
+        </>
+      ) : null}
+
       <div class="ion-padding-horizontal">
         <ion-button color="dark" href="/logout" fill="block">
           <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
