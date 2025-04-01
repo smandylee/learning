@@ -33,6 +33,7 @@ import {
   sendVerificationCode,
 } from './verification-code.js'
 import { client_config } from '../../../client/client-config.js'
+import { LanguageRadioGroup } from '../components/language-radio-group.js'
 
 let sz = env.MODE === 'SZ-demo'
 
@@ -41,20 +42,10 @@ let style = Style(/* css */ `
 `)
 
 let script = Script(/* javascript */ `
-function initLanguageRadioGroup(){
-  let radioGroup = document.getElementById('languageRadioGroup')
-  radioGroup.addEventListener('ionChange', async (event) => {
-    let lang = event.detail.value
-    document.cookie = 'lang=' + lang
-    let url = '/set-lang/:lang'.replace(':lang', lang)
-    emit(url)
-  })
-}
-initLanguageRadioGroup()
+
 `)
 
 function HomePage(attrs: {}, context: Context) {
-  let lang = getContextLanguage(context)
   return (
     <>
       {style}
@@ -74,17 +65,7 @@ function HomePage(attrs: {}, context: Context) {
           />
         </h1>
         <ion-list>
-          <ion-radio-group id="languageRadioGroup" value={lang}>
-            <ion-item>
-              <ion-radio value="en">English</ion-radio>
-            </ion-item>
-            <ion-item>
-              <ion-radio value="zh-hk">繁體中文</ion-radio>
-            </ion-item>
-            <ion-item>
-              <ion-radio value="zh-cn">简体中文</ion-radio>
-            </ion-item>
-          </ion-radio-group>
+          <LanguageRadioGroup />
         </ion-list>
 
         <h1>

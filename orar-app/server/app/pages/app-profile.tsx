@@ -31,6 +31,7 @@ import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
 import { serviceUserListTitle } from '../components/wording.js'
 import { canAccessServiceUser } from '../auth/access-control.js'
+import { LanguageRadioGroup } from '../components/language-radio-group.js'
 
 let dev = env.MODE === 'dev'
 
@@ -477,6 +478,18 @@ function ClinicianProfile(
           </ion-item>
         ) : null}
       </ion-list>
+
+      <h2 class="ion-margin-horizontal">
+        <Locale
+          en="Choose your language"
+          zh_hk="選擇你的語言"
+          zh_cn="选择你的语言"
+        />
+      </h2>
+      <ion-list inset mode="ios">
+        <LanguageRadioGroup />
+      </ion-list>
+
       <div class="ion-padding-horizontal">
         <ion-button color="dark" href="/logout" fill="block">
           <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
