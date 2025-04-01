@@ -18,7 +18,7 @@ import { Link, Redirect } from '../components/router.js'
 import { nodeToHTML } from '../jsx/html.js'
 import Style from '../components/style.js'
 import { Node } from '../jsx/types.js'
-import { renderError } from '../components/error.js'
+import { renderError, showError } from '../components/error.js'
 import { debugLog } from '../../debug.js'
 import { count, filter, find } from 'better-sqlite3-proxy'
 import { getAuthUser, writeUserIdToCookie } from '../auth/user.js'
@@ -234,7 +234,7 @@ async function requestVerification(
     }
 
     if (context.type == 'ws') {
-      context.ws.send(['eval', `showAlert(${JSON.stringify(error)},'error')`])
+      context.ws.send(showError(error))
       throw EarlyTerminate
     }
 

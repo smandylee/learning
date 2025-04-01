@@ -33,6 +33,7 @@ import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import { formatActionDesc } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
+import { showError } from '../components/error.js'
 
 let dev = env.MODE === 'dev'
 
@@ -1297,10 +1298,7 @@ function attachRoutes(app: Router) {
         }
       }
     } catch (error) {
-      messages.push([
-        'eval',
-        `showAlert(${JSON.stringify(String(error))}, 'error')`,
-      ])
+      messages.push(showError(error))
     }
     res.json({ message: ['batch', messages] })
   })
