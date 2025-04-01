@@ -489,6 +489,11 @@ function submitVerificationCode(context: ExpressContext) {
     })
   }
 
+  // normalize phone number, e.g. add '+852' prefix
+  if (tel) {
+    tel = to_full_hk_mobile_phone(tel)
+  }
+
   let { is_too_much_attempt, is_expired, user_id } = checkVerificationCode({
     uuid,
     code,
