@@ -97,7 +97,6 @@ export type Line = {
   | {
       calc_lines(
         context: ActionContext,
-        context: ActionContext,
       ): [start: NormalizedLandmark, end: NormalizedLandmark][]
     }
 )
