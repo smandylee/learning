@@ -30,6 +30,7 @@ import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
 import { serviceUserListTitle } from '../components/wording.js'
+import { canAccessServiceUser } from '../auth/access-control.js'
 
 let dev = env.MODE === 'dev'
 
@@ -121,6 +122,20 @@ function PatientProfile(
             en={`Service User #${patient_id} is not found.`}
             zh_hk={`找不到服務使用者 #${patient_id} 。`}
             zh_cn={`找不到服务使用者 #${patient_id} 。`}
+          />
+        </p>
+        <BackToLink title={serviceUserListTitle} href="/patient-list" />
+      </div>
+    )
+  }
+  if (!canAccessServiceUser({ patient_id }, context)) {
+    return (
+      <div>
+        <p class="error">
+          <Locale
+            en={`You are not allowed to access this service user.`}
+            zh_hk={`你無權限查看此服務使用者。`}
+            zh_cn={`你无权限查看此服务使用者。`}
           />
         </p>
         <BackToLink title={serviceUserListTitle} href="/patient-list" />
