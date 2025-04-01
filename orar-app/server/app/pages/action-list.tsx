@@ -1639,9 +1639,9 @@ function Main(
                                     >
                                       {chartData.stats.count}
                                     </td>
-                                    <td>{chartData.stats.max?.toFixed(2)}</td>
-                                    <td>{chartData.stats.min?.toFixed(2)}</td>
-                                    <td>{chartData.stats.avg?.toFixed(2)}</td>
+                                    <td>{chartData.stats.max?.toFixed(3)}</td>
+                                    <td>{chartData.stats.min?.toFixed(3)}</td>
+                                    <td>{chartData.stats.avg?.toFixed(3)}</td>
                                   </tr>
                                 </tbody>
                               </table>

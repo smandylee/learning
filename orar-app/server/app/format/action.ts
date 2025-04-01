@@ -49,5 +49,8 @@ export function getActionScoreRange(action: Action) {
   let deviation = action.score_deviation!
   let min = mean + deviation * -2.0
   let max = mean + deviation * +0.0
-  return { min, max }
+  return {
+    min: +min.toFixed(3),
+    max: +max.toFixed(3),
+  }
 }

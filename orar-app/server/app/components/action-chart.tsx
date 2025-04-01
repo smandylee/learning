@@ -114,9 +114,9 @@ export function ActionChart(attrs: {
                 <tr>
                   <td>{label}</td>
                   <td>{perform_count[index]}</td>
-                  <td>{max_scores[index].toFixed(2)}</td>
-                  <td>{min_scores[index].toFixed(2)}</td>
-                  <td>{avg_scores[index].toFixed(2)}</td>
+                  <td>{max_scores[index].toFixed(3)}</td>
+                  <td>{min_scores[index].toFixed(3)}</td>
+                  <td>{avg_scores[index].toFixed(3)}</td>
                 </tr>
               )
             })}

@@ -528,19 +528,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
   }
 
   let i = 0
-  let accScore = scoreMin
+  let accScore: number | null = null
 
   // TODO only increment when score > passing threshold
   let accDuration = 0
 
   function onScore(score: number) {
-    if (score > accScore) {
+    if (accScore === null || score > accScore) {
       accScore = score
-      scoreMaxSpan.textContent = score.toFixed(2)
-    } else if (!scoreMaxSpan.textContent) {
-      scoreMaxSpan.textContent = score.toFixed(2)
+      scoreMaxSpan.textContent = score.toFixed(3)
     }
-    scoreSpan.textContent = score.toFixed(2)
+    scoreSpan.textContent = score.toFixed(3)
 
     // calc percentage
     let percentage = (score - scoreMin) / scoreRange
@@ -1107,7 +1105,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
                   y: mouthRightPosY.toFixed(0),
                 },
                 'distance > 0': distance > 0,
-                'percentage > 0.3': onScore(score).toFixed(2),
+                'percentage > 0.3': onScore(score).toFixed(3),
                 'isTongueInMiddle': isTongueInMiddle,
               })
 
@@ -1288,7 +1286,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
                 },
                 'distance > 0': distance > 0,
                 'tongueTip.y > upperLip.y': tongueTip.y > upperLip.y,
-                'percentage > 0.3': onScore(score).toFixed(2),
+                'percentage > 0.3': onScore(score).toFixed(3),
                 'isTongueInMiddle': isTongueInMiddle,
               })
 
