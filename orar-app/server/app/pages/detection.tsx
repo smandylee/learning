@@ -35,8 +35,6 @@ import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
 import { showError } from '../components/error.js'
 
-let dev = env.MODE === 'dev'
-
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
   // TODO cache it
@@ -279,6 +277,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   if (type === 'training') {
     duration_seconds = 60 * 5
   }
+  // TODO confirm the duration
+  duration_seconds = 10
 
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
@@ -584,7 +584,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     action_id,
   })
 
-  let show_score = dev || type === 'diagnose'
+  let show_score = type === 'diagnose'
 
   let is_muted = patient.user!.is_muted
 
@@ -886,7 +886,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
-              duration: ${dev ? 10 * MINUTE : duration_seconds * SECOND},
+              duration: ${duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
               onFinish: result => {
                 stopCamera()
