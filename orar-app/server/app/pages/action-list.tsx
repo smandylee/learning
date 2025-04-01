@@ -1685,9 +1685,9 @@ function Main(
                           />
                         ) : (
                           <Locale
-                            en="Start Diagnosis"
-                            zh_hk="開始診斷"
-                            zh_cn="开始诊断"
+                            en="Start Assessment"
+                            zh_hk="開始評估"
+                            zh_cn="开始评估"
                           />
                         )}
                       </IonButton>
