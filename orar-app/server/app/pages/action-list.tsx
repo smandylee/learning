@@ -814,6 +814,7 @@ function get_final_score_chart_data(
   // TODO get last week average score
   let rows = select_training_data
     .all({ patient_id })
+    .filter(row => filterActiveAction(row))
     .map(row => {
       let action = proxy.action[row.action_id]
       let label = formatActionName(action, context)
