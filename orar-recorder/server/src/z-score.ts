@@ -8,6 +8,11 @@ import {
 import { proxy } from './proxy'
 import { writeFileSync } from 'fs'
 import { db } from './db'
+import {
+  getFinalSamples,
+  groupFinalSamples,
+  select_action_for_analysis,
+} from './final-video'
 
 export function select_final_samples(input: { action_id: number }) {
   let { action_id } = input
@@ -15,46 +20,44 @@ export function select_final_samples(input: { action_id: number }) {
   let action = proxy.action[action_id]
   if (!action) throw new Error(`action ${action_id} not found`)
 
-  let rows = filter(proxy.action_sample, {
-    action_id,
-    // score_max: notNull, // TODO update the query using action_sample_score
-  }).filter(row => {
-    let demographic = proxy.sampler_demographic[row.sampler_id]
-    if (!demographic) return false
-    if (demographic.inclusion_in_main_study == 'no') return false
-    if (demographic.is_healthy_normal == 'stroke') return false
-    return true
+  let samples = select_action_for_analysis.all({ action_id })
+  let groups = groupFinalSamples(samples)
+  samples = []
+  groups.map(group => {
+    let final_sample = getFinalSamples(group)
+    if (final_sample) {
+      samples.push(final_sample)
+    } else {
+      console.log('non-final group:', { action_id, rows: group })
+    }
   })
 
-  // skip non-final samples
-  rows = Array.from(
-    binArrayBy(rows, row => row.sampler_id).values(),
-    samples => {
-      if (samples.length === 1) {
-        // only one sample
-        return samples[0]
-      }
+  // skip aborted samples
+  samples = samples.filter(sample => sample.file_id)
 
-      let row = samples.find(row => row.mark_final_time)
-      if (!row) {
-        // not marked as final
-        throw new Error('not marked as final')
-      }
-
-      return row
-    },
-  )
-
-  return { action, rows }
+  return { action, samples }
 }
 
-export function analyze_action_z_score(input: { action_id: number }) {
+export function analyze_action_z_score(input: {
+  action_id: number
+  version: string
+}) {
   let { action_id } = input
 
-  let { action, rows } = select_final_samples({ action_id })
+  let { action, samples } = select_final_samples({ action_id })
 
   // let raw_scores = rows.map(row => row.score_max!).sort((a, b) => a - b)
-  let raw_scores = [1, 2] // TODO update the query using action_sample_score
+  let raw_scores = samples
+    .map(sample => {
+      let row = find(proxy.action_sample_score, {
+        action_sample_id: sample.action_sample_id,
+        version: input.version,
+      })
+      if (!row) return null
+      return row.score_max
+    })
+    .filter(score => score != null)
+    .sort((a, b) => a - b)
 
   let z_scores = standard_score(raw_scores, 'sample')
 
@@ -94,10 +97,13 @@ export function analyze_action_z_score(input: { action_id: number }) {
     'raw-score-filtered.csv',
     to_csv('raw-score-filtered', raw_scores_filtered),
   )
+  console.log('saved to raw-score-filtered.csv')
+
   writeFileSync(
     'z-score-filtered.csv',
     to_csv('z-score-filtered', z_scores_filtered),
   )
+  console.log('saved to z-score-filtered.csv')
 
   return { mean, sd }
 }
@@ -110,17 +116,33 @@ export function analyze_action_z_score(input: { action_id: number }) {
 // analyze_action_z_score({ action_id: 2 })
 // analyze_action_z_score({ action_id: 12 })
 
-function run(action_name: string) {
+function run(action_name: string, version: string) {
   let action = find(proxy.action, { name: action_name })
   if (!action) throw new Error(`action ${action_name} not found`)
 
-  analyze_action_z_score({ action_id: action.id! })
+  let { mean, sd } = analyze_action_z_score({ action_id: action.id!, version })
+
+  console.log({
+    action_id: action.id,
+    action_name: action.name,
+    mean,
+    sd,
+    bar_range: {
+      min: (-2.0 * sd + mean).toFixed(3),
+      max: (+0.0 * sd + mean).toFixed(3),
+    },
+  })
 }
 
+// run('Open jaw wide', 'v5')
+// run('Lip retraction', 'v4')
+// run('Tongue Up', 't4')
+// run('Tongue Down', 't4')
+// run('Tongue Left', 't4')
+run('Tongue Right', 't4')
+
 // run('Frowning')
-// run('Open jaw wide')
 // run('Jaw left')
 // run('Jaw right')
-// run('Lip retraction')
 // run('Lip protrusion')
 // run('Puff Cheek')
