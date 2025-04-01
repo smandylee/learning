@@ -3,18 +3,10 @@ import { count, filter } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import {
-  Context,
-  DynamicContext,
-  ExpressContext,
-  getContextFormBody,
-  throwIfInAPI,
-} from '../context.js'
+import { Context, DynamicContext, ExpressContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
-import { renderError } from '../components/error.js'
 import {
   eraseUserIdFromCookie,
   getAuthUser,
@@ -23,7 +15,7 @@ import {
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
-import { Patient, proxy } from '../../../db/proxy.js'
+import { proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
 import { Locale } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
@@ -33,7 +25,6 @@ import { env } from '../../env.js'
 import { trainListUrl } from './train-list.js'
 import { diagnoseListUrl } from './diagnose-list.js'
 import { formatTelWithRegion } from '../components/tel.js'
-import { dailyTestUrl } from './daily-test.js'
 import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
