@@ -892,8 +892,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreSpan: scoreSpan,
               apple: apple,
               action_name: '${action.name_en}',
-              load_tongue: ${formula.is_tongue},
-              load_jaw: ${formula.is_jaw},
+              /* TODO support loading more models if needed when switch to next action */
+              load_tongue: ${formula.is_tongue || true},
+              load_jaw: ${formula.is_jaw || true},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action
