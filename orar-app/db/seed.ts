@@ -345,8 +345,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 1.889,
-  max_score: 3.825,
+  min_score: 2.208,
+  max_score: 2.832,
   pass_score: null,
 })
 
@@ -399,8 +399,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 1.306,
-  max_score: 2.469,
+  min_score: 1.467,
+  max_score: 1.852,
   pass_score: null,
 })
 
@@ -470,8 +470,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: -0.51,
-  max_score: 0.725,
+  min_score: -0.13,
+  max_score: 0.313,
   pass_score: null,
 })
 
@@ -488,8 +488,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.324,
-  max_score: 2.034,
+  min_score: 0.489,
+  max_score: 1.08,
   pass_score: null,
 })
 
@@ -506,8 +506,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.068,
-  max_score: 1.595,
+  min_score: 0.542,
+  max_score: 0.889,
   pass_score: null,
 })
 
@@ -524,8 +524,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.14,
-  max_score: 1.44,
+  min_score: 0.539,
+  max_score: 0.892,
   pass_score: null,
 })
 
