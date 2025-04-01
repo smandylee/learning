@@ -34,7 +34,10 @@ import { formatActionDesc } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
 import { showError } from '../components/error.js'
-import { getActiveActionFormula } from '../../../client/action-analyser.js'
+import {
+  getActiveActionFormula,
+  hasActiveFormula,
+} from '../../../client/action-analyser.js'
 
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -242,19 +245,26 @@ function getNextActionId(args: {
   action_id: number
   patient_id: number
   type: DetectionType
-}) {
+}): number | null {
   let { patient_id, type } = args
   for (let action of proxy.action) {
     if (action.id == args.action_id) {
       continue
     }
-    try {
-      let formula = getActiveActionFormula({ action_name: action.name_en! })
-      // TODO load the jaw / tongue model if needed for the next action
-    } catch (error) {
-      // no active formula, skip this action
+
+    if (!hasActiveFormula({ action_name: action.name_en! })) {
       continue
     }
+
+    // for diagnose mode, get next action order by id
+    if (type == 'diagnose') {
+      if (action.id! > args.action_id) {
+        return action.id!
+      }
+      continue
+    }
+
+    // for training mode, get next action that has not completed the training plan
     let actionPerform = countActionPerform({
       patient_id,
       type,

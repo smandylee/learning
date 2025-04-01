@@ -1462,6 +1462,15 @@ export function getActiveActionFormula(args: { action_name: string }) {
   return formulas[0] as ActionFormula
 }
 
+export function hasActiveFormula(args: { action_name: string }) {
+  try {
+    getActiveActionFormula(args)
+    return true
+  } catch (error) {
+    return false
+  }
+}
+
 export function calcActionScore(args: {
   action_name: ActionName
   context: ActionContext

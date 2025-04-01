@@ -630,6 +630,7 @@ and action_perform.is_diagnosis = :is_diagnosis
 and patient_id = :patient_id
 and submit_time >= :start_time
 group by action.id
+order by action.id asc
 `)
 
 // used to count daily and weekly progress
