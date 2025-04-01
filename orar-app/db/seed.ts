@@ -139,6 +139,9 @@ function seedPatient(args: {
 }
 
 function seedAction(action: Action) {
+  if (!action.pass_score) {
+    action.pass_score = (action.min_score! + action.max_score!) / 2 || null
+  }
   action_id++
   proxy.action[action_id] = action
 }
@@ -343,9 +346,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.01,
-  max_score: 0.5,
-  pass_score: 0.4,
+  min_score: 1.889,
+  max_score: 3.825,
+  pass_score: null,
 })
 
 // action_id = 2
@@ -400,9 +403,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.45,
-  max_score: 0.65,
-  pass_score: 0.6,
+  min_score: 1.306,
+  max_score: 2.469,
+  pass_score: null,
 })
 
 // action_id = 5
@@ -475,9 +478,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  min_score: -0.51,
+  max_score: 0.725,
+  pass_score: null,
 })
 
 // action_id = 9
@@ -494,9 +497,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  min_score: 0.324,
+  max_score: 2.034,
+  pass_score: null,
 })
 
 // action_id = 10
@@ -513,9 +516,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0.0,
-  max_score: 1.2,
-  pass_score: 0.5,
+  min_score: 0.068,
+  max_score: 1.595,
+  pass_score: null,
 })
 
 // action_id = 11
@@ -532,9 +535,9 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  min_score: 0,
-  max_score: 0,
-  pass_score: 0,
+  min_score: 0.14,
+  max_score: 1.44,
+  pass_score: null,
 })
 
 // action_id = 23
