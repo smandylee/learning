@@ -70,11 +70,7 @@ let guestView = (
       ></div>
     </div>
     <div class="ion-text-center">Login / Register using Email or SMS</div>
-    <form
-      method="POST"
-      action="/verify/submit"
-      onsubmit="emitForm(event)"
-    >
+    <form method="POST" action="/verify/submit" onsubmit="emitForm(event)">
       <ion-list inset mode="ios">
         <ion-item>
           <ion-input
