@@ -229,6 +229,14 @@ function updateTrainingPlan(event) {
   })
 }
 
+// for training-status-list
+function scrollToAction(action_id) {
+  let card = document.querySelector('.action-list ion-card[data-action-id="' + action_id + '"]')
+  if (card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+}
+
 // 保存结束生命体征数据
 function saveEndVitalSigns() {
   // 获取输入值
@@ -1019,7 +1027,7 @@ function Main(
                   )
 
                   return (
-                    <ion-item>
+                    <ion-item onclick={`scrollToAction(${action.id})`}>
                       <div class="item-label">
                         <Locale
                           en={action.name_en}
@@ -1262,7 +1270,7 @@ function Main(
         </ion-card>
       ) : null}
 
-      <ion-list data-patient-id={patient_id}>
+      <ion-list data-patient-id={patient_id} class="action-list">
         <ion-list-header>
           <Locale
             en={title + ' Actions'}
