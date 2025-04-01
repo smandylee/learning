@@ -415,7 +415,8 @@ function Main(attrs: {}, context: Context) {
                   }{' '}
                   • {patient.code}
                 </div>
-                <b>{getUserNickname(user, context)}</b> ({user.fullname})
+                <b>{getUserNickname(user, context)}</b>
+                {user.fullname ? ` (${user.fullname})` : ''}
               </div>
             </ion-item>
           )
@@ -1139,11 +1140,8 @@ function attachRoutes(app: Router) {
         let patientData = patients[i]
 
         // 使用默认值或空值处理缺少的字段
-        const nickname = patientData.nickname || `Patient_${Date.now()}_${i}`
-        if (!nickname) {
-          warnings.push(`第${i + 1}行：缺少昵称，已跳过`)
-          continue
-        }
+        let nickname = patientData.nickname || null
+        let fullname = null
 
         // 检查code是否已存在
         if (patientData.code && patientData.code.trim()) {
@@ -1241,8 +1239,8 @@ function attachRoutes(app: Router) {
             password_hash: null,
             avatar: null,
             is_admin: false,
-            nickname: nickname,
-            fullname: nickname,
+            nickname,
+            fullname,
             gender: gender,
             is_muted: null,
           })

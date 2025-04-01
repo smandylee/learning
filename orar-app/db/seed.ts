@@ -13,10 +13,16 @@ let action_id = 0
 
 type Gender = 'male' | 'female' | 'non-binary' | null
 
-function parseName(args: { fullname: string; id: number; code: string }) {
+function parseName(args: {
+  fullname: string | null
+  id: number
+  code: string
+}) {
   let fullname = args.fullname
-  let parts = fullname.split(' ')
-  let email = parts.join('').toLowerCase() + '.' + args.code + '@gmail.com'
+  let parts = fullname?.split(' ')
+  let email = parts
+    ? parts.join('').toLowerCase() + '.' + args.code + '@gmail.com'
+    : null
   let tel = '+852' + (98765432 + args.id)
   let nickname = null
   return { fullname, nickname, email, tel }
@@ -74,7 +80,7 @@ function seedClinician(args: {
 
 function seedPatient(args: {
   code: string
-  name: string
+  nickname: string
   gender: Gender
   birthday: [year: number, month: number, day: number]
   clinician_id: number
@@ -82,7 +88,7 @@ function seedPatient(args: {
 }) {
   user_id++
   let info = parseName({
-    fullname: args.name,
+    fullname: null,
     id: user_id,
     code: args.code,
   })
@@ -93,8 +99,8 @@ function seedPatient(args: {
     tel: info.tel,
     avatar: null,
     is_admin: null,
-    nickname: info.nickname,
-    fullname: info.fullname,
+    nickname: args.nickname,
+    fullname: null,
     gender: args.gender,
     is_muted: false,
   }
@@ -163,7 +169,7 @@ seedClinician({
 
 seedPatient({
   code: '001',
-  name: 'Chan Man Tan',
+  nickname: '陳伯',
   gender: 'male',
   birthday: [1958, 12, 15],
   clinician_id: find(proxy.clinician, { code: '001' })!.id!,
@@ -175,7 +181,7 @@ seedPatient({
 
 seedPatient({
   code: '002',
-  name: 'Wong Wing Yee',
+  nickname: '黃婆婆',
   gender: 'female',
   birthday: [1960, 1, 16],
   clinician_id: find(proxy.clinician, { code: '001' })!.id!,
@@ -186,7 +192,7 @@ seedPatient({
 
 seedPatient({
   code: '003',
-  name: 'Lee Man Yee',
+  nickname: '李婆婆',
   gender: 'female',
   birthday: [1976, 6, 13],
   clinician_id: find(proxy.clinician, { code: '001' })!.id!,
@@ -196,11 +202,15 @@ seedPatient({
   ],
 })
 
-function seedTrialUser(args: { code: string; name: string }) {
+function seedTrialUser(args: {
+  code: string
+  surname: string
+  gender: Gender
+}) {
   seedPatient({
     code: args.code,
-    name: args.name,
-    gender: 'male',
+    nickname: args.surname + (args.gender == 'male' ? '伯' : '婆婆'),
+    gender: args.gender,
     clinician_id: find(proxy.clinician, { code: '002' })!.id!,
     birthday: [1980, 1, 1],
     relatives: [],
@@ -208,74 +218,54 @@ function seedTrialUser(args: { code: string; name: string }) {
 }
 
 /* 2024-12-03 */
-seedTrialUser({ code: '134', name: 'Chiu' })
-seedTrialUser({ code: '135', name: 'Wong' })
-seedTrialUser({ code: '139', name: 'Chow' })
-seedTrialUser({ code: '142', name: 'Chow' })
+seedTrialUser({ code: '134', surname: '邱', gender: 'male' })
+seedTrialUser({ code: '135', surname: '黃', gender: 'male' })
+seedTrialUser({ code: '139', surname: '周', gender: 'male' })
+seedTrialUser({ code: '142', surname: '周', gender: 'male' })
 
 /* 2024-12-04 */
-seedTrialUser({ code: '092', name: 'Chan' })
-seedTrialUser({ code: '128', name: 'Chow' })
-seedTrialUser({ code: '077', name: 'Li' })
+seedTrialUser({ code: '092', surname: '陳', gender: 'male' })
+seedTrialUser({ code: '128', surname: '周', gender: 'male' })
+seedTrialUser({ code: '077', surname: '李', gender: 'male' })
 
 /* 2024-12-05 */
-seedTrialUser({ code: '132', name: 'Wong' })
-seedTrialUser({ code: '120', name: 'Wong' })
-seedTrialUser({ code: '099', name: 'Lin' })
-seedTrialUser({ code: '137', name: 'Yan' })
-seedTrialUser({ code: '035', name: 'Zhao' })
+seedTrialUser({ code: '132', surname: '黃', gender: 'male' })
+seedTrialUser({ code: '120', surname: '黃', gender: 'male' })
+seedTrialUser({ code: '099', surname: '林', gender: 'male' })
+seedTrialUser({ code: '137', surname: '嚴', gender: 'male' })
+seedTrialUser({ code: '035', surname: '趙', gender: 'male' })
 
 /* 2024-12-06 */
-seedTrialUser({ code: '122', name: 'Ng' })
-seedTrialUser({ code: '125', name: 'Chan' })
-seedTrialUser({ code: '124', name: 'Chan' })
-seedTrialUser({ code: '131', name: 'Kwan' })
+seedTrialUser({ code: '122', surname: '吳', gender: 'male' })
+seedTrialUser({ code: '125', surname: '陳', gender: 'male' })
+seedTrialUser({ code: '124', surname: '陳', gender: 'male' })
+seedTrialUser({ code: '131', surname: '關', gender: 'male' })
 
-function seedPersonInfo() {
-  let female_names = [
-    'Alice',
-    'Bobby',
-    'Cathy',
-    'Diana',
-    'Eva',
-    'Fiona',
-    'Grace',
-    'Helen',
-    'Iris',
-    'Julia',
-    'Kate',
-    'Linda',
-    'Nancy',
-  ]
-  let male_names = [
-    'George',
-    'Harry',
-    'Ian',
-    'Jack',
-    'Kevin',
-    'Neo',
-    'Oliver',
-    'Paul',
-    'Ricky',
-    'Samuel',
-    'Tom',
-    'Victor',
-    'William',
-  ]
-  const gender = user_id % 2 === 0 ? ('female' as const) : ('male' as const)
-  const names = gender === 'female' ? female_names : male_names
-  const name = names[Math.floor(Math.random() * names.length)]
-  return { name, gender }
+let surnames = ['陳', '黃', '李', '周', '邱', '吳', '林', '嚴', '趙', '關']
+let genders: Gender[] = ['male', 'female']
+
+function seedClinicianInfo() {
+  let gender = genders[user_id % 2]
+  let surname = surnames[user_id % surnames.length]
+  let nickname = surname + (gender == 'male' ? '先生' : '姑娘')
+  return { nickname, gender }
+}
+
+function seedPatientInfo() {
+  let gender = genders[user_id % 2]
+  let surname = surnames[user_id % surnames.length]
+  let nickname = surname + (gender == 'male' ? '伯' : '婆婆')
+  return { nickname, gender }
 }
 
 function seedClinicianTrial() {
   // clinician_code: 510, 520, 530, ... 630 (only multiples of 10)
   // patient_code: 511, 512, 513, ... 639 (excluding the multiplies of 10)
   for (let clinician_code = 510; clinician_code <= 630; clinician_code += 10) {
-    let clinician = seedPersonInfo()
+    let clinician = seedClinicianInfo()
     let clinician_id = seedClinician({
       code: clinician_code.toString(),
-      name: clinician.name,
+      name: clinician.nickname,
       gender: clinician.gender,
     })
     for (
@@ -283,13 +273,13 @@ function seedClinicianTrial() {
       patient_code < clinician_code + 10;
       patient_code++
     ) {
-      let patient = seedPersonInfo()
+      let patient = seedPatientInfo()
       let year = 2024 - ((user_id * 5 + 4) % 50) - 30
       let month = ((user_id * 6 + 7) % 12) + 1
       let day = ((user_id * 8 + 11) % 28) + 1
       seedPatient({
         code: patient_code.toString(),
-        name: patient.name,
+        nickname: patient.nickname,
         gender: patient.gender,
         birthday: [year, month, day],
         clinician_id,
