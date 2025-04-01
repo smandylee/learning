@@ -611,12 +611,13 @@ function SubmitRole(attrs: {}, context: ExpressContext) {
 
 function SetLang(attrs: {}, context: WsContext) {
   let lang = context.routerMatch?.params.lang
+  let return_url = (context.args![0] as string) || '/'
   setCookieLang(context, lang)
   throw new MessageException([
     'batch',
     [
       ['add-class', 'body', 'no-animation'],
-      ['redirect', '/'],
+      ['redirect', return_url],
     ],
   ])
 }

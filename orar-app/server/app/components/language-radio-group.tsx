@@ -9,7 +9,8 @@ function initLanguageRadioGroup(){
     let lang = event.detail.value
     document.cookie = 'lang=' + lang
     let url = '/set-lang/:lang'.replace(':lang', lang)
-    emit(url)
+    let return_url = window.location.href.replace(location.origin, '')
+    emit(url, return_url)
   })
 }
 initLanguageRadioGroup()
