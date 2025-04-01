@@ -1048,10 +1048,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div id="apple"></div>
         </div>
 
-        <div id="stats-container">
-          {ChartScript}
-          <ActionChart patient_id={patient_id} action_id={action_id} />
-        </div>
+        {type == 'training' ? (
+          <>
+            <div id="stats-container">
+              {ChartScript}
+              <ActionChart patient_id={patient_id} action_id={action_id} />
+            </div>
+          </>
+        ) : null}
 
         <ion-button
           id="nextButton"
