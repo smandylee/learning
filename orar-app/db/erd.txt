@@ -183,7 +183,6 @@ desc_en text NULL
 desc_zh_hk text NULL
 desc_zh_cn text NULL
 is_oral_motor boolean NULL
-is_tongue boolean NULL
 is_speech boolean NULL
 is_diagnosis boolean NULL
 is_training boolean NULL

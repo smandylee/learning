@@ -34,6 +34,7 @@ import { formatActionDesc } from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
 import { showError } from '../components/error.js'
+import { getActiveActionFormula } from '../../../client/action-analyser.js'
 
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -247,6 +248,13 @@ function getNextActionId(args: {
     if (action.id == args.action_id) {
       continue
     }
+    try {
+      let formula = getActiveActionFormula({ action_name: action.name_en! })
+      // TODO load the jaw / tongue model if needed for the next action
+    } catch (error) {
+      // no active formula, skip this action
+      continue
+    }
     let actionPerform = countActionPerform({
       patient_id,
       type,
@@ -341,6 +349,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       </Page>
     )
   }
+
+  let formula = getActiveActionFormula({ action_name: action.name_en! })
 
   let actionPerform = countActionPerform({ patient_id, type, action_id })
 
@@ -882,7 +892,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreSpan: scoreSpan,
               apple: apple,
               action_name: '${action.name_en}',
-              load_tongue: ${action.is_tongue},
+              load_tongue: ${formula.is_tongue},
+              load_jaw: ${formula.is_jaw},
               scoreMin: ${action.min_score},
               scoreMax: ${action.max_score},
               // TODO use duration from action

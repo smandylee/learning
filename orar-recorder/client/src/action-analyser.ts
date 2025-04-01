@@ -1446,25 +1446,33 @@ export function lookupActionFormula(args: {
   return formula
 }
 
+export function getActiveActionFormula(args: { action_name: string }) {
+  let formulas = Object.values(ActionFormula).filter(
+    (formula: ActionFormula) =>
+      formula.action_name == args.action_name && formula.active,
+  )
+  if (formulas.length == 0) {
+    throw new Error(`no active formula for action name: ${args.action_name}`)
+  }
+  if (formulas.length > 1) {
+    throw new Error(
+      `multiple active formulas for action name: ${args.action_name}`,
+    )
+  }
+  return formulas[0] as ActionFormula
+}
+
 export function calcActionScore(args: {
   action_name: ActionName
   context: ActionContext
 }): { score: number | null; action_name: ActionName; version: string } {
   let { action_name, context } = args
 
-  let formulas = Object.values(ActionFormula).filter(
-    formula => formula.action_name == action_name,
-  )
-  let formula =
-    formulas.length == 1
-      ? formulas[0]
-      : formulas.find(formula => 'active' in formula && formula.active)
-  if (formula) {
-    let score = formula.calcScore(context)
-    return { score, action_name: formula.action_name, version: formula.version }
-  }
+  let formula = getActiveActionFormula({ action_name })
 
-  throw new Error(`no formula for action name: ${action_name}`)
+  let score = formula.calcScore(context)
+
+  return { score, action_name: formula.action_name, version: formula.version }
 }
 
 export function actionContextToPixelUnit(args: {
