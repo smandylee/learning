@@ -37,6 +37,13 @@ let style = Style(/* css */ `
 #PatientList {
 
 }
+
+.hint-block ul {
+  padding-inline-start: 1rem;
+}
+.hint-block li {
+  margin-block-end: 1rem;
+}
 `)
 
 let script = Script(/* js */ `
@@ -73,14 +80,11 @@ function downloadImportTemplate() {
   
   let a = document.createElement('a')
   a.href = url
-  a.download = 'patient_import_template.csv'
+  a.download = 'service_user_import_template.csv'
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
-  
-  // TODO move the hint to in-page display, with Locale
-  alert('提示：\\n1. 出生年月日与年龄可以只填写一项\\n2. 出生年月日可以只填写部分信息\\n3. 如果提供了出生年份但没有年龄，系统会自动计算年龄\\n4. Code字段可以留空，系统会自动分配不重复的编号；\\n如果手动输入Code字段，系统会检查是否与现有服務使用者编号重复，如果重复则该条记录导入失败')
 }
 
 // TODO move this to server side
@@ -322,7 +326,7 @@ function exportPatientData() {
                    date.getDate().toString().padStart(2, '0')
       
       link.href = url
-      link.download = 'patients_export_' + dateStr + '.csv'
+      link.download = 'service_users_export_' + dateStr + '.csv'
       
       // 触发下载
       document.body.appendChild(link)
@@ -335,7 +339,7 @@ function exportPatientData() {
       for (let patient of data.patients) {
         message += '\\n编号: ' + patient.code + ', 昵称: ' + patient.nickname;
       }
-      alert(message);
+      console.log(message);
     })
     .catch(error => {
       console.error('导出错误:', error);
@@ -431,9 +435,46 @@ function Main(attrs: {}, context: Context) {
           zh_cn="导入/导出服務使用者數據"
         />
       </h2>
-      <ion-button onclick="downloadImportTemplate()">
-        <Locale en="Download Template" zh_hk="下載模板" zh_cn="下载模板" />
+      <ion-button onclick="downloadImportTemplate(); templateHint.hidden = false;">
+        <Locale en="Download Template" zh_hk="下載範本" zh_cn="下载模板" />
       </ion-button>
+      <div class="hint-block" id="templateHint" hidden>
+        <Locale
+          en="Remarks on Data Import:"
+          zh_hk="匯入數據注意事項："
+          zh_cn="导入数据注意事项："
+        />
+        <ul>
+          <li>
+            <Locale
+              en="You can fill in either date of birth or age"
+              zh_hk="出生年月日與年齡可以只填寫一項"
+              zh_cn="出生年月日与年龄可以只填写一项"
+            />
+          </li>
+          <li>
+            <Locale
+              en="Date of birth can be partially filled"
+              zh_hk="出生年月日可以只填寫部分資料"
+              zh_cn="出生年月日可以只填写部分信息"
+            />
+          </li>
+          <li>
+            <Locale
+              en="If birth year is provided without age, the system will calculate age automatically"
+              zh_hk="如果提供了出生年份但沒有年齡，系統會自動計算年齡"
+              zh_cn="如果提供了出生年份但没有年龄，系统会自动计算年龄"
+            />
+          </li>
+          <li>
+            <Locale
+              en="Code field can be left empty, the system will assign a unique code automatically; If you manually input the Code field, the system will check if it conflicts with existing patient codes, and the import will fail if there is a conflict"
+              zh_hk="編號欄位可以留空，系統會自動分配不重複的編號；如果手動輸入編號欄位，系統會檢查是否與現有病人編號重複，如果重複則該條記錄匯入失敗"
+              zh_cn="编号字段可以留空，系统会自动分配不重复的编号；如果手动输入编号字段，系统会检查是否与现有病人编号重复，如果重复则该条记录导入失败"
+            />
+          </li>
+        </ul>
+      </div>
       <ion-button onclick="importPatientData()">
         <Locale
           en="Import Service User Data"
