@@ -100,10 +100,6 @@ ion-accordion[value="edit-training-plan"] {
   --ion-color-primary: var(--ion-color-danger);
   --ion-color-primary-contrast: var(--ion-color-danger-contrast);
 }
-[data-state="outlier"] .diagnose--record-score-container ion-badge {
-  --ion-color-primary: var(--ion-color-warning);
-  --ion-color-primary-contrast: var(--ion-color-warning-contrast);
-}
 
 [data-word-state] {
   display: none;
@@ -115,9 +111,6 @@ ion-accordion[value="edit-training-plan"] {
   display: inline;
 }
 [data-state="abnormal"] [data-word-state="abnormal"] {
-  display: inline;
-}
-[data-state="outlier"] [data-word-state="outlier"] {
   display: inline;
 }
 
@@ -132,10 +125,6 @@ ion-accordion[value="edit-training-plan"] {
 [data-state="abnormal"] .diagnose--record-select {
   background-color:var(--ion-color-danger);
   color: var(--ion-color-danger-contrast);
-}
-[data-state="outlier"] .diagnose--record-select {
-  background-color:var(--ion-color-warning);
-  color: var(--ion-color-warning-contrast);
 }
 
 .daily-chart {
@@ -1344,7 +1333,6 @@ function Main(
                     - not performed
                     - performed: normal
                     - performed: abnormal
-                    - performed: outlier
                   */
                 <div data-state={state}>
                   <div class="diagnose--record-score-container">
@@ -1369,9 +1357,6 @@ function Main(
                       </span>
                       <span data-word-state="abnormal">
                         <Locale en="Abnormal" zh_hk="異常" zh_cn="异常" />
-                      </span>
-                      <span data-word-state="outlier">
-                        <Locale en="Outlier" zh_hk="異常值" zh_cn="异常值" />
                       </span>
                     </ion-badge>
                   </div>
@@ -1719,7 +1704,7 @@ function Main(
   )
 }
 
-type ActionPerformState = 'not-performed' | 'normal' | 'abnormal' | 'outlier'
+type ActionPerformState = 'not-performed' | 'normal' | 'abnormal'
 function getActionPerformState(
   record: ActionPerform | null,
 ): ActionPerformState {
@@ -1730,9 +1715,6 @@ function getActionPerformState(
   let score = record.score!
   let mid = (action.min_score! + action.max_score!) / 2
   // TODO change the score with the standard score
-  if (score < action.min_score! || score > action.max_score!) {
-    return 'outlier'
-  }
   if (score < mid) {
     return 'abnormal'
   } else {
