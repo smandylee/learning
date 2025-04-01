@@ -116,21 +116,25 @@ let guestView = (
         </ion-button>
       </div>
     </form>
-    <div class="or-line flex-center">or</div>
-    <div class="ion-text-center ion-margin">
-      <ion-button fill="block">
-        <ion-icon name="logo-google" slot="start"></ion-icon>
-        Login with Google
-      </ion-button>
-      <ion-button fill="block">
-        <ion-icon name="logo-apple" slot="start"></ion-icon>
-        Login with Apple
-      </ion-button>
-      <ion-button fill="block">
-        <ion-icon name="logo-facebook" slot="start"></ion-icon>
-        Login with Facebook
-      </ion-button>
-    </div>
+    {config.use_social_login ? (
+      <>
+        <div class="or-line flex-center">or</div>
+        <div class="ion-text-center ion-margin">
+          <ion-button fill="block">
+            <ion-icon name="logo-google" slot="start"></ion-icon>
+            Login with Google
+          </ion-button>
+          <ion-button fill="block">
+            <ion-icon name="logo-apple" slot="start"></ion-icon>
+            Login with Apple
+          </ion-button>
+          <ion-button fill="block">
+            <ion-icon name="logo-facebook" slot="start"></ion-icon>
+            Login with Facebook
+          </ion-button>
+        </div>
+      </>
+    ) : null}
   </>
 )
 
