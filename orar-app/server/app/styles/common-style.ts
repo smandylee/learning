@@ -58,4 +58,12 @@ code.inline-code {
 h1 {
   color: var(--ion-color-primary);
 }
+
+.hint-block {
+  border-inline-start: 3px solid #748;
+  background-color: #edf;
+  padding: 1rem;
+  margin: 0.5rem 0;
+  width: fit-content;
+}
 `
