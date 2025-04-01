@@ -38,6 +38,7 @@ import {
   getActiveActionFormula,
   hasActiveFormula,
 } from '../../../client/action-analyser.js'
+import { ChartScript } from '../components/chart.js'
 
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -174,6 +175,8 @@ ion-content ion-button {
 
 #stats-container {
   display: none;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 [data-completed="true"][data-status="init"] #stats-container {
@@ -1046,6 +1049,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         </div>
 
         <div id="stats-container">
+          {ChartScript}
           <ActionChart patient_id={patient_id} action_id={action_id} />
         </div>
 

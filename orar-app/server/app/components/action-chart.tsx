@@ -7,6 +7,19 @@ import { Chart } from './chart.js'
 import { mapArray } from './fragment.js'
 import { Locale } from './locale.js'
 import { filter, notNull } from 'better-sqlite3-proxy'
+import Style from './style.js'
+
+let style = Style(/* css */ `
+.score--table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.score--table th, .score--table td {
+  padding: 0.25rem;
+  border: 1px solid #ccc;
+  text-align: center;
+}
+`)
 
 // TODO calc standard-score
 export function ActionChart(attrs: {
@@ -66,6 +79,7 @@ export function ActionChart(attrs: {
   let avg_scores = scores.map(scores => average(scores)!)
   return (
     <>
+      {style}
       <p class="training-chart--desc">
         <Locale
           en={`Total ${day_count} days of training`}

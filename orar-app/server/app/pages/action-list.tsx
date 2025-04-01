@@ -57,15 +57,6 @@ let style = Style(/* css */ `
   gap: 0.25rem;
   padding-bottom: 0.25rem;
 }
-.score--table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.score--table th, .score--table td {
-  padding: 0.25rem;
-  border: 1px solid #ccc;
-  text-align: center;
-}
 
 .action--desc,
 .training-chart--desc {
