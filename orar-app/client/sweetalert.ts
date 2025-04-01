@@ -3,7 +3,7 @@ import Swal, {
   SweetAlertOptions,
   SweetAlertPosition,
 } from 'sweetalert2-unrestricted'
-
+import { client_config } from './client-config.js'
 function showToast(
   title: SweetAlertOptions['title'],
   icon: SweetAlertIcon,
@@ -13,7 +13,7 @@ function showToast(
     toast: true,
     position,
     showConfirmButton: false,
-    timer: 3800,
+    timer: client_config.toast_duration,
     timerProgressBar: true,
     didOpen: toast => {
       toast.onmouseenter = Swal.stopTimer
@@ -26,8 +26,11 @@ function showToast(
   })
 }
 
-function showAlert(title: SweetAlertOptions['title'], icon: SweetAlertIcon) {
-  Swal.fire({
+async function showAlert(
+  title: SweetAlertOptions['title'],
+  icon: SweetAlertIcon,
+) {
+  await Swal.fire({
     title,
     icon,
     heightAuto: false,

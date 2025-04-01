@@ -249,8 +249,8 @@ export async function sendVerificationCode(
   proxy.verification_code.push({
     passcode,
     uuid,
-    email: input.email,
-    tel: input.tel,
+    email: input.email || null,
+    tel: input.tel || null,
     request_time,
     revoke_time: null,
     match_id: null,
@@ -329,7 +329,7 @@ export async function sendVerificationCode(
     throw new Error('invalid mode')
   }
 
-  return { uuid }
+  return { uuid, passcode }
 }
 
 export function verificationCodeEmail(
@@ -623,13 +623,14 @@ function Field(attrs: { label: string; input: Node }) {
 }
 
 let count_attempts = db
-  .prepare<{ email: string | null; tel: string | null }, number>(
+  .prepare<{ uuid: string; email: string | null; tel: string | null }, number>(
     /* sql */ `
 with verification_code_id as (
 select id
 from verification_code
 where (email = :email or tel = :tel)
   and revoke_time is null
+  and uuid = :uuid
 order by id desc
 limit 1
 )
@@ -642,6 +643,7 @@ where verification_attempt.created_at >= verification_code.created_at
   .pluck()
 
 let revoke_verification_code = db.prepare<{
+  uuid: string
   email: string | null
   tel: string | null
   revoke_time: number
@@ -650,6 +652,7 @@ update verification_code
 set revoke_time = :revoke_time
 where (email = :email or tel = :tel)
   and revoke_time is null
+  and uuid = :uuid
 `)
 
 let checkEmailVerificationCodeParser = object({
@@ -682,73 +685,13 @@ async function checkEmailVerificationCode(
     let input = checkEmailVerificationCodeParser.parse(body)
     uuid = input.uuid
 
-    let is_too_much_attempt = false
-    let is_expired = false
-    let user_id: number | null = null
+    let { is_too_much_attempt, is_expired, user_id } = checkVerificationCode({
+      uuid: input.uuid,
+      code: input.code,
+      email: input.email,
+      tel: null,
+    })
 
-    db.transaction(() => {
-      let now = Date.now()
-
-      let attempt_id = proxy.verification_attempt.push({
-        passcode: input.code,
-        email: input.email,
-        tel: null,
-      })
-
-      let attempts = count_attempts.get({ email: input.email, tel: null })!
-      if (attempts > MaxPasscodeInputAttempt) {
-        is_too_much_attempt = true
-        revoke_verification_code.run({
-          email: input.email,
-          tel: null,
-          revoke_time: now,
-        })
-        return
-      }
-
-      let verification_code_rows = filter(proxy.verification_code, {
-        email: input.email,
-        revoke_time: null,
-        match_id: null,
-      })
-      if (verification_code_rows.length == 0) {
-        is_expired = true
-        return
-      }
-      for (let verification_code of verification_code_rows) {
-        if (verification_code.passcode != input.code) {
-          continue
-        }
-        if (now - verification_code.request_time >= PasscodeExpireDuration) {
-          verification_code.revoke_time = now
-          is_expired = true
-          continue
-        }
-        verification_code.revoke_time = now
-        verification_code.match_id = attempt_id
-        user_id =
-          verification_code.user_id ||
-          find(proxy.user, { email: input.email })?.id ||
-          proxy.user.push({
-            email: input.email,
-            tel: null,
-            username: null,
-            password_hash: null,
-            avatar: null,
-            is_admin: null,
-            nickname: null,
-            fullname: null,
-            gender: null,
-            is_muted: null,
-          })
-        // update email after verification
-        let user = proxy.user[user_id]
-        if (user.email != input.email) {
-          user.email = input.email
-        }
-        break
-      }
-    })()
     if (!user_id) {
       throw new HttpError(
         400,
@@ -790,76 +733,17 @@ async function checkSMSVerificationCode(
     let body = getContextFormBody(context)
     let input = checkSMSVerificationCodeParser.parse(body)
     uuid = input.uuid
-    let is_too_much_attempt = false
-    let is_expired = false
-    let user_id: number | null = null
 
     let tel = to_full_hk_mobile_phone(input.tel)
     if (!tel) throw new HttpError(400, 'Invalid hk mobile phone number')
 
-    db.transaction(() => {
-      let now = Date.now()
+    let { is_too_much_attempt, is_expired, user_id } = checkVerificationCode({
+      uuid: input.uuid,
+      code: input.code,
+      email: null,
+      tel,
+    })
 
-      let attempt_id = proxy.verification_attempt.push({
-        passcode: input.code,
-        email: null,
-        tel,
-      })
-
-      let attempts = count_attempts.get({ email: null, tel })!
-      if (attempts > MaxPasscodeInputAttempt) {
-        is_too_much_attempt = true
-        revoke_verification_code.run({
-          email: null,
-          tel,
-          revoke_time: now,
-        })
-        return
-      }
-
-      let verification_code_rows = filter(proxy.verification_code, {
-        tel,
-        revoke_time: null,
-        match_id: null,
-      })
-      if (verification_code_rows.length == 0) {
-        is_expired = true
-        return
-      }
-      for (let verification_code of verification_code_rows) {
-        if (verification_code.passcode != input.code) {
-          continue
-        }
-        if (now - verification_code.request_time >= PasscodeExpireDuration) {
-          verification_code.revoke_time = now
-          is_expired = true
-          continue
-        }
-        verification_code.revoke_time = now
-        verification_code.match_id = attempt_id
-        user_id =
-          verification_code.user_id ||
-          find(proxy.user, { tel })?.id ||
-          proxy.user.push({
-            email: null,
-            tel,
-            username: null,
-            password_hash: null,
-            avatar: null,
-            is_admin: null,
-            nickname: null,
-            fullname: null,
-            gender: null,
-            is_muted: null,
-          })
-        // update tel after verification
-        let user = proxy.user[user_id]
-        if (user.tel != tel) {
-          user.tel = tel
-        }
-        break
-      }
-    })()
     if (!user_id) {
       throw new HttpError(
         400,
@@ -889,6 +773,103 @@ async function checkSMSVerificationCode(
         'API Endpoint to submit sms verification code for authentication',
       node: <Redirect href={'/verify/sms/result?' + params} />,
     }
+  }
+}
+
+// do the actual checking part, should be called after validation
+export function checkVerificationCode(input: {
+  uuid: string
+  code: string
+  email: string | null
+  tel: string | null
+}): {
+  is_too_much_attempt: boolean
+  is_expired: boolean
+  user_id: number | null
+} {
+  let is_too_much_attempt = false
+  let is_expired = false
+  let user_id: number | null = null
+
+  db.transaction(() => {
+    let now = Date.now()
+
+    let attempt_id = proxy.verification_attempt.push({
+      passcode: input.code,
+      email: input.email || null,
+      tel: input.tel || null,
+    })
+
+    let attempts = count_attempts.get({
+      email: input.email,
+      tel: input.tel,
+      uuid: input.uuid,
+    })!
+    if (attempts > MaxPasscodeInputAttempt) {
+      is_too_much_attempt = true
+      revoke_verification_code.run({
+        uuid: input.uuid,
+        email: input.email,
+        tel: input.tel,
+        revoke_time: now,
+      })
+      return
+    }
+
+    let verification_code_rows = filter(proxy.verification_code, {
+      uuid: input.uuid,
+      email: input.email,
+      tel: input.tel,
+      revoke_time: null,
+      match_id: null,
+    })
+    if (verification_code_rows.length == 0) {
+      is_expired = true
+      return
+    }
+    for (let verification_code of verification_code_rows) {
+      if (verification_code.passcode != input.code) {
+        continue
+      }
+      if (now - verification_code.request_time >= PasscodeExpireDuration) {
+        verification_code.revoke_time = now
+        is_expired = true
+        continue
+      }
+      verification_code.revoke_time = now
+      verification_code.match_id = attempt_id
+      user_id =
+        verification_code.user_id ||
+        (input.email ? find(proxy.user, { email: input.email })?.id : null) ||
+        (input.tel ? find(proxy.user, { tel: input.tel })?.id : null) ||
+        proxy.user.push({
+          email: input.email,
+          tel: input.tel,
+          username: null,
+          password_hash: null,
+          avatar: null,
+          is_admin: null,
+          nickname: null,
+          fullname: null,
+          gender: null,
+          is_muted: null,
+        })
+      // update email/tel after verification
+      let user = proxy.user[user_id]
+      if (input.email && user.email != input.email) {
+        user.email = input.email
+      }
+      if (input.tel && user.tel != input.tel) {
+        user.tel = input.tel
+      }
+      break
+    }
+  })()
+
+  return {
+    is_too_much_attempt,
+    is_expired,
+    user_id,
   }
 }
 

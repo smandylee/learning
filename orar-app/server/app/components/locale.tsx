@@ -81,3 +81,12 @@ export function evalLocale(
   console.error('Invalid node:', node)
   throw new TypeError('Invalid node')
 }
+
+export function makeReject(context: Context) {
+  function reject(message: LocaleVariants<string>) {
+    return {
+      error: Locale(message, context),
+    }
+  }
+  return reject
+}

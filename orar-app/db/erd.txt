@@ -129,7 +129,7 @@ city text NULL
 clinician
 ---------
 id integer PK FK >- user.id
-code text NULL unique
+code text NULL
 address_id integer NULL FK >- address.id
 organization_name text NULL
 
@@ -137,7 +137,7 @@ organization_name text NULL
 patient
 -------
 id integer PK FK >- user.id
-code text NULL unique
+code text NULL
 birthday_year integer NULL
 birthday_month integer NULL
 birthday_day integer NULL
