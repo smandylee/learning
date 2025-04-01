@@ -129,50 +129,18 @@ async function requestVerification(
       return null
     }
 
-    let uuid = randomUUID()
-    let passcode = generatePasscode()
-    let request_time = Date.now()
-    proxy.verification_code.push({
-      passcode,
-      uuid,
-      email,
-      tel,
-      request_time,
-      revoke_time: null,
-      match_id: null,
-      user_id: getUserId(),
-    })
+    let { uuid } = await sendVerificationCode(
+      {
+        mode,
+        email,
+        tel,
+        include_link: input.include_link,
+        user_id: getUserId(),
+      },
+      context,
+    )
 
-    async function sendByEmail(): Promise<StaticPageRoute> {
-      let { html, text } = verificationCodeEmail(
-        { passcode, uuid, include_link: input.include_link || false },
-        context,
-      )
-      let info = await sendEmail({
-        from: `${config.site_name} <${env.EMAIL_USER}>`,
-        to: input.email,
-        subject: title('Email Verification'),
-        html,
-        text,
-      })
-      if (info.accepted[0] === input.email) {
-        log('sent passcode email to:', input.email)
-        if (
-          env.EMAIL_USER == 'skip' &&
-          context.type == 'ws' &&
-          env.ORIGIN.includes('localhost')
-        ) {
-          context.ws.send([
-            'eval',
-            `alert('[dev] verification code: ${passcode}')`,
-          ])
-        }
-      } else {
-        log('failed to send email?')
-        log('send email info:')
-        console.dir(info, { depth: 20 })
-        throw new HttpError(502, info.response)
-      }
+    if (mode == 'email') {
       return {
         title: title('Email Verification'),
         description:
@@ -183,38 +151,7 @@ async function requestVerification(
           />
         ),
       }
-    }
-
-    async function sendBySMS(): Promise<StaticPageRoute> {
-      let text = verificationCodeSMS({
-        passcode,
-        uuid,
-        include_link: input.include_link || false,
-      })
-      let res = await sendSMS({
-        from: config.site_name,
-        to: input.tel,
-        text,
-      })
-      if (res.ok) {
-        log('sent passcode sms to:', input.tel)
-        if (
-          env.SMS_ACCOUNT_KEY == 'skip' &&
-          context.type == 'ws' &&
-          env.ORIGIN.includes('localhost')
-        ) {
-          context.ws.send([
-            'eval',
-            `alert('[dev] verification code: ${passcode}')`,
-          ])
-        }
-      } else {
-        log('failed to send sms?')
-        log('send sms response:')
-        let text = await res.text()
-        log({ status: res.status, statusText: res.statusText, text })
-        throw new HttpError(502, text)
-      }
+    } else if (mode == 'sms') {
       return {
         title: title('SMS Verification'),
         description:
@@ -225,9 +162,9 @@ async function requestVerification(
           />
         ),
       }
+    } else {
+      throw 'invalid mode'
     }
-
-    return mode == 'email' ? await sendByEmail() : await sendBySMS()
   } catch (error) {
     if (error instanceof MessageException) {
       throw error
@@ -284,6 +221,115 @@ async function requestVerification(
       ),
     }
   }
+}
+
+// do the actual sending part, should be called after validation
+export async function sendVerificationCode(
+  input: {
+    mode: 'email' | 'sms'
+    email: string | null
+    tel: string | null
+    user_id: number | null
+    include_link?: boolean
+  },
+  context: Context,
+) {
+  let { mode } = input
+
+  if (mode == 'email' && !input.email) {
+    throw new Error('missing email')
+  }
+  if (mode == 'sms' && !input.tel) {
+    throw new Error('missing tel')
+  }
+
+  let uuid = randomUUID()
+  let passcode = generatePasscode()
+  let request_time = Date.now()
+  proxy.verification_code.push({
+    passcode,
+    uuid,
+    email: input.email,
+    tel: input.tel,
+    request_time,
+    revoke_time: null,
+    match_id: null,
+    user_id: input.user_id,
+  })
+
+  async function sendByEmail(email: string): Promise<void> {
+    let { html, text } = verificationCodeEmail(
+      { passcode, uuid, include_link: input.include_link || false },
+      context,
+    )
+    let info = await sendEmail({
+      from: `${config.site_name} <${env.EMAIL_USER}>`,
+      to: email,
+      subject: title('Email Verification'),
+      html,
+      text,
+    })
+    if (info.accepted[0] === input.email) {
+      log('sent passcode email to:', input.email)
+      if (
+        env.EMAIL_USER == 'skip' &&
+        context.type == 'ws' &&
+        env.ORIGIN.includes('localhost')
+      ) {
+        context.ws.send([
+          'eval',
+          `alert('[dev] verification code: ${passcode}')`,
+        ])
+      }
+    } else {
+      log('failed to send email?')
+      log('send email info:')
+      console.dir(info, { depth: 20 })
+      throw new HttpError(502, info.response)
+    }
+  }
+
+  async function sendBySMS(tel: string): Promise<void> {
+    let text = verificationCodeSMS({
+      passcode,
+      uuid,
+      include_link: input.include_link || false,
+    })
+    let res = await sendSMS({
+      from: config.site_name,
+      to: tel,
+      text,
+    })
+    if (res.ok) {
+      log('sent passcode sms to:', input.tel)
+      if (
+        env.SMS_ACCOUNT_KEY == 'skip' &&
+        context.type == 'ws' &&
+        env.ORIGIN.includes('localhost')
+      ) {
+        context.ws.send([
+          'eval',
+          `alert('[dev] verification code: ${passcode}')`,
+        ])
+      }
+    } else {
+      log('failed to send sms?')
+      log('send sms response:')
+      let text = await res.text()
+      log({ status: res.status, statusText: res.statusText, text })
+      throw new HttpError(502, text)
+    }
+  }
+
+  if (mode == 'email') {
+    await sendByEmail(input.email!)
+  } else if (mode == 'sms') {
+    await sendBySMS(input.tel!)
+  } else {
+    throw new Error('invalid mode')
+  }
+
+  return { uuid }
 }
 
 export function verificationCodeEmail(
