@@ -1543,7 +1543,7 @@ function Main(
                         {formatActionDesc(type, action, context)}
                       </p>
                     ) : null}
-                    {role === 'clinician' ? (
+                    {role === 'clinician' && type === 'diagnose' ? (
                       <>
                         <ion-accordion-group>
                           <ion-accordion value="edit-training-plan">
