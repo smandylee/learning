@@ -947,6 +947,7 @@ function Main(
   let user = getAuthUser(context)
   let role = getAuthUserRole(context)
   let type = params.get('type') as DetectionType
+  let mode = params.get('mode')
   let patient = proxy.patient[patient_id]
   if (!patient) {
     return (
@@ -1110,6 +1111,7 @@ function Main(
                 fill="outline"
                 color="primary"
                 style="margin-left: 10px;"
+                hidden={mode === 'view'}
               >
                 <ion-icon name="add-circle-outline" slot="start"></ion-icon>
                 <Locale en="End Records" zh_hk="結束記錄" zh_cn="结束记录" />
@@ -1988,7 +1990,11 @@ let routes = {
   },
 } satisfies Routes
 
-export function actionListUrl(query: { type: DetectionType; patient: number }) {
+export function actionListUrl(query: {
+  type: DetectionType
+  patient: number
+  mode?: string
+}) {
   return toRouteUrl(routes, '/action-list', { query })
 }
 

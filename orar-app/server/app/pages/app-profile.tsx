@@ -287,7 +287,11 @@ function PatientProfile(
               size="small"
               url={
                 // dailyTestUrl(patient_id)
-                actionListUrl({ type: 'training', patient: patient_id })
+                actionListUrl({
+                  type: 'training',
+                  patient: patient_id,
+                  mode: 'view',
+                })
               }
               disabled={training_records === 0}
             >
