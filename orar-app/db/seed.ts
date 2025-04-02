@@ -302,33 +302,6 @@ clearExtraUser()
 
 // TODO take reference on the 88 actions in orar-recorder
 
-/*
-
-Open jaw wide
-請盡量張開你的嘴巴，並維持此動作10秒。
-
-Jaw left
-請將你的下巴橫向滑至你的左手邊，並維持此動作10秒。
-
-Jaw right
-請將你的下巴橫向滑至你的右手邊，並維持此動作10秒。
-
-Lip retraction
-請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作10秒。
-
-Lip protrusion
-請盡量嘟起嘴唇，想像吹蠟燭時的嘴型，並維持此動作10秒。
-
-Frown
-請皺起你的眉毛，並維持此動作10秒。
-
-Puff cheek
-請將兩邊面頰漲起，並維持此動作10秒。
-
-
-
-*/
-
 // action_id = 1
 seedAction({
   name_en: 'Open jaw wide',
