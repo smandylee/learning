@@ -606,6 +606,18 @@ where action_id = :action_id
 order by submit_time desc
 `)
 
+// TODO set training plan based on the SD score and maybe also how other existing plan are like
+function autoSetTrainingPlan(input: { action_id: number; patient_id: number }) {
+  let train_plan = {
+    action_id: input.action_id,
+    patient_id: input.patient_id,
+    days_per_week: 5,
+    times_per_day: 3,
+  }
+  saveTrainingPlan(train_plan)
+  return train_plan
+}
+
 // TODO weekly perform count should only include completed days?
 
 // used to count daily and weekly progress
@@ -1336,11 +1348,7 @@ function Main(
                 action_id,
                 patient_id,
               })
-              let url = toRouteUrl(routes, '/action-perform/final', {
-                params: {
-                  id: records,
-                },
-              })
+              let set_final_url = toRouteUrl(routes, '/action-perform/final')
               let selected_record =
                 records.find(record => record.is_final) ||
                 records[records.length - 1]
@@ -1349,6 +1357,10 @@ function Main(
                   ? proxy.action_perform[selected_record.id]
                   : null,
               )
+              console.log({ state, train_plan, action: action.name_en })
+              if (state == 'abnormal' && !train_plan) {
+                train_plan = autoSetTrainingPlan({ action_id, patient_id })
+              }
               return (
                 /* 
                     - not performed
@@ -1388,7 +1400,7 @@ function Main(
                   <div>
                     <select
                       class="diagnose--record-select"
-                      onchange={`emit("${url}", event.target.value)`}
+                      onchange={`emit("${set_final_url}", event.target.value)`}
                     >
                       {/* <option> - </option> */}
                       {mapArray(records, record => {
@@ -1424,6 +1436,10 @@ function Main(
                 </div>
               )
             }
+
+            // call this before return statement to auto set training plan before rendering it
+            let diagnose_record_node =
+              type === 'diagnose' ? renderDiagnoseRecord() : null
 
             return (
               <>
@@ -1675,7 +1691,7 @@ function Main(
                         })()}
                       </div>
                     ) : null}
-                    {type === 'diagnose' ? renderDiagnoseRecord() : null}
+                    {diagnose_record_node}
                     {type === 'training' &&
                     role === 'clinician' &&
                     last_perform ? (
@@ -1744,7 +1760,7 @@ function getActionPerformState(
   if (!record) {
     return 'not-performed'
   }
-  let standardScore = calcActionPerformStandardScore(record)
+  let standardScore = +calcActionPerformStandardScore(record)
   if (standardScore <= -1.5) {
     return 'abnormal'
   } else {
