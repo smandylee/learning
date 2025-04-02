@@ -1073,7 +1073,15 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         >
           <ion-icon name="play-outline" slot="start"></ion-icon>
           <span>
-            <Locale en="Next Exercise" zh_hk="下一個運動" zh_cn="下一个练习" />
+            {type == 'diagnose' ? (
+              <Locale en="Next Item" zh_hk="下一個項目" zh_cn="下一个项目" />
+            ) : (
+              <Locale
+                en="Next Exercise"
+                zh_hk="下一個練習"
+                zh_cn="下一个练习"
+              />
+            )}
           </span>
         </ion-button>
 
