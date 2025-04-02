@@ -315,8 +315,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 2.8319545454545465,
-  score_deviation: 0.3119122737141109,
+  score_mean: 2.8291983471074382,
+  score_deviation: 0.3044197655605033,
   formula_version: 'v5',
 })
 
@@ -369,8 +369,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 1.8516208791208795,
-  score_deviation: 0.1923598842963774,
+  score_mean: 1.8843790322580656,
+  score_deviation: 0.1774522307296411,
   formula_version: 'v4',
 })
 
@@ -440,8 +440,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 0.31307182320441995,
-  score_deviation: 0.22170513533743585,
+  score_mean: 0.33960162601626015,
+  score_deviation: 0.2118908526575825,
   formula_version: 't4',
 })
 
@@ -458,8 +458,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 1.0798044692737427,
-  score_deviation: 0.29529233426647333,
+  score_mean: 1.098609756097561,
+  score_deviation: 0.2878238200348404,
   formula_version: 't4',
 })
 
@@ -476,8 +476,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 0.8889055555555555,
-  score_deviation: 0.17353297940458004,
+  score_mean: 0.9072845528455281,
+  score_deviation: 0.17176315757581181,
   formula_version: 't4',
 })
 
@@ -494,8 +494,8 @@ seedAction({
   is_speech: false,
   is_diagnosis: true,
   is_training: true,
-  score_mean: 0.89185635359116,
-  score_deviation: 0.1762598817591256,
+  score_mean: 0.9169112903225802,
+  score_deviation: 0.169772253571879,
   formula_version: 't4',
 })
 

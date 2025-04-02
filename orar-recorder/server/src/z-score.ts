@@ -25,10 +25,19 @@ export function select_final_samples(input: { action_id: number }) {
   samples = []
   groups.map(group => {
     let final_sample = getFinalSamples(group)
-    if (final_sample) {
-      samples.push(final_sample)
-    } else {
+    if (!final_sample) {
       console.log('non-final group:', { action_id, rows: group })
+      return
+    }
+    let demographic = proxy.sampler_demographic[final_sample.sampler_id] || null
+    if (!demographic?.is_healthy_normal) {
+      console.log('missing demographic:', {
+        sampler_id: final_sample.sampler_id,
+      })
+      return
+    }
+    if (demographic.is_healthy_normal == 'non_stroke') {
+      samples.push(final_sample)
     }
   })
 
