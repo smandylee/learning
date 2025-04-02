@@ -319,14 +319,25 @@ async function startWebcam(args: StartWebcamArgs) {
   }
   status.textContent = `${args.words.loading_camera}: ${sizes[0].width}x${sizes[0].height}...`
   let testSize = sizes[1]
-  let streamPromise = navigator.mediaDevices.getUserMedia({
-    video: {
-      facingMode,
-      width: { min: testSize.width },
-      height: { min: testSize.height },
-    },
-    audio: true,
-  })
+  let streamPromise = navigator.mediaDevices
+    .getUserMedia({
+      video: {
+        facingMode: { exact: facingMode },
+        width: { min: testSize.width },
+        height: { min: testSize.height },
+      },
+      audio: true,
+    })
+    .catch(err =>
+      navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { min: testSize.width },
+          height: { min: testSize.height },
+        },
+        audio: true,
+      }),
+    )
   streamPromise.catch(err => {
     status.textContent = `${args.words.error_getting_video_stream}: ${err.message}`
   })

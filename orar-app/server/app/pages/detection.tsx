@@ -740,9 +740,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               <span id="cameraStatus">{i18n.Front}</span>
             </p>
             <ion-button
-              onclick="toggleCameraDirection(this)"
+              onclick="toggleCameraDirection()"
               id="cameraDirectionButton"
-              data-facing-mode="user"
             >
               <ion-icon name="repeat-outline" slot="start"></ion-icon>
               <span>
@@ -862,18 +861,18 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           }
 
           
-          function toggleCameraDirection(button) {
-              let mode = button.dataset.facingMode;
+          function toggleCameraDirection() {
+              let mode = detection.dataset.facingMode;
               if (mode === 'user') {
-                  button.dataset.facingMode = 'environment';
+                  detection.dataset.facingMode = 'environment';
               } else {
-                  button.dataset.facingMode = 'user';
+                  detection.dataset.facingMode = 'user';
               }
               updateCameraStatus();
           }
 
           function updateCameraStatus() {
-              let mode = document.getElementById('cameraDirectionButton').dataset.facingMode;
+              let mode = detection.dataset.facingMode;
               document.getElementById('cameraStatus').textContent = mode === 'user' ? '${i18n.Front}' : '${i18n.Back}';
           }
 

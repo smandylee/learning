@@ -60,13 +60,23 @@ export async function testVideoStream(
   facingMode: 'user' | 'environment',
   size: Size,
 ) {
-  let stream = await navigator.mediaDevices.getUserMedia({
-    video: {
-      facingMode,
-      width: { min: size.width },
-      height: { min: size.height },
-    },
-  })
+  let stream = await navigator.mediaDevices
+    .getUserMedia({
+      video: {
+        facingMode: { exact: facingMode },
+        width: { min: size.width },
+        height: { min: size.height },
+      },
+    })
+    .catch(() =>
+      navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { min: size.width },
+          height: { min: size.height },
+        },
+      }),
+    )
   let video = document.createElement('video')
   video.srcObject = stream
   video.play()
