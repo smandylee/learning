@@ -689,18 +689,18 @@ seedAction({
   formula_version: null,
 })
 
-for (let action of proxy.action) {
-  for (let patient of proxy.patient) {
-    seedRow(
-      proxy.training_plan,
-      { action_id: action.id!, patient_id: patient.id! },
-      {
-        days_per_week: 5,
-        times_per_day: 3,
-      },
-    )
-  }
-}
+// for (let action of proxy.action) {
+//   for (let patient of proxy.patient) {
+//     seedRow(
+//       proxy.training_plan,
+//       { action_id: action.id!, patient_id: patient.id! },
+//       {
+//         days_per_week: 5,
+//         times_per_day: 3,
+//       },
+//     )
+//   }
+// }
 
 function trainingProgress(args: { patient_id: number }) {
   let score = 0.5
