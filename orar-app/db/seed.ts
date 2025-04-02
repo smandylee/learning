@@ -290,6 +290,99 @@ function seedClinicianTrial() {
 }
 seedClinicianTrial()
 
+function seedITCReview() {
+  let clinician_id = user_id
+  user_id = clinician_id
+  proxy.user[user_id] = {
+    username: 'clinician1001',
+    password_hash: null,
+    email: 'cheung1001@orar.com.hk',
+    tel: null,
+    avatar: null,
+    is_admin: null,
+    nickname: '周姑娘',
+    fullname: '周好善',
+    gender: 'female',
+    is_muted: false,
+  }
+  address_id++
+  proxy.address[address_id] = {
+    room: '08',
+    floor: '8',
+    building: 'Orar Clinic',
+    phase: '1',
+    estate: 'Healthy Estate',
+    street_number: '1001',
+    street: 'Healthy Street',
+    district: 'Hung Hom',
+    region: 'Kowloon',
+    city: 'Hong Kong',
+  }
+  proxy.clinician[user_id] = {
+    code: '1001',
+    address_id,
+    organization_name: 'Orar Clinic',
+  }
+
+  function seedPatient(input: {
+    nickname: string
+    gender: Gender
+    birthday: number[]
+    tel: string
+  }) {
+    user_id++
+    proxy.user[user_id] = {
+      username: 'patient' + user_id,
+      password_hash: null,
+      email: null,
+      tel: input.tel,
+      avatar: null,
+      is_admin: null,
+      nickname: input.nickname,
+      fullname: null,
+      gender: input.gender,
+      is_muted: false,
+    }
+    proxy.patient[user_id] = {
+      code: user_id.toString(),
+      birthday_year: input.birthday[0] || null,
+      birthday_month: input.birthday[1] || null,
+      birthday_day: input.birthday[2] || null,
+      clinician_id,
+      address_id: null,
+    }
+  }
+
+  seedPatient({
+    nickname: '陳伯',
+    gender: 'male',
+    birthday: [1958, 12, 15],
+    tel: '+85265432198',
+  })
+
+  seedPatient({
+    nickname: '黃婆婆',
+    gender: 'female',
+    birthday: [1960, 1],
+    tel: '+85265432197',
+  })
+
+  seedPatient({
+    nickname: '李婆婆',
+    gender: 'female',
+    birthday: [1976],
+    tel: '+85265432196',
+  })
+
+  seedPatient({
+    nickname: '周伯',
+    gender: 'male',
+    birthday: [],
+    tel: '+85265432195',
+  })
+}
+seedITCReview()
+
 function clearExtraUser() {
   db.exec(/* sql */ `
     update patient set code = null where length(code) <> 3
