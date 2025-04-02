@@ -1260,11 +1260,11 @@ function Main(
 
       <ion-list data-patient-id={patient_id} class="action-list">
         <ion-list-header>
-          <Locale
-            en={title + ' Actions'}
-            zh_hk={title + '動作'}
-            zh_cn={title + '动作'}
-          />
+          {type == 'diagnose' ? (
+            <Locale en="Assessment Items" zh_hk="評估項目" zh_cn="评估项目" />
+          ) : (
+            <Locale en="Exercise Actions" zh_hk="練習動作" zh_cn="练习动作" />
+          )}
         </ion-list-header>
         {ChartScript}
         {mapArray(
