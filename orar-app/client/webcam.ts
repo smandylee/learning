@@ -241,6 +241,7 @@ function resetWebcam(args: StartWebcamArgs) {
 
   // reset state
   args.scoreMaxSpan.textContent = ''
+  args.scoreMaxSpan.dataset.rawScore = ''
   args.scoreSpan.textContent = ''
   args.scoreBarIndex.style.left = '0%'
   args.apple.style.setProperty('--size', '0px')
@@ -412,6 +413,8 @@ export type StartWebcamArgs = {
   scoreSpan: HTMLElement
   scoreMin: number
   scoreMax: number
+  scoreMean: number
+  scoreDeviation: number
   apple: HTMLElement
   action_name: ActionName
   load_tongue: boolean
@@ -534,11 +537,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
   let accDuration = 0
 
   function onScore(score: number) {
-    if (accScore === null || score > accScore) {
+    let z_score = (score - args.scoreMean) / args.scoreDeviation
+    if (
+      args.scoreMaxSpan.textContent == '' ||
+      accScore === null ||
+      score > accScore
+    ) {
       accScore = score
-      scoreMaxSpan.textContent = score.toFixed(3)
+      scoreMaxSpan.dataset.rawScore = score.toString()
+      scoreMaxSpan.textContent = z_score.toFixed(3)
     }
-    scoreSpan.textContent = score.toFixed(3)
+    scoreSpan.textContent = z_score.toFixed(3)
 
     // calc percentage
     let percentage = (score - scoreMin) / scoreRange

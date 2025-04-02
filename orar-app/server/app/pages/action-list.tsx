@@ -3,7 +3,12 @@ import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { DynamicContext, getContextTimezone, WsContext } from '../context.js'
+import {
+  Context,
+  DynamicContext,
+  getContextTimezone,
+  WsContext,
+} from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser, getAuthUserRole } from '../auth/user.js'
@@ -763,11 +768,12 @@ export function get_week_start_time() {
 
 let select_training_data = db.prepare<
   { patient_id: number },
-  { action_id: number; score: number }
+  { action_id: number; score: number; id: number }
 >(/* sql */ `
 select
   t1.action_id
 , t1.score
+, t1.id
 from action_perform t1
 left join action_perform t2
   on (t1.action_id = t2.action_id
@@ -810,6 +816,7 @@ function get_final_score_chart_data(
         label,
         score: row.score,
         type: map_action_type(action),
+        action_perform: proxy.action_perform[row.id],
       }
     })
     // .filter(row => row.score !== 0)
@@ -822,7 +829,7 @@ function get_final_score_chart_data(
 
   for (let row of rows) {
     labels.push(row.label)
-    scores.push(row.score)
+    scores.push(+calcActionPerformStandardScore(row.action_perform))
   }
 
   return {
@@ -830,7 +837,11 @@ function get_final_score_chart_data(
     datasets: [
       {
         label: Locale(
-          { en: 'Latest Scores', zh_hk: '最新分數', zh_cn: '最新分数' },
+          {
+            en: 'Latest Reference Score',
+            zh_hk: '最新參考值',
+            zh_cn: '最新参照值',
+          },
           context,
         ),
         data: scores,
@@ -846,11 +857,14 @@ function get_final_score_chart_data(
   }
 }
 
-function get_action_score_chart_data(query: {
-  action_id: number
-  patient_id: number
-  date_start_time: number
-}) {
+function get_action_score_chart_data(
+  query: {
+    action_id: number
+    patient_id: number
+    date_start_time: number
+  },
+  context: Context,
+) {
   let labels: string[] = []
   let scores: number[] = []
 
@@ -865,6 +879,7 @@ function get_action_score_chart_data(query: {
     .map(row => ({
       score: row.score!,
       submit_time: row.submit_time,
+      action_perform: row,
     }))
     .sort((a, b) => a.submit_time - b.submit_time)
 
@@ -877,14 +892,21 @@ function get_action_score_chart_data(query: {
       let m = d2(date.getMinutes())
       let label = `${h}:${m}`
       labels.push(label)
-      scores.push(row.score)
+      scores.push(+calcActionPerformStandardScore(row.action_perform))
     }
 
     return {
       labels,
       datasets: [
         {
-          label: 'Score',
+          label: Locale(
+            {
+              en: 'Reference Score',
+              zh_hk: '參考值',
+              zh_cn: '参照值',
+            },
+            context,
+          ),
           data: scores,
           borderWidth: 1,
         },
@@ -1336,8 +1358,12 @@ function Main(
                 <div data-state={state}>
                   <div class="diagnose--record-score-container">
                     <div>
-                      <Locale en="Score" zh_hk="分數" zh_cn="分数" />: (
-                      {scoreBarRange.min} - {scoreBarRange.max}){' '}
+                      <Locale
+                        en="Reference Score"
+                        zh_hk="參考值"
+                        zh_cn="参照值"
+                      />
+                      :
                     </div>
                     <ion-badge
                       color="primary"
@@ -1366,6 +1392,7 @@ function Main(
                     >
                       {/* <option> - </option> */}
                       {mapArray(records, record => {
+                        let action_perform = proxy.action_perform[record.id]
                         return (
                           <option
                             value={record.id}
@@ -1373,7 +1400,7 @@ function Main(
                               record == selected_record ? '' : undefined
                             }
                           >
-                            {record.score} -{' '}
+                            {calcActionPerformStandardScore(action_perform)} -{' '}
                             {formatDateTimeText(
                               {
                                 time: record.submit_time,
@@ -1572,11 +1599,14 @@ function Main(
                     {type === 'training' && daily_perform_count > 0 ? (
                       <div class="daily-chart">
                         {(() => {
-                          let chartData = get_action_score_chart_data({
-                            action_id,
-                            patient_id,
-                            date_start_time: get_date_start_time(),
-                          })
+                          let chartData = get_action_score_chart_data(
+                            {
+                              action_id,
+                              patient_id,
+                              date_start_time: get_date_start_time(),
+                            },
+                            context,
+                          )
 
                           if (!chartData) return null
                           return (

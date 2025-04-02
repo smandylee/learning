@@ -16,6 +16,7 @@ import { trainSpecificUrl } from './train-specific.js'
 import { formatAttachUrl } from './format-attach.js'
 import { filter, find } from 'better-sqlite3-proxy'
 import { db } from '../../../db/db.js'
+import { calcActionPerformStandardScore } from '../format/action.js'
 
 let style = Style(/* css */ `
 .report-desc--title {
@@ -182,9 +183,13 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                             zh_cn="上次训练"
                           />
                         ) : (
-                          <Locale en="Score" zh_hk="分數" zh_cn="分数" />
+                          <Locale
+                            en="Reference Score"
+                            zh_hk="參考值"
+                            zh_cn="参照值"
+                          />
                         )}
-                        : {last_perform.score}
+                        : {calcActionPerformStandardScore(last_perform)}
                       </ion-badge>
                     ) : (
                       <ion-badge color="medium">

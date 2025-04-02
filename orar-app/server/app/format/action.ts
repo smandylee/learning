@@ -37,7 +37,7 @@ export function calcActionPerformStandardScore(actionPerform: ActionPerform) {
   let mean = action.score_mean!
   let deviation = action.score_deviation!
   let standardScore = (score - mean) / deviation
-  return standardScore
+  return standardScore.toFixed(3)
 }
 
 export function isTongueAction(action: Action) {

@@ -912,6 +912,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               load_jaw: ${formula.is_jaw || true},
               scoreMin: ${scoreBarRange.min},
               scoreMax: ${scoreBarRange.max},
+              scoreMean: ${action.score_mean},
+              scoreDeviation: ${action.score_deviation},
               // TODO use duration from action
               duration: ${duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
@@ -964,7 +966,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             if (!has_data) {
               return
             }
-            let score = +scoreMaxSpan.textContent
+            let score = +scoreMaxSpan.dataset.rawScore
             let min = ${scoreBarRange.min}
             let max = ${scoreBarRange.max}
             let left = (score - min) / (max - min) * 100
@@ -1022,10 +1024,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           id="scoreMaxContainer"
           hidden={show_score ? undefined : ''}
         >
-          Score (max): <span id="scoreMaxSpan"></span>
+          <Locale en="Max Score" zh_hk="最高參考值" zh_cn="最高参照值" />:{' '}
+          <span id="scoreMaxSpan"></span>
         </div>
         <div class="ion-margin-horizontal" hidden={show_score ? undefined : ''}>
-          Score ({scoreBarRange.min} - {scoreBarRange.max}):{' '}
+          <Locale en="Reference Score" zh_hk="參考值" zh_cn="参照值" />:{' '}
           <span id="scoreSpan"></span>
         </div>
         <div id="scoreBar">
