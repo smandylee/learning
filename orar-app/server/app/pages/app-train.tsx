@@ -382,6 +382,7 @@ function TrainingPage(
 
     let done_times_count = 0
     let incomplete_times_count = 0
+    let planned_times_count = 0
 
     let actionPerforms = countAllActionPerform({
       patient_id: user.id!,
@@ -394,6 +395,7 @@ function TrainingPage(
       })
       let perform_count = actionPerform.daily_perform_count
       let times_per_day = train_plan?.times_per_day || 0
+      planned_times_count += times_per_day
       done_times_count += Math.min(perform_count, times_per_day)
       if (perform_count < times_per_day) {
         incomplete_action_count++
@@ -421,13 +423,23 @@ function TrainingPage(
         <ion-progress-bar
           value={done_times_count / (incomplete_times_count + done_times_count)}
         />
-        {incomplete_action_count === 0 && done_action_count > 0 ? (
+        {planned_times_count === 0 ? (
           <>
             <p>
               <Locale
-                en="Finished all actions"
-                zh_hk="已完成所有動作"
-                zh_cn="已完成所有动作"
+                en="No training assigned"
+                zh_hk="未有訓練"
+                zh_cn="没有训练"
+              />
+            </p>
+          </>
+        ) : incomplete_action_count === 0 && done_action_count > 0 ? (
+          <>
+            <p>
+              <Locale
+                en="Finished all exercises"
+                zh_hk="已完成所有練習"
+                zh_cn="已完成所有练习"
               />
             </p>
           </>
@@ -435,16 +447,16 @@ function TrainingPage(
           <>
             <p>
               <Locale
-                en={`Completed ${done_action_count} actions`}
-                zh_hk={`已完成 ${done_action_count} 個動作`}
-                zh_cn={`已完成 ${done_action_count} 个动作`}
+                en={`Completed ${done_action_count} exercises`}
+                zh_hk={`已完成 ${done_action_count} 個練習`}
+                zh_cn={`已完成 ${done_action_count} 个练习`}
               />
             </p>
             <p>
               <Locale
-                en={`Pending ${incomplete_action_count} actions`}
-                zh_hk={`還有 ${incomplete_action_count} 個動作`}
-                zh_cn={`还剩 ${incomplete_action_count} 个动作`}
+                en={`Pending ${incomplete_action_count} exercises`}
+                zh_hk={`還有 ${incomplete_action_count} 個練習`}
+                zh_cn={`还剩 ${incomplete_action_count} 个练习`}
               />
             </p>
           </>
@@ -455,6 +467,7 @@ function TrainingPage(
             data-url={actionListUrlStr}
             size="large"
             color="primary"
+            disabled={planned_times_count == 0}
           >
             {done_times_count > 0 ? (
               <Locale
