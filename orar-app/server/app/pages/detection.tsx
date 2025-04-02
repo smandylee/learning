@@ -1086,7 +1086,21 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         </ion-button>
 
         <div id="finishedAllMessage" hidden={is_all_finished ? undefined : ''}>
-          <p style="font-size: 1.5rem;">You have completed all exercises</p>
+          <p style="font-size: 1.5rem;">
+            {type === 'diagnose' ? (
+              <Locale
+                en="You have completed all assessments"
+                zh_hk="你已完成所有評估"
+                zh_cn="你已完成所有评估"
+              />
+            ) : (
+              <Locale
+                en="You have completed all exercises"
+                zh_hk="你已完成所有練習"
+                zh_cn="你已完成所有练习"
+              />
+            )}
+          </p>
           <IonButton
             color="primary"
             class="ion-margin-top"
@@ -1096,7 +1110,20 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             is-back
             url={actionListUrl({ type, patient: patient_id })}
           >
-            <ion-icon name="arrow-undo-outline" slot="start"></ion-icon> Back
+            <ion-icon name="arrow-undo-outline" slot="start"></ion-icon>
+            {type === 'diagnose' ? (
+              <Locale
+                en="Back to Assessment List"
+                zh_hk="返回評估列表"
+                zh_cn="返回评估列表"
+              />
+            ) : (
+              <Locale
+                en="Back to Exercise List"
+                zh_hk="返回練習列表"
+                zh_cn="返回练习列表"
+              />
+            )}
           </IonButton>
         </div>
 
