@@ -296,7 +296,7 @@ function seedITCReview() {
   proxy.user[user_id] = {
     username: 'clinician1001',
     password_hash: null,
-    email: 'cheung1001@orar.com.hk',
+    email: 'chau1001@orar.com.hk',
     tel: null,
     avatar: null,
     is_admin: null,
