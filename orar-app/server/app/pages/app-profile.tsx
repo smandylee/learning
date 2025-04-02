@@ -319,6 +319,39 @@ function PatientProfile(
           </IonItem>
         ) : null}
       </ion-list>
+
+      {/* 身体指标部分 */}
+      <ion-list inset mode="ios">
+        <ion-list-header>
+          <Locale en="Vital Signs" zh_hk="身體指標" zh_cn="身体指标" />
+          <IonButton
+            color="primary"
+            size="small"
+            url={`/vital-sign-history?patient_id=${patient_id}`}
+            disabled={count(proxy.vital_signs, { patient_id }) === 0}
+          >
+            <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
+          </IonButton>
+        </ion-list-header>
+        <ion-item>
+          {count(proxy.vital_signs, { patient_id }) === 0 ? (
+            <Locale
+              en="No vital sign records."
+              zh_hk="未有身體指標紀錄。"
+              zh_cn="未有身体指标记录。"
+            />
+          ) : (
+            <>
+              <Locale
+                en={`Total ${count(proxy.vital_signs, { patient_id })} vital sign records`}
+                zh_hk={`共有 ${count(proxy.vital_signs, { patient_id })} 組身體指標數據`}
+                zh_cn={`共有 ${count(proxy.vital_signs, { patient_id })} 组身体指标数据`}
+              />
+            </>
+          )}
+        </ion-item>
+      </ion-list>
+
       {skip_patient_relative ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
