@@ -16,7 +16,11 @@ import { trainSpecificUrl } from './train-specific.js'
 import { formatAttachUrl } from './format-attach.js'
 import { filter, find } from 'better-sqlite3-proxy'
 import { db } from '../../../db/db.js'
-import { calcActionPerformStandardScore } from '../format/action.js'
+import {
+  calcActionPerformStandardScore,
+  standardScoreThreshold,
+} from '../format/action.js'
+import { getDiagnosisScore } from '../store/action-perform.js'
 
 let style = Style(/* css */ `
 .report-desc--title {
@@ -147,8 +151,10 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
         {mapArray(actionPerforms, actionPerform => {
           let { action_id, daily_perform_count, times_performed } =
             actionPerform
-          let last_perform = getLastPerform(action_id)
-          let is_training_score = last_perform?.is_training
+          let standard_score = getDiagnosisScore({
+            action_id,
+            patient_id,
+          })
 
           // 获取评估报告
           let action_remark = find(proxy.diagnosis_report_action, {
@@ -172,26 +178,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
               <ion-card-content>
                 <div class="diagnose-stats">
                   <div class="diagnose-score">
-                    {last_perform ? (
-                      <ion-badge
-                        color={is_training_score ? 'warning' : 'success'}
-                      >
-                        {is_training_score ? (
-                          <Locale
-                            en="Last Training"
-                            zh_hk="上次訓練"
-                            zh_cn="上次训练"
-                          />
-                        ) : (
-                          <Locale
-                            en="Reference Score"
-                            zh_hk="參考值"
-                            zh_cn="参照值"
-                          />
-                        )}
-                        : {calcActionPerformStandardScore(last_perform)}
-                      </ion-badge>
-                    ) : (
+                    {standard_score == null ? (
                       <ion-badge color="medium">
                         <Locale
                           en="Not assessed"
@@ -199,11 +186,31 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                           zh_cn="未评估"
                         />
                       </ion-badge>
+                    ) : (
+                      <ion-badge
+                        color={
+                          +standard_score <= standardScoreThreshold
+                            ? 'danger'
+                            : 'success'
+                        }
+                      >
+                        <Locale
+                          en="Reference Score"
+                          zh_hk="參考值"
+                          zh_cn="参照值"
+                        />
+                        : {standard_score}
+                      </ion-badge>
                     )}
+
                     {daily_perform_count > 0 && (
                       <ion-badge color="primary" style="margin-left: 0.5rem">
-                        <Locale en="Today" zh_hk="今天" zh_cn="今天" />:{' '}
-                        {daily_perform_count}
+                        <Locale
+                          en="Today trained times"
+                          zh_hk="今天訓練次數"
+                          zh_cn="今天训练次数"
+                        />
+                        : {daily_perform_count}
                       </ion-badge>
                     )}
                   </div>
@@ -228,39 +235,37 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
                     />
                   </IonButton> */}
                 </div>
-                <ion-accordion-group>
-                  <ion-accordion>
-                    <ion-item slot="header">
-                      <ion-label>
-                        <Locale en="Details" zh_hk="詳細" zh_cn="详细" />
-                      </ion-label>
-                    </ion-item>
+                {action_remark ? (
+                  <ion-accordion-group>
+                    <ion-accordion>
+                      <ion-item slot="header">
+                        <ion-label>
+                          <Locale en="Details" zh_hk="詳細" zh_cn="详细" />
+                        </ion-label>
+                      </ion-item>
 
-                    <div slot="content">
-                      {action_remark ? (
-                        <>
-                          <div class="report-desc--title">
-                            <Locale
-                              en="Action Remarks"
-                              zh_hk="動作備註"
-                              zh_cn="动作备注"
-                            />
-                            :
-                          </div>
-                          <p class="report-desc--content">{action_remark}</p>
-                        </>
-                      ) : (
-                        <p>
+                      <div slot="content">
+                        <div class="report-desc--title">
                           <Locale
-                            en="No action remark"
-                            zh_hk="無動作備註"
-                            zh_cn="无动作备注"
+                            en="Action Remarks"
+                            zh_hk="動作備註"
+                            zh_cn="动作备注"
                           />
-                        </p>
-                      )}
-                    </div>
-                  </ion-accordion>
-                </ion-accordion-group>
+                          :
+                        </div>
+                        <p class="report-desc--content">{action_remark}</p>
+                      </div>
+                    </ion-accordion>
+                  </ion-accordion-group>
+                ) : (
+                  <p>
+                    <Locale
+                      en="No action remark"
+                      zh_hk="無動作備註"
+                      zh_cn="无动作备注"
+                    />
+                  </p>
+                )}
               </ion-card-content>
             </ion-card>
           )

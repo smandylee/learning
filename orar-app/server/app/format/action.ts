@@ -32,8 +32,17 @@ export function formatActionDesc(
 }
 
 export function calcActionPerformStandardScore(actionPerform: ActionPerform) {
-  let score = actionPerform.score!
-  let action = actionPerform.action!
+  return calcStandardScore({
+    score: actionPerform.score!,
+    action: actionPerform.action!,
+  })
+}
+
+export function calcStandardScore(input: {
+  score: number
+  action: Pick<Action, 'score_mean' | 'score_deviation'>
+}) {
+  let { score, action } = input
   let mean = action.score_mean!
   let deviation = action.score_deviation!
   let standardScore = (score - mean) / deviation
@@ -44,10 +53,12 @@ export function isTongueAction(action: Action) {
   return action.name_en?.toLowerCase().includes('tongue')
 }
 
+export let standardScoreThreshold = -2.0
+
 export function getActionScoreRange(action: Action) {
   let mean = action.score_mean!
   let deviation = action.score_deviation!
-  let min = mean + deviation * -2.0
+  let min = mean + deviation * standardScoreThreshold
   let max = mean + deviation * +0.0
   return {
     min: +min.toFixed(3),
