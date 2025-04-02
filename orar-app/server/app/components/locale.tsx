@@ -82,6 +82,13 @@ export function evalLocale(
   throw new TypeError('Invalid node')
 }
 
+export function makeText(context: Context) {
+  function text(message: LocaleVariants<string>) {
+    return Locale(message, context)
+  }
+  return text
+}
+
 export function makeReject(context: Context) {
   function reject(message: LocaleVariants<string>) {
     return {
