@@ -899,6 +899,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             let args = {
               type: '${type}',
               status: status_webcam,
+              loadingHint: loadingHint,
               facingMode: detection.dataset.facingMode,
               video: webcamVideo,
               canvas: webcamCanvas,
@@ -1017,7 +1018,31 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           ></audio>
         </div>
 
-        <p id="status_webcam" class="ion-margin"></p>
+        <div class="ion-margin">
+          <span id="status_webcam"></span>
+        </div>
+
+        <div class="ion-text-center" id="loadingHint">
+          <p style="font-size: 1.2rem;">
+            <Locale
+              en="First time usage may take longer time to load, please be patient."
+              zh_hk="初次使用需要較長時間載入，請耐心等候。"
+              zh_cn="初次使用需要较长时间载入，请耐心等候。"
+            />
+            <br />
+            <Locale
+              en="If loading fails, please click the reload button."
+              zh_hk="如果載入失敗，請重新按「重新載入」"
+              zh_cn="如果载入失败，请重新按「重新载入」"
+            />
+          </p>
+          <ion-button onclick="location.reload()">
+            <ion-icon name="refresh" slot="start"></ion-icon>
+            <span>
+              <Locale en="Reload" zh_hk="重新載入" zh_cn="重新加载" />
+            </span>
+          </ion-button>
+        </div>
 
         <div
           class="ion-margin-horizontal"

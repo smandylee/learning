@@ -406,6 +406,8 @@ async function startWebcam(args: StartWebcamArgs) {
   await calibratePromise
 
   status.textContent = args.words.camera_ready
+  args.loadingHint.hidden = true
+
   safeLoopWebcam({
     current_round,
     context,
@@ -417,6 +419,7 @@ async function startWebcam(args: StartWebcamArgs) {
 export type StartWebcamArgs = {
   type: 'diagnose' | 'training'
   status: HTMLElement
+  loadingHint: HTMLElement
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
