@@ -7,19 +7,11 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
-import { proxy, ActionPerform } from '../../../db/proxy.js'
-import { countAllActionPerform, get_date_start_time } from './action-list.js'
+import { proxy } from '../../../db/proxy.js'
+import { countAllActionPerform } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
-import { trainListUrl } from './train-list.js'
-import { IonButton } from '../components/ion-button.js'
-import { trainSpecificUrl } from './train-specific.js'
-import { formatAttachUrl } from './format-attach.js'
 import { filter, find } from 'better-sqlite3-proxy'
-import { db } from '../../../db/db.js'
-import {
-  calcActionPerformStandardScore,
-  standardScoreThreshold,
-} from '../format/action.js'
+import { standardScoreThreshold } from '../format/action.js'
 import { getDiagnosisScore } from '../store/action-perform.js'
 
 let style = Style(/* css */ `
