@@ -595,9 +595,9 @@ function TrainingPage(
               color="light"
               backText={Locale(
                 {
-                  en: 'Service User Profile',
-                  zh_hk: '服務使用者資料',
-                  zh_cn: '服务使用者资料',
+                  en: 'User Profile',
+                  zh_hk: '使用者資料',
+                  zh_cn: '使用者资料',
                 },
                 context,
               )}
