@@ -59,6 +59,52 @@ riceGameStyles.textContent = `
 `
 document.head.appendChild(riceGameStyles)
 
+// 添加刷牙游戏样式
+const brushToothGameStyles = document.createElement('style')
+brushToothGameStyles.textContent = `
+#toothbrushContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.toothbrush {
+  position: absolute;
+  width: 100px; 
+  height: auto;
+  pointer-events: none;
+  transition: transform 0.2s ease;
+}
+
+#bubbleContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.bubble {
+  position: absolute;
+  pointer-events: none;
+  transition: all 0.3s ease-out;
+  opacity: 0.5;
+  transform-origin: center;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.5));
+  z-index: 11;
+}
+`
+document.head.appendChild(brushToothGameStyles)
+
 let win = window as any as WindowStub
 
 win.camera_round = (win.camera_round || 0) + 1
@@ -66,6 +112,28 @@ win.camera_round = (win.camera_round || 0) + 1
 let oklab = new_oklab()
 let rgb = new_rgb()
 let targetScore = 0.4
+
+// 预加载图片资源
+function preloadImages(imageUrls: string[]): Promise<void[]> {
+  const loadPromises = imageUrls.map(url => {
+    return new Promise<void>((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve()
+      img.onerror = () => {
+        console.error(`Failed to load image: ${url}`)
+        resolve() // 即使加载失败也继续
+      }
+      img.src = url
+    })
+  })
+  return Promise.all(loadPromises)
+}
+
+// 预加载牙刷和泡泡图像
+preloadImages([
+  '/assets/tongue-game/toothbrush.png',
+  '/assets/tongue-game/bubble.png',
+]).catch(err => console.error('Error preloading images:', err))
 
 // 添加rice相关的变量和资源
 let riceContainer: HTMLDivElement | null = null
@@ -81,6 +149,16 @@ let upDownFoodPaths = [
 ]
 declare var eatingSound: HTMLAudioElement
 
+// 添加刷牙游戏相关变量
+let toothbrushContainer: HTMLDivElement | null = null
+let bubbleContainer: HTMLDivElement | null = null
+let toothbrush: HTMLImageElement | null = null
+let brushingInterval: number | null = null
+let brushDirection = 1
+let brushPosition = 0
+declare var brushSound: HTMLAudioElement
+let brushAudio: HTMLAudioElement | null = null
+
 // 预加载rice图片
 function preloadRice() {
   if (!riceContainer) {
@@ -91,6 +169,228 @@ function preloadRice() {
     riceContainer.style.height = '100%'
     riceContainer.style.zIndex = '2'
     riceContainer.style.pointerEvents = 'none'
+  }
+}
+
+// 初始化刷牙游戏组件
+function setupToothbrushGame() {
+  // 创建牙刷容器
+  if (!toothbrushContainer) {
+    toothbrushContainer = document.createElement('div')
+    toothbrushContainer.id = 'toothbrushContainer'
+
+    // 创建泡泡容器
+    bubbleContainer = document.createElement('div')
+    bubbleContainer.id = 'bubbleContainer'
+
+    // 创建牙刷
+    toothbrush = document.createElement('img')
+    toothbrush.className = 'toothbrush'
+    toothbrush.src = '/assets/tongue-game/toothbrush.png'
+    toothbrush.style.display = 'block'
+
+    // 添加到DOM
+    toothbrushContainer.appendChild(toothbrush)
+    toothbrushContainer.appendChild(bubbleContainer)
+
+    // 创建刷牙音效
+    if (!brushAudio) {
+      brushAudio = document.createElement('audio')
+      brushAudio.src = '/assets/tongue-game/brushing-teeth-audio.mp3'
+      brushAudio.id = 'brushSound'
+      brushAudio.preload = 'auto'
+      brushAudio.loop = true
+      document.body.appendChild(brushAudio)
+      console.log('已创建刷牙音效元素')
+    }
+  }
+}
+
+// 创建泡泡效果
+function createBubbles(x: number, y: number) {
+  if (!bubbleContainer) return
+
+  const numBubbles = Math.floor(Math.random() * 3) + 3 // 每帧生成3-5个泡泡
+
+  for (let i = 0; i < numBubbles; i++) {
+    const bubble = document.createElement('img')
+    bubble.src = '/assets/tongue-game/bubble.png'
+    bubble.className = 'bubble'
+
+    // 泡泡大小随机(20-50像素)
+    const size = Math.random() * 30
+    bubble.style.width = `${size}px`
+    bubble.style.height = `${size}px`
+
+    // 从牙刷点随机偏移位置
+    const offsetX = (Math.random() - 0.5) * 80
+    const offsetY = (Math.random() - 0.5) * 10
+
+    bubble.style.left = `${x + offsetX - size / 2}px`
+    bubble.style.top = `${y + offsetY - size / 2}px`
+
+    console.log('创建泡泡，位置:', {
+      x: x + offsetX - size / 2,
+      y: y + offsetY - size / 2,
+    })
+
+    bubble.style.opacity = '0.8'
+    bubble.style.transform = 'scale(0)'
+
+    bubbleContainer.appendChild(bubble)
+
+    // 动画泡泡
+    requestAnimationFrame(() => {
+      bubble.style.transition = 'all 0.4s ease-out'
+      bubble.style.transform = 'scale(1)'
+      bubble.style.opacity = '1'
+    })
+
+    // 动画结束后移除泡泡
+    setTimeout(() => {
+      bubble.style.opacity = '0'
+      bubble.style.transform = 'scale(0.5) translateY(-15px)'
+      setTimeout(() => bubble.remove(), 300)
+    }, 800)
+  }
+}
+
+// 开始刷牙动画
+function startBrushing() {
+  if (brushingInterval) return
+
+  if (toothbrush) {
+    toothbrush.style.display = 'block'
+    brushingInterval = window.setInterval(animateBrush, 50)
+  }
+
+  // 播放刷牙声音
+  if (brushAudio) {
+    brushAudio.currentTime = 0
+    brushAudio.play().catch(err => console.warn('Error playing sound:', err))
+    console.log('开始播放刷牙声音')
+  } else {
+    console.warn('刷牙音效未加载')
+  }
+}
+
+// 停止刷牙动画
+function stopBrushing() {
+  if (brushingInterval) {
+    clearInterval(brushingInterval)
+    brushingInterval = null
+  }
+
+  // 停止播放刷牙声音
+  if (brushAudio) {
+    brushAudio.pause()
+    brushAudio.currentTime = 0
+    console.log('已停止播放刷牙声音')
+  }
+}
+
+// 刷牙动画
+function animateBrush() {
+  if (!toothbrush || !bubbleContainer) return
+
+  // 计算移动区域
+  const moveArea = 80 // 移动范围
+  const moveOffset = moveArea / 2 // 将范围居中
+
+  brushPosition += 10 * brushDirection
+
+  if (brushPosition >= moveOffset) {
+    brushDirection = -1
+    brushPosition = moveOffset
+  } else if (brushPosition <= -moveOffset) {
+    brushDirection = 1
+    brushPosition = -moveOffset
+  }
+
+  // 获取牙刷位置
+  const brushRect = toothbrush.getBoundingClientRect()
+  console.log('牙刷位置:', {
+    x: brushRect.x,
+    y: brushRect.y,
+    width: brushRect.width,
+    height: brushRect.height,
+  })
+
+  // 从faceLandmarker获取面部特征点（如果在使用Lip retraction动作时已获取）
+  let mouthLeft, mouthRight, upperLip, lowerLip
+  let bubbleX, bubbleY
+
+  // 检查是否存在toothbrushGameState，并且有存储的嘴部位置
+  if (
+    (win as any).toothbrushGameState &&
+    (win as any).toothbrushGameState.mouthPositions
+  ) {
+    const positions = (win as any).toothbrushGameState.mouthPositions
+
+    // 使用存储的嘴部位置数据
+    const leftX = positions.leftX
+    const rightX = positions.rightX
+    const topY = positions.topY
+    const bottomY = positions.bottomY
+
+    // 计算泡泡的随机位置，在左嘴角右边到右嘴角中间区域内
+    const minX = leftX + (rightX - leftX) * 0.2 // 左嘴角右侧20%处
+    const maxX = leftX + (rightX - leftX) * 0.7 // 右嘴角前30%处
+    const randomX = Math.random() * (maxX - minX) + minX
+
+    // 确保垂直位置在上下嘴唇之间
+    const minY = topY
+    const maxY = bottomY
+    const randomY = Math.random() * (maxY - minY) + minY
+
+    bubbleX = randomX
+    bubbleY = randomY
+  } else {
+    // 如果没有存储的嘴部位置，则使用牙刷位置作为参考
+    bubbleX = brushRect.x + brushRect.width + 20
+    bubbleY = brushRect.y
+  }
+
+  // 创建泡泡
+  createBubbles(bubbleX, bubbleY)
+
+  // 更新牙刷位置
+  toothbrush.style.transform = `translateX(calc(${brushPosition}px))`
+}
+
+// 清理刷牙游戏
+function cleanupToothbrushGame() {
+  stopBrushing()
+
+  // 额外确保音频停止
+  if (brushAudio) {
+    brushAudio.pause()
+    brushAudio.currentTime = 0
+
+    // 移除音频元素
+    if (document.body.contains(brushAudio)) {
+      brushAudio.remove()
+    }
+    brushAudio = null
+  }
+
+  if (bubbleContainer) {
+    while (bubbleContainer.firstChild) {
+      bubbleContainer.removeChild(bubbleContainer.firstChild)
+    }
+  }
+
+  if (toothbrushContainer) {
+    if (document.body.contains(toothbrushContainer)) {
+      toothbrushContainer.remove()
+    }
+    toothbrushContainer = null
+    bubbleContainer = null
+    toothbrush = null
+  }
+
+  if ((win as any).toothbrushGameState) {
+    ;(win as any).toothbrushGameState = undefined
   }
 }
 
@@ -223,6 +523,14 @@ function stopWebcam() {
     })
     win.camera_stream = undefined
   }
+
+  // 停止刷牙音效
+  if (brushAudio) {
+    brushAudio.pause()
+    brushAudio.currentTime = 0
+    console.log('Webcam停止，已停止播放刷牙声音')
+  }
+
   if (!win.camera_session) return
   let session = win.camera_session
   win.camera_session = undefined
@@ -248,6 +556,9 @@ function resetWebcam(args: StartWebcamArgs) {
 
   // 清理rice元素
   cleanupRice()
+
+  // 清理刷牙游戏
+  cleanupToothbrushGame()
 
   let context = canvas.getContext('2d')
   if (!context) {
@@ -1545,6 +1856,101 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
           break
         }
+        case 'Lip retraction': {
+          // 计算得分百分比
+          let percentage = onScore(score)
+
+          // 获取面部特征点
+          let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
+
+          // 获取嘴角位置
+          let mouthRight = faceLandmarks[Index.outer_lip_right_middle]
+          let mouthLeft = faceLandmarks[Index.outer_lip_left_middle]
+          let upperLip = faceLandmarks[Index.upper_lip_top_middle]
+          let lowerLip = faceLandmarks[Index.lower_lip_bottom_middle]
+
+          // 将坐标转换为视口坐标
+          const mouthLeftPosX = mouthLeft.x * videoRect.width + videoRect.left
+          const mouthLeftPosY = mouthLeft.y * videoRect.height
+          const mouthRightPosX = mouthRight.x * videoRect.width + videoRect.left
+          const mouthRightPosY = mouthRight.y * videoRect.height
+          const upperLipPosY = upperLip.y * videoRect.height
+          const lowerLipPosY = lowerLip.y * videoRect.height
+
+          // 确保刷牙游戏组件存在
+          if (
+            !toothbrushContainer ||
+            !document.body.contains(toothbrushContainer)
+          ) {
+            setupToothbrushGame()
+
+            // 先尝试添加到webcamOutput
+            const webcamOutput = document.getElementById('webcamOutput')
+            if (webcamOutput && toothbrushContainer) {
+              webcamOutput.appendChild(toothbrushContainer)
+              console.log('已将toothbrushContainer添加到webcamOutput')
+            } else {
+              // 如果webcamOutput不存在，则添加到document.body
+              if (toothbrushContainer) {
+                document.body.appendChild(toothbrushContainer)
+              }
+            }
+          }
+
+          // 初始化刷牙游戏状态
+          if (!(win as any).toothbrushGameState) {
+            ;(win as any).toothbrushGameState = {
+              isBrushing: false,
+              mouthPositions: null,
+            }
+          }
+
+          const gameState = (win as any).toothbrushGameState
+
+          // 存储嘴部位置数据，供animateBrush函数使用
+          gameState.mouthPositions = {
+            leftX: mouthLeftPosX,
+            leftY: mouthLeftPosY,
+            rightX: mouthRightPosX,
+            rightY: mouthRightPosY,
+            topY: upperLipPosY,
+            bottomY: lowerLipPosY,
+          }
+
+          // 设置阈值，当得分超过此值时开始刷牙动画
+          const brushingThreshold = 1.5
+          console.log('toothbrush', toothbrush)
+          console.log('score', score)
+
+          // 如果牙刷元素存在
+          if (toothbrush) {
+            // 更新牙刷位置到右嘴角
+            toothbrush.style.display = 'block'
+            const toothbrushOffsetX = -30 // 调整牙刷水平位置
+
+            toothbrush.style.left = `${mouthLeftPosX + toothbrushOffsetX}px`
+            toothbrush.style.top = `${mouthLeftPosY}px`
+
+            // 根据得分决定是否刷牙
+            if (score > brushingThreshold) {
+              // 如果得分超过阈值，开始刷牙动画
+              if (!gameState.isBrushing) {
+                gameState.isBrushing = true
+                startBrushing()
+                console.log('开始刷牙动画，得分:', percentage)
+              }
+            } else {
+              // 如果得分低于阈值，停止刷牙动画
+              if (gameState.isBrushing) {
+                gameState.isBrushing = false
+                stopBrushing()
+                console.log('停止刷牙动画，得分:', percentage)
+              }
+            }
+          }
+
+          break
+        }
         default:
           onScore(score)
         // TODO add real-time bio feedback
@@ -1553,6 +1959,18 @@ async function loopWebcam(args: LoopWebcamArgs) {
     }
 
     if (timestamp >= args.duration) {
+      // 确保在训练结束时停止刷牙音效
+      if (args.action_name === 'Lip retraction') {
+        stopBrushing()
+
+        // 额外确保音频停止
+        if (brushAudio) {
+          brushAudio.pause()
+          brushAudio.currentTime = 0
+          console.log('训练结束，已停止播放刷牙声音')
+        }
+      }
+
       let result = stopWebcam()
       if (result) {
         args.onFinish(result)
@@ -1573,6 +1991,10 @@ Object.assign(window, {
   startWebcam,
   stopWebcam,
   cleanupRice,
+  setupToothbrushGame,
+  startBrushing,
+  stopBrushing,
+  cleanupToothbrushGame,
 })
 
 // 为了解决循环导入问题，直接在这里重新定义loadTf函数
