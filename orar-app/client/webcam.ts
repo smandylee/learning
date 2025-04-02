@@ -415,6 +415,7 @@ async function startWebcam(args: StartWebcamArgs) {
 }
 
 export type StartWebcamArgs = {
+  type: 'diagnose' | 'training'
   status: HTMLElement
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
@@ -761,7 +762,10 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // inside mouth top: 13
     // inside mouth bottom: 14
 
-    if (score != null) {
+    if (score != null && args.type === 'diagnose') {
+      onScore(score)
+    }
+    if (score != null && args.type === 'training') {
       switch (args.action_name) {
         case 'Open jaw wide': {
           let { apple } = args

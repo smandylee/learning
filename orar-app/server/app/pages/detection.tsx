@@ -897,6 +897,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           }
           function getArgs() {
             let args = {
+              type: '${type}',
               status: status_webcam,
               facingMode: detection.dataset.facingMode,
               video: webcamVideo,
