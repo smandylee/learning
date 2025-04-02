@@ -730,7 +730,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <div style="display: flex; align-items: center;">
             <ion-loading
               style="font-size: 1.4rem;"
-              message="Uploading... Keep the app open"
+              message={Locale(
+                {
+                  en: 'Uploading... Keep the app open',
+                  zh_hk: '上傳中... 請保持應用程式開啟',
+                  zh_cn: '上传中... 请保持应用程式开启',
+                },
+                context,
+              )}
             ></ion-loading>
 
             <p style="margin-right: 10px; font-size: 1.5em;">
