@@ -26,12 +26,6 @@ export type WindowStub = {
   camera_stream?: MediaStream
   camera_session?: CameraSession
   tf?: typeof tf
-  tongueGameState?: {
-    hasTongueReturned: boolean
-    hasRice: boolean
-    currentRice: HTMLImageElement | null
-    currentRiceOffset?: { x: number; y: number }
-  }
   tongue_game_state?: {
     rice: {
       image: HTMLImageElement
