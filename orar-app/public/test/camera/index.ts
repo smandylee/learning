@@ -1,4 +1,5 @@
 /* user facing */
+/* samsung galaxy S23 Ultra */
 let androidUserFacing = [
   { width: 480, height: 640 }, // default
   { width: 720, height: 960 },
@@ -6,6 +7,16 @@ let androidUserFacing = [
   { width: 1440, height: 1920 },
   { width: 2736, height: 2736 },
   { width: 3000, height: 4000 }, // max
+]
+/* nothing phone (android) */
+let androidUserFacing_2 = [
+  { width: 480, height: 640 }, // default
+  { width: 720, height: 720 },
+  { width: 1080, height: 1080 },
+  { width: 1440, height: 1920 },
+  { width: 1944, height: 2592 },
+  { width: 3072, height: 3072 },
+  { width: 3072, height: 4080 }, // max
 ]
 let androidEnvironment = [
   { width: 480, height: 640 }, // default
@@ -28,7 +39,7 @@ let iosEnvironment = [
 // both android and ios are using 4:3
 // but laptop is using 16:9
 
-async function main() {
+async function main_2() {
   let video = document.createElement('video')
   video.style.maxWidth = '100%'
   document.body.appendChild(video)
@@ -68,8 +79,8 @@ async function main_1() {
       // height: { min: 640 },
       // width: 160,
       // height: 160,
-      width: { min: 160 },
-      height: { min: 160 },
+      // width: { min: 160 },
+      // height: { min: 160 },
       // width: { exact: 160 },
       // height: { exact: 160 },
       // width: { ideal: 160 },
@@ -98,13 +109,23 @@ async function main_1() {
 
   window.onclick = async () => {
     stopStream(stream, video)
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        width: { min: size.width },
-        height: { min: size.height + 10 },
-        facingMode,
-      },
-    })
+    stream = await navigator.mediaDevices
+      .getUserMedia({
+        video: {
+          width: { min: size.width },
+          height: { min: size.height + 1 },
+          facingMode,
+        },
+      })
+      .catch(() =>
+        navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { min: size.width + 1 },
+            height: { min: size.height },
+            facingMode,
+          },
+        }),
+      )
     size = await waitStream(stream, video)
     addLine(
       `video.width: ${size.width}, video.height: ${size.height}, settings.facingMode: ${size.facingMode}`,
@@ -112,7 +133,7 @@ async function main_1() {
   }
 }
 
-main().catch(e => {
+main_1().catch(e => {
   console.error(e)
   addLine(`error: ${e}`)
 })
