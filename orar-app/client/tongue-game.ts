@@ -182,6 +182,7 @@ function createNewTarget(args: {
 
     let radius_ratio = 3
     let x_to_y_rate = 0.5
+    let y_to_x_rate = 0.8
 
     if (main_dir == 'x') {
       dx = delta
@@ -199,7 +200,7 @@ function createNewTarget(args: {
       }
     } else {
       dy = delta
-      dx = Math.abs(dy / x_to_y_rate)
+      dx = Math.abs(dy * y_to_x_rate)
       let left_distance = calcDistance2D(tongue_tip, {
         x: cx - dx,
         y: cy + dy,
@@ -208,7 +209,7 @@ function createNewTarget(args: {
         x: cx + dx,
         y: cy + dy,
       })
-      if (left_distance < right_distance) {
+      if (left_distance > right_distance) {
         dx = -dx
       }
     }
