@@ -366,13 +366,7 @@ function cleanupToothbrushGame() {
 
   // 额外确保音频停止
   if (brushAudio) {
-    brushAudio.pause()
-    brushAudio.currentTime = 0
-
-    // 移除音频元素
-    if (document.body.contains(brushAudio)) {
-      brushAudio.remove()
-    }
+    brushAudio.remove()
     brushAudio = null
   }
 
@@ -524,13 +518,6 @@ function stopWebcam() {
       win.camera_stream?.removeTrack(track)
     })
     win.camera_stream = undefined
-  }
-
-  // 停止刷牙音效
-  if (brushAudio) {
-    brushAudio.pause()
-    brushAudio.currentTime = 0
-    console.log('Webcam停止，已停止播放刷牙声音')
   }
 
   if (!win.camera_session) return
