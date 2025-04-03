@@ -933,7 +933,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
           action_name: args.action_name,
           context: actionContext,
         }).score
-      : 0
+      : null
 
     // store into buffer
     let currentTimeMs = performance.now()
