@@ -2,6 +2,9 @@ export type FacingMode = 'user' | 'environment'
 
 // both android and ios are using 4:3
 let mobileSize = { width: 1440, height: 1920 }
+// TODO switch back to 4:3 after fixing formula for non-square screen
+mobileSize = { width: 960, height: 960 }
+mobileSize = { width: 640, height: 640 }
 
 // laptop is using 16:9
 let laptopSize = { width: 1920, height: 1080 }
@@ -11,10 +14,13 @@ export async function getVideoStream(
   facingMode: FacingMode,
 ) {
   // try mobile resolution
-  let p = getVideoStreamWithSize(video, facingMode, mobileSize)
+  // TODO switch back to 'min' sizing after fixing formula for non-square screen
+  let p = getVideoStreamWithSize(video, facingMode, mobileSize, 'ideal')
 
   // fallback to laptop resolution
-  p = p.catch(() => getVideoStreamWithSize(video, facingMode, laptopSize))
+  p = p.catch(() =>
+    getVideoStreamWithSize(video, facingMode, laptopSize, 'ideal'),
+  )
 
   return p
 }
@@ -22,22 +28,27 @@ export async function getVideoStream(
 export async function getVideoStreamWithSize(
   video: HTMLVideoElement,
   facingMode: FacingMode,
-  minSize: {
+  size: {
     width: number
     height: number
   },
+  sizing: 'ideal' | 'min',
 ) {
   // auto close previous stream to release resource
   if (video.srcObject instanceof MediaStream) {
     closeStream(video, video.srcObject)
   }
 
+  function toSize(value: number) {
+    return sizing == 'min' ? { min: value } : value
+  }
+
   // request with given size
   let stream = await navigator.mediaDevices.getUserMedia({
     video: {
       facingMode,
-      width: { min: minSize.width },
-      height: { min: minSize.height },
+      width: toSize(size.width),
+      height: toSize(size.height),
     },
     audio: true,
   })
@@ -46,15 +57,15 @@ export async function getVideoStreamWithSize(
   // check if the dimension is swapped on mobile device
   function isSwapped() {
     if (
-      result.width != minSize.width &&
-      result.height != minSize.height &&
-      result.width == minSize.height &&
-      result.height == minSize.width
+      result.width != size.width &&
+      result.height != size.height &&
+      result.width == size.height &&
+      result.height == size.width
     ) {
       // swapped on mobile device
       return true
     }
-    let expectSquare = minSize.width == minSize.height
+    let expectSquare = size.width == size.height
     let gotSquare = result.width == result.height
     if (!expectSquare && gotSquare) {
       // swapped cropped on mobile device
@@ -70,8 +81,8 @@ export async function getVideoStreamWithSize(
       video: {
         facingMode,
         // swap dimension for mobile device
-        width: { min: minSize.height },
-        height: { min: minSize.width },
+        width: toSize(size.height),
+        height: toSize(size.width),
       },
       audio: true,
     })

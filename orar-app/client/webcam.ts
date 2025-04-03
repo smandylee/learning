@@ -871,6 +871,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
   while (args.current_round === win.camera_round) {
     i++
     status.textContent = args.words.detecting
+    status.textContent = `${args.words.detecting} (${video.videoWidth}x${video.videoHeight})`
 
     // draw video to buffer canvas, to snapshot for face landmarker and tongue landmarker
     buffer_context.drawImage(
