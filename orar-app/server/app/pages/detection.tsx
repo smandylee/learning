@@ -25,12 +25,19 @@ import {
 import { Locale } from '../components/locale.js'
 import { formatDailyProgress, progressText } from '../format/progress.js'
 import { env } from '../../env.js'
-import { getTrainingPlan } from '../store/training.js'
+import {
+  calcTrainingTargetScoreRange,
+  getTrainingPlan,
+} from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
-import { formatActionDesc, getActionScoreRange } from '../format/action.js'
+import {
+  formatActionDesc,
+  getActionScoreRange,
+  reverseStandardScore,
+} from '../format/action.js'
 import { ActionChart } from '../components/action-chart.js'
 import { manageServiceUserListTitle } from '../components/wording.js'
 import { showError } from '../components/error.js'
@@ -39,8 +46,11 @@ import {
   hasActiveFormula,
 } from '../../../client/action-analyser.js'
 import { ChartScript } from '../components/chart.js'
+import { tongueGameContainer } from '../components/tongue-game.js'
 
 let dev = env.NODE_ENV == 'development'
+
+let defaultTargetScoreSD = +0.0
 
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -213,6 +223,7 @@ ion-content ion-button {
   width: 100%;
   height: 40dvh;
   pointer-events: none;
+  z-index: 10;
 }
 #apple {
   --size: 0px;
@@ -374,6 +385,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let train_plan = getTrainingPlan({
     patient_id,
     action_id,
+  })
+
+  let targetScore = train_plan
+    ? train_plan.target_score
+    : reverseStandardScore({ standardScore: defaultTargetScoreSD, action })
+  let targetScoreRange = calcTrainingTargetScoreRange({
+    score: targetScore,
+    action,
   })
 
   let dailyProgress = !train_plan
@@ -918,12 +937,16 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               apple: apple,
               action_name: '${action.name_en}',
               /* TODO support loading more models if needed when switch to next action */
-              load_tongue: ${formula.is_tongue || true},
-              load_jaw: ${formula.is_jaw || true},
+              load_tongue: ${formula.is_tongue},
+              load_jaw: ${formula.is_jaw},
               scoreMin: ${scoreBarRange.min},
               scoreMax: ${scoreBarRange.max},
               scoreMean: ${action.score_mean},
               scoreDeviation: ${action.score_deviation},
+              targetScore: {
+                lower_bound: ${targetScoreRange.lower_bound},
+                upper_bound: ${targetScoreRange.upper_bound},
+              },
               // TODO use duration from action
               duration: ${duration_seconds * SECOND},
               words: ${JSON.stringify(words)},
@@ -1020,11 +1043,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             src="/audio/success-sound.mp3"
             hidden
           ></audio>
-          <audio
-            id="eatingSound"
-            src="/assets/tongue-game/eating-sound.mp3"
-            hidden
-          ></audio>
         </div>
 
         <div class="ion-margin">
@@ -1083,6 +1101,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             id="webcamCanvas"
           ></canvas>
           <div id="apple"></div>
+          {tongueGameContainer}
         </div>
 
         {type == 'training' ? (

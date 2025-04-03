@@ -41,16 +41,46 @@ function suggestTargetScore(args: {
   diagnose_score: number
   action: Pick<Action, 'score_mean' | 'score_deviation'>
 }) {
-  let { diagnose_score, action } = args
-  let standard_score = +calcStandardScore({
-    score: diagnose_score,
-    action,
-  })
-  let target_score = reverseStandardScore({
-    standardScore: standard_score * target_score_rate,
-    action,
+  let target_score = scaleByStandardScore({
+    score: args.diagnose_score,
+    action: args.action,
+    scale: target_score_rate,
   })
   return target_score
+}
+
+export function calcTrainingTargetScoreRange(args: {
+  score: number
+  action: Pick<Action, 'score_mean' | 'score_deviation'>
+}) {
+  let lower_bound = scaleByStandardScore({
+    score: args.score,
+    action: args.action,
+    scale: 0.7,
+  })
+  let upper_bound = scaleByStandardScore({
+    score: args.score,
+    action: args.action,
+    scale: 1.0,
+  })
+  if (lower_bound < upper_bound) {
+    return { lower_bound, upper_bound }
+  } else {
+    return { lower_bound: upper_bound, upper_bound: lower_bound }
+  }
+}
+
+export function scaleByStandardScore(args: {
+  score: number
+  action: Pick<Action, 'score_mean' | 'score_deviation'>
+  scale: number
+}) {
+  let standard_score = +calcStandardScore(args)
+  let scaled_score = reverseStandardScore({
+    standardScore: standard_score * args.scale,
+    action: args.action,
+  })
+  return scaled_score
 }
 
 export function saveTrainingPlan(args: {

@@ -32,6 +32,13 @@ export type WindowStub = {
     currentRice: HTMLImageElement | null
     currentRiceOffset?: { x: number; y: number }
   }
+  tongue_game_state?: {
+    rice: {
+      image: HTMLImageElement
+      dx: number
+      dy: number
+    } | null
+  }
 }
 
 export type CameraSession = {

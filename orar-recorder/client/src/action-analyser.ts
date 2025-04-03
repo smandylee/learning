@@ -1594,7 +1594,7 @@ function boundingBoxToPixelUnit(args: {
   }
 }
 
-function calcMidpoint(
+export function calcMidpoint(
   p1: NormalizedLandmark,
   p2: NormalizedLandmark,
 ): NormalizedLandmark {
