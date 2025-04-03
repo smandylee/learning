@@ -37,7 +37,7 @@ export function getTrainingPlan(args: {
   return { days_per_week, times_per_day, target_score }
 }
 
-function suggestTargetScore(args: {
+export function suggestTargetScore(args: {
   diagnose_score: number
   action: Pick<Action, 'score_mean' | 'score_deviation'>
 }) {
@@ -88,20 +88,8 @@ export function saveTrainingPlan(args: {
   action_id: number
   days_per_week: number
   times_per_day: number
-  target_score: number | null
+  target_score: number
 }) {
-  if (args.target_score == null) {
-    let diagnose_score = getDiagnosisScore({
-      patient_id: args.patient_id,
-      action_id: args.action_id,
-    })
-    if (diagnose_score != null) {
-      args.target_score = suggestTargetScore({
-        diagnose_score,
-        action: proxy.action[args.action_id],
-      })
-    }
-  }
   seedRow(
     proxy.training_plan,
     {

@@ -27,6 +27,7 @@ import {
   autoSetTrainingPlan,
   getTrainingPlan,
   saveTrainingPlan,
+  suggestTargetScore,
 } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
@@ -36,10 +37,12 @@ import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
 import {
   calcActionPerformStandardScore,
+  calcStandardScore,
   formatActionDesc,
   formatActionName,
   getActionScoreRange,
   isTongueAction,
+  reverseStandardScore,
 } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
@@ -57,6 +60,7 @@ import {
   updateVitalSignsEnd,
 } from '../store/vital-signs.js'
 import { getDiagnosisScore } from '../store/action-perform.js'
+import { ServerMessage } from '../../../client/types.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -213,10 +217,10 @@ function updateTrainingPlan(event) {
   let target = event.target
   let patient_id = target.closest('[data-patient-id]').dataset.patientId
   let action_id = target.closest('[data-action-id]').dataset.actionId
-  let list = target.closest('ion-list')
-  let days_per_week = list.querySelector('[name="days_per_week"]').value
-  let times_per_day = list.querySelector('[name="times_per_day"]').value
-  let target_score = list.querySelector('[name="target_score"]').value
+  let item = target.closest('ion-accordion')
+  let days_per_week = item.querySelector('[name="days_per_week"]').value
+  let times_per_day = item.querySelector('[name="times_per_day"]').value
+  let target_score = item.querySelector('[name="target_score"]').value
   let url = target.closest('[data-url]').dataset.url
   emit(url, {
     patient_id,
@@ -1440,6 +1444,8 @@ function Main(
             let diagnose_record_node =
               type === 'diagnose' ? renderDiagnoseRecord() : null
 
+            let target_score = train_plan ? train_plan.target_score : null
+
             return (
               <>
                 <ion-card data-action-id={action_id}>
@@ -1595,7 +1601,14 @@ function Main(
                                     type="text"
                                     inputmode="numeric"
                                     name="target_score"
-                                    value={train_plan?.target_score?.toFixed(3)}
+                                    value={
+                                      target_score == null
+                                        ? null
+                                        : calcStandardScore({
+                                            score: target_score,
+                                            action,
+                                          })
+                                    }
                                     label={Locale(
                                       {
                                         en: 'Target score',
@@ -1876,7 +1889,32 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   }
   let input = saveTrainingPlanParser.parse(context.args![0])
   let { patient_id, action_id, days_per_week, times_per_day } = input
-  let target_score = +(input.target_score || 'empty') || null
+
+  let target_score = input.target_score == '' ? null : +input.target_score
+  if (Number.isNaN(target_score)) {
+    throw 'Invalid target score'
+  }
+
+  // auto suggest target score if not given
+  let suggested_target_score = false
+  if (target_score == null) {
+    let diagnose_score = getDiagnosisScore({
+      patient_id,
+      action_id,
+    })
+    if (diagnose_score == null) {
+      throw new MessageException([
+        'eval',
+        `showAlert('Please either input target score or perform action assessment before setting training plan','warning')`,
+      ])
+    }
+    target_score = suggestTargetScore({
+      diagnose_score,
+      action: proxy.action[action_id],
+    })
+    suggested_target_score = true
+  }
+
   saveTrainingPlan({
     patient_id,
     action_id,
@@ -1908,6 +1946,20 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
     'batch',
     [
       ['eval', `showToast('Saved','success', 'center-end')`],
+
+      /* display suggested target score */
+      ...((suggested_target_score
+        ? [
+            [
+              'set-value',
+              `[data-action-id="${action_id}"] [name="target_score"]`,
+              calcStandardScore({
+                score: target_score,
+                action: proxy.action[action_id],
+              }),
+            ],
+          ]
+        : []) satisfies ServerMessage[]),
 
       /* update weekly progress */
       [
