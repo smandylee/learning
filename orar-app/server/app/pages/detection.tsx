@@ -528,7 +528,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     loading_camera: Locale(
       {
         en: 'Loading camera...',
-        zh_hk: '正在加載鏡頭...',
+        zh_hk: '正在載入鏡頭...',
         zh_cn: '正在加载摄像头...',
       },
       context,
@@ -536,7 +536,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     error_getting_video_stream: Locale(
       {
         en: 'Error getting video stream',
-        zh_hk: '取得視頻時出錯',
+        zh_hk: '取得影片時出錯',
         zh_cn: '取得视频时出错',
       },
       context,
@@ -544,7 +544,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     loading_video: Locale(
       {
         en: 'Loading video...',
-        zh_hk: '正在加載視頻...',
+        zh_hk: '正在載入影片...',
         zh_cn: '正在加载视频...',
       },
       context,
@@ -552,8 +552,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     waiting_for_video_to_load: Locale(
       {
         en: 'Waiting for video to load...',
-        zh_hk: '等待視頻加載...',
-        zh_cn: '等待视频加载...',
+        zh_hk: '等待相機畫面載入...',
+        zh_cn: '等待视频画面加载...',
       },
       context,
     ),

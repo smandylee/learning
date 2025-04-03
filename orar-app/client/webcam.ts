@@ -15,6 +15,7 @@ import {
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import {
   ActionContext,
+  actionContextToPixelUnit,
   ActionName,
   calcActionScore,
   calcDistance,
@@ -34,6 +35,7 @@ import {
 } from './jaw-landmarker'
 import { Random } from '@beenotung/tslib/random.js'
 import { SECOND } from '@beenotung/tslib/time.js'
+import { getVideoStream } from './camera'
 
 // Rice game styles
 const riceGameStyles = document.createElement('style')
@@ -615,51 +617,18 @@ async function startWebcam(args: StartWebcamArgs) {
 
   let models = await loadModels(args)
 
-  status.textContent = args.words.getting_video_sizes
-  let sizes = await getAvailableVideoSizes({
-    facingMode,
-    onTest(size) {
-      status.textContent = `${args.words.testing_camera} ${size.width}x${size.height}...`
-    },
-  })
-  sizes.sort((a, b) => b.area - a.area)
-  status.textContent = `${args.words.available_sizes}: ${sizes.map(s => `${s.width}x${s.height}`).join(', ')}`
-  if (sizes.length === 0) {
-    status.textContent = args.words.no_available_sizes
-    return
-  }
-  status.textContent = `${args.words.loading_camera}: ${sizes[0].width}x${sizes[0].height}...`
-  let testSize = sizes[1]
-  let streamPromise = navigator.mediaDevices
-    .getUserMedia({
-      video: {
-        facingMode: { exact: facingMode },
-        width: { min: testSize.width },
-        height: { min: testSize.height },
-      },
-      audio: true,
-    })
-    .catch(err =>
-      navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { min: testSize.width },
-          height: { min: testSize.height },
-        },
-        audio: true,
-      }),
-    )
-  streamPromise.catch(err => {
+  status.textContent = args.words.loading_camera
+  let resultPromise = getVideoStream(video, facingMode)
+
+  resultPromise.catch(err => {
     status.textContent = `${args.words.error_getting_video_stream}: ${err.message}`
   })
-  let stream = await streamPromise
+  let result = await resultPromise
+  let { stream } = result
   win.camera_stream = stream
 
   video.srcObject = stream
   video.play()
-
-  status.textContent = args.words.loading_video
-  await new Promise(resolve => (args.video.onloadedmetadata = resolve))
 
   while (video.videoWidth === 0 || video.videoHeight === 0) {
     status.textContent = args.words.waiting_for_video_to_load
@@ -903,6 +872,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
   while (args.current_round === win.camera_round) {
     i++
     status.textContent = args.words.detecting
+    status.textContent = `${args.words.detecting} (${video.videoWidth}x${video.videoHeight})`
 
     // draw video to buffer canvas, to snapshot for face landmarker and tongue landmarker
     buffer_context.drawImage(
@@ -952,6 +922,10 @@ async function loopWebcam(args: LoopWebcamArgs) {
       tongueLandmark: tongueLandmarkResult,
       jawLandmark: jawLandmarkResult,
     }
+    actionContext = actionContextToPixelUnit({
+      context: actionContext,
+      canvas: canvas,
+    })
 
     // TODO default score to null instead of zero
     let score = actionContext.faceLandmarks
@@ -959,7 +933,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
           action_name: args.action_name,
           context: actionContext,
         }).score
-      : 0
+      : null
 
     // store into buffer
     let currentTimeMs = performance.now()
