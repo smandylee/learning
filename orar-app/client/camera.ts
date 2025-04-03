@@ -2,9 +2,6 @@ export type FacingMode = 'user' | 'environment'
 
 // both android and ios are using 4:3
 let mobileSize = { width: 1440, height: 1920 }
-// TODO switch back to 4:3 after fixing formula for non-square screen
-mobileSize = { width: 960, height: 960 }
-mobileSize = { width: 640, height: 640 }
 
 // laptop is using 16:9
 let laptopSize = { width: 1920, height: 1080 }
@@ -14,8 +11,7 @@ export async function getVideoStream(
   facingMode: FacingMode,
 ) {
   // try mobile resolution
-  // TODO switch back to 'min' sizing after fixing formula for non-square screen
-  let p = getVideoStreamWithSize(video, facingMode, mobileSize, 'ideal')
+  let p = getVideoStreamWithSize(video, facingMode, mobileSize, 'min')
 
   // fallback to laptop resolution
   p = p.catch(() =>

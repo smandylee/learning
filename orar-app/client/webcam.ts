@@ -15,6 +15,7 @@ import {
 import { DrawingUtils, FaceLandmarker } from '@mediapipe/tasks-vision'
 import {
   ActionContext,
+  actionContextToPixelUnit,
   ActionName,
   calcActionScore,
   calcDistance,
@@ -921,6 +922,10 @@ async function loopWebcam(args: LoopWebcamArgs) {
       tongueLandmark: tongueLandmarkResult,
       jawLandmark: jawLandmarkResult,
     }
+    actionContext = actionContextToPixelUnit({
+      context: actionContext,
+      canvas: canvas,
+    })
 
     // TODO default score to null instead of zero
     let score = actionContext.faceLandmarks
