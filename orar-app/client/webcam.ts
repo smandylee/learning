@@ -79,7 +79,7 @@ brushToothGameStyles.textContent = `
 
 .toothbrush {
   position: absolute;
-  width: 100px; 
+  width: 150px; 
   height: auto;
   pointer-events: none;
   transition: transform 0.2s ease;
