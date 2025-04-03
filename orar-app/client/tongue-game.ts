@@ -36,6 +36,7 @@ export function tongueGameInit(videoRect: DOMRect) {
   tongueGameContainer.style.width = videoRect.width + 'px'
   tongueGameContainer.style.height = videoRect.height + 'px'
   tongueGameContainer.style.left = videoRect.left + 'px'
+  win.tongue_game_state = undefined
 }
 
 export function tongueGameTeardown() {
