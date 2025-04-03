@@ -88,8 +88,20 @@ export function saveTrainingPlan(args: {
   action_id: number
   days_per_week: number
   times_per_day: number
-  target_score: number
+  target_score: number | null
 }) {
+  if (args.target_score == null) {
+    let diagnose_score = getDiagnosisScore({
+      patient_id: args.patient_id,
+      action_id: args.action_id,
+    })
+    if (diagnose_score != null) {
+      args.target_score = suggestTargetScore({
+        diagnose_score,
+        action: proxy.action[args.action_id],
+      })
+    }
+  }
   seedRow(
     proxy.training_plan,
     {

@@ -30,7 +30,7 @@ import {
 } from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
-import { d2, number, object } from 'cast.ts'
+import { d2, number, object, string } from 'cast.ts'
 import { average, max, min } from '@beenotung/tslib/array.js'
 import { Script } from '../components/script.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
@@ -56,6 +56,7 @@ import {
   getCurrentVitalSigns,
   updateVitalSignsEnd,
 } from '../store/vital-signs.js'
+import { getDiagnosisScore } from '../store/action-perform.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -215,12 +216,14 @@ function updateTrainingPlan(event) {
   let list = target.closest('ion-list')
   let days_per_week = list.querySelector('[name="days_per_week"]').value
   let times_per_day = list.querySelector('[name="times_per_day"]').value
+  let target_score = list.querySelector('[name="target_score"]').value
   let url = target.closest('[data-url]').dataset.url
   emit(url, {
     patient_id,
     action_id,
     days_per_week,
     times_per_day,
+    target_score,
   })
 }
 
@@ -1589,7 +1592,8 @@ function Main(
                                 </ion-item>
                                 <ion-item class="ion-margin-bottom">
                                   <ion-input
-                                    type="number"
+                                    type="text"
+                                    inputmode="numeric"
                                     name="target_score"
                                     value={train_plan?.target_score?.toFixed(3)}
                                     label={Locale(
@@ -1600,7 +1604,6 @@ function Main(
                                       },
                                       context,
                                     )}
-                                    min="0"
                                   />
                                 </ion-item>
                                 {/* TODO add training target score */}
@@ -1863,7 +1866,7 @@ let saveTrainingPlanParser = object({
   action_id: number(),
   days_per_week: number(),
   times_per_day: number(),
-  target_score: number(),
+  target_score: string(),
 })
 
 function SaveTrainingPlan(attrs: {}, context: WsContext) {
@@ -1871,8 +1874,9 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   if (role !== 'clinician') {
     throw 'Only clinicians can save training plan.'
   }
-  let { patient_id, action_id, days_per_week, times_per_day, target_score } =
-    saveTrainingPlanParser.parse(context.args![0])
+  let input = saveTrainingPlanParser.parse(context.args![0])
+  let { patient_id, action_id, days_per_week, times_per_day } = input
+  let target_score = +(input.target_score || 'empty') || null
   saveTrainingPlan({
     patient_id,
     action_id,
