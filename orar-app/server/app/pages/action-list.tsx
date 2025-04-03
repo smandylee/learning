@@ -1993,7 +1993,7 @@ let routes = {
 export function actionListUrl(query: {
   type: DetectionType
   patient: number
-  mode?: string
+  mode?: 'view'
 }) {
   return toRouteUrl(routes, '/action-list', { query })
 }
