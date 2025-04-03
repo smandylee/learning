@@ -40,6 +40,8 @@ import {
 } from '../../../client/action-analyser.js'
 import { ChartScript } from '../components/chart.js'
 
+let dev = env.NODE_ENV == 'development'
+
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
   // TODO cache it
@@ -295,11 +297,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let action_id = +params.get('action')!
 
   let duration_seconds = type === 'diagnose' ? 10 : 5
-  if (type === 'training') {
-    duration_seconds = 60 * 5
-  }
   // TODO confirm the duration
   duration_seconds = 10
+  if (dev) {
+    duration_seconds = 60 * 5
+  }
 
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
