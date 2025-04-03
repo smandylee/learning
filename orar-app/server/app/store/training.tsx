@@ -49,27 +49,6 @@ export function suggestTargetScore(args: {
   return target_score
 }
 
-export function calcTrainingTargetScoreRange(args: {
-  score: number
-  action: Pick<Action, 'score_mean' | 'score_deviation'>
-}) {
-  let lower_bound = scaleByStandardScore({
-    score: args.score,
-    action: args.action,
-    scale: 0.7,
-  })
-  let upper_bound = scaleByStandardScore({
-    score: args.score,
-    action: args.action,
-    scale: 1.0,
-  })
-  if (lower_bound < upper_bound) {
-    return { lower_bound, upper_bound }
-  } else {
-    return { lower_bound: upper_bound, upper_bound: lower_bound }
-  }
-}
-
 export function scaleByStandardScore(args: {
   score: number
   action: Pick<Action, 'score_mean' | 'score_deviation'>

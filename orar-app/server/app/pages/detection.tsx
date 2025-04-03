@@ -25,10 +25,7 @@ import {
 import { Locale } from '../components/locale.js'
 import { formatDailyProgress, progressText } from '../format/progress.js'
 import { env } from '../../env.js'
-import {
-  calcTrainingTargetScoreRange,
-  getTrainingPlan,
-} from '../store/training.js'
+import { getTrainingPlan } from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
@@ -390,10 +387,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let targetScore = train_plan
     ? train_plan.target_score
     : reverseStandardScore({ standardScore: defaultTargetScoreSD, action })
-  let targetScoreRange = calcTrainingTargetScoreRange({
-    score: targetScore,
-    action,
-  })
 
   let dailyProgress = !train_plan
     ? null
@@ -943,10 +936,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               scoreMax: ${scoreBarRange.max},
               scoreMean: ${action.score_mean},
               scoreDeviation: ${action.score_deviation},
-              targetScore: {
-                lower_bound: ${targetScoreRange.lower_bound},
-                upper_bound: ${targetScoreRange.upper_bound},
-              },
+              targetScore: ${targetScore},
               // TODO use duration from action
               duration: ${duration_seconds * SECOND},
               words: ${JSON.stringify(words)},

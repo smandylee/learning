@@ -54,12 +54,13 @@ export function actionClassify(actionName: ActionName) {
   }
 }
 
-export type ActionFormula = {
+export type ActionFormula<T = unknown> = {
   version: string
   action_name: ActionName
   description: string
   lines: Line[]
   calcScore(context: ActionContext): number | null
+  reverseScore?(context: ActionContext, target_score: number): T
   active?: boolean
   is_jaw?: boolean
   is_tongue?: boolean
@@ -170,6 +171,14 @@ const tongueVerticalLine: Line = {
     )
     return [[result.intersectionPoint, tongue_tip.center]]
   },
+}
+
+export type TongueFormulaReverseScoreResult = {
+  middleLine: LineParameter
+  movementLine: LineParameter
+  intersectionPoint: NormalizedLandmark
+  tip: NormalizedLandmark
+  reversed_score: number
 }
 
 export const ActionFormula = {
@@ -1336,6 +1345,9 @@ export const ActionFormula = {
         return -result.distance / innerEyeDistance
       }
     },
+    reverseScore: genReverseTongueXScore(
+      (tip_x: number, intersect_x: number) => (tip_x > intersect_x ? 1 : -1),
+    ),
   },
 
   tongue_right_t4: {
@@ -1366,6 +1378,9 @@ export const ActionFormula = {
         return -result.distance / innerEyeDistance
       }
     },
+    reverseScore: genReverseTongueXScore(
+      (tip_x: number, intersect_x: number) => (tip_x < intersect_x ? 1 : -1),
+    ),
   },
 
   tongue_up_t4: {
@@ -1396,6 +1411,9 @@ export const ActionFormula = {
         return -result.distance / innerEyeDistance
       }
     },
+    reverseScore: genReverseTongueYScore(
+      (tip_y: number, intersect_y: number) => (tip_y < intersect_y ? 1 : -1),
+    ),
   },
 
   tongue_down_t4: {
@@ -1426,8 +1444,151 @@ export const ActionFormula = {
         return -result.distance / innerEyeDistance
       }
     },
+    reverseScore: genReverseTongueYScore(
+      (tip_y: number, intersect_y: number) => (tip_y > intersect_y ? 1 : -1),
+    ),
   },
 } satisfies Record<string, ActionFormula>
+
+function genReverseTongueYScore(
+  calcSignedScore: (tip_y: number, intersect_y: number) => 1 | -1,
+) {
+  function reverseScore(
+    { faceLandmarks, tongueLandmark: { tongue_tip } }: ActionContext,
+    target_score: number,
+  ): TongueFormulaReverseScoreResult | null {
+    if (!tongue_tip) return null
+
+    let innerEyeDistance = calcDistance(
+      faceLandmarks[Index.left_eye_inner],
+      faceLandmarks[Index.right_eye_inner],
+    )
+
+    let left = faceLandmarks[Index.outer_lip_left_middle]
+    let right = faceLandmarks[Index.outer_lip_right_middle]
+    let middleLine = calcLineParameter([left, right])
+    let intersectionPoint = calcMidpoint(left, right)
+    // TODO check if the middle line is horizontal or vertical
+    let movementLine = calcPerpendicularLine(middleLine, intersectionPoint)
+
+    function calcScore(y: number) {
+      let x = calcX({ line: movementLine, y })
+      let tip = {
+        x,
+        y,
+        z: intersectionPoint.z,
+        visibility: intersectionPoint.visibility,
+      }
+      let result = calcPerpendicularPoint([left, right], tip)
+      let sign = calcSignedScore(tip.y, intersectionPoint.y)
+      let reversed_score = (sign * result.distance) / innerEyeDistance
+      return { reversed_score, tip }
+    }
+
+    let y = intersectionPoint.y
+    let result = calcScore(y)
+    let diff = Math.abs(result.reversed_score - target_score)
+
+    let new_y = y + 1
+    let new_result = calcScore(new_y)
+    let new_diff = Math.abs(new_result.reversed_score - target_score)
+
+    let sign = new_diff < diff ? 1 : -1
+
+    // TODO use binary search
+    for (;;) {
+      new_y = y + sign
+      new_result = calcScore(new_y)
+      new_diff = Math.abs(new_result.reversed_score - target_score)
+      if (new_diff < diff) {
+        y = new_y
+        result = new_result
+        diff = new_diff
+        continue
+      }
+      break
+    }
+
+    return {
+      middleLine,
+      movementLine,
+      intersectionPoint,
+      tip: result.tip,
+      reversed_score: result.reversed_score,
+    }
+  }
+  return reverseScore
+}
+
+function genReverseTongueXScore(
+  calcSignedScore: (tip_x: number, intersect_x: number) => 1 | -1,
+) {
+  function reverseScore(
+    { faceLandmarks, tongueLandmark: { tongue_tip } }: ActionContext,
+    target_score: number,
+  ): TongueFormulaReverseScoreResult | null {
+    if (!tongue_tip) return null
+
+    let innerEyeDistance = calcDistance(
+      faceLandmarks[Index.left_eye_inner],
+      faceLandmarks[Index.right_eye_inner],
+    )
+
+    let top = faceLandmarks[Index.upper_lip_top_middle]
+    let bottom = faceLandmarks[Index.lower_lip_bottom_middle]
+    let middleLine = calcLineParameter([top, bottom])
+    let intersectionPoint = calcMidpoint(top, bottom)
+    // TODO check if the middle line is horizontal or vertical
+    let movementLine = calcPerpendicularLine(middleLine, intersectionPoint)
+
+    function calcScore(x: number) {
+      let y = calcY({ line: movementLine, x })
+      let tip = {
+        x,
+        y,
+        z: intersectionPoint.z,
+        visibility: intersectionPoint.visibility,
+      }
+      let result = calcPerpendicularPoint([top, bottom], tip)
+      let sign = calcSignedScore(tip.x, intersectionPoint.x)
+      let reversed_score = (sign * result.distance) / innerEyeDistance
+      return { reversed_score, tip }
+    }
+
+    let x = intersectionPoint.x
+    let result = calcScore(x)
+    let diff = Math.abs(result.reversed_score - target_score)
+
+    let new_x = x + 1
+    let new_result = calcScore(new_x)
+    let new_diff = Math.abs(new_result.reversed_score - target_score)
+
+    let sign = new_diff < diff ? 1 : -1
+
+    // TODO use binary search
+    for (;;) {
+      new_x = x + sign
+      new_result = calcScore(new_x)
+      new_diff = Math.abs(new_result.reversed_score - target_score)
+      if (new_diff < diff) {
+        x = new_x
+        result = new_result
+        diff = new_diff
+        continue
+      }
+      break
+    }
+
+    return {
+      middleLine,
+      movementLine,
+      intersectionPoint,
+      tip: result.tip,
+      reversed_score: result.reversed_score,
+    }
+  }
+  return reverseScore
+}
 
 export function lookupActionFormula(args: {
   action_name: string
@@ -1758,7 +1919,7 @@ function calcPerpendicularLine(
 }
 
 // y = mx + c
-function calcY(args: { line: LineParameter; x: number }) {
+export function calcY(args: { line: LineParameter; x: number }) {
   let {
     line: { m, c },
     x,
@@ -1767,7 +1928,7 @@ function calcY(args: { line: LineParameter; x: number }) {
   return y
 }
 
-function calcX(args: { line: LineParameter; y: number }) {
+export function calcX(args: { line: LineParameter; y: number }) {
   let {
     line: { m, c },
     y,

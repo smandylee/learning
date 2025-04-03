@@ -25,8 +25,6 @@ export let config: BoxModelConfig = {
   cropRegion: cropJawRegion,
 }
 
-config.confidence_threshold = 0
-
 export type JawLandmarker = BoxModel
 
 export async function createJawLandmarker(): Promise<JawLandmarker> {

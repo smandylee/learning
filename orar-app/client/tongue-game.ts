@@ -5,6 +5,9 @@ import {
   ActionName,
   calcDistance,
   calcMidpoint,
+  calcX,
+  calcY,
+  TongueFormulaReverseScoreResult,
 } from './action-analyser.js'
 import { FaceLandmarkerIndex as Index } from './face-landmarker.js'
 import { WindowStub } from './internal.js'
@@ -50,20 +53,18 @@ function hitTarget() {
 
 function createNewTarget(args: {
   action_name: ActionName
-  middle: NormalizedLandmark
   actionContext: ActionContext
-  targetScore: {
-    lower_bound: number
-    upper_bound: number
-  }
+  targetScore: number
+  middle: NormalizedLandmark
   tongue_tip: NormalizedLandmark
   tongue_radius: number
+  formula: ActionFormula
 }) {
   let {
     action_name,
-    middle,
     actionContext,
     targetScore,
+    middle,
     tongue_tip,
     tongue_radius,
   } = args
@@ -112,124 +113,82 @@ function createNewTarget(args: {
       throw new Error(`unknown tongue action: ${action_name}`)
   }
 
-  let cx = middle.x
-  let cy = middle.y
-  let ref = tongue_tip || middle
-  // let mouth_width =
-  //   calcDistance(
-  //     faceLandmarks[Index.outer_lip_left_middle],
-  //     faceLandmarks[Index.outer_lip_right_middle],
-  //   ) * 0.5
-  // let mouth_height =
-  //   calcDistance(
-  //     faceLandmarks[Index.lower_lip_bottom_middle],
-  //     faceLandmarks[Index.jaw_bottom],
-  //   ) * 0.5
-  function calcScore(dx: number, dy: number) {
-    let x = cx + dx
-    let y = cy + dy
-    let score = formula.calcScore({
-      faceLandmarks: actionContext.faceLandmarks,
-      faceBlendshapes: actionContext.faceBlendshapes,
-      tongueLandmark: {
-        tongue_tip: {
-          center: {
-            x,
-            y,
-            z: ref.z,
-            visibility: ref.visibility,
-          },
-          width: 1,
-          height: 1,
-          confidence: 1,
-        },
-      },
-      jawLandmark: actionContext.jawLandmark,
-    })
-    return score!
-  }
-  // TODO use binary search
+  let result = formula.reverseScore!(
+    actionContext,
+    targetScore,
+  ) as TongueFormulaReverseScoreResult
 
-  let delta = 0
-  let step = calcScore(-1, -1) < calcScore(1, 1) ? 1 : -1
-  let trial = 0
-  let max_trial = 1000
+  let x = 0
+  let y = 0
 
-  let target_score = Random.nextFloat(
-    targetScore.lower_bound,
-    targetScore.upper_bound,
-  )
-  let dx = 0
-  let dy = 0
-  for (;;) {
-    let score = calcScore(delta, delta)
-    let diff = Math.abs(score - target_score)
-    let max_diff = (targetScore.upper_bound - targetScore.lower_bound) * 0.5
+  let x_variant =
+    calcDistance(
+      faceLandmarks[Index.left_eye_inner],
+      faceLandmarks[Index.right_eye_inner],
+    ) * 1.0
 
-    // check if the score is too low
-    if (score < target_score && diff > max_diff) {
-      delta += step
-      continue
-    }
-
-    // check if the score is too high
-    if (score > target_score && diff > max_diff) {
-      delta -= step
-      continue
-    }
-
-    // random pick the y based on the x
-    // TODO swap the x-y axis based on the action_name
-
-    let radius_ratio = 3
-    let x_to_y_rate = 0.5
-    let y_to_x_rate = 0.8
-
-    if (main_dir == 'x') {
-      dx = delta
-      dy = Math.abs(dx * x_to_y_rate)
-      let up_distance = calcDistance2D(tongue_tip, {
-        x: cx + dx,
-        y: cy + dy,
-      })
-      let down_distance = calcDistance2D(tongue_tip, {
-        x: cx + dx,
-        y: cy - dy,
-      })
-      if (up_distance < down_distance) {
-        dy = -dy
-      }
-    } else {
-      dy = delta
-      dx = Math.abs(dy * y_to_x_rate)
-      let left_distance = calcDistance2D(tongue_tip, {
-        x: cx - dx,
-        y: cy + dy,
-      })
-      let right_distance = calcDistance2D(tongue_tip, {
-        x: cx + dx,
-        y: cy + dy,
-      })
-      if (left_distance > right_distance) {
-        dx = -dx
+  function rollDice(calcXY: () => void) {
+    let max_trial = 1000
+    for (let i = 0; i < max_trial; i++) {
+      calcXY()
+      let distance = calcDistance2D(tongue_tip, { x, y })
+      if (distance > tongue_radius) {
+        break
       }
     }
-
-    // check if the new target is too close to the current position
-    if (
-      trial < max_trial &&
-      isClose({
-        tongue_tip,
-        tongue_radius: tongue_radius * radius_ratio,
-        target: { x: cx + dx, y: cy + dy },
-      })
-    ) {
-      trial++
-      continue
-    }
-
-    break
   }
+
+  switch (action_name) {
+    case 'Tongue Up': {
+      /* partially move y toward center of the mouth, then move x randomly */
+      let y_variant =
+        calcDistance(
+          faceLandmarks[Index.philtrum_middle],
+          faceLandmarks[Index.upper_lip_top_middle],
+        ) * 3
+      rollDice(() => {
+        y = result.tip.y + Math.random() * y_variant
+        x = calcX({ line: result.movementLine, y })
+      })
+      break
+    }
+    case 'Tongue Down': {
+      /* partially move y toward center of the mouth, then move x randomly */
+      let y_variant =
+        calcDistance(
+          faceLandmarks[Index.jaw_top],
+          faceLandmarks[Index.jaw_bottom],
+        ) * 2.0
+      rollDice(() => {
+        y = result.tip.y - Math.random() * y_variant
+        x = calcX({ line: result.movementLine, y })
+      })
+      break
+    }
+    case 'Tongue Left': {
+      /* partially move x toward center of the mouth, then move y randomly */
+      rollDice(() => {
+        x = result.tip.x - Math.random() * x_variant
+        y = calcY({ line: result.movementLine, x })
+      })
+      break
+    }
+    case 'Tongue Right': {
+      /* partially move x toward center of the mouth, then move y randomly */
+      rollDice(() => {
+        x = result.tip.x + Math.random() * x_variant
+        y = calcY({ line: result.movementLine, x })
+      })
+      break
+    }
+  }
+
+  /**
+   * x = cx + dx
+   * x - cx = dx
+   */
+  let dx = x - middle.x
+  let dy = y - middle.y
 
   for (let rice of all) {
     rice.style.opacity = '0'
@@ -243,6 +202,7 @@ function createNewTarget(args: {
 }
 
 export function tongueGameTick(args: {
+  formula: ActionFormula
   action_name: ActionName
   actionContext: ActionContext
   score: number | null
@@ -251,10 +211,7 @@ export function tongueGameTick(args: {
   videoRect: DOMRect
   canvas: HTMLCanvasElement
   context: CanvasRenderingContext2D
-  targetScore: {
-    lower_bound: number
-    upper_bound: number
-  }
+  targetScore: number
 }) {
   let { action_name, videoRect, canvas, context, actionContext } = args
 
@@ -270,8 +227,18 @@ export function tongueGameTick(args: {
   }
   let state = win.tongue_game_state
 
+  function drawRice(rice: NonNullable<(typeof state)['rice']>) {
+    let rice_x = middle.x + rice.dx
+    let rice_y = middle.y + rice.dy
+    rice.image.style.left = rice_x * scale + 'px'
+    rice.image.style.top = rice_y * scale + 'px'
+    rice.image.style.opacity = '1'
+  }
+
+  let rice = state.rice
   if (!tongue) {
-    if (state.rice) {
+    if (rice) {
+      drawRice(rice)
       // state.rice.image.style.opacity = '0'
       // state.rice = null
     }
@@ -285,22 +252,19 @@ export function tongueGameTick(args: {
   let tongue_radius = Math.sqrt(tongue_width ** 2 + tongue_height ** 2)
 
   // create new target if there's no target
-  state.rice ||= createNewTarget({
-    action_name,
-    middle,
-    actionContext,
-    targetScore: args.targetScore,
-    tongue_tip,
-    tongue_radius,
-  })
-  let rice = state.rice
-
-  // draw the rice
-  let rice_x = middle.x + rice.dx
-  let rice_y = middle.y + rice.dy
-  rice.image.style.left = rice_x * scale + 'px'
-  rice.image.style.top = rice_y * scale + 'px'
-  rice.image.style.opacity = '1'
+  if (!rice) {
+    rice = createNewTarget({
+      formula: args.formula,
+      action_name,
+      middle,
+      actionContext,
+      targetScore: args.targetScore,
+      tongue_tip,
+      tongue_radius,
+    })
+    state.rice = rice
+  }
+  drawRice(rice)
 
   let draw_tongue = false
   draw_tongue = true
@@ -320,7 +284,7 @@ export function tongueGameTick(args: {
   let is_hit = isClose({
     tongue_tip,
     tongue_radius,
-    target: { x: rice_x, y: rice_y },
+    target: { x: middle.x + rice.dx, y: middle.y + rice.dy },
   })
   if (is_hit) {
     hitTarget()

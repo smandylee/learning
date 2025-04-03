@@ -20,6 +20,7 @@ import {
   calcActionScore,
   calcDistance,
   calcMidpoint,
+  getActiveActionFormula,
 } from './action-analyser'
 import type * as tf from '@tensorflow/tfjs'
 import {
@@ -678,10 +679,7 @@ export type StartWebcamArgs = {
   scoreMax: number
   scoreMean: number
   scoreDeviation: number
-  targetScore: {
-    lower_bound: number
-    upper_bound: number
-  }
+  targetScore: number
   apple: HTMLElement
   action_name: ActionName
   load_tongue: boolean
@@ -752,6 +750,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     action_name,
   } = args
   let scoreRange = scoreMax - scoreMin
+  let formula = getActiveActionFormula({ action_name })
 
   if (current_round !== win.camera_round) {
     // current has ended
@@ -891,10 +890,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
     })
 
     let score = actionContext.faceLandmarks
-      ? calcActionScore({
-          action_name: args.action_name,
-          context: actionContext,
-        }).score
+      ? formula.calcScore(actionContext)
       : null
 
     // store into buffer
@@ -1180,6 +1176,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
         case 'Tongue Left':
         case 'Tongue Right': {
           tongueGameTick({
+            formula,
             action_name,
             actionContext,
             score,
