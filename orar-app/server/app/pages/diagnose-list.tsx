@@ -11,7 +11,7 @@ import { proxy } from '../../../db/proxy.js'
 import { countAllActionPerform } from './action-list.js'
 import { toRouteUrl } from '../../url.js'
 import { filter, find } from 'better-sqlite3-proxy'
-import { standardScoreThreshold } from '../format/action.js'
+import { calcStandardScore, standardScoreThreshold } from '../format/action.js'
 import { getDiagnosisScore } from '../store/action-perform.js'
 
 let style = Style(/* css */ `
@@ -143,7 +143,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
         {mapArray(actionPerforms, actionPerform => {
           let { action_id, daily_perform_count, times_performed } =
             actionPerform
-          let standard_score = getDiagnosisScore({
+          let diagnose_score = getDiagnosisScore({
             action_id,
             patient_id,
           })
@@ -155,6 +155,11 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
           })?.remark
 
           let action = proxy.action[action_id]
+
+          let standard_score =
+            diagnose_score == null
+              ? null
+              : calcStandardScore({ score: diagnose_score, action })
 
           return (
             <ion-card>

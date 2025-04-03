@@ -211,6 +211,7 @@ export type TrainingPlan = {
   action?: Action
   days_per_week: number
   times_per_day: number
+  target_score: null | number
 }
 
 export type VitalSigns = {

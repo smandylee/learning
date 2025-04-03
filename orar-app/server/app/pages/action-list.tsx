@@ -23,7 +23,11 @@ import {
   formatDailyProgress,
 } from '../format/progress.js'
 import { TimezoneDate } from 'timezone-date.ts'
-import { getTrainingPlan, saveTrainingPlan } from '../store/training.js'
+import {
+  autoSetTrainingPlan,
+  getTrainingPlan,
+  saveTrainingPlan,
+} from '../store/training.js'
 import { IonButton } from '../components/ion-button.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { d2, number, object } from 'cast.ts'
@@ -605,18 +609,6 @@ where action_id = :action_id
   and is_diagnosis = 1
 order by submit_time desc
 `)
-
-// TODO set training plan based on the SD score and maybe also how other existing plan are like
-function autoSetTrainingPlan(input: { action_id: number; patient_id: number }) {
-  let train_plan = {
-    action_id: input.action_id,
-    patient_id: input.patient_id,
-    days_per_week: 5,
-    times_per_day: 3,
-  }
-  saveTrainingPlan(train_plan)
-  return train_plan
-}
 
 // TODO weekly perform count should only include completed days?
 
@@ -1352,16 +1344,18 @@ function Main(
               })
               let set_final_url = toRouteUrl(routes, '/action-perform/final')
               let selected_record =
-                records.find(record => record.is_final) ||
-                records[records.length - 1]
+                records.find(record => record.is_final) || records[0]
               let state = getActionPerformState(
                 selected_record
                   ? proxy.action_perform[selected_record.id]
                   : null,
               )
-              console.log({ state, train_plan, action: action.name_en })
               if (state == 'abnormal' && !train_plan) {
-                train_plan = autoSetTrainingPlan({ action_id, patient_id })
+                train_plan = autoSetTrainingPlan({
+                  action_id,
+                  patient_id,
+                  diagnose_score: selected_record.score,
+                })
               }
               return (
                 /* 
@@ -1587,6 +1581,22 @@ function Main(
                                         en: 'Times per day',
                                         zh_hk: '每日訓練次數',
                                         zh_cn: '每日训练次数',
+                                      },
+                                      context,
+                                    )}
+                                    min="0"
+                                  />
+                                </ion-item>
+                                <ion-item class="ion-margin-bottom">
+                                  <ion-input
+                                    type="number"
+                                    name="target_score"
+                                    value={train_plan?.target_score?.toFixed(3)}
+                                    label={Locale(
+                                      {
+                                        en: 'Target score',
+                                        zh_hk: '訓練目標值',
+                                        zh_cn: '训练目标值',
                                       },
                                       context,
                                     )}
@@ -1853,6 +1863,7 @@ let saveTrainingPlanParser = object({
   action_id: number(),
   days_per_week: number(),
   times_per_day: number(),
+  target_score: number(),
 })
 
 function SaveTrainingPlan(attrs: {}, context: WsContext) {
@@ -1860,13 +1871,14 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   if (role !== 'clinician') {
     throw 'Only clinicians can save training plan.'
   }
-  let { patient_id, action_id, days_per_week, times_per_day } =
+  let { patient_id, action_id, days_per_week, times_per_day, target_score } =
     saveTrainingPlanParser.parse(context.args![0])
   saveTrainingPlan({
     patient_id,
     action_id,
     days_per_week,
     times_per_day,
+    target_score,
   })
   let { daily_perform_count, times_performed } = countActionPerform({
     action_id,

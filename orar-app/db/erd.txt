@@ -223,6 +223,7 @@ patient_id integer FK >- patient.id
 action_id integer FK >- action.id
 days_per_week integer
 times_per_day integer
+target_score real NULL
 
 
 vital_signs

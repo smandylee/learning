@@ -49,6 +49,17 @@ export function calcStandardScore(input: {
   return standardScore.toFixed(3)
 }
 
+export function reverseStandardScore(input: {
+  standardScore: number
+  action: Pick<Action, 'score_mean' | 'score_deviation'>
+}) {
+  let { standardScore, action } = input
+  let mean = action.score_mean!
+  let deviation = action.score_deviation!
+  let score = mean + deviation * standardScore
+  return score
+}
+
 export function isTongueAction(action: Action) {
   return action.name_en?.toLowerCase().includes('tongue')
 }

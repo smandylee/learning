@@ -1,6 +1,5 @@
 import { db } from '../../../db/db.js'
 import { proxy } from '../../../db/proxy.js'
-import { calcStandardScore } from '../format/action.js'
 import { find } from 'better-sqlite3-proxy'
 
 let select_last_diagnose_record = db.prepare<
@@ -25,10 +24,8 @@ limit 1
 export function getDiagnosisScore(input: {
   action_id: number
   patient_id: number
-}): string | null {
+}): number | null {
   let { action_id, patient_id } = input
-
-  let action = proxy.action[action_id]
 
   let final = find(proxy.action_perform, {
     action_id,
@@ -37,17 +34,13 @@ export function getDiagnosisScore(input: {
     is_final: true,
   })
   if (final) {
-    return calcStandardScore({
-      score: final.score!,
-      action,
-    })
+    return final.score
   }
+
   let last = select_last_diagnose_record.get({ action_id, patient_id })
   if (last) {
-    return calcStandardScore({
-      score: last.score!,
-      action,
-    })
+    return last.score
   }
+
   return null
 }
