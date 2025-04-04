@@ -213,11 +213,13 @@ export function tongueGameTick(args: {
   context: CanvasRenderingContext2D
   targetScore: number
   /* for zooming in the mouth region */
+  shouldZoom: boolean
   bufferCanvas: HTMLCanvasElement
   zoomCanvas: HTMLCanvasElement
   zoomContext: CanvasRenderingContext2D
 }) {
-  let { action_name, videoRect, canvas, context, actionContext } = args
+  let { action_name, videoRect, canvas, context, actionContext, shouldZoom } =
+    args
 
   let scale = videoRect.width / canvas.width
 
@@ -235,9 +237,13 @@ export function tongueGameTick(args: {
   function drawRice(rice: NonNullable<(typeof state)['rice']>) {
     let rice_x = middle.x + rice.dx
     let rice_y = middle.y + rice.dy
-    rice.image.style.left = rice_x * scale + 'px'
-    rice.image.style.top = rice_y * scale + 'px'
-    rice.image.style.opacity = '1'
+
+    if (!shouldZoom) {
+      rice.image.style.left = rice_x * scale + 'px'
+      rice.image.style.top = rice_y * scale + 'px'
+      rice.image.style.opacity = '1'
+      return
+    }
 
     // copy to canvas for zooming
     let unit_size = calcDistance(
@@ -264,6 +270,9 @@ export function tongueGameTick(args: {
 
   // copy from canvas to zoomCanvas, focus on the mouth region
   function drawMouth() {
+    if (!shouldZoom) {
+      return
+    }
     let { bufferCanvas, zoomCanvas, zoomContext } = args
     let width = mouth_region.right - mouth_region.left
     let height = mouth_region.bottom - mouth_region.top

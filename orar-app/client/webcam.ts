@@ -1148,6 +1148,7 @@ async function loopWebcam(args: LoopWebcamArgs) {
             canvas: args.canvas,
             context: args.context,
             bufferCanvas: buffer_canvas,
+            shouldZoom: args.type == 'training',
             zoomCanvas: args.zoomCanvas,
             zoomContext: args.zoomContext,
           })
