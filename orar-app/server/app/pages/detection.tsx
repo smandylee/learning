@@ -216,12 +216,19 @@ ion-content ion-button {
   width: 100%;
   height: 40dvh;
 }
-#webcamCanvas {
+#webcamOutput canvas {
   border: 1px solid #9b5cff;
   width: 100%;
   height: 40dvh;
   pointer-events: none;
   z-index: 10;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#webcamCanvas {
+}
+#zoomCanvas {
 }
 #apple {
   --size: 0px;
@@ -923,6 +930,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               facingMode: detection.dataset.facingMode,
               video: webcamVideo,
               canvas: webcamCanvas,
+              zoomCanvas: zoomCanvas,
               scoreBarIndex: scoreBarIndex,
               scoreMaxSpan: scoreMaxSpan,
               scoreSpan: scoreSpan,
@@ -1081,14 +1089,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
         <div style="position: relative; text-align: center" id="webcamOutput">
           <video id="webcamVideo" muted playsinline></video>
-          <canvas
-            style="
-              position: absolute;
-              left: 0;
-              top: 0;
-            "
-            id="webcamCanvas"
-          ></canvas>
+          <canvas id="webcamCanvas"></canvas>
+          <canvas id="zoomCanvas"></canvas>
           <div id="apple"></div>
           {tongueGameContainer}
         </div>
