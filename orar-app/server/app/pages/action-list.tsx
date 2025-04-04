@@ -1546,14 +1546,7 @@ function Main(
                     ) : null}
                     {role === 'clinician' ? (
                       <p class="action--desc">
-                        {formatActionDesc({
-                          action,
-                          duration_seconds: getActionDurationSeconds({
-                            action,
-                            type,
-                          }),
-                          context,
-                        })}
+                        {formatActionDesc({ type, action, context })}
                       </p>
                     ) : null}
                     {role === 'clinician' && type === 'diagnose' ? (

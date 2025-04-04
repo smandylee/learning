@@ -44,7 +44,10 @@ import {
   hasActiveFormula,
 } from '../../../client/action-analyser.js'
 import { ChartScript } from '../components/chart.js'
-import { tongueGameContainer } from '../components/tongue-game.js'
+import {
+  formatTongueGameDesc,
+  tongueGameContainer,
+} from '../components/tongue-game.js'
 
 let dev = env.NODE_ENV == 'development'
 
@@ -385,10 +388,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     action_id,
   })
 
-  let duration_seconds = getActionDurationSeconds({
-    action,
-    type,
-  })
+  let duration_seconds = getActionDurationSeconds({ type })
+  if (dev) {
+    duration_seconds = 60 * 5
+  }
 
   let targetScore = train_plan
     ? train_plan.target_score
@@ -723,7 +726,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             margin-bottom: 0.5rem;
           "
         >
-          {formatActionDesc({ action, duration_seconds, context })}
+          {/* TODO better organize the code, maybe put game desc in database */}
+          {type == 'training' &&
+          action.name_en?.toLowerCase().includes('tongue')
+            ? formatTongueGameDesc({ context })
+            : formatActionDesc({ type, action, context })}
         </p>
 
         <div

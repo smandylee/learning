@@ -4,19 +4,16 @@ import { Locale } from '../components/locale.js'
 import { DynamicContext } from '../context.js'
 import { DetectionType } from '../pages/detection.js'
 
-let dev = env.NODE_ENV == 'development'
-
-export function getActionDurationSeconds(args: {
-  type: DetectionType
-  action: Action
-}) {
-  let { action, type } = args
-  // TODO confirm the duration
-  let duration_seconds = type === 'diagnose' ? 10 : 5
-  if (dev) {
-    duration_seconds = 60 * 5
+export function getActionDurationSeconds(args: { type: DetectionType }) {
+  let { type } = args
+  if (type == 'diagnose') {
+    return 10
   }
-  return duration_seconds
+  // TODO for repeatable game, the duration should be dynamic, based on the target number of attempts
+  if (type == 'training') {
+    return 10
+  }
+  throw new Error(`Unknown detection type: ${type}`)
 }
 
 export function formatActionName(action: Action, context: DynamicContext) {
@@ -31,11 +28,11 @@ export function formatActionName(action: Action, context: DynamicContext) {
 }
 
 export function formatActionDesc(args: {
-  action: Action
-  duration_seconds: number
+  type: DetectionType
+  action: Pick<Action, 'desc_en' | 'desc_zh_hk' | 'desc_zh_cn'>
   context: DynamicContext
 }) {
-  let { action, duration_seconds, context } = args
+  let { action, context } = args
   let desc = Locale(
     {
       en: action.desc_en!,
@@ -44,8 +41,8 @@ export function formatActionDesc(args: {
     },
     context,
   )
-  let duration = duration_seconds.toFixed(0)
-  return desc.replace('[n]', duration.toString())
+  let duration_seconds = getActionDurationSeconds(args)
+  return desc.replace('[n]', duration_seconds.toFixed(0))
 }
 
 export function calcActionPerformStandardScore(actionPerform: ActionPerform) {
