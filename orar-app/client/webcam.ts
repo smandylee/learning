@@ -147,20 +147,6 @@ preloadImages([
   '/assets/tongue-game/bubble.png',
 ]).catch(err => console.error('Error preloading images:', err))
 
-// 添加rice相关的变量和资源
-// let riceContainer: HTMLDivElement | null = null
-let leftRightFoodPaths = [
-  '/assets/tongue-game/rice.webp',
-  '/assets/tongue-game/cake.webp',
-  '/assets/tongue-game/donut.webp',
-]
-let upDownFoodPaths = [
-  '/assets/tongue-game/candy.webp',
-  '/assets/tongue-game/marshmallow.webp',
-  '/assets/tongue-game/lollipop.webp',
-]
-declare var eatingSound: HTMLAudioElement
-
 // 添加刷牙游戏相关变量
 let toothbrushContainer: HTMLDivElement | null = null
 let bubbleContainer: HTMLDivElement | null = null
@@ -385,41 +371,6 @@ function cleanupToothbrushGame() {
   if ((win as any).toothbrushGameState) {
     ;(win as any).toothbrushGameState = undefined
   }
-}
-
-// 创建rice元素
-function createRice(
-  parentElement: HTMLElement,
-  x: number,
-  y: number,
-  foodType: 'leftRight' | 'upDown' = 'leftRight',
-) {
-  const rice = document.createElement('img')
-  const foodSrc =
-    foodType === 'leftRight'
-      ? Random.element(leftRightFoodPaths)
-      : Random.element(upDownFoodPaths)
-  rice.src = foodSrc
-  rice.className = 'rice'
-  rice.style.position = 'absolute'
-
-  // 根据不同食物设置不同的尺寸
-  if (foodSrc.includes('lollipop')) {
-    rice.style.width = '60px' // 棒棒糖更大
-  } else if (foodSrc.includes('cake')) {
-    rice.style.width = '55px' // 蛋糕更大
-  } else {
-    rice.style.width = '40px' // 其他食物保持原来大小
-  }
-
-  rice.style.height = 'auto'
-  rice.style.left = `${x}px`
-  rice.style.top = `${y}px`
-  rice.style.transition = 'transform 0.2s, opacity 0.3s'
-  rice.style.pointerEvents = 'none'
-  rice.dataset.eaten = 'false'
-
-  return rice
 }
 
 // type Point = {
