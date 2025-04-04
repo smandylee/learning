@@ -311,7 +311,7 @@ function isClose(args: {
   return distance < tongue_radius
 }
 
-export function tongueGameTic_dom(args: {
+export function tongueGameTick_dom(args: {
   action_name: ActionName
   actionContext: ActionContext
   score: number | null
