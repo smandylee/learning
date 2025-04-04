@@ -26,19 +26,21 @@ export type WindowStub = {
   camera_stream?: MediaStream
   camera_session?: CameraSession
   tf?: typeof tf
-  tongue_game_state?: {
-    rice: {
-      image: HTMLImageElement
-      dx: number
-      dy: number
-    } | null
-  }
+  tongue_game_state?: TongueGameState
 }
 
 export type CameraSession = {
   all_timestamps: number[]
   all_face_landmarks: number[]
   all_face_blendshapes: number[]
+}
+
+export type TongueGameState = {
+  rice: {
+    image: HTMLImageElement
+    dx: number
+    dy: number
+  } | null
 }
 
 export type LinkFlag = ['q', 'f', 'b']
