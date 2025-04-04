@@ -217,9 +217,8 @@ tasks.push({
               name: 'lip retraction - brush tooth',
               status: 'todo',
               steps: [
-                { name: 'add sound effect' },
-                { name: 'move tooth brush' },
-                { name: 'add white bubble', desc: 'lower priority' },
+                { name: 'fix bug of tooth brush still on screen when go back page' },
+                { name: 'refactor to be like apple / tongue game with tsx' },
               ],
             },
             {
