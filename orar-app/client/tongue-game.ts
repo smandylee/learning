@@ -10,7 +10,7 @@ import {
   TongueFormulaReverseScoreResult,
 } from './action-analyser.js'
 import { FaceLandmarkerIndex as Index } from './face-landmarker.js'
-import { WindowStub } from './internal.js'
+import { TongueGameState, WindowStub } from './internal.js'
 import { Random } from '@beenotung/tslib/random.js'
 
 let win = window as any as WindowStub
@@ -294,6 +294,13 @@ export function tongueGameTick(args: {
   }
 
   let rice = state.rice
+
+  // check if the rice is out of range
+  if (rice && isRiceOutOfRange({ rice, middle, actionContext })) {
+    rice = null
+    state.rice = null
+  }
+
   if (!tongue) {
     if (rice) {
       drawRice(rice)
@@ -351,6 +358,26 @@ export function tongueGameTick(args: {
   }
 
   drawMouth()
+}
+
+function isRiceOutOfRange(args: {
+  rice: NonNullable<TongueGameState['rice']>
+  middle: NormalizedLandmark
+  actionContext: ActionContext
+}) {
+  let { rice, middle, actionContext } = args
+
+  let mouth_region = actionContext.tongueLandmark.mouth_region!
+
+  let x = middle.x + rice.dx
+  let y = middle.y + rice.dy
+
+  return (
+    x < mouth_region.left ||
+    x > mouth_region.right ||
+    y < mouth_region.top ||
+    y > mouth_region.bottom
+  )
 }
 
 function calcDistance2D(a: NormalizedLandmark, b: { x: number; y: number }) {
