@@ -40,6 +40,7 @@ import {
   calcStandardScore,
   formatActionDesc,
   formatActionName,
+  getActionDurationSeconds,
   getActionScoreRange,
   isTongueAction,
   reverseStandardScore,
@@ -1545,7 +1546,14 @@ function Main(
                     ) : null}
                     {role === 'clinician' ? (
                       <p class="action--desc">
-                        {formatActionDesc(type, action, context)}
+                        {formatActionDesc({
+                          action,
+                          duration_seconds: getActionDurationSeconds({
+                            action,
+                            type,
+                          }),
+                          context,
+                        })}
                       </p>
                     ) : null}
                     {role === 'clinician' && type === 'diagnose' ? (

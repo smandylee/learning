@@ -32,6 +32,7 @@ import { EarlyTerminate, MessageException } from '../../exception.js'
 import { MINUTE, SECOND } from '@beenotung/tslib/time.js'
 import {
   formatActionDesc,
+  getActionDurationSeconds,
   getActionScoreRange,
   reverseStandardScore,
 } from '../format/action.js'
@@ -304,13 +305,6 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
 
-  let duration_seconds = type === 'diagnose' ? 10 : 5
-  // TODO confirm the duration
-  duration_seconds = 10
-  if (dev) {
-    duration_seconds = 60 * 5
-  }
-
   if (type !== 'diagnose' && type !== 'training') {
     if (patient_id) {
       return (
@@ -382,6 +376,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let train_plan = getTrainingPlan({
     patient_id,
     action_id,
+  })
+
+  let duration_seconds = getActionDurationSeconds({
+    action,
+    type,
   })
 
   let targetScore = train_plan
@@ -717,7 +716,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             margin-bottom: 0.5rem;
           "
         >
-          {formatActionDesc(type, action, context)}
+          {formatActionDesc({ action, duration_seconds, context })}
         </p>
 
         <div

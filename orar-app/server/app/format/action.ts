@@ -1,7 +1,23 @@
 import { Action, ActionPerform } from '../../../db/proxy.js'
+import { env } from '../../env.js'
 import { Locale } from '../components/locale.js'
 import { DynamicContext } from '../context.js'
 import { DetectionType } from '../pages/detection.js'
+
+let dev = env.NODE_ENV == 'development'
+
+export function getActionDurationSeconds(args: {
+  type: DetectionType
+  action: Action
+}) {
+  let { action, type } = args
+  // TODO confirm the duration
+  let duration_seconds = type === 'diagnose' ? 10 : 5
+  if (dev) {
+    duration_seconds = 60 * 5
+  }
+  return duration_seconds
+}
 
 export function formatActionName(action: Action, context: DynamicContext) {
   return Locale(
@@ -14,11 +30,12 @@ export function formatActionName(action: Action, context: DynamicContext) {
   )
 }
 
-export function formatActionDesc(
-  type: DetectionType,
-  action: Action,
-  context: DynamicContext,
-) {
+export function formatActionDesc(args: {
+  action: Action
+  duration_seconds: number
+  context: DynamicContext
+}) {
+  let { action, duration_seconds, context } = args
   let desc = Locale(
     {
       en: action.desc_en!,
@@ -27,7 +44,7 @@ export function formatActionDesc(
     },
     context,
   )
-  let duration = type === 'diagnose' ? 10 : 5
+  let duration = duration_seconds.toFixed(0)
   return desc.replace('[n]', duration.toString())
 }
 
