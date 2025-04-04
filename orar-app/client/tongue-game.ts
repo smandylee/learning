@@ -274,10 +274,21 @@ export function tongueGameTick(args: {
       return
     }
     let { bufferCanvas, zoomCanvas, zoomContext } = args
+
+    // overlap the live camera
+    zoomCanvas.style.left = '0px'
+    zoomCanvas.style.width = '100%'
+    zoomCanvas.style.height = videoRect.height + 'px'
+
     let width = mouth_region.right - mouth_region.left
     let height = mouth_region.bottom - mouth_region.top
     zoomCanvas.width = width
     zoomCanvas.height = height
+
+    // fill the background with black, in case part of mouth is out of screen
+    zoomContext.fillStyle = 'black'
+    zoomContext.fillRect(0, 0, width, height)
+
     zoomContext.drawImage(
       bufferCanvas,
       mouth_region.left,
