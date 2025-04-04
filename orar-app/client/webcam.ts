@@ -460,7 +460,7 @@ function stopWebcam() {
 function resetWebcam(args: StartWebcamArgs) {
   stopWebcam()
 
-  let { status, canvas } = args
+  let { status, canvas, zoomCanvas } = args
 
   // increment camera round, to stop previous round
   let current_round = win.camera_round || 0
@@ -481,13 +481,15 @@ function resetWebcam(args: StartWebcamArgs) {
   cleanupToothbrushGame()
 
   let context = canvas.getContext('2d')
-  if (!context) {
+  let zoomContext = zoomCanvas.getContext('2d')
+  if (!context || !zoomContext) {
     status.textContent = args.words.no_canvas
     return
   }
   context.clearRect(0, 0, canvas.width, canvas.height)
+  zoomContext.clearRect(0, 0, zoomCanvas.width, zoomCanvas.height)
 
-  return { current_round, context }
+  return { current_round, context, zoomContext }
 }
 
 async function loadModels(args: StartWebcamArgs) {
@@ -530,7 +532,7 @@ async function startWebcam(args: StartWebcamArgs) {
   if (!webcam) {
     return
   }
-  let { current_round, context } = webcam
+  let { current_round, context, zoomContext } = webcam
   let { status, facingMode, video } = args
 
   let models = await loadModels(args)
@@ -611,6 +613,7 @@ async function startWebcam(args: StartWebcamArgs) {
   safeLoopWebcam({
     current_round,
     context,
+    zoomContext,
     ...models,
     ...args,
   })
@@ -623,6 +626,7 @@ export type StartWebcamArgs = {
   facingMode: 'user' | 'environment'
   video: HTMLVideoElement
   canvas: HTMLCanvasElement
+  zoomCanvas: HTMLCanvasElement
   scoreMaxSpan: HTMLElement
   scoreBarIndex: HTMLElement
   scoreSpan: HTMLElement
@@ -667,6 +671,7 @@ export type StartWebcamArgs = {
 type LoopWebcamArgs = StartWebcamArgs & {
   current_round: number
   context: CanvasRenderingContext2D
+  zoomContext: CanvasRenderingContext2D
   tongueModel: tf.GraphModel | null
   jawModel: tf.GraphModel | null
   faceLandmarker: FaceLandmarker
@@ -689,7 +694,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
     status,
     video,
     canvas,
+    zoomCanvas,
     context,
+    zoomContext,
     tongueModel,
     jawModel,
     faceLandmarker,
@@ -723,14 +730,17 @@ async function loopWebcam(args: LoopWebcamArgs) {
     let adjustedHeight = video.videoHeight / widthRatio
     video.style.height = `${adjustedHeight}px`
     canvas.style.height = `${adjustedHeight}px`
+    zoomCanvas.style.height = `${adjustedHeight}px`
   } else if (heightRatio > widthRatio) {
     // screen is not tall enough
     let adjustedWidth = video.videoWidth / heightRatio
     video.style.width = `${adjustedWidth}px`
     canvas.style.width = `${adjustedWidth}px`
+    zoomCanvas.style.width = `${adjustedWidth}px`
   }
   videoRect = video.getBoundingClientRect()
   canvas.style.left = videoRect.left + 'px'
+  zoomCanvas.style.left = videoRect.left + 'px'
 
   if (args.tongueModel) {
     tongueGameInit(videoRect)
@@ -1137,6 +1147,9 @@ async function loopWebcam(args: LoopWebcamArgs) {
             videoRect,
             canvas: args.canvas,
             context: args.context,
+            bufferCanvas: buffer_canvas,
+            zoomCanvas: args.zoomCanvas,
+            zoomContext: args.zoomContext,
           })
           break
         }

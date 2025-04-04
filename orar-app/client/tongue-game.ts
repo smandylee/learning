@@ -212,6 +212,10 @@ export function tongueGameTick(args: {
   canvas: HTMLCanvasElement
   context: CanvasRenderingContext2D
   targetScore: number
+  /* for zooming in the mouth region */
+  bufferCanvas: HTMLCanvasElement
+  zoomCanvas: HTMLCanvasElement
+  zoomContext: CanvasRenderingContext2D
 }) {
   let { action_name, videoRect, canvas, context, actionContext } = args
 
@@ -219,6 +223,7 @@ export function tongueGameTick(args: {
 
   let { faceLandmarks } = actionContext
   let tongue = actionContext.tongueLandmark.tongue_tip
+  let mouth_region = actionContext.tongueLandmark.mouth_region!
 
   let { middle } = calcMouthPoint(action_name, faceLandmarks)
 
@@ -233,6 +238,59 @@ export function tongueGameTick(args: {
     rice.image.style.left = rice_x * scale + 'px'
     rice.image.style.top = rice_y * scale + 'px'
     rice.image.style.opacity = '1'
+
+    // copy to canvas for zooming
+    let unit_size = calcDistance(
+      faceLandmarks[Index.philtrum_middle],
+      faceLandmarks[Index.upper_lip_top_middle],
+    )
+    let rice_width = unit_size * 3.0
+    let rice_height =
+      (rice_width / rice.image.naturalWidth) * rice.image.naturalHeight
+    let rice_left = rice_x - rice_width / 2
+    let rice_top = rice_y - rice_height / 2
+    context.drawImage(
+      rice.image,
+      0,
+      0,
+      rice.image.naturalWidth,
+      rice.image.naturalHeight,
+      rice_left,
+      rice_top,
+      rice_width,
+      rice_height,
+    )
+  }
+
+  // copy from canvas to zoomCanvas, focus on the mouth region
+  function drawMouth() {
+    let { bufferCanvas, zoomCanvas, zoomContext } = args
+    let width = mouth_region.right - mouth_region.left
+    let height = mouth_region.bottom - mouth_region.top
+    zoomCanvas.width = width
+    zoomCanvas.height = height
+    zoomContext.drawImage(
+      bufferCanvas,
+      mouth_region.left,
+      mouth_region.top,
+      width,
+      height,
+      0,
+      0,
+      width,
+      height,
+    )
+    zoomContext.drawImage(
+      canvas,
+      mouth_region.left,
+      mouth_region.top,
+      width,
+      height,
+      0,
+      0,
+      width,
+      height,
+    )
   }
 
   let rice = state.rice
@@ -242,6 +300,7 @@ export function tongueGameTick(args: {
       // state.rice.image.style.opacity = '0'
       // state.rice = null
     }
+    drawMouth()
     return
   }
 
@@ -290,6 +349,8 @@ export function tongueGameTick(args: {
     hitTarget()
     state.rice = null
   }
+
+  drawMouth()
 }
 
 function calcDistance2D(a: NormalizedLandmark, b: { x: number; y: number }) {
