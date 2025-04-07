@@ -992,5 +992,14 @@ tasks.push({
   ],
 })
 
+tasks.push({
+  name: 'Database Schema Update',
+  steps: [
+    { name: 'support general public' },
+    { name: 'support multi-version diagnosis', desc: 'instead of currently only one final version' },
+    { name: 'support multi-version training plan' },
+  ],
+})
+
 async function main() {}
 main().catch(e => console.error(e))
