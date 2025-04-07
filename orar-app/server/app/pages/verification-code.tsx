@@ -21,7 +21,7 @@ import { Node } from '../jsx/types.js'
 import { renderError, showError } from '../components/error.js'
 import { debugLog } from '../../debug.js'
 import { count, filter, find } from 'better-sqlite3-proxy'
-import { getAuthUser, writeUserIdToCookie } from '../auth/user.js'
+import { getAuthRows, writeAuthIdsToCookie } from '../auth/user.js'
 import { env } from '../../env.js'
 import { randomUUID } from 'crypto'
 import { sendSMS } from '../../sms.js'
@@ -102,7 +102,8 @@ async function requestVerification(
       }
     }
 
-    let authUser = getAuthUser(context)
+    let auth = getAuthRows(context)
+    let authUser = auth.user
     if (email) {
       mode = 'email'
       if (authUser && authUser.email != email) {
@@ -702,7 +703,11 @@ async function checkEmailVerificationCode(
             : 'Verification code not matched.',
       )
     }
-    writeUserIdToCookie(res, user_id)
+    // TODO resolve the clinician_id somehow, from DB or url
+    writeAuthIdsToCookie(res, {
+      user_id,
+      clinician_id: null,
+    })
     return {
       title: apiEndpointTitle,
       description:
@@ -754,7 +759,11 @@ async function checkSMSVerificationCode(
             : 'Verification code not matched.',
       )
     }
-    writeUserIdToCookie(res, user_id)
+    // TODO resolve the clinician_id somehow, from DB or url
+    writeAuthIdsToCookie(res, {
+      user_id,
+      clinician_id: null,
+    })
     return {
       title: apiEndpointTitle,
       description:

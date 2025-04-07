@@ -992,5 +992,32 @@ tasks.push({
   ],
 })
 
+tasks.push({
+  name: 'Database Schema Update',
+  steps: [
+    { name: 'support general public' },
+    { name: 'support multi-version diagnosis', desc: 'instead of currently only one final version' },
+    { name: 'support multi-version training plan' },
+  ],
+})
+
+tasks.push({
+  name: 'soft launch prepare',
+  steps: [
+    { name: 'skip vital sign modal' },
+    { name: 'hide vital sign from profile page' },
+    { name: 'general public each day do 10 times' },
+    { name: 'make demo video recording phone playing game' },
+    { name: 'hide diagnosis report from both general public and patient', desc: 'in profile page' },
+    { name: 'in profile page, show general public / service user' },
+    { name: 'take less sample to avoid app crash' },
+  ],
+})
+
+tasks.push({
+  name: 'facial asymmetry',
+  desc: 'for doctor review',
+})
+
 async function main() {}
 main().catch(e => console.error(e))

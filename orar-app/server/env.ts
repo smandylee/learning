@@ -1,4 +1,6 @@
+import { randomUUID } from 'crypto'
 import { config as loadEnv } from 'dotenv'
+import { appendFileSync } from 'fs'
 import { populateEnv } from 'populate-env'
 import { cwd } from 'process'
 
@@ -19,6 +21,7 @@ export let env = {
   SMS_ACCOUNT_KEY: '',
   SMS_API_KEY: '',
   ORIGIN: '',
+  ADMIN_PASSWORD: '',
 }
 applyDefaultEnv()
 
@@ -31,6 +34,10 @@ function applyDefaultEnv() {
   env.SMS_ACCOUNT_KEY ||= process.env.SMS_ACCOUNT_KEY || 'skip'
   env.SMS_API_KEY ||= process.env.SMS_API_KEY || 'skip'
   env.ORIGIN ||= process.env.ORIGIN || 'http://localhost:' + PORT
+  if (!process.env.ADMIN_PASSWORD) {
+    env.ADMIN_PASSWORD = randomUUID()
+    appendFileSync('.env', '\n' + `ADMIN_PASSWORD=${env.ADMIN_PASSWORD}` + '\n')
+  }
 }
 
 populateEnv(env, { mode: 'halt' })

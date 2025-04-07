@@ -47,3 +47,4 @@ data/report
 
 # server backup
 remote
+public/qr/

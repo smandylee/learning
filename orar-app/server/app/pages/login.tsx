@@ -15,7 +15,7 @@ import { proxy } from '../../../db/proxy.js'
 import { find } from 'better-sqlite3-proxy'
 import { comparePassword } from '../../hash.js'
 import { UserMessageInGuestView } from './profile.js'
-import { getAuthUserId, writeUserIdToCookie } from '../auth/user.js'
+import { getAuthIds, writeAuthIdsToCookie } from '../auth/user.js'
 import Style from '../components/style.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { wsStatus } from '../components/ws-status.js'
@@ -47,7 +47,8 @@ let LoginPage = (
 )
 
 function Main(_attrs: {}, context: Context) {
-  let user_id = getAuthUserId(context)
+  let ids = getAuthIds(context)
+  let user_id = ids.user_id
   return user_id ? <UserMessageInGuestView user_id={user_id} /> : guestView
 }
 
@@ -194,7 +195,11 @@ async function submit(context: ExpressContext) {
       )
     }
 
-    writeUserIdToCookie(context.res, user.id)
+    // TODO resolve clinician_id from DB or url
+    writeAuthIdsToCookie(context.res, {
+      user_id: user.id,
+      clinician_id: null,
+    })
 
     return <Redirect href="/login?code=ok" />
   } catch (error) {

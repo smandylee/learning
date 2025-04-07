@@ -13,7 +13,7 @@ import { IonBackButton } from '../components/ion-back-button.js'
 import { object, string } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { renderError } from '../components/error.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthRows } from '../auth/user.js'
 import { IonButton } from '../components/ion-button.js'
 
 let pageTitle = 'Booking Details'
@@ -159,7 +159,8 @@ let items = [
 ]
 
 function Main(attrs: {}, context: Context) {
-  let user = getAuthUser(context)
+  let auth = getAuthRows(context)
+  let user = auth.user
   return (
     <>
       <ion-list>
@@ -245,8 +246,8 @@ let addPage = (
 )
 
 function AddPage(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
-  if (!user) return <Redirect href="/login" />
+  let auth = getAuthRows(context)
+  if (!auth.user) return <Redirect href="/login" />
   return addPage
 }
 
@@ -257,8 +258,8 @@ let submitParser = object({
 
 function Submit(attrs: {}, context: DynamicContext) {
   try {
-    let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to submit ' + pageTitle
+    let auth = getAuthRows(context)
+    if (!auth.user) throw 'You must be logged in to submit ' + pageTitle
     let body = getContextFormBody(context)
     let input = submitParser.parse(body)
     let id = items.push({

@@ -118,10 +118,10 @@ export type Clinician = {
   organization_name: null | string
 }
 
-export type Patient = {
+export type ServiceUser = {
   id?: null | number
+  user_id: number
   user?: User
-  code: null | string
   birthday_year: null | number
   birthday_month: null | number
   birthday_day: null | number
@@ -129,12 +129,13 @@ export type Patient = {
   address?: Address
   clinician_id: null | number
   clinician?: Clinician
+  code: null | string
 }
 
 export type DiagnosisReport = {
   id?: null | number
-  patient_id: number
-  patient?: Patient
+  service_user_id: number
+  service_user?: ServiceUser
   diagnosis_time: number
   tongue_strength_score: null | number
   tongue_rom_score: null | number
@@ -150,8 +151,8 @@ export type DiagnosisReport = {
 
 export type Relative = {
   id?: null | number
-  patient_id: number
-  patient?: Patient
+  service_user_id: number
+  service_user?: ServiceUser
   relationship: null | string
   nickname: null | string
   fullname: null | string
@@ -180,8 +181,8 @@ export type ActionPerform = {
   id?: null | number
   action_id: number
   action?: Action
-  patient_id: number
-  patient?: Patient
+  service_user_id: number
+  service_user?: ServiceUser
   is_diagnosis: null | boolean
   is_training: null | boolean
   submit_time: number
@@ -205,8 +206,8 @@ export type DiagnosisReportAction = {
 
 export type TrainingPlan = {
   id?: null | number
-  patient_id: number
-  patient?: Patient
+  service_user_id: number
+  service_user?: ServiceUser
   action_id: number
   action?: Action
   days_per_week: number
@@ -216,8 +217,8 @@ export type TrainingPlan = {
 
 export type VitalSigns = {
   id?: null | number
-  patient_id: number
-  patient?: Patient
+  service_user_id: number
+  service_user?: ServiceUser
   start_blood_oxygen: null | number
   start_heart_rate: null | number
   end_blood_oxygen: null | number
@@ -240,7 +241,7 @@ export type DBProxy = {
   verification_code: VerificationCode[]
   address: Address[]
   clinician: Clinician[]
-  patient: Patient[]
+  service_user: ServiceUser[]
   diagnosis_report: DiagnosisReport[]
   relative: Relative[]
   action: Action[]
@@ -285,25 +286,25 @@ export let proxy = proxySchema<DBProxy>({
       ['user', { field: 'id', table: 'user' }],
       ['address', { field: 'address_id', table: 'address' }],
     ],
-    patient: [
+    service_user: [
       /* foreign references */
-      ['user', { field: 'id', table: 'user' }],
+      ['user', { field: 'user_id', table: 'user' }],
       ['address', { field: 'address_id', table: 'address' }],
       ['clinician', { field: 'clinician_id', table: 'clinician' }],
     ],
     diagnosis_report: [
       /* foreign references */
-      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['service_user', { field: 'service_user_id', table: 'service_user' }],
     ],
     relative: [
       /* foreign references */
-      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['service_user', { field: 'service_user_id', table: 'service_user' }],
     ],
     action: [],
     action_perform: [
       /* foreign references */
       ['action', { field: 'action_id', table: 'action' }],
-      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['service_user', { field: 'service_user_id', table: 'service_user' }],
     ],
     diagnosis_report_action: [
       /* foreign references */
@@ -312,12 +313,12 @@ export let proxy = proxySchema<DBProxy>({
     ],
     training_plan: [
       /* foreign references */
-      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['service_user', { field: 'service_user_id', table: 'service_user' }],
       ['action', { field: 'action_id', table: 'action' }],
     ],
     vital_signs: [
       /* foreign references */
-      ['patient', { field: 'patient_id', table: 'patient' }],
+      ['service_user', { field: 'service_user_id', table: 'service_user' }],
     ],
   },
 })

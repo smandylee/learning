@@ -16,7 +16,7 @@ import { email, object, string, values } from 'cast.ts'
 import { Link, Redirect } from '../components/router.js'
 import { Locale, Title } from '../components/locale.js'
 import { renderError } from '../components/error.js'
-import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { getAuthIds, getAuthRows, getAuthUserRole } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { proxy } from '../../../db/proxy.js'
@@ -363,7 +363,7 @@ let page = (
     </ion-content>
     <ion-footer>
       {appIonTabBar}
-      {selectIonTab('patients')}
+      {selectIonTab('service_users')}
     </ion-footer>
     {fitIonFooter}
     {script}
@@ -376,9 +376,8 @@ let items = [
 ]
 
 function Main(attrs: {}, context: Context) {
-  let user = getAuthUser(context)
-  let role = getAuthUserRole(context)
-  if (role !== 'clinician') {
+  let auth = getAuthRows(context)
+  if (!auth.clinician) {
     return (
       <p class="error">
         {
@@ -391,17 +390,16 @@ function Main(attrs: {}, context: Context) {
       </p>
     )
   }
-  let clinician_id = user!.id!
-  let patients = filter(proxy.patient, { clinician_id })
+  let clinician_id = auth.clinician.id!
+  let service_users = filter(proxy.service_user, { clinician_id })
   return (
     <>
       <ion-list>
-        {mapArray(patients, patient => {
-          let user = patient.user!
-          let gender = user.gender
+        {mapArray(service_users, service_user => {
+          let user = service_user.user!
           return (
             <ion-item
-              href={profileUrl({ id: patient.id! })}
+              href={profileUrl({ service_user: service_user.id! })}
               onclick="emitHref(event)"
             >
               <div>
@@ -413,7 +411,7 @@ function Main(attrs: {}, context: Context) {
                       zh_cn="服务使用者"
                     />
                   }{' '}
-                  • {patient.code}
+                  • {service_user.code}
                 </div>
                 <b>{getUserNickname(user, context)}</b>
                 {user.fullname ? ` (${user.fullname})` : ''}
@@ -682,8 +680,8 @@ function AddPageContent(attrs: {}, context: Context) {
 }
 
 function AddPage(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
-  if (!user) return <Redirect href="/login" />
+  let auth = getAuthRows(context)
+  if (!auth.user) return <Redirect href="/login" />
   return <AddPageContent />
 }
 
@@ -703,16 +701,17 @@ let submitParser = object({
 
 function Submit(attrs: {}, context: DynamicContext) {
   try {
-    let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to submit service user'
     let role = getAuthUserRole(context)
+    if (role == 'guest') throw 'You must be logged in to submit service user'
     if (role !== 'clinician')
       throw 'You must be a clinician to submit service user'
-    let clinician_id = user!.id!
+    let ids = getAuthIds(context)
+
+    let clinician_id = ids.clinician_id!
     let body = getContextFormBody(context)
     let input = submitParser.parse(body)
 
-    let patient_id = proxy.user.push({
+    let user_id = proxy.user.push({
       username: input.username,
       email: input.email,
       tel: input.tel,
@@ -725,16 +724,19 @@ function Submit(attrs: {}, context: DynamicContext) {
       is_muted: null,
     })
     /* TODO handle date of birth input by clinician */
-    proxy.patient[patient_id] = {
-      code: genNextPatientCode(), // 自动生成不重复的code
+    let service_user_id = proxy.service_user.push({
+      user_id,
+      code: genNextServiceUserCode({ clinician_id }), // 自动生成不重复的code
       birthday_year: null,
       birthday_month: null,
       birthday_day: null,
       clinician_id,
       address_id: null,
-    }
+    })
     /* TODO highlight the patient in list */
-    return <Redirect href={`/patient-list/result?id=${patient_id}`} />
+    return (
+      <Redirect href={`/patient-list/result?service_user=${service_user_id}`} />
+    )
   } catch (error) {
     throwIfInAPI(error, '#add-message', context)
     return (
@@ -748,17 +750,19 @@ function Submit(attrs: {}, context: DynamicContext) {
   }
 }
 
-// TODO replace the code based auth with email/sms auth.
+// TODO handle non-number cases
 let select_max_code = db
-  .prepare<void[], number>(
+  .prepare<{ clinician_id: number }, number>(
     /* add zero to cast the result as number */
     /* sql */ `
-select max(code) + 0 from patient
+select ifnull(max(code), 0)
+from service_user
+where clinician_id = :clinician_id
 `,
   )
   .pluck()
-function genNextPatientCode(): string {
-  let code = select_max_code.get() || 0
+function genNextServiceUserCode(args: { clinician_id: number }): string {
+  let code = select_max_code.get(args) || 0
   return (code + 1).toString().padStart(3, '0')
 }
 
@@ -813,16 +817,17 @@ function SubmitResult(attrs: {}, context: DynamicContext) {
   )
 }
 
+// TODO validate data in typescript
 // 导入服務使用者数据的API端点
 function ImportPatients(attrs: {}, context: DynamicContext) {
   try {
-    let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to import service users'
     let role = getAuthUserRole(context)
+    if (role == 'guest') throw 'You must be logged in to import service users'
     if (role !== 'clinician')
       throw 'You must be a clinician to import service users'
 
-    let clinician_id = user!.id!
+    let ids = getAuthIds(context)
+    let clinician_id = ids.clinician_id!
     let body = getContextFormBody(context) as any
 
     if (!body.patients || !Array.isArray(body.patients)) {
@@ -847,8 +852,9 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
       // 检查code是否已存在
       if (patientData.code && patientData.code.trim()) {
         // 查找是否有相同code的服務使用者
-        const existingPatients = filter(proxy.patient, {
+        const existingPatients = filter(proxy.service_user, {
           code: patientData.code.trim(),
+          clinician_id,
         })
         if (existingPatients && existingPatients.length > 0) {
           warnings.push(
@@ -929,7 +935,7 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
 
       try {
         // 创建用户记录
-        let patient_id = proxy.user.push({
+        let user_id = proxy.user.push({
           username: username,
           email: null,
           tel: null,
@@ -942,22 +948,23 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           is_muted: null,
         })
 
+        let code =
+          patientData.code?.trim() || genNextServiceUserCode({ clinician_id })
+
         // 创建服務使用者记录
-        proxy.patient[patient_id] = {
-          code:
-            patientData.code && patientData.code.trim()
-              ? patientData.code.trim()
-              : genNextPatientCode(), // 使用CSV中的code或自动生成
+        let service_user_id = proxy.service_user.push({
+          user_id,
+          code,
           birthday_year,
           birthday_month,
           birthday_day,
           clinician_id,
           address_id: null,
-        }
+        })
 
         // 记录成功导入的服務使用者信息
         successfulImports.push({
-          code: proxy.patient[patient_id].code,
+          code,
           nickname: nickname,
         })
 
@@ -987,17 +994,17 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
 // 导出服務使用者数据的API端点
 function ExportPatients(attrs: {}, context: DynamicContext) {
   try {
-    let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to export service users'
     let role = getAuthUserRole(context)
+    if (role == 'guest') throw 'You must be logged in to export service users'
     if (role !== 'clinician')
       throw 'You must be a clinician to export service users'
 
-    let clinician_id = user!.id!
-    let patients = filter(proxy.patient, { clinician_id })
+    let ids = getAuthIds(context)
+    let clinician_id = ids.clinician_id!
+    let service_users = filter(proxy.service_user, { clinician_id })
     let errors = [] // 收集所有错误
 
-    if (!patients || patients.length === 0) {
+    if (service_users.length === 0) {
       errors.push('没有找到可导出的服務使用者数据')
       return {
         success: false,
@@ -1006,28 +1013,29 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
       }
     }
 
-    let patientData = patients.map(patient => {
-      let user = patient.user!
+    let service_users_data = service_users.map(service_user => {
+      let user = service_user.user!
 
+      // TODO calculate with year, month, day
       // 计算年龄
       let age = ''
-      if (patient.birthday_year) {
+      if (service_user.birthday_year) {
         let currentYear = new Date().getFullYear()
-        age = String(currentYear - patient.birthday_year)
+        age = String(currentYear - service_user.birthday_year)
       }
 
       return {
-        code: patient.code,
+        code: service_user.code,
         nickname: user.nickname,
         gender: user.gender || '',
-        birthday_year: patient.birthday_year
-          ? String(patient.birthday_year)
+        birthday_year: service_user.birthday_year
+          ? String(service_user.birthday_year)
           : '',
-        birthday_month: patient.birthday_month
-          ? String(patient.birthday_month).padStart(2, '0')
+        birthday_month: service_user.birthday_month
+          ? String(service_user.birthday_month).padStart(2, '0')
           : '',
-        birthday_day: patient.birthday_day
-          ? String(patient.birthday_day).padStart(2, '0')
+        birthday_day: service_user.birthday_day
+          ? String(service_user.birthday_day).padStart(2, '0')
           : '',
         age,
       }
@@ -1035,7 +1043,7 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
 
     return {
       success: true,
-      patients: patientData,
+      patients: service_users_data,
     }
   } catch (error) {
     console.error('Export error:', error)
@@ -1047,6 +1055,7 @@ function ExportPatients(attrs: {}, context: DynamicContext) {
   }
 }
 
+// TODO rename it to service-users
 let routes = {
   '/patient-list': {
     title: (
@@ -1101,19 +1110,19 @@ let routes = {
 
 // 添加Express路由处理POST请求
 function attachRoutes(app: Router) {
+  // TODO rename it to service-users
   // 处理导入服務使用者数据的POST请求
   app.post('/api/import-patients', async (req, res, next) => {
     try {
       let context = toExpressContext(req, res, next)
-      let user = getAuthUser(context)
-      if (!user) {
+      let role = getAuthUserRole(context)
+      if (role == 'guest') {
         return res.status(401).json({
           success: false,
           error: 'You must be logged in to import service users',
         })
       }
 
-      let role = getAuthUserRole(context)
       if (role !== 'clinician') {
         return res.status(403).json({
           success: false,
@@ -1121,7 +1130,8 @@ function attachRoutes(app: Router) {
         })
       }
 
-      let clinician_id = user.id!
+      let ids = getAuthIds(context)
+      let clinician_id = ids.clinician_id!
       let body = req.body
 
       if (!body.patients || !Array.isArray(body.patients)) {
@@ -1146,8 +1156,9 @@ function attachRoutes(app: Router) {
         // 检查code是否已存在
         if (patientData.code && patientData.code.trim()) {
           // 查找是否有相同code的服務使用者
-          const existingPatients = filter(proxy.patient, {
+          const existingPatients = filter(proxy.service_user, {
             code: patientData.code.trim(),
+            clinician_id,
           })
           if (existingPatients && existingPatients.length > 0) {
             warnings.push(
@@ -1232,7 +1243,7 @@ function attachRoutes(app: Router) {
 
         try {
           // 创建用户记录
-          let patient_id = proxy.user.push({
+          let user_id = proxy.user.push({
             username: username,
             email: null,
             tel: null,
@@ -1245,22 +1256,24 @@ function attachRoutes(app: Router) {
             is_muted: null,
           })
 
+          // 使用CSV中的code或自动生成
+          let code =
+            patientData.code?.trim() || genNextServiceUserCode({ clinician_id })
+
           // 创建服務使用者记录
-          proxy.patient[patient_id] = {
-            code:
-              patientData.code && patientData.code.trim()
-                ? patientData.code.trim()
-                : genNextPatientCode(), // 使用CSV中的code或自动生成
+          let service_user_id = proxy.service_user.push({
+            user_id,
+            code,
             birthday_year,
             birthday_month,
             birthday_day,
             clinician_id,
             address_id: null,
-          }
+          })
 
           // 记录成功导入的服務使用者信息
           successfulImports.push({
-            code: proxy.patient[patient_id].code,
+            code,
             nickname: nickname,
           })
 
@@ -1291,8 +1304,8 @@ function attachRoutes(app: Router) {
   app.post('/api/export-patients', (req, res, next) => {
     try {
       let context = toExpressContext(req, res, next)
-      let user = getAuthUser(context)
-      if (!user) {
+      let auth = getAuthRows(context)
+      if (!auth.user) {
         return res.status(401).json({
           success: false,
           error: 'You must be logged in to export service users',
@@ -1300,8 +1313,7 @@ function attachRoutes(app: Router) {
         })
       }
 
-      let role = getAuthUserRole(context)
-      if (role !== 'clinician') {
+      if (!auth.clinician) {
         return res.status(403).json({
           success: false,
           error: 'You must be a clinician to export service users',
@@ -1309,11 +1321,11 @@ function attachRoutes(app: Router) {
         })
       }
 
-      let clinician_id = user.id!
-      let patients = filter(proxy.patient, { clinician_id })
+      let clinician_id = auth.clinician.id!
+      let service_users = filter(proxy.service_user, { clinician_id })
       let errors = [] // 收集所有错误
 
-      if (!patients || patients.length === 0) {
+      if (!service_users || service_users.length === 0) {
         errors.push('没有找到可导出的服務使用者数据')
         return res.status(404).json({
           success: false,
@@ -1322,28 +1334,28 @@ function attachRoutes(app: Router) {
         })
       }
 
-      let patientData = patients.map(patient => {
-        let user = patient.user!
+      let patientData = service_users.map(service_user => {
+        let user = service_user.user!
 
         // 计算年龄
         let age = ''
-        if (patient.birthday_year) {
+        if (service_user.birthday_year) {
           let currentYear = new Date().getFullYear()
-          age = String(currentYear - patient.birthday_year)
+          age = String(currentYear - service_user.birthday_year)
         }
 
         return {
-          code: patient.code,
+          code: service_user.code,
           nickname: user.nickname,
           gender: user.gender || '',
-          birthday_year: patient.birthday_year
-            ? String(patient.birthday_year)
+          birthday_year: service_user.birthday_year
+            ? String(service_user.birthday_year)
             : '',
-          birthday_month: patient.birthday_month
-            ? String(patient.birthday_month).padStart(2, '0')
+          birthday_month: service_user.birthday_month
+            ? String(service_user.birthday_month).padStart(2, '0')
             : '',
-          birthday_day: patient.birthday_day
-            ? String(patient.birthday_day).padStart(2, '0')
+          birthday_day: service_user.birthday_day
+            ? String(service_user.birthday_day).padStart(2, '0')
             : '',
           age,
         }

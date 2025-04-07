@@ -6,14 +6,15 @@ import {
   ExpressContext,
   getContextFormBody,
   getContextSearchParams,
+  toExpressContext,
 } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { proxy, User } from '../../../db/proxy.js'
 import {
-  eraseUserIdFromCookie,
-  getAuthUser,
-  getAuthUserId,
+  getAuthRows,
+  eraseAuthIdsFromCookie,
+  getAuthIds,
 } from '../auth/user.js'
 import { Router } from 'express'
 import { createUploadForm } from '../upload.js'
@@ -65,7 +66,8 @@ let imagePlugin = loadClientPlugin({
 })
 
 let ProfilePage = (_attrs: {}, context: DynamicContext) => {
-  let user_id = getAuthUserId(context)
+  let auth = getAuthRows(context)
+  let user_id = auth.user?.id
 
   return (
     <div id="profile">
@@ -165,7 +167,7 @@ ${toastPlugin.script}
 }
 
 function Logout(_attrs: {}, context: ExpressContext) {
-  eraseUserIdFromCookie(context.res)
+  eraseAuthIdsFromCookie(context.res)
   return <Redirect href="/login" />
 }
 
@@ -187,13 +189,8 @@ export function UserMessageInGuestView(attrs: { user_id: number }) {
 function attachRoutes(app: Router) {
   app.post('/avatar', async (req, res, next) => {
     try {
-      let user_id = getAuthUserId({
-        type: 'express',
-        req,
-        res,
-        next,
-        url: req.url,
-      })
+      let context = toExpressContext(req, res, next)
+      let user_id = getAuthIds(context).user_id
       if (!user_id) throw 'not login'
 
       let user = proxy.user[user_id]
@@ -222,7 +219,8 @@ let changeUsernameParser = object({
 })
 
 function ChangeUsername(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
+  let auth = getAuthRows(context)
+  let user = auth.user
   if (!user) throw 'not login'
 
   let body = getContextFormBody(context)
@@ -267,7 +265,8 @@ let changeNicknameParser = object({
 })
 
 function ChangeNickname(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
+  let auth = getAuthRows(context)
+  let user = auth.user
   if (!user) throw 'not login'
 
   let body = getContextFormBody(context)

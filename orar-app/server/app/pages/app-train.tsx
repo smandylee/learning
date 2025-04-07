@@ -1,20 +1,15 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-import { title } from '../../config.js'
+import { config, title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context, DynamicContext } from '../context.js'
+import { DynamicContext } from '../context.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { Locale } from '../components/locale.js'
-import { BackToLink } from '../components/back-to-link.js'
-import {
-  actionListUrl,
-  countAllActionPerform,
-  get_date_start_time,
-} from './action-list.js'
-import { getAuthUser, getAuthUserRole } from '../auth/user.js'
-import { proxy, User } from '../../../db/proxy.js'
+import { actionListUrl, countAllActionPerform } from './action-list.js'
+import { getAuthRows, getAuthUserRole } from '../auth/user.js'
+import { proxy, ServiceUser } from '../../../db/proxy.js'
 import { getTrainingPlan } from '../store/training.js'
 import { toRouteUrl } from '../../url.js'
 import { IonBackButton } from '../components/ion-back-button.js'
@@ -115,7 +110,7 @@ ion-card-subtitle {
 // 添加脚本处理生命体征数据录入和保存
 let vitalSignsScript = Script(/* js */ `
 function saveVitalSigns() {
-  let patientId = document.getElementById('vital-signs-form').dataset.patientId;
+  let serviceUserId = +document.getElementById('vital-signs-form').dataset.serviceUserId;
 
   let isValid = true
   let bloodOxygenValue = +bloodOxygenInput.value || null
@@ -159,7 +154,7 @@ function saveVitalSigns() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          patient_id: parseInt(patientId),
+          service_user_id: serviceUserId,
           blood_oxygen: null,
           heart_rate: null
         })
@@ -172,7 +167,7 @@ function saveVitalSigns() {
     }
     
     if (actionListUrl) {
-      window.location.href = actionListUrl;
+      goto(actionListUrl)
     }
     return;
   }
@@ -340,7 +335,7 @@ function saveVitalSigns() {
 
 function skipVitalSigns() {
   const modal = document.getElementById('vital-signs-modal');
-  const patientId = document.getElementById('vital-signs-form').dataset.patientId;
+  const serviceUserId = +document.getElementById('vital-signs-form').dataset.serviceUserId;
   
   // 在后台静默发送数据
   setTimeout(() => {
@@ -348,7 +343,7 @@ function skipVitalSigns() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        patient_id: parseInt(patientId),
+        service_user_id: serviceUserId,
         blood_oxygen: null,
         heart_rate: null
       })
@@ -370,13 +365,13 @@ function skipVitalSigns() {
 `)
 
 function TrainingPage(
-  attrs: { title: string; patient: User | null },
+  attrs: { title: string; service_user: ServiceUser | null },
   context: DynamicContext,
 ) {
-  let { title, patient } = attrs
+  let { title, service_user } = attrs
   let role = getAuthUserRole(context)
 
-  function render_status(user: User) {
+  function render_status(service_user: ServiceUser) {
     let done_action_count = 0
     let incomplete_action_count = 0
 
@@ -385,12 +380,12 @@ function TrainingPage(
     let planned_times_count = 0
 
     let actionPerforms = countAllActionPerform({
-      patient_id: user.id!,
+      service_user_id: service_user.id!,
       type: 'training',
     })
     for (let actionPerform of actionPerforms) {
       let train_plan = getTrainingPlan({
-        patient_id: user.id!,
+        service_user_id: service_user.id!,
         action_id: actionPerform.action_id,
       })
       let perform_count = actionPerform.daily_perform_count
@@ -415,7 +410,7 @@ function TrainingPage(
 
     const actionListUrlStr = actionListUrl({
       type: 'training',
-      patient: user.id!,
+      service_user: service_user.id!,
     })
 
     return (
@@ -462,12 +457,30 @@ function TrainingPage(
           </>
         )}
         <div class="ion-text-center">
+          <IonButton
+            url={actionListUrlStr}
+            size="large"
+            color="primary"
+            disabled={planned_times_count == 0}
+            hidden={!config.skip_vital_sign}
+          >
+            {done_times_count > 0 ? (
+              <Locale
+                en="Continue Training"
+                zh_hk="繼續訓練"
+                zh_cn="继续训练"
+              />
+            ) : (
+              <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
+            )}
+          </IonButton>
           <ion-button
             id="start-training-button"
             data-url={actionListUrlStr}
             size="large"
             color="primary"
             disabled={planned_times_count == 0}
+            hidden={config.skip_vital_sign}
           >
             {done_times_count > 0 ? (
               <Locale
@@ -494,7 +507,10 @@ function TrainingPage(
               </ion-toolbar>
             </ion-header>
             <ion-content class="ion-padding vital-signs-modal">
-              <form id="vital-signs-form" data-patient-id={user.id}>
+              <form
+                id="vital-signs-form"
+                data-service-user-id={service_user.id}
+              >
                 <p>
                   <Locale
                     en="Please enter your current vital signs (optional)"
@@ -554,7 +570,7 @@ function TrainingPage(
   }
 
   function main() {
-    if (!patient) {
+    if (!service_user) {
       return (
         <>
           <p class="error">
@@ -575,7 +591,7 @@ function TrainingPage(
         <h1>
           <Locale en="Today's Training" zh_hk="今日訓練" zh_cn="今日训练" />
         </h1>
-        <div style="font-size: 1.5rem">{render_status(patient)}</div>
+        <div style="font-size: 1.5rem">{render_status(service_user)}</div>
       </>
     )
   }
@@ -589,9 +605,9 @@ function TrainingPage(
           <ion-title role="heading" aria-level="1">
             {title}
           </ion-title>
-          {role === 'clinician' && patient ? (
+          {role === 'clinician' && service_user ? (
             <IonBackButton
-              href={profileUrl({ id: patient.id! })}
+              href={profileUrl({ service_user: service_user.id! })}
               color="light"
               backText={Locale(
                 {
@@ -651,11 +667,11 @@ function SaveVitalSignsApi(attrs: {}, context: DynamicContext) {
     data = {}
   }
 
-  const { patient_id, blood_oxygen, heart_rate } = data
+  const { service_user_id, blood_oxygen, heart_rate } = data
 
   // 保存生命体征数据
   saveVitalSigns({
-    patient_id,
+    service_user_id,
     blood_oxygen,
     heart_rate,
   })
@@ -673,13 +689,15 @@ let routes = {
         context,
       )
       let params = new URLSearchParams(context.routerMatch?.search)
-      let patient_id = +params.get('patient')!
-      let patient =
-        role === 'clinician' ? proxy.user[patient_id] : getAuthUser(context)
+      let service_user_id = +params.get('service_user')!
+      let service_user =
+        role === 'clinician'
+          ? proxy.service_user[service_user_id]
+          : getAuthRows(context).service_user
       return {
         title: title(t),
         description: 'training action list',
-        node: <TrainingPage title={t} patient={patient} />,
+        node: <TrainingPage title={t} service_user={service_user} />,
       }
     },
   },
@@ -691,7 +709,7 @@ let routes = {
   },
 } satisfies Routes
 
-export function trainProgressUrl(query: { patient: number }) {
+export function trainProgressUrl(query: { service_user: number }) {
   return toRouteUrl(routes, '/app/train', { query })
 }
 

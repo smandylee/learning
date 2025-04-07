@@ -8,8 +8,8 @@ import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Link, Redirect } from '../components/router.js'
 import {
-  eraseUserIdFromCookie,
-  getAuthUser,
+  eraseAuthIdsFromCookie,
+  getAuthRows,
   getAuthUserRole,
 } from '../auth/user.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -22,16 +22,19 @@ import { translateGender } from '../translate/gender.js'
 import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
 import { env } from '../../env.js'
-import { trainListUrl } from './train-list.js'
 import { diagnoseListUrl } from './diagnose-list.js'
 import { formatTelWithRegion } from '../components/tel.js'
 import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
 import { toRouteUrl } from '../../url.js'
-import { serviceUserListTitle } from '../components/wording.js'
+import {
+  noAccessToServiceUserMessage,
+  serviceUserListTitle,
+} from '../components/wording.js'
 import { canAccessServiceUser } from '../auth/access-control.js'
 import { LanguageRadioGroup } from '../components/language-radio-group.js'
+import { vitalSignHistoryUrl } from './vital-sign-history.js'
 
 let dev = env.MODE === 'dev'
 
@@ -108,47 +111,36 @@ function Footer(attrs: {}, context: DynamicContext) {
   )
 }
 
-function PatientProfile(
-  attrs: { patient_id: number },
+function ServiceUserProfile(
+  attrs: { service_user_id: number },
   context: DynamicContext,
 ) {
   let role = getAuthUserRole(context)
-  let { patient_id } = attrs
-  let patient = proxy.patient[patient_id]
-  if (!patient) {
+  let { service_user_id } = attrs
+  let service_user = proxy.service_user[service_user_id]
+  if (!service_user) {
     return (
       <div>
         <p class="error">
           <Locale
-            en={`Service User #${patient_id} is not found.`}
-            zh_hk={`找不到服務使用者 #${patient_id} 。`}
-            zh_cn={`找不到服务使用者 #${patient_id} 。`}
+            en={`Service User #${service_user_id} is not found.`}
+            zh_hk={`找不到服務使用者 #${service_user_id} 。`}
+            zh_cn={`找不到服务使用者 #${service_user_id} 。`}
           />
         </p>
         <BackToLink title={serviceUserListTitle} href="/patient-list" />
       </div>
     )
   }
-  if (!canAccessServiceUser({ patient_id }, context)) {
-    return (
-      <div>
-        <p class="error">
-          <Locale
-            en={`You are not allowed to access this service user.`}
-            zh_hk={`你無權限查看此服務使用者。`}
-            zh_cn={`你无权限查看此服务使用者。`}
-          />
-        </p>
-        <BackToLink title={serviceUserListTitle} href="/patient-list" />
-      </div>
-    )
+  if (!canAccessServiceUser({ service_user_id }, context)) {
+    return noAccessToServiceUserMessage
   }
-  let user = patient.user!
-  let relatives = filter(proxy.relative, { patient_id: patient.id! })
-  let address = proxy.address[patient.address_id!]
-  let reports = filter(proxy.diagnosis_report, { patient_id: patient.id! })
+  let user = service_user.user!
+  let relatives = filter(proxy.relative, { service_user_id })
+  let address = proxy.address[service_user.address_id!]
+  let reports = filter(proxy.diagnosis_report, { service_user_id })
   let training_records = count(proxy.action_perform, {
-    patient_id: patient.id!,
+    service_user_id,
     is_training: true,
   })
   return (
@@ -181,7 +173,7 @@ function PatientProfile(
       <ion-list inset mode="ios">
         <ion-list-header>
           <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" /> •{' '}
-          {patient.code}
+          {service_user.code}
         </ion-list-header>
         <ion-item>
           <b>
@@ -207,8 +199,8 @@ function PatientProfile(
           <b>
             <Locale en="Date of Birth" zh_hk="出生日期" zh_cn="出生日期" />
           </b>
-          : {patient.birthday_year}-{patient.birthday_month}-
-          {patient.birthday_day}
+          : {service_user.birthday_year}-{service_user.birthday_month}-
+          {service_user.birthday_day}
         </ion-item>
         {!skip_patient_address && address ? (
           <ion-item>
@@ -242,7 +234,7 @@ function PatientProfile(
               size="small"
               url={
                 // dailyTestUrl(patient_id)
-                diagnoseListUrl({ patient: patient_id })
+                diagnoseListUrl({ service_user: service_user_id })
               }
               disabled={reports.length === 0}
             >
@@ -267,7 +259,10 @@ function PatientProfile(
           {role === 'clinician' ? (
             <Link
               tagName="ion-item"
-              href={actionListUrl({ type: 'diagnose', patient: patient_id })}
+              href={actionListUrl({
+                type: 'diagnose',
+                service_user: service_user_id,
+              })}
             >
               <Locale
                 en="Perform assessment"
@@ -289,7 +284,7 @@ function PatientProfile(
                 // dailyTestUrl(patient_id)
                 actionListUrl({
                   type: 'training',
-                  patient: patient_id,
+                  service_user: service_user_id,
                   mode: 'view',
                 })
               }
@@ -318,7 +313,7 @@ function PatientProfile(
         </ion-item>
         {/* TODO show patient's training record */}
         {role === 'clinician' ? (
-          <IonItem url={trainProgressUrl({ patient: patient_id })}>
+          <IonItem url={trainProgressUrl({ service_user: service_user_id })}>
             <Locale en="Perform Training" zh_hk="進行訓練" zh_cn="进行训练" />
           </IonItem>
         ) : null}
@@ -331,14 +326,14 @@ function PatientProfile(
           <IonButton
             color="primary"
             size="small"
-            url={`/vital-sign-history?patient_id=${patient_id}`}
-            disabled={count(proxy.vital_signs, { patient_id }) === 0}
+            url={vitalSignHistoryUrl({ service_user: service_user_id })}
+            disabled={count(proxy.vital_signs, { service_user_id }) === 0}
           >
             <Locale en="See all" zh_hk="查看全部" zh_cn="查看全部" />
           </IonButton>
         </ion-list-header>
         <ion-item>
-          {count(proxy.vital_signs, { patient_id }) === 0 ? (
+          {count(proxy.vital_signs, { service_user_id }) === 0 ? (
             <Locale
               en="No vital sign records."
               zh_hk="未有身體指標紀錄。"
@@ -347,9 +342,9 @@ function PatientProfile(
           ) : (
             <>
               <Locale
-                en={`Total ${count(proxy.vital_signs, { patient_id })} vital sign records`}
-                zh_hk={`共有 ${count(proxy.vital_signs, { patient_id })} 組身體指標數據`}
-                zh_cn={`共有 ${count(proxy.vital_signs, { patient_id })} 组身体指标数据`}
+                en={`Total ${count(proxy.vital_signs, { service_user_id })} vital sign records`}
+                zh_hk={`共有 ${count(proxy.vital_signs, { service_user_id })} 組身體指標數據`}
+                zh_cn={`共有 ${count(proxy.vital_signs, { service_user_id })} 组身体指标数据`}
               />
             </>
           )}
@@ -402,7 +397,7 @@ function PatientProfile(
         </ion-list>
       )}
 
-      {role == 'patient' ? (
+      {role == 'patient' || role == 'general_public' ? (
         <>
           <h2 class="ion-margin-horizontal">
             <Locale
@@ -414,14 +409,14 @@ function PatientProfile(
           <ion-list inset mode="ios">
             <LanguageRadioGroup />
           </ion-list>
+
+          <div class="ion-padding-horizontal">
+            <ion-button color="dark" href="/logout" fill="block">
+              <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
+            </ion-button>
+          </div>
         </>
       ) : null}
-
-      <div class="ion-padding-horizontal">
-        <ion-button color="dark" href="/logout" fill="block">
-          <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
-        </ion-button>
-      </div>
     </>
   )
 }
@@ -552,9 +547,104 @@ function ClinicianProfile(
   )
 }
 
-function Main(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
+function AdminProfile(
+  attrs: {
+    user_id: number
+  },
+  context: DynamicContext,
+) {
+  let { user_id } = attrs
+  let user = proxy.user[user_id]
   if (!user) {
+    return (
+      <div>
+        <p class="error">
+          <Locale
+            en={`User #${user_id} is not found.`}
+            zh_hk={`用戶 #${user_id} 不存在。`}
+            zh_cn={`用户 #${user_id} 不存在。`}
+          />
+        </p>
+        <IonButton url="/logout">
+          <Locale en="Switch Role" zh_hk="轉換角色" zh_cn="转换角色" />
+        </IonButton>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div
+        style="
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 1rem;
+        flex-direction: column;
+      "
+      >
+        <div
+          style="
+          background-color: white;
+          width: 100px;
+          height: 100px;
+          border-radius: 100%;
+        "
+        ></div>
+        <ion-button
+          style="margin-top: 0.5rem; margin-bottom: -0.5rem"
+          mode="md"
+          hidden
+        >
+          <Locale en="Edit" zh_hk="編輯" zh_cn="编辑" />
+        </ion-button>
+      </div>
+      <ion-list inset mode="ios">
+        <ion-list-header>
+          <Locale en="Admin" zh_hk="管理員" zh_cn="管理员" /> • {user.id}
+        </ion-list-header>
+        <ion-item>
+          <b>
+            <Locale en="Nickname" zh_hk="稱呼" zh_cn="称呼" />
+          </b>
+          : {getUserNickname(user, context)}
+        </ion-item>
+        <ion-item>
+          <b>
+            <Locale en="Full Name" zh_hk="全名" zh_cn="全名" />
+          </b>
+          : {user.fullname}
+        </ion-item>
+        <ion-item>
+          <b>
+            <Locale en="Gender" zh_hk="性別" zh_cn="性别" />
+          </b>
+          : {translateGender(user.gender, context)}
+        </ion-item>
+      </ion-list>
+
+      <h2 class="ion-margin-horizontal">
+        <Locale
+          en="Choose your language"
+          zh_hk="選擇你的語言"
+          zh_cn="选择你的语言"
+        />
+      </h2>
+      <ion-list inset mode="ios">
+        <LanguageRadioGroup />
+      </ion-list>
+
+      <div class="ion-padding-horizontal">
+        <ion-button color="dark" href="/logout" fill="block">
+          <Locale en="Logout" zh_hk="登出" zh_cn="登出" />
+        </ion-button>
+      </div>
+    </>
+  )
+}
+
+function Main(attrs: {}, context: DynamicContext) {
+  let auth = getAuthRows(context)
+  if (!auth.user) {
     return (
       <div>
         <p class="error">
@@ -572,11 +662,11 @@ function Main(attrs: {}, context: DynamicContext) {
   }
   let role = getAuthUserRole(context)
   let params = new URLSearchParams(context.routerMatch?.search)
-  let id = +params.get('id')!
-  if (id && role === 'clinician') {
-    return <PatientProfile patient_id={id} />
+  let service_user_id = +params.get('service_user')!
+  if (service_user_id && role === 'clinician') {
+    return <ServiceUserProfile service_user_id={service_user_id} />
   }
-  if (id && role !== 'clinician') {
+  if (service_user_id && role !== 'clinician') {
     return (
       <div>
         <p class="error">
@@ -592,11 +682,14 @@ function Main(attrs: {}, context: DynamicContext) {
       </div>
     )
   }
-  if (role === 'clinician') {
-    return <ClinicianProfile clinician_id={user.id!} />
+  if (auth.clinician) {
+    return <ClinicianProfile clinician_id={auth.clinician.id!} />
   }
-  if (role === 'patient') {
-    return <PatientProfile patient_id={user.id!} />
+  if (auth.patient) {
+    return <ServiceUserProfile service_user_id={auth.patient.id!} />
+  }
+  if (auth.general_public) {
+    return <ServiceUserProfile service_user_id={auth.general_public.id!} />
   }
   return (
     <div>
@@ -615,16 +708,9 @@ function Main(attrs: {}, context: DynamicContext) {
 }
 
 function Logout(attrs: {}, context: ExpressContext) {
-  eraseUserIdFromCookie(context.res)
+  eraseAuthIdsFromCookie(context.res)
   // context.res.clearCookie('lang')
   return <Redirect href="/" />
-}
-
-function Profile(attrs: {}, context: DynamicContext) {
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let id = +(params.get('id') || '')
-
-  return <Redirect href={trainListUrl(id)} />
 }
 
 let routes = {
@@ -660,7 +746,7 @@ let routes = {
   },
 } satisfies Routes
 
-export function profileUrl(query: { id: number }) {
+export function profileUrl(query?: { service_user: number }) {
   return toRouteUrl(routes, '/app/profile', { query })
 }
 

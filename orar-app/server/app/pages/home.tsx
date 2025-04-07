@@ -1,29 +1,21 @@
 import { apiEndpointTitle, title } from '../../config.js'
-import { find } from 'better-sqlite3-proxy'
-import { BackToLink } from '../components/back-to-link.js'
+import { count, find } from 'better-sqlite3-proxy'
 import { Page } from '../components/page.js'
 import { Link, Redirect } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
 import {
   Context,
-  DynamicContext,
   ExpressContext,
-  getContextLanguage,
   setCookieLang,
   WsContext,
 } from '../context.js'
-import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { apiRoute, Routes } from '../routes.js'
 import { proxy } from '../../../db/proxy.js'
-import { getAuthUserRole, writeUserIdToCookie } from '../auth/user.js'
-import { EarlyTerminate, MessageException } from '../../exception.js'
-import { ServerMessage } from '../../../client/types.js'
-import { Locale, LocaleVariants, makeReject } from '../components/locale.js'
-import { placeholderForAttachRoutes } from '../components/placeholder.js'
-import { Router } from 'express'
-import { env } from '../../env.js'
+import { getAuthUserRole, writeAuthIdsToCookie } from '../auth/user.js'
+import { MessageException } from '../../exception.js'
+import { Locale, makeReject, Title } from '../components/locale.js'
 import { toRouteUrl } from '../../url.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { email } from 'cast.ts'
@@ -34,8 +26,37 @@ import {
 } from './verification-code.js'
 import { client_config } from '../../../client/client-config.js'
 import { LanguageRadioGroup } from '../components/language-radio-group.js'
+import { renderError } from '../components/error.js'
+import { comparePassword } from '../../hash.js'
+import { env } from '../../env.js'
+import { hasActiveFormula } from '../../../client/action-analyser.js'
 
-let sz = env.MODE === 'SZ-demo'
+let soft_launch = false
+soft_launch = true
+
+let clinician_onboard_title = (
+  <Locale en="Clinician OnBoarding" zh_hk="治療師登入" zh_cn="治疗师登录" />
+)
+
+let service_user_onboard_title = (
+  <Locale
+    en="Service User OnBoarding"
+    zh_hk="服務使用者登入"
+    zh_cn="服务使用者登录"
+  />
+)
+
+let general_public_onboard_title = (
+  <Locale
+    en="General Public OnBoarding"
+    zh_hk="公眾人士登入"
+    zh_cn="公众人士登录"
+  />
+)
+
+let admin_onboard_title = (
+  <Locale en="Admin OnBoarding" zh_hk="管理員登入" zh_cn="管理员登录" />
+)
 
 let style = Style(/* css */ `
 
@@ -76,13 +97,21 @@ function HomePage(attrs: {}, context: Context) {
           />
         </h1>
         <ion-list>
-          {sz ? null : (
-            <Link tagName="ion-item" href="/role/clinician">
-              <Locale en="Clinician" zh_hk="治療師" zh_cn="治疗师" />
-            </Link>
-          )}
-          <Link tagName="ion-item" href="/role/patient">
+          <Link tagName="ion-item" href="/role/clinician" hidden={soft_launch}>
+            <Locale en="Clinician" zh_hk="治療師" zh_cn="治疗师" />
+          </Link>
+          <Link
+            tagName="ion-item"
+            href="/role/service-user"
+            hidden={soft_launch}
+          >
             <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />
+          </Link>
+          <Link tagName="ion-item" href="/role/general-public">
+            <Locale en="General Public" zh_hk="公眾人士" zh_cn="公众人士" />
+          </Link>
+          <Link tagName="ion-item" href="/role/admin">
+            <Locale en="Admin" zh_hk="管理員" zh_cn="管理员" />
           </Link>
         </ion-list>
       </ion-content>
@@ -175,13 +204,26 @@ async function getVerificationCode(mode) {
 }
 
 async function submitVerificationCode() {
-  let url = loginButton.dataset.url
   let params = new URLSearchParams()
   params.set('uuid', OnBoardForm.uuid.value)
   params.set('code', OnBoardForm.code.value)
   params.set('email', OnBoardForm.email?.value || '')
   params.set('tel', OnBoardForm.tel?.value || '')
+  params.set('username', OnBoardForm.username?.value || '')
+  params.set('password', OnBoardForm.password?.value || '')
   params.set('role', OnBoardForm.role.value)
+  await submitLogin(params)
+}
+
+async function submitUsernamePassword() {
+  let params = new URLSearchParams()
+  params.set('username', OnBoardForm.username.value)
+  params.set('password', OnBoardForm.password.value)
+  await submitLogin(params)
+}
+
+async function submitLogin(params){
+  let url = loginButton.dataset.url
   let res = await fetch(url + '?' + params)
   let json = await res.json()
 
@@ -201,29 +243,44 @@ async function submitVerificationCode() {
 }
 `)
 
+// TODO allow selecting clinician for service user (non general public)
 function OnBoardPage(
-  attrs: { role: 'clinician' | 'patient' },
+  attrs: { role: 'clinician' | 'service-user' | 'general-public' | 'admin' },
   context: Context,
 ) {
   let { role } = attrs
+  function getTitle() {
+    switch (role) {
+      case 'clinician':
+        return clinician_onboard_title
+      case 'service-user':
+        return service_user_onboard_title
+      case 'general-public':
+        return general_public_onboard_title
+      case 'admin':
+        return admin_onboard_title
+      default:
+        throw 'Unknown Role: ' + role
+    }
+  }
+  function getLoginMethod() {
+    switch (role) {
+      case 'clinician':
+        return 'email' as const
+      case 'service-user':
+      case 'general-public':
+        return 'tel' as const
+      case 'admin':
+        return 'username' as const
+      default:
+        throw 'Unknown Role: ' + role
+    }
+  }
+  let loginMethod = getLoginMethod()
   return (
     <Page
       id="OnBoardPage"
-      title={
-        role == 'clinician' ? (
-          <Locale
-            en="Clinician OnBoarding"
-            zh_hk="治療師登入"
-            zh_cn="治疗师登录"
-          />
-        ) : (
-          <Locale
-            en="Service User OnBoarding"
-            zh_hk="服務使用者登入"
-            zh_cn="服务使用者登入"
-          />
-        )
-      }
+      title={getTitle()}
       headerColor="primary"
       backHref="/"
       backText={selectRoleShortTitle}
@@ -234,8 +291,8 @@ function OnBoardPage(
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="uuid" />
         <ion-list inset mode="ios">
-          <ion-item>
-            {role == 'clinician' ? (
+          {loginMethod == 'email' ? (
+            <ion-item>
               <ion-input
                 label={Locale(
                   {
@@ -251,7 +308,9 @@ function OnBoardPage(
                 autocomplete="email"
                 oninput="clearVerificationCode()"
               ></ion-input>
-            ) : (
+            </ion-item>
+          ) : loginMethod == 'tel' ? (
+            <ion-item>
               <ion-input
                 label={Locale(
                   {
@@ -267,8 +326,45 @@ function OnBoardPage(
                 autocomplete="tel"
                 oninput="clearVerificationCode()"
               ></ion-input>
-            )}
-          </ion-item>
+            </ion-item>
+          ) : loginMethod == 'username' ? (
+            <>
+              <ion-item>
+                <ion-input
+                  label={Locale(
+                    {
+                      en: 'Username',
+                      zh_hk: '用戶名',
+                      zh_cn: '用户名',
+                    },
+                    context,
+                  )}
+                  label-placement="floating"
+                  type="text"
+                  name="username"
+                  autocomplete="username"
+                ></ion-input>
+              </ion-item>
+              <ion-item>
+                <ion-input
+                  label={Locale(
+                    {
+                      en: 'Password',
+                      zh_hk: '密碼',
+                      zh_cn: '密码',
+                    },
+                    context,
+                  )}
+                  label-placement="floating"
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                ></ion-input>
+              </ion-item>
+            </>
+          ) : (
+            renderError('unknown login method', context)
+          )}
         </ion-list>
         <div class="ion-text-center">
           <ion-button
@@ -276,6 +372,7 @@ function OnBoardPage(
             type="button"
             onclick="getVerificationCode()"
             data-url={toRouteUrl(routes, '/role/request-verification-code')}
+            hidden={loginMethod == 'username'}
           >
             {
               <Locale
@@ -325,15 +422,25 @@ function OnBoardPage(
           </ion-item>
         </ion-list>
         <div class="ion-text-center">
-          <ion-button
-            type="button"
-            id="loginButton"
-            hidden
-            onclick="submitVerificationCode()"
-            data-url={toRouteUrl(routes, '/role/submit-verification-code')}
-          >
-            {<Locale en="Login" zh_hk="登入" zh_cn="登录" />}
-          </ion-button>
+          {loginMethod == 'username' ? (
+            <ion-button
+              type="button"
+              id="loginButton"
+              onclick="submitUsernamePassword()"
+              data-url={toRouteUrl(routes, '/role/submit-login')}
+            >
+              {<Locale en="Login" zh_hk="登入" zh_cn="登录" />}
+            </ion-button>
+          ) : (
+            <ion-button
+              type="button"
+              id="loginButton"
+              onclick="submitVerificationCode()"
+              data-url={toRouteUrl(routes, '/role/submit-verification-code')}
+            >
+              {<Locale en="Login" zh_hk="登入" zh_cn="登录" />}
+            </ion-button>
+          )}
           <ion-button
             type="button"
             id="registerButton"
@@ -360,7 +467,11 @@ async function requestVerificationCode(
   let { req, res } = context
   let email = String(req.query.email || '') || null
   let tel = String(req.query.tel || '') || null
-  let role = req.query.role as 'clinician' | 'patient'
+  let role = req.query.role as
+    | 'clinician'
+    | 'service-user'
+    | 'general-public'
+    | 'admin'
   let mode = req.query.mode as 'register' | 'login'
 
   let reject = makeReject(context)
@@ -387,7 +498,7 @@ async function requestVerificationCode(
     user = find(proxy.user, { email })
   }
 
-  if (role == 'patient') {
+  if (role == 'service-user' || role == 'general-public') {
     if (!tel) {
       return reject({
         en: 'Please input phone number',
@@ -438,7 +549,7 @@ function submitVerificationCode(context: ExpressContext) {
   let code = String(req.query.code || '') || null
   let email = String(req.query.email || '') || null
   let tel = String(req.query.tel || '') || null
-  let role = req.query.role as 'clinician' | 'patient'
+  let role = req.query.role as 'clinician' | 'service-user' | 'general-public'
 
   let reject = makeReject(context)
 
@@ -462,7 +573,7 @@ function submitVerificationCode(context: ExpressContext) {
     })
   }
 
-  if (role == 'patient' && !tel) {
+  if ((role == 'service-user' || role == 'general-public') && !tel) {
     return reject({
       en: 'Missing phone number',
       zh_hk: '請輸入電話號碼',
@@ -502,7 +613,24 @@ function submitVerificationCode(context: ExpressContext) {
           })
   }
 
-  writeUserIdToCookie(res, user_id)
+  let user = proxy.user[user_id]
+
+  // setup clinician profile
+  if (user.email && !(user_id in proxy.clinician)) {
+    onboardClinician({ user_id })
+  }
+
+  // setup service user profile
+  // TODO resolve service_user.clinician_id from DB or url
+  let clinician_id = null
+  if (user.tel && !count(proxy.service_user, { user_id, clinician_id })) {
+    onboardServiceUser({ user_id, clinician_id })
+  }
+
+  writeAuthIdsToCookie(res, {
+    user_id,
+    clinician_id: null,
+  })
 
   let message = Locale(
     role == 'clinician'
@@ -522,91 +650,102 @@ function submitVerificationCode(context: ExpressContext) {
   return { user_id, message }
 }
 
-function SubmitRole(attrs: {}, context: ExpressContext) {
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let code = params.get('code')
-  let role = params.get('role')
-  if (role === 'clinician') {
-    let clinician = find(proxy.clinician, { code })
-    if (!clinician) {
-      return (
-        <Page
-          id="SubmitPage"
-          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
-          backHref="/role/clinician"
-        >
-          <p class="error">
-            {
-              <Locale
-                en="Invalid clinician code"
-                zh_hk="治療師編號錯誤"
-                zh_cn="治疗师编号错误"
-              />
-            }
-          </p>
-          <BackToLink
-            title={
-              <Locale
-                en="Clinician Onboarding"
-                zh_hk="治療師登錄"
-                zh_cn="治疗师登录"
-              />
-            }
-            href="/role/clinician"
-          />
-        </Page>
-      )
-    }
-    writeUserIdToCookie(context.res, clinician.id!)
-    return <Redirect href="/patient-list" />
-  } else if (role === 'patient') {
-    let patient = find(proxy.patient, { code })
-    if (!patient) {
-      return (
-        <Page
-          id="SubmitPage"
-          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
-          backHref="/role/patient"
-        >
-          <p class="error">
-            {
-              <Locale
-                en="Invalid service user code"
-                zh_hk="服務使用者編號錯誤"
-                zh_cn="服务使用者编号错误"
-              />
-            }
-          </p>
-          <BackToLink
-            title={
-              <Locale
-                en="Service User Onboarding"
-                zh_hk="服務使用者登錄"
-                zh_cn="服务使用者登录"
-              />
-            }
-            href="/role/patient"
-          />
-        </Page>
-      )
-    }
-    writeUserIdToCookie(context.res, patient.id!)
-    return <Redirect href="/app/home" />
-  } else {
-    return (
-      <Page
-        id="SubmitPage"
-        title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
-        backHref="/role/clinician"
-      >
-        <p class="error">Invalid role</p>
-        <BackToLink
-          title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
-          href="/"
-        />
-      </Page>
-    )
+function onboardClinician(input: { user_id: number }) {
+  let { user_id } = input
+  proxy.clinician[user_id] = {
+    code: null,
+    address_id: null,
+    organization_name: null,
   }
+}
+
+function onboardServiceUser(input: {
+  user_id: number
+  clinician_id: number | null
+}) {
+  let { user_id, clinician_id } = input
+  proxy.service_user.push({
+    user_id,
+    clinician_id,
+    birthday_year: null,
+    birthday_month: null,
+    birthday_day: null,
+    address_id: null,
+    code: null,
+  })
+}
+
+async function submitLogin(context: ExpressContext) {
+  let { req, res } = context
+  let username = String(req.query.username || '') || null
+  let password = String(req.query.password || '') || null
+
+  let reject = makeReject(context)
+
+  if (!username) {
+    return reject({
+      en: 'Missing username',
+      zh_hk: '請輸入用戶名',
+      zh_cn: '请输入用户名',
+    })
+  }
+
+  if (!password) {
+    return reject({
+      en: 'Missing password',
+      zh_hk: '請輸入密碼',
+      zh_cn: '请输入密码',
+    })
+  }
+
+  let user = find(proxy.user, { username })
+
+  if (!user) {
+    return reject({
+      en: 'User not registered',
+      zh_hk: '用戶名未註冊',
+      zh_cn: '用户名未注册',
+    })
+  }
+
+  if (!user.is_admin) {
+    return reject({
+      en: 'User is not admin',
+      zh_hk: '用戶名未註冊為管理員',
+      zh_cn: '用户名未注册为管理员',
+    })
+  }
+
+  let password_hash = user.password_hash
+  let is_password_matched = !password_hash
+    ? password == env.ADMIN_PASSWORD
+    : await comparePassword({
+        password,
+        password_hash,
+      })
+
+  if (!is_password_matched) {
+    return reject({
+      en: 'Wrong password',
+      zh_hk: '密碼錯誤',
+      zh_cn: '密码错误',
+    })
+  }
+
+  writeAuthIdsToCookie(res, {
+    user_id: user.id!,
+    clinician_id: null,
+  })
+
+  let message = Locale(
+    {
+      en: 'Login successful, welcome admin',
+      zh_hk: '登入成功，歡迎管理員',
+      zh_cn: '登录成功，欢迎管理员',
+    },
+    context,
+  )
+  return { user_id: user.id, message }
 }
 
 function SetLang(attrs: {}, context: WsContext) {
@@ -634,29 +773,63 @@ let routes = {
     node: <SetLang />,
   },
   '/role/clinician': {
-    title: title('Clinician OnBoarding'),
-    description: 'Input your clinician code to continue',
+    title: <Title t={clinician_onboard_title} />,
+    description: (
+      <Locale
+        en="Login as a clinician with working email"
+        zh_hk="用工作電郵登入治療師帳號"
+        zh_cn="用工作邮箱登录治疗师账号"
+      />
+    ),
     node: <OnBoardPage role="clinician" />,
   },
-  '/role/patient': {
-    title: title('Patient OnBoarding'),
-    description: 'Input your patient code to continue',
-    node: <OnBoardPage role="patient" />,
+  '/role/service-user': {
+    title: <Title t={service_user_onboard_title} />,
+    description: (
+      <Locale
+        en="Login as a service user with phone number"
+        zh_hk="用電話號碼登入服務使用者帳號"
+        zh_cn="用电话号码登录服务使用者账号"
+      />
+    ),
+    node: <OnBoardPage role="service-user" />,
+  },
+  '/role/general-public': {
+    title: <Title t={general_public_onboard_title} />,
+    description: (
+      <Locale
+        en="Login as a general public with phone number"
+        zh_hk="用電話號碼登入公眾人士帳號"
+        zh_cn="用电话号码登录公众人士账号"
+      />
+    ),
+    node: <OnBoardPage role="general-public" />,
+  },
+  '/role/admin': {
+    title: <Title t={admin_onboard_title} />,
+    description: (
+      <Locale
+        en="Login as a admin with password"
+        zh_hk="用密碼登入管理員帳號"
+        zh_cn="用密码登录管理员账号"
+      />
+    ),
+    node: <OnBoardPage role="admin" />,
   },
   '/role/request-verification-code': apiRoute({
     description: 'Get verification code for login/register',
     api: requestVerificationCode,
   }),
   '/role/submit-verification-code': apiRoute({
+    /* for clinician, service user, general public */
     description: 'Submit verification code',
     api: submitVerificationCode,
   }),
-  '/role/submit': {
-    title: apiEndpointTitle,
-    description: 'Submit clinician or patient code',
-    node: <SubmitRole />,
-    streaming: false,
-  },
+  '/role/submit-login': apiRoute({
+    /* for admin only */
+    description: 'Submit login with username and password',
+    api: submitLogin,
+  }),
 } satisfies Routes
 
 export default { routes }

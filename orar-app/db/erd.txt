@@ -134,9 +134,10 @@ address_id integer NULL FK >- address.id
 organization_name text NULL
 
 
-patient
--------
-id integer PK FK >- user.id
+service_user
+------------
+id integer PK
+user_id integer FK >- user.id
 code text NULL
 birthday_year integer NULL
 birthday_month integer NULL
@@ -148,7 +149,7 @@ clinician_id integer NULL FK -0< clinician.id
 diagnosis_report
 ----------------
 id integer PK
-patient_id integer FK >- patient.id
+service_user_id integer FK >- service_user.id
 diagnosis_time integer
 tongue_strength_score real NULL
 tongue_rom_score real NULL
@@ -165,7 +166,7 @@ remark text NULL
 relative
 --------
 id integer PK
-patient_id integer FK >- patient.id
+service_user_id integer FK >- service_user.id
 relationship text NULL
 nickname text NULL
 fullname text NULL
@@ -195,7 +196,7 @@ action_perform
 --------------
 id integer PK
 action_id integer FK >- action.id
-patient_id integer FK >- patient.id
+service_user_id integer FK >- service_user.id
 is_diagnosis boolean NULL
 is_training boolean NULL
 submit_time integer
@@ -219,7 +220,7 @@ remark text NULL
 training_plan
 -------------
 id integer PK
-patient_id integer FK >- patient.id
+service_user_id integer FK >- service_user.id
 action_id integer FK >- action.id
 days_per_week integer
 times_per_day integer
@@ -229,7 +230,7 @@ target_score real NULL
 vital_signs
 -----------
 id integer PK
-patient_id integer FK >- patient.id
+service_user_id integer FK >- service_user.id
 start_blood_oxygen real NULL
 start_heart_rate real NULL
 end_blood_oxygen real NULL
@@ -257,13 +258,13 @@ end_time integer
 # user (440, 620)
 # verification_code (50, 550)
 # verification_attempt (50, 372)
-# address (1274, 744)
+# address (1422, 747)
 # clinician (875, 611)
-# patient (870, 809)
-# diagnosis_report (398, 1023)
-# relative (877, 1083)
-# action (903, 1492)
-# action_perform (1267, 1374)
-# diagnosis_report_action (396, 1730)
-# training_plan (573, 1492)
-# vital_signs (573, 1592)
+# service_user (903, 826)
+# diagnosis_report (17, 1275)
+# relative (903, 1133)
+# action (885, 1516)
+# action_perform (1316, 1316)
+# diagnosis_report_action (474, 1625)
+# training_plan (499, 1299)
+# vital_signs (438, 981)

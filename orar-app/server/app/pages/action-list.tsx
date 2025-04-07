@@ -1,19 +1,13 @@
 import { o } from '../jsx/jsx.js'
 import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
-import { apiEndpointTitle, title } from '../../config.js'
+import { apiEndpointTitle, config, title } from '../../config.js'
 import Style from '../components/style.js'
-import {
-  Context,
-  DynamicContext,
-  getContextTimezone,
-  WsContext,
-} from '../context.js'
+import { Context, DynamicContext, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { getAuthUserRole } from '../auth/user.js'
 import { Action, ActionPerform, proxy } from '../../../db/proxy.js'
-import { BackToLink } from '../components/back-to-link.js'
 import { db } from '../../../db/db.js'
 import { DetectionType, detectionUrl } from './detection.js'
 import { Locale } from '../components/locale.js'
@@ -40,28 +34,22 @@ import {
   calcStandardScore,
   formatActionDesc,
   formatActionName,
-  getActionDurationSeconds,
   getActionScoreRange,
   isTongueAction,
-  reverseStandardScore,
 } from '../format/action.js'
 import { formatDateTimeText } from '../components/datetime.js'
 import { ActionChart } from '../components/action-chart.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { DAY } from '@beenotung/tslib/time.js'
 import { ActionFormula } from '../../../client/action-analyser.js'
-import {
-  manageServiceUserListTitle,
-  NotFoundServiceUserText,
-  NotFoundText,
-  serviceUserListTitle,
-} from '../components/wording.js'
+import { ServiceUserNotFoundMessage } from '../components/wording.js'
 import {
   getCurrentVitalSigns,
   updateVitalSignsEnd,
 } from '../store/vital-signs.js'
 import { getDiagnosisScore } from '../store/action-perform.js'
 import { ServerMessage } from '../../../client/types.js'
+import { profileUrl } from './app-profile.js'
 
 let style = Style(/* css */ `
 #ActionList ion-badge {
@@ -206,17 +194,17 @@ function updateModalMessage() {
   modalMessage.textContent = ''
   updateModalMessageTimer = setTimeout(() => {
     modalMessage.textContent = 'Saving remark ...'
-    let patient_id = remarkInput.dataset.patientId
+    let service_user_id = remarkInput.dataset.serviceUserId
     let remark = remarkInput.value
     emit('/diagnosis-report/remark/save', {
-      patient_id,
+      service_user_id,
       remark,
     })
   }, 500)
 }
 function updateTrainingPlan(event) {
   let target = event.target
-  let patient_id = target.closest('[data-patient-id]').dataset.patientId
+  let service_user_id = target.closest('[data-service-user-id]').dataset.serviceUserId
   let action_id = target.closest('[data-action-id]').dataset.actionId
   let item = target.closest('ion-accordion')
   let days_per_week = item.querySelector('[name="days_per_week"]').value
@@ -224,7 +212,7 @@ function updateTrainingPlan(event) {
   let target_score = item.querySelector('[name="target_score"]').value
   let url = target.closest('[data-url]').dataset.url
   emit(url, {
-    patient_id,
+    service_user_id,
     action_id,
     days_per_week,
     times_per_day,
@@ -247,7 +235,7 @@ function saveEndVitalSigns() {
   const heartRateInput = document.getElementById('end-heart-rate');
   const bloodOxygen = bloodOxygenInput.value.trim();
   const heartRate = heartRateInput.value.trim();
-  const patientId = document.getElementById('end-vital-signs-form').dataset.patientId;
+  const serviceUserId = +document.getElementById('end-vital-signs-form').dataset.serviceUserId;
   const errorMessage = document.getElementById('end-vital-signs-error');
   
   // 重置错误消息
@@ -403,7 +391,7 @@ function saveEndVitalSigns() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        patient_id: parseInt(patientId),
+        service_user_id: serviceUserId,
         blood_oxygen: bloodOxygenValue,
         heart_rate: heartRateValue
       })
@@ -440,7 +428,7 @@ function saveEndVitalSigns() {
 // 跳过结束生命体征记录
 function skipEndVitalSigns() {
   const modal = document.getElementById('end-vital-signs-modal');
-  const patientId = document.getElementById('end-vital-signs-form').dataset.patientId;
+  const serviceUserId = +document.getElementById('end-vital-signs-form').dataset.serviceUserId;
   
   // 在后台静默发送数据，表示用户跳过了输入
   setTimeout(() => {
@@ -448,7 +436,7 @@ function skipEndVitalSigns() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        patient_id: parseInt(patientId),
+        service_user_id: serviceUserId,
         blood_oxygen: null,
         heart_rate: null
       })
@@ -462,6 +450,36 @@ function skipEndVitalSigns() {
   // 直接跳转到训练页面
   window.location.href = '/app/train' + (patientId ? '?patient=' + patientId : '');
 }
+
+function updateActionDifficulty(action_id, difficulty) {
+  let card = document.querySelector('.action-list ion-card[data-action-id="' + action_id + '"]')
+  card.dataset.difficulty = difficulty
+
+  let buttons = card.querySelectorAll('.difficulty-buttons ion-button')
+  for (let button of buttons) {
+    if (button.dataset.difficulty === difficulty) {
+      button.setAttribute('fill', 'solid')
+    } else {
+      button.setAttribute('fill', 'outline')
+    }
+  }
+
+  let startButton = card.querySelector('.start-button')
+  let href = startButton.href
+  let [path, query] = href.split('?')
+  let params = new URLSearchParams(query)
+  params.set('difficulty', difficulty)
+  href = path + '?' + params.toString()
+  startButton.setAttribute('href', href)
+
+  if (difficulty === 'easy') {
+    startButton.setAttribute('color', 'primary')
+  } else if (difficulty === 'medium') {
+    startButton.setAttribute('color', 'warning')
+  } else if (difficulty === 'hard') {
+    startButton.setAttribute('color', 'danger')
+  }
+}
 `)
 
 let sweetAlertPlugin = loadClientPlugin({
@@ -474,10 +492,12 @@ function ActionListPage(
 ) {
   let role = getAuthUserRole(context)
   let { title, params } = attrs
-  let patient_id = +params.get('patient')!
+  let service_user_id = +params.get('service_user')!
   let type = params.get('type') as DetectionType
   let report =
-    type === 'diagnose' ? find(proxy.diagnosis_report, { patient_id }) : null
+    type === 'diagnose'
+      ? find(proxy.diagnosis_report, { service_user_id })
+      : null
   return (
     <>
       {style}
@@ -485,7 +505,7 @@ function ActionListPage(
         <ion-toolbar>
           {role === 'clinician' ? (
             <IonBackButton
-              href={`/app/profile?id=${patient_id}`}
+              href={profileUrl({ service_user: service_user_id })}
               backText={
                 <Locale
                   en="Service User"
@@ -506,7 +526,7 @@ function ActionListPage(
         </ion-toolbar>
       </ion-header>
       <ion-content id="ActionList" class="ion-padding">
-        <Main title={title} params={params} patient_id={patient_id} />
+        <Main title={title} params={params} service_user_id={service_user_id} />
         {type === 'diagnose' ? (
           <>
             <ion-fab slot="fixed" horizontal="end" vertical="bottom">
@@ -548,7 +568,7 @@ function ActionListPage(
                     label-placement="floating"
                     auto-grow
                     oninput="updateModalMessage()"
-                    data-patient-id={patient_id}
+                    data-service-user-id={service_user_id}
                     id="remarkInput"
                     value={report?.remark}
                   ></ion-textarea>
@@ -575,7 +595,7 @@ let select_last_perform = db
   .prepare<
     {
       action_id: number
-      patient_id: number
+      service_user_id: number
       is_diagnosis: number
       is_training: number
     },
@@ -585,7 +605,7 @@ let select_last_perform = db
 select id
 from action_perform
 where action_id = :action_id
-  and patient_id = :patient_id
+  and service_user_id = :service_user_id
   and is_diagnosis = :is_diagnosis
   and is_training = :is_training
 order by submit_time desc
@@ -597,7 +617,7 @@ limit 1
 let select_diagnose_record = db.prepare<
   {
     action_id: number
-    patient_id: number
+    service_user_id: number
   },
   {
     id: number
@@ -613,7 +633,7 @@ select
 , is_final
 from action_perform
 where action_id = :action_id
-  and patient_id = :patient_id
+  and service_user_id = :service_user_id
   and is_diagnosis = 1
 order by submit_time desc
 `)
@@ -623,7 +643,7 @@ order by submit_time desc
 // used to count daily and weekly progress
 let count_all_action_perform = db.prepare<
   {
-    patient_id: number
+    service_user_id: number
     start_time: number
     is_training: number
     is_diagnosis: number
@@ -641,7 +661,7 @@ left join action_perform
  on action_perform.action_id = action.id
 and action_perform.is_training = :is_training
 and action_perform.is_diagnosis = :is_diagnosis
-and patient_id = :patient_id
+and service_user_id = :service_user_id
 and submit_time >= :start_time
 group by action.id
 order by action.id asc
@@ -650,7 +670,7 @@ order by action.id asc
 // used to count daily and weekly progress
 let count_action_perform = db.prepare<
   {
-    patient_id: number
+    service_user_id: number
     start_time: number
     is_training: number
     is_diagnosis: number
@@ -667,7 +687,7 @@ left join action_perform
  on action_perform.action_id = action.id
 and action_perform.is_training = :is_training
 and action_perform.is_diagnosis = :is_diagnosis
-and patient_id = :patient_id
+and service_user_id = :service_user_id
 and submit_time >= :start_time
 where action.id = :action_id
 `)
@@ -710,14 +730,14 @@ export function groupActionPerformByDay(
 }
 
 export function countActionPerform(args: {
-  patient_id: number
+  service_user_id: number
   type: DetectionType
   action_id: number
 }): ActionPerformCounts {
-  let { patient_id, type, action_id } = args
+  let { service_user_id, type, action_id } = args
 
   let row = count_action_perform.get({
-    patient_id,
+    service_user_id,
     is_training: type === 'training' ? 1 : 0,
     is_diagnosis: type === 'diagnose' ? 1 : 0,
     start_time: get_week_start_time(),
@@ -737,13 +757,13 @@ export function filterActiveAction(row: { action_id: number }) {
 }
 
 export function countAllActionPerform(args: {
-  patient_id: number
+  service_user_id: number
   type: DetectionType
 }): Array<ActionPerformCounts & { action_id: number }> {
-  let { patient_id, type } = args
+  let { service_user_id, type } = args
 
   let rows = count_all_action_perform.all({
-    patient_id,
+    service_user_id,
     is_training: type === 'training' ? 1 : 0,
     is_diagnosis: type === 'diagnose' ? 1 : 0,
     start_time: get_week_start_time(),
@@ -779,7 +799,7 @@ export function get_week_start_time() {
 }
 
 let select_training_data = db.prepare<
-  { patient_id: number },
+  { service_user_id: number },
   { action_id: number; score: number; id: number }
 >(/* sql */ `
 select
@@ -789,11 +809,11 @@ select
 from action_perform t1
 left join action_perform t2
   on (t1.action_id = t2.action_id
-  and t1.patient_id = t2.patient_id
+  and t1.service_user_id = t2.service_user_id
   and t1.is_training = t2.is_training
   and t1.submit_time < t2.submit_time)
 where t2.id is null
-  and t1.patient_id = :patient_id
+  and t1.service_user_id = :service_user_id
   and t1.is_training = 1
 `)
 
@@ -806,19 +826,19 @@ function map_action_type(action: Action) {
 
 function get_final_score_chart_data(
   query: {
-    patient_id: number
+    service_user_id: number
     date_start_time: number
   },
   context: DynamicContext,
 ) {
-  let { patient_id } = query
+  let { service_user_id } = query
 
   let labels: string[] = []
   let scores: number[] = []
 
   // TODO get last week average score
   let rows = select_training_data
-    .all({ patient_id })
+    .all({ service_user_id })
     .filter(row => filterActiveAction(row))
     .map(row => {
       let action = proxy.action[row.action_id]
@@ -872,7 +892,7 @@ function get_final_score_chart_data(
 function get_action_score_chart_data(
   query: {
     action_id: number
-    patient_id: number
+    service_user_id: number
     date_start_time: number
   },
   context: Context,
@@ -883,7 +903,7 @@ function get_action_score_chart_data(
   // Get today's attempts only
   let rows = filter(proxy.action_perform, {
     score: notNull,
-    patient_id: query.patient_id,
+    service_user_id: query.service_user_id,
     action_id: query.action_id,
     is_training: true,
   })
@@ -939,58 +959,63 @@ function Main(
   attrs: {
     title: string
     params: URLSearchParams
-    patient_id: number
+    service_user_id: number
   },
   context: DynamicContext,
 ) {
-  let { title, params, patient_id } = attrs
-  let user = getAuthUser(context)
+  let { title, params, service_user_id } = attrs
   let role = getAuthUserRole(context)
   let type = params.get('type') as DetectionType
   let mode = params.get('mode')
-  let patient = proxy.patient[patient_id]
-  if (!patient) {
-    return (
-      <div>
-        <p class="error">
-          <NotFoundServiceUserText />
-        </p>
-        <BackToLink title={manageServiceUserListTitle} href="/patient-list" />
-      </div>
-    )
+  let service_user = proxy.service_user[service_user_id]
+  if (!service_user) {
+    return <ServiceUserNotFoundMessage service_user_id={service_user_id} />
   }
   let actionPerforms = countAllActionPerform({
-    patient_id,
+    service_user_id,
     type,
   })
+
+  let enlargeStyle = role == 'clinician' ? undefined : 'font-size: 1.25rem'
 
   // 获取当次生命体征数据
   const currentVitalSigns =
     type === 'training'
       ? getCurrentVitalSigns({
-          patient_id,
+          service_user_id,
         })
       : null
 
   return (
     <>
-      <ion-card data-radar-chart={patient_id} class="ion-padding">
+      {/* FIXME is the data-radar-chart really used? */}
+      <ion-card data-radar-chart={service_user_id} class="ion-padding">
         <h4>
           <Locale en="Training Performance" zh_hk="訓練表現" zh_cn="训练表现" />
         </h4>
         {(() => {
           let chartData = get_final_score_chart_data(
             {
-              patient_id,
+              service_user_id,
               date_start_time: get_date_start_time(),
             },
             context,
           )
           if (!chartData) return null
+          if (chartData.stats.count == 0)
+            return (
+              <p style={enlargeStyle}>
+                <Locale
+                  en="No data yet, let's start training!"
+                  zh_hk="暫時沒有數據，開始訓練吧！"
+                  zh_cn="暫時沒有數據，開始訓練吧！"
+                />
+              </p>
+            )
           return (
             <>
               <Chart
-                canvas_id={`patient_${patient_id}_radar_chart`}
+                canvas_id={`training_performance_radar_chart`}
                 type="radar"
                 data_labels={chartData.labels}
                 datasets={chartData.datasets}
@@ -999,23 +1024,25 @@ function Main(
           )
         })()}
       </ion-card>
-
       {/* 训练状态列表 */}
       {type === 'training' ? (
-        <ion-list data-patient-id={patient_id} class="training-status-list">
+        <ion-list
+          data-service-user-id={service_user_id}
+          class="training-status-list"
+        >
           <ion-list-header>
             <Locale en="Training Status" zh_hk="訓練狀態" zh_cn="训练状态" />
           </ion-list-header>
 
           <ion-card>
             <div class="training-status-header">
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Exercise" zh_hk="練習" zh_cn="练习" />
               </div>
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Today" zh_hk="今日" zh_cn="今日" />
               </div>
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Weekly" zh_hk="本週" zh_cn="本周" />
               </div>
             </div>
@@ -1024,7 +1051,7 @@ function Main(
                 actionPerforms,
                 ({ action_id, daily_perform_count, times_performed }) => {
                   let train_plan = getTrainingPlan({
-                    patient_id,
+                    service_user_id,
                     action_id,
                   })
 
@@ -1051,7 +1078,7 @@ function Main(
 
                   return (
                     <ion-item onclick={`scrollToAction(${action.id})`}>
-                      <div class="item-label">
+                      <div class="item-label" style={enlargeStyle}>
                         <Locale
                           en={action.name_en}
                           zh_hk={action.name_zh_hk}
@@ -1060,6 +1087,7 @@ function Main(
                       </div>
                       <div class="daily-status">
                         <ion-icon
+                          size={enlargeStyle ? 'large' : undefined}
                           name={
                             dailyProgress.daily_completed
                               ? 'checkmark-circle'
@@ -1074,6 +1102,7 @@ function Main(
                       </div>
                       <div class="weekly-status">
                         <ion-icon
+                          size={enlargeStyle ? 'large' : undefined}
                           name={
                             weeklyProgress.weekly_completed
                               ? 'checkmark-circle'
@@ -1094,10 +1123,10 @@ function Main(
           </ion-card>
         </ion-list>
       ) : null}
-
       {/* 显示生命体征数据 */}
-      {type === 'training' ? (
-        <ion-card data-radar-chart={patient_id} class="ion-padding">
+      {!config.skip_vital_sign && type === 'training' ? (
+        /* FIXME is the data-radar-chart really used? */
+        <ion-card data-radar-chart={service_user_id} class="ion-padding">
           <div class="vital-signs-data">
             <h4 style="margin-top: 20px; color: #9b5cff; display: flex; align-items: center;">
               <Locale
@@ -1134,7 +1163,10 @@ function Main(
                   </ion-toolbar>
                 </ion-header>
                 <ion-content class="ion-padding vital-signs-modal">
-                  <form id="end-vital-signs-form" data-patient-id={patient_id}>
+                  <form
+                    id="end-vital-signs-form"
+                    data-service-user-id={service_user_id}
+                  >
                     <p>
                       <Locale
                         en="Please enter your end vital signs (optional)"
@@ -1293,8 +1325,7 @@ function Main(
           </div>
         </ion-card>
       ) : null}
-
-      <ion-list data-patient-id={patient_id} class="action-list">
+      <ion-list data-service-user-id={service_user_id} class="action-list">
         <ion-list-header>
           {type == 'diagnose' ? (
             <Locale en="Assessment Items" zh_hk="評估項目" zh_cn="评估项目" />
@@ -1307,7 +1338,7 @@ function Main(
           actionPerforms,
           ({ action_id, daily_perform_count, times_performed }, index) => {
             let train_plan = getTrainingPlan({
-              patient_id,
+              service_user_id,
               action_id,
             })
             if (type === 'training' && !train_plan) {
@@ -1334,10 +1365,11 @@ function Main(
                   context,
                 )
             let action = proxy.action[action_id]
+            let difficulty = 'easy'
             let scoreBarRange = getActionScoreRange(action)
             let last_perform_id = select_last_perform.get({
               action_id,
-              patient_id,
+              service_user_id,
               is_diagnosis: type === 'diagnose' ? 1 : 0,
               is_training: type === 'training' ? 1 : 0,
             })
@@ -1348,7 +1380,7 @@ function Main(
             function renderDiagnoseRecord() {
               let records = select_diagnose_record.all({
                 action_id,
-                patient_id,
+                service_user_id,
               })
               let set_final_url = toRouteUrl(routes, '/action-perform/final')
               let selected_record =
@@ -1361,7 +1393,7 @@ function Main(
               if (state == 'abnormal' && !train_plan) {
                 train_plan = autoSetTrainingPlan({
                   action_id,
-                  patient_id,
+                  service_user_id,
                   diagnose_score: selected_record.score,
                 })
               }
@@ -1384,7 +1416,7 @@ function Main(
                     <ion-badge
                       color="primary"
                       fill="outline"
-                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      style={enlargeStyle}
                     >
                       <span data-word-state="not-performed">
                         <Locale
@@ -1449,7 +1481,10 @@ function Main(
 
             return (
               <>
-                <ion-card data-action-id={action_id}>
+                <ion-card
+                  data-action-id={action_id}
+                  data-difficulty={difficulty}
+                >
                   <ion-card-header>
                     <ion-card-title class="d-flex">
                       <span
@@ -1474,9 +1509,7 @@ function Main(
                           <ion-badge
                             color="dark"
                             fill="outline"
-                            style={
-                              role === 'patient' ? 'font-size: 1.25rem' : ''
-                            }
+                            style={enlargeStyle}
                           >
                             <Locale
                               en="Not performed today"
@@ -1527,7 +1560,7 @@ function Main(
                               ? 'success'
                               : 'light'
                           }
-                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                          style={enlargeStyle}
                         >
                           {weeklyProgress?.text}
                         </ion-badge>
@@ -1538,7 +1571,7 @@ function Main(
                           color={
                             dailyProgress?.daily_completed ? 'success' : 'light'
                           }
-                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                          style={enlargeStyle}
                         >
                           {dailyProgress?.text}
                         </ion-badge>
@@ -1647,7 +1680,7 @@ function Main(
                           let chartData = get_action_score_chart_data(
                             {
                               action_id,
-                              patient_id,
+                              service_user_id,
                               date_start_time: get_date_start_time(),
                             },
                             context,
@@ -1726,18 +1759,63 @@ function Main(
                     last_perform ? (
                       <div class="action-chart">
                         <ActionChart
-                          patient_id={patient_id}
+                          service_user_id={service_user_id}
                           action_id={action_id}
                           height={250}
                         />
                       </div>
+                    ) : null}
+                    {role == 'general_public' ? (
+                      <>
+                        <div style={enlargeStyle} class="ion-margin-top">
+                          <Locale
+                            en="Choose difficulty"
+                            zh_hk="選擇難度"
+                            zh_cn="选择难度"
+                          />
+                        </div>
+                        <div class="ion-text-center difficulty-buttons">
+                          <ion-button
+                            data-difficulty="easy"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale en="Easy" zh_hk="容易" zh_cn="容易" />
+                          </ion-button>
+                          <ion-button
+                            data-difficulty="medium"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale en="Medium" zh_hk="中等" zh_cn="中等" />
+                          </ion-button>
+                          <ion-button
+                            data-difficulty="hard"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale
+                              en="Hard"
+                              zh_hk="挑戰模式"
+                              zh_cn="挑战模式"
+                            />
+                          </ion-button>
+                        </div>
+                        {Script(
+                          `
+                          setTimeout(()=>{
+                            updateActionDifficulty(${action_id}, '${difficulty}')
+                          })
+                          `,
+                        )}
+                      </>
                     ) : null}
                     {type === 'training' &&
                     role == 'clinician' &&
                     false ? null : (
                       <IonButton
                         expand="block"
-                        class="ion-margin-top"
+                        class="ion-margin-top start-button"
                         color={
                           /* FIXME show in gray color for demo, should be skipping it if not need to train */
                           type === 'training' && !train_plan
@@ -1748,12 +1826,12 @@ function Main(
                               : 'primary'
                         }
                         url={detectionUrl({
-                          patient: patient_id,
+                          service_user: service_user_id,
                           action: action.id!,
                           type,
                         })}
                         shape="round"
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                        style={enlargeStyle}
                       >
                         <ion-icon name="play-outline" slot="start" />
                         {type === 'training' ? (
@@ -1800,17 +1878,17 @@ function getActionPerformState(
 function SaveDiagnosisReportRemark(attrs: {}, context: WsContext) {
   try {
     // TODO access control checking
-    let { patient_id, remark } = context.args![0] as any
-    let patient = proxy.patient[patient_id]
-    if (!patient) {
-      throw `Patient #${patient_id} not found.`
+    let { service_user_id, remark } = context.args![0] as any
+    let service_user = proxy.service_user[service_user_id]
+    if (!service_user) {
+      throw `Service User #${service_user_id} not found.`
     }
-    let report = find(proxy.diagnosis_report, { patient_id })
+    let report = find(proxy.diagnosis_report, { service_user_id })
     if (report) {
       report.remark = remark
     } else {
       let id = proxy.diagnosis_report.push({
-        patient_id,
+        service_user_id,
         diagnosis_time: Date.now(),
         tongue_strength_score: null,
         tongue_rom_score: null,
@@ -1831,7 +1909,7 @@ function SaveDiagnosisReportRemark(attrs: {}, context: WsContext) {
 }
 
 let clear_action_perform_final = db.prepare<{
-  patient_id: number
+  service_user_id: number
   action_id: number
 }>(/* sql */ `
 update action_perform
@@ -1839,7 +1917,7 @@ set is_final = null
 where id in (
   select id
   from action_perform
-  where patient_id = :patient_id
+  where service_user_id = :service_user_id
     and action_id = :action_id
     and is_diagnosis = 1
     and is_final is not null
@@ -1855,7 +1933,7 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
       throw `Action perform #${id} not found.`
     }
     clear_action_perform_final.run({
-      patient_id: record.patient_id,
+      service_user_id: record.service_user_id,
       action_id: record.action_id,
     })
     record.is_final = true
@@ -1876,7 +1954,7 @@ function MarkActionPerformAsFinal(attrs: {}, context: WsContext) {
 }
 
 let saveTrainingPlanParser = object({
-  patient_id: number(),
+  service_user_id: number(),
   action_id: number(),
   days_per_week: number(),
   times_per_day: number(),
@@ -1889,7 +1967,7 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
     throw 'Only clinicians can save training plan.'
   }
   let input = saveTrainingPlanParser.parse(context.args![0])
-  let { patient_id, action_id, days_per_week, times_per_day } = input
+  let { service_user_id, action_id, days_per_week, times_per_day } = input
 
   let target_score = input.target_score == '' ? null : +input.target_score
   if (Number.isNaN(target_score)) {
@@ -1900,7 +1978,7 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   let suggested_target_score = false
   if (target_score == null) {
     let diagnose_score = getDiagnosisScore({
-      patient_id,
+      service_user_id,
       action_id,
     })
     if (diagnose_score == null) {
@@ -1917,7 +1995,7 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   }
 
   saveTrainingPlan({
-    patient_id,
+    service_user_id,
     action_id,
     days_per_week,
     times_per_day,
@@ -1925,7 +2003,7 @@ function SaveTrainingPlan(attrs: {}, context: WsContext) {
   })
   let { daily_perform_count, times_performed } = countActionPerform({
     action_id,
-    patient_id,
+    service_user_id,
     type: 'training',
   })
   let weeklyProgress = formatWeeklyProgress(
@@ -2008,11 +2086,11 @@ function UpdateVitalSignsEndApi(attrs: {}, context: DynamicContext) {
     data = {}
   }
 
-  const { patient_id, blood_oxygen, heart_rate } = data
+  const { service_user_id, blood_oxygen, heart_rate } = data
 
   // 更新结束生命体征数据
   updateVitalSignsEnd({
-    patient_id,
+    service_user_id,
     blood_oxygen,
     heart_rate,
   })
@@ -2061,7 +2139,7 @@ let routes = {
 
 export function actionListUrl(query: {
   type: DetectionType
-  patient: number
+  service_user: number
   mode?: 'view'
 }) {
   return toRouteUrl(routes, '/action-list', { query })

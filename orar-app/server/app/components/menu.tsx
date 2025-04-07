@@ -24,7 +24,10 @@ export function isCurrentMenuRouteAllowed(
 ) {
   return (
     (route.guestOnly && role === 'guest') ||
-    (route.userOnly && role === 'user') ||
+    (route.userOnly &&
+      (role === 'clinician' ||
+        role === 'patient' ||
+        role === 'general_public')) ||
     (route.adminOnly && role === 'admin') ||
     !(route.guestOnly || route.userOnly || route.adminOnly)
   )

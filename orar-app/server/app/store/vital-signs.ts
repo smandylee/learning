@@ -4,15 +4,15 @@ import { average, last } from '@beenotung/tslib/array.js'
 import { db } from '../../../db/db.js'
 
 export function saveVitalSigns(args: {
-  patient_id: number
+  service_user_id: number
   blood_oxygen?: number | null
   heart_rate?: number | null
 }) {
-  let { patient_id, blood_oxygen, heart_rate } = args
+  let { service_user_id, blood_oxygen, heart_rate } = args
 
   // 总是创建记录，即使两个值都为null，用于记录用户交互
   proxy.vital_signs.push({
-    patient_id,
+    service_user_id,
     start_blood_oxygen: blood_oxygen !== undefined ? blood_oxygen : null,
     start_heart_rate: heart_rate !== undefined ? heart_rate : null,
     end_blood_oxygen: null,
@@ -23,20 +23,20 @@ export function saveVitalSigns(args: {
 }
 
 let select_vital_signs = db
-  .prepare<{ patient_id: number }, number>(
+  .prepare<{ service_user_id: number }, number>(
     /* sql */ `
 select id from vital_signs
-where patient_id = :patient_id
+where service_user_id = :service_user_id
 order by id desc
 limit 1
 `,
   )
   .pluck()
 
-export function getCurrentVitalSigns(args: { patient_id: number }) {
-  const { patient_id } = args
+export function getCurrentVitalSigns(args: { service_user_id: number }) {
+  const { service_user_id } = args
 
-  let id = select_vital_signs.get({ patient_id })
+  let id = select_vital_signs.get({ service_user_id })
 
   // check if not started
   if (!id) {
@@ -55,15 +55,15 @@ export function getCurrentVitalSigns(args: { patient_id: number }) {
 
 // 更新结束生命体征数据
 export function updateVitalSignsEnd(args: {
-  patient_id: number
+  service_user_id: number
   blood_oxygen?: number | null
   heart_rate?: number | null
 }) {
-  const { patient_id, blood_oxygen, heart_rate } = args
+  const { service_user_id, blood_oxygen, heart_rate } = args
 
   // 查找最近的一条记录（按开始时间降序排序）
   const latestRecords = filter(proxy.vital_signs, {
-    patient_id,
+    service_user_id,
   }).sort((a, b) => b.start_time - a.start_time)
 
   // 如果找到记录，更新结束数据

@@ -1,28 +1,27 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-import { apiEndpointTitle, title } from '../../config.js'
+import { title } from '../../config.js'
 import Style from '../components/style.js'
-import {
-  Context,
-  DynamicContext,
-  getContextFormBody,
-  throwIfInAPI,
-} from '../context.js'
+import { Context, DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { object, string } from 'cast.ts'
-import { Link, Redirect } from '../components/router.js'
+import { Link } from '../components/router.js'
 import { renderError } from '../components/error.js'
-import { getAuthUser } from '../auth/user.js'
 import { filter } from 'better-sqlite3-proxy'
 import DateTimeText from '../components/datetime.js'
 import { Locale } from '../components/locale.js'
 import { proxy } from '../../../db/proxy.js'
+import { toRouteUrl } from '../../url.js'
+import { canAccessServiceUser } from '../auth/access-control.js'
+import {
+  noAccessToServiceUserMessage,
+  ServiceUserNotFoundMessage,
+} from '../components/wording.js'
+import { profileUrl } from './app-profile.js'
 
 let pageTitle = 'Vital Sign History'
-let addPageTitle = 'Add Vital Sign History'
 
-let style = Style(/* css */ `
+let style = Style(/* css */ `, noAccessToServiceUserMessage
 #VitalSignHistory {
   padding: 0;
 }
@@ -89,18 +88,13 @@ let style = Style(/* css */ `
 }
 `)
 
-function Page(attrs: {}, context: Context) {
-  // 获取URL参数中的patient_id
-  let params: URLSearchParams
-  if (context.type === 'express') {
-    params = new URLSearchParams(context.routerMatch?.search)
-  } else if (context.type === 'ws') {
-    params = new URLSearchParams(context.routerMatch?.search)
-  } else {
-    params = new URLSearchParams()
-  }
+function Page(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let service_user_id = +params.get('service_user')! || null
 
-  let patient_id = +(params.get('patient_id') || 0)
+  if (!service_user_id) {
+    throw 'Missing service_user in query'
+  }
 
   return (
     <>
@@ -108,7 +102,7 @@ function Page(attrs: {}, context: Context) {
       <ion-header>
         <ion-toolbar>
           <IonBackButton
-            href={`/app/profile?id=${patient_id}`}
+            href={profileUrl({ service_user: service_user_id })}
             backText="Profile"
           />
           <ion-title role="heading" aria-level="1">
@@ -123,78 +117,40 @@ function Page(attrs: {}, context: Context) {
   )
 }
 
-let items = [
-  { title: 'Android', slug: 'md' },
-  { title: 'iOS', slug: 'ios' },
-]
+function Main(attrs: {}, context: DynamicContext) {
+  let params = new URLSearchParams(context.routerMatch?.search)
+  let service_user_id = +params.get('service_user')! || null
 
-function Main(attrs: {}, context: Context) {
-  let user = getAuthUser(context)
-
-  // 获取URL参数中的patient_id
-  let params: URLSearchParams
-  if (context.type === 'express') {
-    params = new URLSearchParams(context.routerMatch?.search)
-  } else if (context.type === 'ws') {
-    params = new URLSearchParams(context.routerMatch?.search)
-  } else {
-    params = new URLSearchParams()
+  if (!service_user_id) {
+    throw 'Missing service_user in query'
   }
 
-  let patient_id = +(params.get('patient_id') || 0)
+  if (!canAccessServiceUser({ service_user_id }, context)) {
+    return noAccessToServiceUserMessage
+  }
 
-  // 获取patient信息
-  let patient = patient_id ? proxy.patient[patient_id] : null
+  let service_user = proxy.service_user[service_user_id]
 
-  // 如果没有patient_id或找不到patient，显示默认内容
-  if (!patient_id || !patient) {
-    return (
-      <>
-        <ion-list>
-          {mapArray(items, item => (
-            <ion-item>
-              {item.title} ({item.slug})
-            </ion-item>
-          ))}
-        </ion-list>
-        {user ? (
-          <Link href="/vital-sign-history/add" tagName="ion-button">
-            {addPageTitle}
-          </Link>
-        ) : (
-          <p>
-            <Locale
-              en="You can add vital sign history after"
-              zh_hk="你可以在"
-              zh_cn="你可以在"
-            />{' '}
-            <Link href="/register">
-              <Locale en="register" zh_hk="註冊" zh_cn="注册" />
-            </Link>
-            <Locale
-              en="."
-              zh_hk="後添加身體指標記錄。"
-              zh_cn="后添加身体指标记录。"
-            />
-          </p>
-        )}
-      </>
-    )
+  if (!service_user) {
+    return <ServiceUserNotFoundMessage service_user_id={service_user_id} />
   }
 
   // 获取指定patient_id的所有vital-signs记录
-  let vitalSigns = filter(proxy.vital_signs, { patient_id }).sort(
+  let vitalSigns = filter(proxy.vital_signs, { service_user_id }).sort(
     (a, b) => b.start_time - a.start_time,
   ) // 按开始时间降序排列，最新的记录在最前面
+
+  let user = service_user.user!
+  let name = user.nickname || service_user.code
 
   return (
     <>
       <ion-list class="ion-padding">
         <ion-list-header>
           <Locale
-            en={`Vital Sign History for ${patient.user?.nickname || patient.code}`}
-            zh_hk={`${patient.user?.nickname || patient.code} 的身體指標紀錄`}
-            zh_cn={`${patient.user?.nickname || patient.code} 的身体指标记录`}
+            en={`Vital Sign History for ${name}`}
+            zh_hk={`${name} 的身體指標紀錄`}
+            zh_cn={`${name} 的身体指标记录`}
           />
         </ion-list-header>
 
@@ -319,132 +275,6 @@ function Main(attrs: {}, context: Context) {
   )
 }
 
-let addPage = (
-  <>
-    {Style(/* css */ `
-#AddVitalSignHistory .hint {
-  margin-inline-start: 1rem;
-  margin-block: 0.25rem;
-}
-`)}
-    <ion-header>
-      <ion-toolbar>
-        <IonBackButton href="/vital-sign-history" backText={pageTitle} />
-        <ion-title role="heading" aria-level="1">
-          {addPageTitle}
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content id="AddVitalSignHistory" class="ion-padding">
-      <form
-        method="POST"
-        action="/vital-sign-history/add/submit"
-        onsubmit="emitForm(event)"
-      >
-        <ion-list>
-          <ion-item>
-            <ion-input
-              name="title"
-              label="Title*:"
-              label-placement="floating"
-              required
-              minlength="3"
-              maxlength="50"
-            />
-          </ion-item>
-          <p class="hint">(3-50 characters)</p>
-          <ion-item>
-            <ion-input
-              name="slug"
-              label="Slug*: (unique url)"
-              label-placement="floating"
-              required
-              pattern="(\w|-|\.){1,32}"
-            />
-          </ion-item>
-          <p class="hint">
-            (1-32 characters of: <code>a-z A-Z 0-9 - _ .</code>)
-          </p>
-        </ion-list>
-        <div style="margin-inline-start: 1rem">
-          <ion-button type="submit">Submit</ion-button>
-        </div>
-        <p>
-          Remark:
-          <br />
-          *: mandatory fields
-        </p>
-        <p id="add-message"></p>
-      </form>
-    </ion-content>
-  </>
-)
-
-function AddPage(attrs: {}, context: DynamicContext) {
-  let user = getAuthUser(context)
-  if (!user) return <Redirect href="/login" />
-  return addPage
-}
-
-let submitParser = object({
-  title: string({ minLength: 3, maxLength: 50 }),
-  slug: string({ match: /^[\w-]{1,32}$/ }),
-})
-
-function Submit(attrs: {}, context: DynamicContext) {
-  try {
-    let user = getAuthUser(context)
-    if (!user) throw 'You must be logged in to submit ' + pageTitle
-    let body = getContextFormBody(context)
-    let input = submitParser.parse(body)
-    let id = items.push({
-      title: input.title,
-      slug: input.slug,
-    })
-    return <Redirect href={`/vital-sign-history/result?id=${id}`} />
-  } catch (error) {
-    throwIfInAPI(error, '#add-message', context)
-    return (
-      <Redirect
-        href={
-          '/vital-sign-history/result?' +
-          new URLSearchParams({ error: String(error) })
-        }
-      />
-    )
-  }
-}
-
-function SubmitResult(attrs: {}, context: DynamicContext) {
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let error = params.get('error')
-  let id = params.get('id')
-  return (
-    <>
-      <ion-header>
-        <ion-toolbar>
-          <IonBackButton href="/vital-sign-history/add" backText="Form" />
-          <ion-title role="heading" aria-level="1">
-            Submitted {pageTitle}
-          </ion-title>
-        </ion-toolbar>
-      </ion-header>
-      <ion-content id="AddVitalSignHistory" class="ion-padding">
-        {error ? (
-          renderError(error, context)
-        ) : (
-          <>
-            <p>Your submission is received (#{id}).</p>
-            <Link href="/vital-sign-history" tagName="ion-button">
-              Back to {pageTitle}
-            </Link>
-          </>
-        )}
-      </ion-content>
-    </>
-  )
-}
-
 let routes = {
   '/vital-sign-history': {
     title: title(pageTitle),
@@ -452,24 +282,10 @@ let routes = {
       'View the history of vital signs including blood oxygen and heart rate',
     node: <Page />,
   },
-  '/vital-sign-history/add': {
-    title: title(addPageTitle),
-    description: 'Add new vital sign measurements',
-    node: <AddPage />,
-    streaming: false,
-  },
-  '/vital-sign-history/add/submit': {
-    title: apiEndpointTitle,
-    description: 'Submit new vital sign measurements',
-    node: <Submit />,
-    streaming: false,
-  },
-  '/vital-sign-history/result': {
-    title: apiEndpointTitle,
-    description: 'Result page for vital sign submission',
-    node: <SubmitResult />,
-    streaming: false,
-  },
 } satisfies Routes
+
+export function vitalSignHistoryUrl(query: { service_user: number }) {
+  return toRouteUrl(routes, '/vital-sign-history', { query })
+}
 
 export default { routes }
