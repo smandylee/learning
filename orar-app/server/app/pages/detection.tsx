@@ -54,6 +54,10 @@ let dev = env.NODE_ENV == 'development'
 
 let defaultTargetScoreSD = +0.0
 
+let easyTargetScoreSD = -1.0
+let mediumTargetScoreSD = +0.0
+let hardTargetScoreSD = +1.0
+
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
   // TODO cache it
@@ -315,6 +319,11 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let service_user_id = +params.get('service_user')!
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
+  let difficulty = params.get('difficulty') as
+    | 'easy'
+    | 'medium'
+    | 'hard'
+    | undefined
 
   if (type !== 'diagnose' && type !== 'training') {
     if (service_user_id) {
@@ -399,6 +408,27 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   let targetScore = train_plan
     ? train_plan.target_score
     : reverseStandardScore({ standardScore: defaultTargetScoreSD, action })
+
+  switch (difficulty) {
+    case 'easy':
+      targetScore = reverseStandardScore({
+        standardScore: easyTargetScoreSD,
+        action,
+      })
+      break
+    case 'medium':
+      targetScore = reverseStandardScore({
+        standardScore: mediumTargetScoreSD,
+        action,
+      })
+      break
+    case 'hard':
+      targetScore = reverseStandardScore({
+        standardScore: hardTargetScoreSD,
+        action,
+      })
+      break
+  }
 
   let dailyProgress = !train_plan
     ? null
@@ -639,11 +669,33 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let is_muted = service_user.user!.is_muted
 
+  function formatDifficulty() {
+    switch (difficulty) {
+      case 'easy':
+        return <Locale en="Easy" zh_hk="容易" zh_cn="容易" />
+      case 'medium':
+        return <Locale en="Medium" zh_hk="中等" zh_cn="中等" />
+      case 'hard':
+        return <Locale en="Hard" zh_hk="挑戰模式" zh_cn="挑战模式" />
+    }
+  }
+
+  function difficultyColor() {
+    switch (difficulty) {
+      case 'easy':
+        return 'primary'
+      case 'medium':
+        return 'warning'
+      case 'hard':
+        return 'danger'
+    }
+  }
+
   return (
     <>
       {style}
       <ion-header>
-        <ion-toolbar color="primary">
+        <ion-toolbar color={difficultyColor()}>
           <IonBackButton
             href={actionListUrl({ type, service_user: service_user_id })}
             backText={title}
@@ -655,6 +707,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               zh_hk={action.name_zh_hk}
               zh_cn={action.name_zh_cn}
             />
+            {difficulty ? <> ({formatDifficulty()})</> : null}
           </ion-title>
           <ion-buttons
             slot="end"

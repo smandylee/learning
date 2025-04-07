@@ -450,6 +450,36 @@ function skipEndVitalSigns() {
   // 直接跳转到训练页面
   window.location.href = '/app/train' + (patientId ? '?patient=' + patientId : '');
 }
+
+function updateActionDifficulty(action_id, difficulty) {
+  let card = document.querySelector('.action-list ion-card[data-action-id="' + action_id + '"]')
+  card.dataset.difficulty = difficulty
+
+  let buttons = card.querySelectorAll('.difficulty-buttons ion-button')
+  for (let button of buttons) {
+    if (button.dataset.difficulty === difficulty) {
+      button.setAttribute('fill', 'solid')
+    } else {
+      button.setAttribute('fill', 'outline')
+    }
+  }
+
+  let startButton = card.querySelector('.start-button')
+  let href = startButton.href
+  let [path, query] = href.split('?')
+  let params = new URLSearchParams(query)
+  params.set('difficulty', difficulty)
+  href = path + '?' + params.toString()
+  startButton.setAttribute('href', href)
+
+  if (difficulty === 'easy') {
+    startButton.setAttribute('color', 'primary')
+  } else if (difficulty === 'medium') {
+    startButton.setAttribute('color', 'warning')
+  } else if (difficulty === 'hard') {
+    startButton.setAttribute('color', 'danger')
+  }
+}
 `)
 
 let sweetAlertPlugin = loadClientPlugin({
@@ -1335,6 +1365,7 @@ function Main(
                   context,
                 )
             let action = proxy.action[action_id]
+            let difficulty = 'easy'
             let scoreBarRange = getActionScoreRange(action)
             let last_perform_id = select_last_perform.get({
               action_id,
@@ -1450,7 +1481,10 @@ function Main(
 
             return (
               <>
-                <ion-card data-action-id={action_id}>
+                <ion-card
+                  data-action-id={action_id}
+                  data-difficulty={difficulty}
+                >
                   <ion-card-header>
                     <ion-card-title class="d-flex">
                       <span
@@ -1731,12 +1765,57 @@ function Main(
                         />
                       </div>
                     ) : null}
+                    {role == 'general_public' ? (
+                      <>
+                        <div style={enlargeStyle} class="ion-margin-top">
+                          <Locale
+                            en="Choose difficulty"
+                            zh_hk="選擇難度"
+                            zh_cn="选择难度"
+                          />
+                        </div>
+                        <div class="ion-text-center difficulty-buttons">
+                          <ion-button
+                            data-difficulty="easy"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale en="Easy" zh_hk="容易" zh_cn="容易" />
+                          </ion-button>
+                          <ion-button
+                            data-difficulty="medium"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale en="Medium" zh_hk="中等" zh_cn="中等" />
+                          </ion-button>
+                          <ion-button
+                            data-difficulty="hard"
+                            fill="outline"
+                            onclick={`updateActionDifficulty(${action_id}, this.dataset.difficulty)`}
+                          >
+                            <Locale
+                              en="Hard"
+                              zh_hk="挑戰模式"
+                              zh_cn="挑战模式"
+                            />
+                          </ion-button>
+                        </div>
+                        {Script(
+                          `
+                          setTimeout(()=>{
+                            updateActionDifficulty(${action_id}, '${difficulty}')
+                          })
+                          `,
+                        )}
+                      </>
+                    ) : null}
                     {type === 'training' &&
                     role == 'clinician' &&
                     false ? null : (
                       <IonButton
                         expand="block"
-                        class="ion-margin-top"
+                        class="ion-margin-top start-button"
                         color={
                           /* FIXME show in gray color for demo, should be skipping it if not need to train */
                           type === 'training' && !train_plan
