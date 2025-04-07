@@ -23,7 +23,7 @@ import { selectIonTab, fitIonFooter } from '../styles/mobile-style.js'
 import { IonButton } from '../components/ion-button.js'
 import { proxy } from '../../../db/proxy.js'
 import { BackToLink } from '../components/back-to-link.js'
-import { Locale } from '../components/locale.js'
+import { Locale, LocaleVariants } from '../components/locale.js'
 import { translateGender } from '../translate/gender.js'
 import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
@@ -227,7 +227,9 @@ function ServiceUserProfile(
             }
             type="text"
             value={getUserNickname(user, context)}
-            data-url={toRouteUrl(routes, '/app/profile/update-nickname')}
+            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+              params: { field: 'nickname' },
+            })}
           ></ion-input>
         </ion-item>
         {skip_patient_fullname ? null : (
@@ -241,13 +243,15 @@ function ServiceUserProfile(
         <ion-item>
           <ion-select
             name="gender"
-            label={Locale(
-              { en: 'Gender', zh_hk: '性別', zh_cn: '性别' },
-              context,
-            )}
+            label={
+              Locale({ en: 'Gender', zh_hk: '性別', zh_cn: '性别' }, context) +
+              ': '
+            }
             value={user.gender}
             id="genderSelect"
-            data-url={toRouteUrl(routes, '/app/profile/update-gender')}
+            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+              params: { field: 'gender' },
+            })}
           >
             <ion-select-option value="male">
               {translateGender('male', context)}
@@ -260,12 +264,64 @@ function ServiceUserProfile(
             </ion-select-option>
           </ion-select>
         </ion-item>
-        <ion-item>
+        <ion-item hidden>
           <b>
             <Locale en="Date of Birth" zh_hk="出生日期" zh_cn="出生日期" />
           </b>
           : {service_user.birthday_year}-{service_user.birthday_month}-
           {service_user.birthday_day}
+          <ion-button slot="end" color="primary">
+            <Locale en="Edit" zh_hk="編輯" zh_cn="编辑" />
+          </ion-button>
+        </ion-item>
+        {/* TODO improve the date picker for iPhone, it doesn't has numeric keyboard */}
+        <ion-item>
+          <ion-input
+            label={
+              Locale(
+                { en: 'Year of Birth', zh_hk: '出生年份', zh_cn: '出生年份' },
+                context,
+              ) + ': '
+            }
+            type="number"
+            name="birthday_year"
+            value={service_user.birthday_year}
+            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+              params: { field: 'birthday_year' },
+            })}
+          ></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label={
+              Locale(
+                { en: 'Month of Birth', zh_hk: '出生月份', zh_cn: '出生月份' },
+                context,
+              ) + ': '
+            }
+            type="number"
+            name="birthday_month"
+            value={service_user.birthday_month}
+            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+              params: { field: 'birthday_month' },
+            })}
+          ></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input
+            label={
+              Locale(
+                { en: 'Day of Birth', zh_hk: '出生日期', zh_cn: '出生日期' },
+                context,
+              ) + ': '
+            }
+            type="number"
+            name="birthday_day"
+            value={service_user.birthday_day}
+            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+              params: { field: 'birthday_day' },
+            })}
+          ></ion-input>
         </ion-item>
         {!skip_patient_address && address ? (
           <ion-item>
@@ -779,53 +835,74 @@ function Logout(attrs: {}, context: ExpressContext) {
 }
 
 // TODO implement permission checking for clinician and patient
-function updateProfile(
-  context: WsContext,
-  update: (auth: AuthRows, value: unknown) => ServerMessage,
-): ServerMessage {
+function updateProfile(context: WsContext): ServerMessage {
   let auth = getAuthRows(context)
-  let value = context.args?.[0] || null
+  let field = context.routerMatch?.params?.field
+  let value = context.args?.[0]
   let service_user_id = +context.args?.[1]! || null
 
+  let label: LocaleVariants<string>
+
   if (auth.general_public) {
-    return update(auth, value)
+    let user = auth.general_public.user!
+    let service_user = auth.service_user!
+    switch (field) {
+      case 'nickname':
+        user.nickname = (value as string) || null
+        label = {
+          en: 'nickname',
+          zh_hk: '稱呼',
+          zh_cn: '称呼',
+        }
+        break
+      case 'gender':
+        user.gender = (value as 'male' | 'female' | 'non-binary') || null
+        label = {
+          en: 'gender',
+          zh_hk: '性別',
+          zh_cn: '性别',
+        }
+        break
+      case 'birthday_year':
+        service_user.birthday_year = +value! || null
+        label = {
+          en: 'birthday_year',
+          zh_hk: '出生年份',
+          zh_cn: '出生年份',
+        }
+        break
+      case 'birthday_month':
+        service_user.birthday_month = +value! || null
+        label = {
+          en: 'birthday_month',
+          zh_hk: '出生月份',
+          zh_cn: '出生月份',
+        }
+        break
+      case 'birthday_day':
+        service_user.birthday_day = +value! || null
+        label = {
+          en: 'birthday_day',
+          zh_hk: '出生日期',
+          zh_cn: '出生日期',
+        }
+        break
+      default:
+        throw `not implemented: ${field}`
+    }
+    let labelText = Locale(label, context)
+    let message = Locale(
+      {
+        en: `Updated ${labelText}`,
+        zh_hk: `更新了${labelText}`,
+        zh_cn: `已更新${labelText}`,
+      },
+      context,
+    )
+    return ['eval', `showToast(${JSON.stringify(message)},'info')`]
   }
 
   throw 'not implemented'
-}
-
-function updateNickname(context: WsContext): ServerMessage {
-  // TODO  the password
-  return updateProfile(context, (auth, value) => {
-    auth.general_public!.user!.nickname = value as string
-    let message = Locale(
-      {
-        en: 'Updated nickname',
-        zh_hk: '已更新稱呼',
-        zh_cn: '已更新称呼',
-      },
-      context,
-    )
-    return ['eval', `showToast(${JSON.stringify(message)},'info')`]
-  })
-}
-
-function updateGender(context: WsContext): ServerMessage {
-  return updateProfile(context, (auth, value) => {
-    auth.general_public!.user!.gender = value as
-      | 'male'
-      | 'female'
-      | 'non-binary'
-    let message = Locale(
-      {
-        en: 'Updated gender',
-        zh_hk: '已更新性別',
-        zh_cn: '已更新性别',
-      },
-      context,
-    )
-    return ['eval', `showToast(${JSON.stringify(message)},'info')`]
-  })
 }
 
 let routes = {
@@ -853,13 +930,9 @@ let routes = {
       }
     },
   },
-  '/app/profile/update-nickname': wsRoute({
-    description: 'update service user nickname',
-    api: updateNickname,
-  }),
-  '/app/profile/update-gender': wsRoute({
-    description: 'update service user gender',
-    api: updateGender,
+  '/app/profile/update/:field': wsRoute({
+    description: 'update service user profile',
+    api: updateProfile,
   }),
   '/logout': {
     title: apiEndpointTitle,
