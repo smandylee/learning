@@ -132,7 +132,8 @@ let appleStage = 1
 let lastAppleUpdateTime = 0
 let accumulatedOpenTime = 0
 let totalOpenTime = 0
-const MAX_OPEN_TIME = 5
+const MAX_OPEN_TIME = 6
+let isTrainingCompleting = false
 
 // 预加载图片资源
 function preloadImages(imageUrls: string[]): Promise<void[]> {
@@ -654,6 +655,7 @@ async function startWebcam(args: StartWebcamArgs) {
   lastAppleUpdateTime = 0
   accumulatedOpenTime = 0
   totalOpenTime = 0
+  isTrainingCompleting = false
 
   // 创建苹果咬一口音效元素
   createAppleBiteAudio()
@@ -951,23 +953,34 @@ async function loopWebcam(args: LoopWebcamArgs) {
         status.textContent = `请保持张嘴状态，还需 ${remainingTime} 秒完成`
 
         // 如果总打开时间超过最大值，结束练习
-        if (totalOpenTime >= MAX_OPEN_TIME) {
+        if (totalOpenTime >= MAX_OPEN_TIME && !isTrainingCompleting) {
+          // 标记为正在完成训练
+          isTrainingCompleting = true
+
           // 显示成功消息
           status.textContent = '恭喜！您成功完成了练习'
 
-          // 播放成功音效
-          try {
-            const successAudio = document.getElementById(
-              'successAudio',
-            ) as HTMLAudioElement
-            if (successAudio) {
-              successAudio
-                .play()
-                .catch(err => console.warn('无法播放成功音效:', err))
+          // 更新到最终的苹果图片
+          appleStage = 6
+          args.apple.style.backgroundImage = `url('/assets/apple/apple_6.png')`
+          // 播放苹果咬一口的音效
+          playAppleBiteSound()
+
+          setTimeout(() => {
+            // 播放成功音效
+            try {
+              const successAudio = document.getElementById(
+                'successAudio',
+              ) as HTMLAudioElement
+              if (successAudio) {
+                successAudio
+                  .play()
+                  .catch(err => console.warn('无法播放成功音效:', err))
+              }
+            } catch (err) {
+              console.warn('播放成功音效时出错:', err)
             }
-          } catch (err) {
-            console.warn('播放成功音效时出错:', err)
-          }
+          }, 1000)
 
           // 显示成功特效
           try {
@@ -979,13 +992,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
             console.warn('显示成功特效时出错:', err)
           }
 
-          // 停止摄像头并结束练习
+          // 停止摄像头并结束练习，延迟1秒
           setTimeout(() => {
             let result = stopWebcam()
             if (result) {
               args.onFinish(result)
             }
-          }, 1000)
+          }, 2000)
 
           return percentage
         }
