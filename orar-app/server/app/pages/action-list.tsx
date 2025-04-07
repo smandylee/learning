@@ -946,6 +946,8 @@ function Main(
     type,
   })
 
+  let enlargeStyle = role == 'clinician' ? undefined : 'font-size: 1.25rem'
+
   // 获取当次生命体征数据
   const currentVitalSigns =
     type === 'training'
@@ -972,7 +974,7 @@ function Main(
           if (!chartData) return null
           if (chartData.stats.count == 0)
             return (
-              <p>
+              <p style={enlargeStyle}>
                 <Locale
                   en="No data yet, let's start training!"
                   zh_hk="暫時沒有數據，開始訓練吧！"
@@ -1004,13 +1006,13 @@ function Main(
 
           <ion-card>
             <div class="training-status-header">
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Exercise" zh_hk="練習" zh_cn="练习" />
               </div>
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Today" zh_hk="今日" zh_cn="今日" />
               </div>
-              <div>
+              <div style={enlargeStyle}>
                 <Locale en="Weekly" zh_hk="本週" zh_cn="本周" />
               </div>
             </div>
@@ -1046,7 +1048,7 @@ function Main(
 
                   return (
                     <ion-item onclick={`scrollToAction(${action.id})`}>
-                      <div class="item-label">
+                      <div class="item-label" style={enlargeStyle}>
                         <Locale
                           en={action.name_en}
                           zh_hk={action.name_zh_hk}
@@ -1055,6 +1057,7 @@ function Main(
                       </div>
                       <div class="daily-status">
                         <ion-icon
+                          size={enlargeStyle ? 'large' : undefined}
                           name={
                             dailyProgress.daily_completed
                               ? 'checkmark-circle'
@@ -1069,6 +1072,7 @@ function Main(
                       </div>
                       <div class="weekly-status">
                         <ion-icon
+                          size={enlargeStyle ? 'large' : undefined}
                           name={
                             weeklyProgress.weekly_completed
                               ? 'checkmark-circle'
@@ -1381,7 +1385,7 @@ function Main(
                     <ion-badge
                       color="primary"
                       fill="outline"
-                      style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                      style={enlargeStyle}
                     >
                       <span data-word-state="not-performed">
                         <Locale
@@ -1471,9 +1475,7 @@ function Main(
                           <ion-badge
                             color="dark"
                             fill="outline"
-                            style={
-                              role === 'patient' ? 'font-size: 1.25rem' : ''
-                            }
+                            style={enlargeStyle}
                           >
                             <Locale
                               en="Not performed today"
@@ -1524,7 +1526,7 @@ function Main(
                               ? 'success'
                               : 'light'
                           }
-                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                          style={enlargeStyle}
                         >
                           {weeklyProgress?.text}
                         </ion-badge>
@@ -1535,7 +1537,7 @@ function Main(
                           color={
                             dailyProgress?.daily_completed ? 'success' : 'light'
                           }
-                          style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                          style={enlargeStyle}
                         >
                           {dailyProgress?.text}
                         </ion-badge>
@@ -1750,7 +1752,7 @@ function Main(
                           type,
                         })}
                         shape="round"
-                        style={role === 'patient' ? 'font-size: 1.25rem' : ''}
+                        style={enlargeStyle}
                       >
                         <ion-icon name="play-outline" slot="start" />
                         {type === 'training' ? (
