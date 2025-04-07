@@ -125,6 +125,16 @@ let oklab = new_oklab()
 let rgb = new_rgb()
 let targetScore = 0.4
 
+// 苹果动画相关全局变量
+let mouthOpenTimer = 0
+let mouthOpenThreshold = 0.6
+let appleStage = 1
+let lastAppleUpdateTime = 0
+let accumulatedOpenTime = 0
+let totalOpenTime = 0
+const MAX_OPEN_TIME = 6
+let isTrainingCompleting = false
+
 // 预加载图片资源
 function preloadImages(imageUrls: string[]): Promise<void[]> {
   const loadPromises = imageUrls.map(url => {
@@ -139,6 +149,39 @@ function preloadImages(imageUrls: string[]): Promise<void[]> {
     })
   })
   return Promise.all(loadPromises)
+}
+
+// 创建苹果咬一口的音效元素
+let appleBiteAudio: HTMLAudioElement | null = null
+function createAppleBiteAudio() {
+  if (!appleBiteAudio) {
+    appleBiteAudio = document.createElement('audio')
+    appleBiteAudio.src = '/assets/apple/apple-bite.mp3'
+    appleBiteAudio.id = 'appleBiteSound'
+    appleBiteAudio.preload = 'auto'
+    document.body.appendChild(appleBiteAudio)
+    console.log('已创建苹果咬一口音效元素')
+  }
+}
+
+// 播放苹果咬一口音效
+function playAppleBiteSound() {
+  try {
+    // 确保音频元素存在
+    if (!appleBiteAudio) {
+      createAppleBiteAudio()
+    }
+
+    if (appleBiteAudio) {
+      // 重置音频以便重新播放
+      appleBiteAudio.currentTime = 0
+      appleBiteAudio
+        .play()
+        .catch(err => console.warn('无法播放苹果咬一口音效:', err))
+    }
+  } catch (err) {
+    console.warn('播放苹果咬一口音效时出错:', err)
+  }
 }
 
 // 预加载牙刷和泡泡图像
@@ -521,6 +564,12 @@ function stopWebcam() {
     win.camera_stream = undefined
   }
 
+  // 停止并重置苹果咬一口音效
+  if (appleBiteAudio) {
+    appleBiteAudio.pause()
+    appleBiteAudio.currentTime = 0
+  }
+
   if (!win.camera_session) return
   let session = win.camera_session
   win.camera_session = undefined
@@ -543,6 +592,8 @@ function resetWebcam(args: StartWebcamArgs) {
   args.scoreSpan.textContent = ''
   args.scoreBarIndex.style.left = '0%'
   args.apple.style.setProperty('--size', '0px')
+  // 重置苹果图片到初始状态
+  args.apple.style.backgroundImage = "url('/assets/apple/apple_1.png')"
 
   // 清理rice元素
   tongueGameTeardown()
@@ -598,6 +649,17 @@ async function loadModels(args: StartWebcamArgs) {
 }
 
 async function startWebcam(args: StartWebcamArgs) {
+  // 重置苹果动画相关变量
+  mouthOpenTimer = 0
+  appleStage = 1
+  lastAppleUpdateTime = 0
+  accumulatedOpenTime = 0
+  totalOpenTime = 0
+  isTrainingCompleting = false
+
+  // 创建苹果咬一口音效元素
+  createAppleBiteAudio()
+
   let webcam = resetWebcam(args)
   if (!webcam) {
     return
@@ -838,6 +900,16 @@ async function loopWebcam(args: LoopWebcamArgs) {
   // TODO only increment when score > passing threshold
   let accDuration = 0
 
+  // Variables for apple animation
+  // 使用全局变量，不再需要重复定义
+  // let mouthOpenTimer = 0
+  // let mouthOpenThreshold = 0.6 // 嘴巴张开阈值
+  // let appleStage = 1
+  // let lastAppleUpdateTime = 0
+  // let accumulatedOpenTime = 0 // 累计嘴巴打开时间
+  // let totalOpenTime = 0 // 总计嘴巴打开时间(超过阈值的累计时间)
+  // const MAX_OPEN_TIME = 5 // 最大打开时间为5秒，超过后结束练习
+
   function onScore(score: number) {
     let z_score = (score - args.scoreMean) / args.scoreDeviation
     if (
@@ -858,6 +930,101 @@ async function loopWebcam(args: LoopWebcamArgs) {
 
     // adjust score index position
     scoreBarIndex.style.left = `${percentage * 100}%`
+
+    // Handle apple animation based on mouth opening score
+    if (args.apple && action_name.toLowerCase().includes('open')) {
+      const currentTime = performance.now()
+      const timestamp = currentTime - startTimeMs
+      const remains = args.duration - timestamp
+
+      if (percentage > mouthOpenThreshold) {
+        // 嘴巴打开超过阈值
+        const elapsed = currentTime - (lastAppleUpdateTime || currentTime)
+        const elapsedSeconds = elapsed / 1000
+
+        // 累计总打开时间
+        totalOpenTime += elapsedSeconds
+
+        // 显示剩余完成时间
+        const remainingTime = Math.max(
+          0,
+          MAX_OPEN_TIME - totalOpenTime,
+        ).toFixed(1)
+        status.textContent = `请保持张嘴状态，还需 ${remainingTime} 秒完成`
+
+        // 如果总打开时间超过最大值，结束练习
+        if (totalOpenTime >= MAX_OPEN_TIME && !isTrainingCompleting) {
+          // 标记为正在完成训练
+          isTrainingCompleting = true
+
+          // 显示成功消息
+          status.textContent = '恭喜！您成功完成了练习'
+
+          // 更新到最终的苹果图片
+          appleStage = 6
+          args.apple.style.backgroundImage = `url('/assets/apple/apple_6.png')`
+          // 播放苹果咬一口的音效
+          playAppleBiteSound()
+
+          setTimeout(() => {
+            // 播放成功音效
+            try {
+              const successAudio = document.getElementById(
+                'successAudio',
+              ) as HTMLAudioElement
+              if (successAudio) {
+                successAudio
+                  .play()
+                  .catch(err => console.warn('无法播放成功音效:', err))
+              }
+            } catch (err) {
+              console.warn('播放成功音效时出错:', err)
+            }
+          }, 1000)
+
+          // 显示成功特效
+          try {
+            // 尝试触发烟花特效（如果已加载）
+            if (typeof (window as any).fireConfetti === 'function') {
+              ;(window as any).fireConfetti(300) // 发射更多的彩色纸屑
+            }
+          } catch (err) {
+            console.warn('显示成功特效时出错:', err)
+          }
+
+          // 停止摄像头并结束练习，延迟1秒
+          setTimeout(() => {
+            let result = stopWebcam()
+            if (result) {
+              args.onFinish(result)
+            }
+          }, 2000)
+
+          return percentage
+        }
+
+        // 累计打开时间(用于图片切换)
+        accumulatedOpenTime += elapsedSeconds
+
+        // 每秒更新一次苹果图片，最多5个阶段
+        if (accumulatedOpenTime >= 1 && appleStage < 5) {
+          appleStage++
+          args.apple.style.backgroundImage = `url('/assets/apple/apple_${appleStage}.png')`
+          // 播放苹果咬一口的音效
+          playAppleBiteSound()
+          // 重置累计时间，准备下一次更新
+          accumulatedOpenTime = 0
+        }
+      } else {
+        // 嘴巴没有达到阈值，恢复默认状态信息
+        if (remains > 0) {
+          status.textContent = `${args.words.remaining}: ${(remains / 1000).toFixed(1)} ${args.words.seconds}`
+        }
+      }
+
+      // 更新时间戳，用于下一帧计算
+      lastAppleUpdateTime = currentTime
+    }
 
     return percentage
   }
@@ -1081,19 +1248,14 @@ async function loopWebcam(args: LoopWebcamArgs) {
           apple.style.top = `${y * videoRect.height}px`
 
           // [bio-feedback] adjust height based on mouth openness
-          // TODO change to use the target set by clinician
+          // 使苹果大小随着嘴巴张开程度变化
           let height = calcDistance(lowerLip, upperLip)
-          let size = innerEyeDistance * targetScore * videoRect.height
-          apple.style.setProperty('--size', `${size}px`)
+          // 基础大小
+          let baseSize = innerEyeDistance * targetScore * videoRect.height
+          // 根据分数比例调整苹果大小，最小为基础大小，最大为基础大小的2.5倍
+          let dynamicSize = baseSize + baseSize * 1.5 * percentage
+          apple.style.setProperty('--size', `${dynamicSize}px`)
 
-          // [bio-feedback] adjust color based on mouth openness
-          oklab.L = 0.71
-          oklab.a = percentage * range.a.range + range.a.min
-          oklab.b = range.b.max
-          oklab_to_rgb(oklab, rgb)
-          apple.style.backgroundColor = rgb_to_css_string(rgb)
-
-          // args?.onMouthOpenness(mouthOpen)
           break
         }
 
@@ -1260,6 +1422,8 @@ Object.assign(window, {
   cleanupToothbrushGame,
   mountToothbrushGame,
   unmountToothbrushGame,
+  createAppleBiteAudio,
+  playAppleBiteSound,
 })
 
 // 为了解决循环导入问题，直接在这里重新定义loadTf函数

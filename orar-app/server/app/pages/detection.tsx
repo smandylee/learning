@@ -236,11 +236,13 @@ ion-content ion-button {
 #zoomCanvas {
 }
 #apple {
-  --size: 0px;
+  --size: 50px;
   width: var(--size);
   height: var(--size);
-  background-color: #f00;
-  border-radius: 50%;
+  background-image: url('/assets/apple/apple_1.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-color: transparent;
   position: absolute;
   left: 0;
   top: 0;
