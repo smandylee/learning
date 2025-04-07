@@ -10,7 +10,7 @@ import { loadClientPlugin } from '../../client-plugin.js'
 import { proxy } from '../../../db/proxy.js'
 import { Page } from '../components/page.js'
 import { BackToLink } from '../components/back-to-link.js'
-import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { getAuthRows, getAuthUserRole } from '../auth/user.js'
 import { Router } from 'express'
 import { placeholderForAttachRoutes } from '../components/placeholder.js'
 import { toRouteUrl } from '../../url.js'
@@ -48,6 +48,7 @@ import {
   formatTongueGameDesc,
   tongueGameContainer,
 } from '../components/tongue-game.js'
+import { profileUrl } from './app-profile.js'
 
 let dev = env.NODE_ENV == 'development'
 
@@ -267,10 +268,10 @@ export type DetectionType = 'diagnose' | 'training'
 
 function getNextActionId(args: {
   action_id: number
-  patient_id: number
+  service_user_id: number
   type: DetectionType
 }): number | null {
-  let { patient_id, type } = args
+  let { service_user_id, type } = args
   for (let action of proxy.action) {
     if (action.id == args.action_id) {
       continue
@@ -290,12 +291,12 @@ function getNextActionId(args: {
 
     // for training mode, get next action that has not completed the training plan
     let actionPerform = countActionPerform({
-      patient_id,
+      service_user_id,
       type,
       action_id: action.id!,
     })
     let train_plan = getTrainingPlan({
-      patient_id,
+      service_user_id,
       action_id: action.id!,
     })
     if (
@@ -311,18 +312,18 @@ function getNextActionId(args: {
 function Detection(attrs: { title: string }, context: DynamicContext) {
   let { title } = attrs
   let params = new URLSearchParams(context.routerMatch?.search)
-  let patient_id = +params.get('patient')!
+  let service_user_id = +params.get('service_user')!
   let type = params.get('type')! as DetectionType
   let action_id = +params.get('action')!
 
   if (type !== 'diagnose' && type !== 'training') {
-    if (patient_id) {
+    if (service_user_id) {
       return (
         <Page id="detection" title={title}>
           <p class="error">Invalid detection type</p>
           <BackToLink
             title="Patient Profile"
-            href={`/app/profile?patient=${patient_id}`}
+            href={profileUrl({ service_user: service_user_id })}
           />
         </Page>
       )
@@ -335,8 +336,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     )
   }
 
-  let user = getAuthUser(context)
-  if (!user) {
+  let auth = getAuthRows(context)
+  if (!auth.user) {
     return (
       <Page id="detection" title={title}>
         <p class="error">
@@ -353,12 +354,14 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
     )
   }
   let role = getAuthUserRole(context)
-  if (role === 'patient') patient_id = user.id!
-  let patient = patient_id ? proxy.patient[patient_id] : null
-  if (!patient) {
+  let service_user =
+    role === 'clinician'
+      ? proxy.service_user[service_user_id]
+      : auth.service_user
+  if (!service_user) {
     return (
       <Page id="detection" title={title}>
-        <p class="error">Patient not found</p>
+        <p class="error">Service user not found</p>
         <BackToLink title={manageServiceUserListTitle} href="/patient-list" />
       </Page>
     )
@@ -371,7 +374,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
         <p class="error">Action not found</p>
         <BackToLink
           title="Action List"
-          href={actionListUrl({ type, patient: patient_id })}
+          href={actionListUrl({ type, service_user: service_user_id })}
         />
       </Page>
     )
@@ -381,10 +384,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let formula = getActiveActionFormula({ action_name: action.name_en! })
 
-  let actionPerform = countActionPerform({ patient_id, type, action_id })
+  let actionPerform = countActionPerform({ service_user_id, type, action_id })
 
   let train_plan = getTrainingPlan({
-    patient_id,
+    service_user_id,
     action_id,
   })
 
@@ -409,12 +412,12 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let next_action_id = getNextActionId({
     action_id,
-    patient_id,
+    service_user_id,
     type,
   })
   let next_action_url = next_action_id
     ? detectionUrl({
-        patient: patient_id,
+        service_user: service_user_id,
         type,
         action: next_action_id,
       })
@@ -612,9 +615,9 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
   }
 
   let diagnosis_report_id =
-    find(proxy.diagnosis_report, { patient_id })?.id ||
+    find(proxy.diagnosis_report, { service_user_id })?.id ||
     proxy.diagnosis_report.push({
-      patient_id,
+      service_user_id,
       diagnosis_time: Date.now(),
       tongue_strength_score: null,
       tongue_rom_score: null,
@@ -634,7 +637,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let show_score = type === 'diagnose'
 
-  let is_muted = patient.user!.is_muted
+  let is_muted = service_user.user!.is_muted
 
   return (
     <>
@@ -642,7 +645,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
       <ion-header>
         <ion-toolbar color="primary">
           <IonBackButton
-            href={actionListUrl({ type, patient: patient_id })}
+            href={actionListUrl({ type, service_user: service_user_id })}
             backText={title}
             color="light"
           />
@@ -656,7 +659,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <ion-buttons
             slot="end"
             data-audio={is_muted ? 'muted' : 'unmuted'}
-            data-patient={patient_id}
+            data-user={auth.user.id}
           >
             <ion-button id="mutedButton" onclick="toggleMute(event, 'unmute')">
               <ion-icon slot="icon-only" name="volume-mute"></ion-icon>
@@ -868,8 +871,8 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
           function toggleMute(event, action) {
             let button = event.currentTarget
-            let patient = button.closest('[data-patient]').dataset.patient
-            emit('/user/'+ action, { patient })
+            let user_id = button.closest('[data-user]').dataset.user
+            emit('/user/'+ action, { user_id })
           }
 
           function playDemo() {
@@ -1024,7 +1027,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               formData.set('face_blendshapes', new Blob([new Float32Array(session.all_face_blendshapes)], { type }))
               formData.set('score', score)
               formData.set('action_id', ${action_id})
-              formData.set('patient_id', ${patient_id})
+              formData.set('service_user_id', ${service_user_id})
               formData.set('type', '${type}')
               formData.set('duration', duration)
               let url = ${toRouteUrl(routes, '/detection/landmarks', { json: true })}
@@ -1106,7 +1109,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
           <>
             <div id="stats-container">
               {ChartScript}
-              <ActionChart patient_id={patient_id} action_id={action_id} />
+              <ActionChart
+                service_user_id={service_user_id}
+                action_id={action_id}
+              />
             </div>
           </>
         ) : null}
@@ -1159,7 +1165,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             expand="block"
             shape="round"
             is-back
-            url={actionListUrl({ type, patient: patient_id })}
+            url={actionListUrl({ type, service_user: service_user_id })}
           >
             <ion-icon name="arrow-undo-outline" slot="start"></ion-icon>
             {type === 'diagnose' ? (
@@ -1285,7 +1291,7 @@ function attachRoutes(app: Router) {
       let face_blendshapes = loadFile('face_blendshapes')
       let score_str = loadField('score')
       let action_id = +loadField('action_id')
-      let patient_id = +loadField('patient_id')
+      let service_user_id = +loadField('service_user_id')
       let type = loadField('type') as DetectionType
       let duration = +loadField('duration')
 
@@ -1302,9 +1308,9 @@ function attachRoutes(app: Router) {
         throw `action not found: #${action_id}`
       }
 
-      let patient = proxy.patient[patient_id]
-      if (!patient) {
-        throw `patient not found: #${patient_id}`
+      let service_user = proxy.service_user[service_user_id]
+      if (!service_user) {
+        throw `patient not found: #${service_user_id}`
       }
 
       if (type !== 'diagnose' && type !== 'training') {
@@ -1316,13 +1322,13 @@ function attachRoutes(app: Router) {
       }
 
       let train_times = getTrainingPlan({
-        patient_id,
+        service_user_id,
         action_id,
       })
 
       proxy.action_perform.push({
         action_id,
-        patient_id,
+        service_user_id,
         is_diagnosis: type === 'diagnose',
         is_training: type === 'training',
         submit_time: Date.now(),
@@ -1352,11 +1358,11 @@ function attachRoutes(app: Router) {
 
       if (type === 'training') {
         let train_plan = getTrainingPlan({
-          patient_id,
+          service_user_id,
           action_id,
         })
         let actionPerform = countActionPerform({
-          patient_id,
+          service_user_id,
           type: 'training',
           action_id,
         })
@@ -1396,7 +1402,7 @@ function attachRoutes(app: Router) {
           ])
           let next_action_id = getNextActionId({
             action_id,
-            patient_id,
+            service_user_id,
             type,
           })
           messages.push([
@@ -1411,8 +1417,7 @@ function attachRoutes(app: Router) {
           ])
         }
 
-        let is_muted = patient.user!.is_muted
-        console.log({ patient: patient_id, is_muted })
+        let is_muted = service_user.user!.is_muted
         if (!is_muted) {
           console.log('to play audio')
           messages.push(['eval', 'successAudio.play()'])
@@ -1426,10 +1431,10 @@ function attachRoutes(app: Router) {
 }
 
 function Mute(attrs: {}, context: WsContext) {
-  let { patient } = context.args?.[0] as any
-  let user = proxy.user[patient]
+  let { user_id } = context.args?.[0] as any
+  let user = proxy.user[user_id]
   if (!user) {
-    throw 'Please specify a patient'
+    throw 'Please specify user id'
   }
   user.is_muted = true
   throw new MessageException([
@@ -1440,10 +1445,10 @@ function Mute(attrs: {}, context: WsContext) {
 }
 
 function Unmute(attrs: {}, context: WsContext) {
-  let { patient } = context.args?.[0] as any
-  let user = proxy.user[patient]
+  let { user_id } = context.args?.[0] as any
+  let user = proxy.user[user_id]
   if (!user) {
-    throw 'Please specify a patient'
+    throw 'Please specify user id'
   }
   user.is_muted = false
   throw new MessageException([
@@ -1488,7 +1493,7 @@ let routes = {
 } satisfies Routes
 
 export function detectionUrl(query: {
-  patient: number
+  service_user: number
   action: number
   type: DetectionType
 }) {

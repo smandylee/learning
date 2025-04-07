@@ -23,18 +23,18 @@ let style = Style(/* css */ `
 
 // TODO calc standard-score
 export function ActionChart(attrs: {
-  patient_id: number
+  service_user_id: number
   action_id: number
   width?: number
   height?: number
 }) {
-  let { patient_id, action_id } = attrs
+  let { service_user_id, action_id } = attrs
 
   let labels: string[] = []
   let scores: number[][] = []
   let rows = filter(proxy.action_perform, {
     score: notNull,
-    patient_id,
+    service_user_id,
     action_id,
   })
     .map(row => ({

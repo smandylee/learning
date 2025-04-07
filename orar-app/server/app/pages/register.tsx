@@ -27,7 +27,7 @@ import { Routes, StaticPageRoute } from '../routes.js'
 import { Node } from '../jsx/types.js'
 import { renderError } from '../components/error.js'
 import { getWsCookies } from '../cookie.js'
-import { getAuthUserId } from '../auth/user.js'
+import { getAuthIds, getAuthRows } from '../auth/user.js'
 import { UserMessageInGuestView } from './profile.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { wsStatus } from '../components/ws-status.js'
@@ -89,7 +89,8 @@ let RegisterPage = (
 )
 
 function Main(_attrs: {}, context: Context) {
-  let user_id = getAuthUserId(context)
+  let ids = getAuthIds(context)
+  let user_id = ids.user_id
   return user_id ? <UserMessageInGuestView user_id={user_id} /> : guestView
 }
 

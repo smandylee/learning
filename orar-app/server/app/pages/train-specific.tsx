@@ -2,13 +2,13 @@ import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context, DynamicContext } from '../context.js'
+import { DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { getAuthUser } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy } from '../../../db/proxy.js'
 import { toRouteUrl } from '../../url.js'
+import { diagnoseListUrl } from './diagnose-list.js'
 
 let style = Style(/* css */ `
 .train-detail-card {
@@ -36,11 +36,10 @@ let style = Style(/* css */ `
 
 function TrainSpecific(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
-  let patient_id = +(params.get('patient') || '')
+  let service_user_id = +(params.get('service_user') || '')
   let action_id = +(params.get('action') || '')
-  let user = getAuthUser(context)
 
-  if (!patient_id || !action_id) return null
+  if (!service_user_id || !action_id) return null
 
   let action = proxy.action[action_id]
   if (!action) return null
@@ -49,7 +48,7 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
   let performs = proxy.action_perform.filter(
     perform =>
       perform.action_id === action_id &&
-      perform.patient_id === patient_id &&
+      perform.service_user_id === service_user_id &&
       perform.is_training,
   )
 
@@ -62,7 +61,7 @@ function TrainSpecific(attrs: {}, context: DynamicContext) {
       <ion-header>
         <ion-toolbar>
           <IonBackButton
-            href={`/diagnose-list?patient=${patient_id}`}
+            href={diagnoseListUrl({ service_user: service_user_id })}
             backText={<Locale en="Training" zh_hk="訓練" zh_cn="训练" />}
           />
           <ion-title role="heading" aria-level="1">
@@ -135,7 +134,10 @@ let routes = {
   },
 } satisfies Routes
 
-export function trainSpecificUrl(query: { action: number; patient: number }) {
+export function trainSpecificUrl(query: {
+  action: number
+  service_user: number
+}) {
   return toRouteUrl(routes, '/train-specific', { query })
 }
 

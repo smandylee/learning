@@ -1,28 +1,21 @@
 import { apiEndpointTitle, title } from '../../config.js'
 import { find } from 'better-sqlite3-proxy'
-import { BackToLink } from '../components/back-to-link.js'
 import { Page } from '../components/page.js'
 import { Link, Redirect } from '../components/router.js'
 import { Script } from '../components/script.js'
 import Style from '../components/style.js'
 import {
   Context,
-  DynamicContext,
   ExpressContext,
-  getContextLanguage,
   setCookieLang,
   WsContext,
 } from '../context.js'
-import { prerender } from '../jsx/html.js'
 import { o } from '../jsx/jsx.js'
 import { apiRoute, Routes } from '../routes.js'
 import { proxy } from '../../../db/proxy.js'
-import { getAuthUserRole, writeUserIdToCookie } from '../auth/user.js'
-import { EarlyTerminate, MessageException } from '../../exception.js'
-import { ServerMessage } from '../../../client/types.js'
-import { Locale, LocaleVariants, makeReject } from '../components/locale.js'
-import { placeholderForAttachRoutes } from '../components/placeholder.js'
-import { Router } from 'express'
+import { getAuthUserRole, writeAuthIdsToCookie } from '../auth/user.js'
+import { MessageException } from '../../exception.js'
+import { Locale, makeReject } from '../components/locale.js'
 import { env } from '../../env.js'
 import { toRouteUrl } from '../../url.js'
 import { loadClientPlugin } from '../../client-plugin.js'
@@ -35,7 +28,7 @@ import {
 import { client_config } from '../../../client/client-config.js'
 import { LanguageRadioGroup } from '../components/language-radio-group.js'
 
-let sz = env.MODE === 'SZ-demo'
+let hide_clinician = true
 
 let style = Style(/* css */ `
 
@@ -76,13 +69,16 @@ function HomePage(attrs: {}, context: Context) {
           />
         </h1>
         <ion-list>
-          {sz ? null : (
+          {hide_clinician ? null : (
             <Link tagName="ion-item" href="/role/clinician">
               <Locale en="Clinician" zh_hk="治療師" zh_cn="治疗师" />
             </Link>
           )}
           <Link tagName="ion-item" href="/role/patient">
             <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />
+          </Link>
+          <Link tagName="ion-item" href="/role/admin">
+            <Locale en="Admin" zh_hk="管理員" zh_cn="管理员" />
           </Link>
         </ion-list>
       </ion-content>
@@ -502,7 +498,11 @@ function submitVerificationCode(context: ExpressContext) {
           })
   }
 
-  writeUserIdToCookie(res, user_id)
+  // TODO resolve service_user.clinician_id from DB or url
+  writeAuthIdsToCookie(res, {
+    user_id,
+    clinician_id: null,
+  })
 
   let message = Locale(
     role == 'clinician'
@@ -520,93 +520,6 @@ function submitVerificationCode(context: ExpressContext) {
   )
 
   return { user_id, message }
-}
-
-function SubmitRole(attrs: {}, context: ExpressContext) {
-  let params = new URLSearchParams(context.routerMatch?.search)
-  let code = params.get('code')
-  let role = params.get('role')
-  if (role === 'clinician') {
-    let clinician = find(proxy.clinician, { code })
-    if (!clinician) {
-      return (
-        <Page
-          id="SubmitPage"
-          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
-          backHref="/role/clinician"
-        >
-          <p class="error">
-            {
-              <Locale
-                en="Invalid clinician code"
-                zh_hk="治療師編號錯誤"
-                zh_cn="治疗师编号错误"
-              />
-            }
-          </p>
-          <BackToLink
-            title={
-              <Locale
-                en="Clinician Onboarding"
-                zh_hk="治療師登錄"
-                zh_cn="治疗师登录"
-              />
-            }
-            href="/role/clinician"
-          />
-        </Page>
-      )
-    }
-    writeUserIdToCookie(context.res, clinician.id!)
-    return <Redirect href="/patient-list" />
-  } else if (role === 'patient') {
-    let patient = find(proxy.patient, { code })
-    if (!patient) {
-      return (
-        <Page
-          id="SubmitPage"
-          title={<Locale en="OnBoarding" zh_hk="登錄" zh_cn="登录" />}
-          backHref="/role/patient"
-        >
-          <p class="error">
-            {
-              <Locale
-                en="Invalid service user code"
-                zh_hk="服務使用者編號錯誤"
-                zh_cn="服务使用者编号错误"
-              />
-            }
-          </p>
-          <BackToLink
-            title={
-              <Locale
-                en="Service User Onboarding"
-                zh_hk="服務使用者登錄"
-                zh_cn="服务使用者登录"
-              />
-            }
-            href="/role/patient"
-          />
-        </Page>
-      )
-    }
-    writeUserIdToCookie(context.res, patient.id!)
-    return <Redirect href="/app/home" />
-  } else {
-    return (
-      <Page
-        id="SubmitPage"
-        title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
-        backHref="/role/clinician"
-      >
-        <p class="error">Invalid role</p>
-        <BackToLink
-          title={<Locale en="Onboarding" zh_hk="登錄" zh_cn="登录" />}
-          href="/"
-        />
-      </Page>
-    )
-  }
 }
 
 function SetLang(attrs: {}, context: WsContext) {
@@ -651,12 +564,6 @@ let routes = {
     description: 'Submit verification code',
     api: submitVerificationCode,
   }),
-  '/role/submit': {
-    title: apiEndpointTitle,
-    description: 'Submit clinician or patient code',
-    node: <SubmitRole />,
-    streaming: false,
-  },
 } satisfies Routes
 
 export default { routes }

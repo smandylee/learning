@@ -7,6 +7,11 @@ let default_days_per_week = 0
 let default_times_per_day = 0
 let target_score_rate = 0.7
 
+let general_public_training_plan = {
+  days_per_week: 4,
+  times_per_day: 10,
+}
+
 export type ActiveTrainingPlan = {
   days_per_week: number
   times_per_day: number
@@ -15,7 +20,7 @@ export type ActiveTrainingPlan = {
 
 // TODO suggest setting based on assessment result
 export function getTrainingPlan(args: {
-  patient_id: number
+  service_user_id: number
   action_id: number
 }): ActiveTrainingPlan | null {
   let train_plan = find(proxy.training_plan, args)
@@ -63,7 +68,7 @@ export function scaleByStandardScore(args: {
 }
 
 export function saveTrainingPlan(args: {
-  patient_id: number
+  service_user_id: number
   action_id: number
   days_per_week: number
   times_per_day: number
@@ -72,7 +77,7 @@ export function saveTrainingPlan(args: {
   seedRow(
     proxy.training_plan,
     {
-      patient_id: args.patient_id,
+      service_user_id: args.service_user_id,
       action_id: args.action_id,
     },
     {
@@ -85,7 +90,7 @@ export function saveTrainingPlan(args: {
 
 export function autoSetTrainingPlan(input: {
   action_id: number
-  patient_id: number
+  service_user_id: number
   diagnose_score: number
 }): ActiveTrainingPlan {
   let action = proxy.action[input.action_id]
@@ -101,7 +106,7 @@ export function autoSetTrainingPlan(input: {
 
   let train_plan = {
     action_id: input.action_id,
-    patient_id: input.patient_id,
+    service_user_id: input.service_user_id,
     days_per_week,
     times_per_day,
     target_score,

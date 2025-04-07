@@ -5,7 +5,7 @@ import Style from '../components/style.js'
 import { DynamicContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthRows } from '../auth/user.js'
 import { Locale } from '../components/locale.js'
 import { proxy } from '../../../db/proxy.js'
 import { countAllActionPerform } from './action-list.js'
@@ -13,7 +13,9 @@ import { toRouteUrl } from '../../url.js'
 import { filter, find } from 'better-sqlite3-proxy'
 import { calcStandardScore, standardScoreThreshold } from '../format/action.js'
 import { getDiagnosisScore } from '../store/action-perform.js'
-
+import { canAccessServiceUser } from '../auth/access-control.js'
+import { noAccessToServiceUserMessage } from '../components/wording.js'
+import { profileUrl } from './app-profile.js'
 let style = Style(/* css */ `
 .report-desc--title {
   color: black;
@@ -50,21 +52,27 @@ let style = Style(/* css */ `
 
 function DiagnoseList(attrs: {}, context: DynamicContext) {
   let params = new URLSearchParams(context.routerMatch?.search)
-  let patient_id = +(params.get('patient') || '')
-  let user = getAuthUser(context)
+  let service_user_id = +(params.get('service_user') || '')
+  let auth = getAuthRows(context)
 
-  if (!patient_id && user) {
-    patient_id = user.id!
+  if (!auth.clinician) {
+    throw 'This page is only available for clinicians'
   }
 
-  if (!patient_id) return null
+  if (!service_user_id) {
+    throw 'Missing service_user in query'
+  }
+
+  if (!canAccessServiceUser({ service_user_id }, context)) {
+    return noAccessToServiceUserMessage
+  }
 
   // 获取每个动作的最新评估记录和训练记录
   function getLastPerform(action_id: number) {
     // 获取评估记录
     let action_performs = filter(proxy.action_perform, {
       action_id,
-      patient_id,
+      service_user_id,
       is_diagnosis: true,
     })
     let last_diagnose =
@@ -75,7 +83,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
     // 如果没有评估记录，获取训练记录
     action_performs = filter(proxy.action_perform, {
       action_id,
-      patient_id,
+      service_user_id,
       is_training: true,
     })
     let last_training = action_performs.sort(
@@ -84,9 +92,12 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
     if (last_training) return last_training
   }
 
-  let actionPerforms = countAllActionPerform({ patient_id, type: 'training' })
+  let actionPerforms = countAllActionPerform({
+    service_user_id,
+    type: 'training',
+  })
 
-  let report = find(proxy.diagnosis_report, { patient_id })
+  let report = find(proxy.diagnosis_report, { service_user_id })
   let report_remark = report?.remark
 
   return (
@@ -94,7 +105,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
       {style}
       <ion-header>
         <ion-toolbar>
-          {patient_id === user?.id ? (
+          {service_user_id === auth.service_user?.id ? (
             <IonBackButton
               href="/app/profile"
               backText={
@@ -103,7 +114,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             />
           ) : (
             <IonBackButton
-              href={`/app/profile?id=${patient_id}`}
+              href={profileUrl({ service_user: service_user_id })}
               backText={
                 <Locale
                   en="Service User"
@@ -145,7 +156,7 @@ function DiagnoseList(attrs: {}, context: DynamicContext) {
             actionPerform
           let diagnose_score = getDiagnosisScore({
             action_id,
-            patient_id,
+            service_user_id,
           })
 
           // 获取评估报告
@@ -280,7 +291,7 @@ let routes = {
   },
 } satisfies Routes
 
-export function diagnoseListUrl(query: { patient: number }) {
+export function diagnoseListUrl(query: { service_user: number }) {
   return toRouteUrl(routes, '/diagnose-list', { query })
 }
 

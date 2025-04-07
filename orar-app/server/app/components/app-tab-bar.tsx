@@ -1,5 +1,5 @@
 import { proxy } from '../../../db/proxy.js'
-import { getAuthUser } from '../auth/user.js'
+import { getAuthUserRole } from '../auth/user.js'
 import { Context } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { IonTabBar } from './ion-tab-bar.js'
@@ -9,11 +9,12 @@ let clinician_tabs = (
   <IonTabBar
     tabs={[
       {
-        tab: 'patients',
+        tab: 'service_users',
         icon: 'happy',
         label: (
           <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />
         ),
+        // TODO rename it to service-users
         href: '/patient-list',
       },
       // {
@@ -57,6 +58,28 @@ let patient_tabs = (
   />
 )
 
+let general_public_tabs = patient_tabs
+
+// TODO
+let admin_tabs = (
+  <IonTabBar
+    tabs={[
+      {
+        tab: 'verify',
+        icon: 'shield-checkmark',
+        label: <Locale en="Verification Code" zh_hk="驗證碼" zh_cn="验证码" />,
+        href: '/app/verify',
+      },
+      {
+        tab: 'profile',
+        icon: 'happy',
+        label: <Locale en="Profile" zh_hk="個人資料" zh_cn="个人资料" />,
+        href: '/app/profile',
+      },
+    ]}
+  />
+)
+
 let guest_tabs = (
   <IonTabBar
     tabs={[
@@ -73,17 +96,21 @@ let guest_tabs = (
 let unknown_tabs = <IonTabBar tabs={[]} />
 
 function AppTabBar(attrs: {}, context: Context) {
-  let user = getAuthUser(context)
-  if (!user) {
-    return guest_tabs
+  let role = getAuthUserRole(context)
+  switch (role) {
+    case 'guest':
+      return guest_tabs
+    case 'admin':
+      return admin_tabs
+    case 'clinician':
+      return clinician_tabs
+    case 'patient':
+      return patient_tabs
+    case 'general_public':
+      return general_public_tabs
+    default:
+      return unknown_tabs
   }
-  if (user.id! in proxy.clinician) {
-    return clinician_tabs
-  }
-  if (user.id! in proxy.patient) {
-    return patient_tabs
-  }
-  return unknown_tabs
 }
 
 export let appIonTabBar = <AppTabBar />

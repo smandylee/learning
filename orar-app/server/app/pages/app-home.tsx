@@ -11,20 +11,19 @@ import { Context } from '../context.js'
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
 import { fitIonFooter, selectIonTab } from '../styles/mobile-style.js'
-import Home from './home.js'
 import { db } from '../../../db/db.js'
-import { getAuthUser, getAuthUserRole } from '../auth/user.js'
+import { getAuthRows, getAuthUserRole } from '../auth/user.js'
 import { get_date_start_time } from './action-list.js'
 import { Chart, ChartScript } from '../components/chart.js'
 import { TimezoneDate } from 'timezone-date.ts'
-import { average } from '@beenotung/tslib/array.js'
 import { DAY } from '@beenotung/tslib/time.js'
 import { filter } from 'better-sqlite3-proxy'
 import { proxy } from '../../../db/proxy.js'
 import { Link, Redirect } from '../components/router.js'
 
-let sz = env.MODE === 'SZ-demo'
 let dev = env.MODE === 'dev'
+let hide_booking = true
+let hide_more_stats = true
 
 let style = Style(/* css */ `
 /* This explicit height is necessary when using ion-menu */
@@ -179,7 +178,7 @@ function formatDuration(duration: number) {
 
 // 修改每日训练次数统计查询，添加按动作分组的临时表查询
 let select_daily_train_count = db.prepare<
-  { patient_id: number },
+  { service_user_id: number },
   { train_date: number; count: number }
 >(/* sql */ `
 WITH ActionCounts AS (
@@ -188,7 +187,7 @@ WITH ActionCounts AS (
     action_id,
     COUNT(*) as action_count
   FROM action_perform
-  WHERE patient_id = :patient_id
+  WHERE service_user_id = :service_user_id
     AND is_training = 1
   GROUP BY train_date, action_id
 ),
@@ -197,7 +196,7 @@ TrainingPlans AS (
     action_id,
     times_per_day
   FROM training_plan
-  WHERE patient_id = :patient_id
+  WHERE service_user_id = :service_user_id
 ),
 LimitedCounts AS (
   SELECT
@@ -219,14 +218,14 @@ ORDER BY train_date ASC
 `)
 
 let select_today_first_train = db.prepare<
-  { patient_id: number; date_start_time: number },
+  { service_user_id: number; date_start_time: number },
   { submit_time: number; duration: number }
 >(/* sql */ `
 select
   submit_time
 , duration
 from action_perform
-where patient_id = :patient_id
+where service_user_id = :service_user_id
   and is_training = 1
   and submit_time >= :date_start_time
 order by submit_time asc
@@ -234,13 +233,13 @@ limit 1
 `)
 
 let select_today_last_train = db.prepare<
-  { patient_id: number; date_start_time: number },
+  { service_user_id: number; date_start_time: number },
   { submit_time: number }
 >(/* sql */ `
 select
   submit_time
 from action_perform
-where patient_id = :patient_id
+where service_user_id = :service_user_id
   and is_training = 1
   and submit_time >= :date_start_time
 order by submit_time desc
@@ -250,7 +249,7 @@ limit 1
 // 查询指定周内每个动作的训练次数，限制最大计数为训练计划次数
 let count_weekly_action_performs = db.prepare<
   {
-    patient_id: number
+    service_user_id: number
     start_time: number
     end_time: number
   },
@@ -267,7 +266,7 @@ WITH ActionCounts AS (
     (submit_time - submit_time % (86400000 * 7)) as week_start,
     COUNT(*) as count
   FROM action_perform
-  WHERE patient_id = :patient_id
+  WHERE service_user_id = :service_user_id
     AND is_training = 1
     AND submit_time >= :start_time
     AND submit_time <= :end_time
@@ -278,7 +277,7 @@ WeeklyRequirements AS (
     action_id,
     (times_per_day * days_per_week) as weekly_required
   FROM training_plan
-  WHERE patient_id = :patient_id
+  WHERE service_user_id = :service_user_id
 )
 SELECT 
   a.action_id,
@@ -296,7 +295,7 @@ ORDER BY a.week_start DESC
 // 查询今日所有动作的训练计划和已完成次数（修改为限制最大计数为目标次数）
 let select_today_training_completion = db.prepare<
   {
-    patient_id: number
+    service_user_id: number
     date_start_time: number
   },
   {
@@ -310,7 +309,7 @@ WITH ActionCounts AS (
     action_id,
     COUNT(*) as full_count
   FROM action_perform
-  WHERE patient_id = :patient_id
+  WHERE service_user_id = :service_user_id
     AND is_training = 1
     AND submit_time >= :date_start_time
   GROUP BY action_id
@@ -324,13 +323,13 @@ SELECT
   tp.times_per_day as required_count
 FROM training_plan tp
 LEFT JOIN ActionCounts ac ON tp.action_id = ac.action_id
-WHERE tp.patient_id = :patient_id
+WHERE tp.service_user_id = :service_user_id
 `)
 
 // calculate how many weeks has finished all actions' training plan
-function calculateComplianceWeeks(patient_id: number): number {
+function calculateComplianceWeeks(service_user_id: number): number {
   // get training plan of all actions for this patient
-  let training_plans = filter(proxy.training_plan, { patient_id })
+  let training_plans = filter(proxy.training_plan, { service_user_id })
   if (!training_plans || training_plans.length === 0) return 0
 
   // get last 90 days training data
@@ -343,7 +342,7 @@ function calculateComplianceWeeks(patient_id: number): number {
    * Exceed training will be clipped to training plan.
    */
   const weeklyPerforms = count_weekly_action_performs.all({
-    patient_id,
+    service_user_id,
     start_time,
     end_time,
   })
@@ -394,18 +393,21 @@ function calculateComplianceWeeks(patient_id: number): number {
 }
 
 function HomePage(attrs: { title: string }, context: Context) {
-  let user = getAuthUser(context)
-  let patient_id = user?.id!
+  let auth = getAuthRows(context)
   let role = getAuthUserRole(context)
-  let isPatient = role === 'patient'
 
   if (role == 'clinician') {
     return <Redirect href="/patient-list" />
   }
 
+  if (!auth.service_user) {
+    throw 'This page is only available for service users.'
+  }
+  let service_user_id = auth.service_user.id!
+
   // TODO support historical version of training plan
   // 获取病人所有的训练计划
-  let training_plans = filter(proxy.training_plan, { patient_id })
+  let training_plans = filter(proxy.training_plan, { service_user_id })
 
   // 计算总计划训练次数（每天）
   let daily_required_count = 0
@@ -416,7 +418,7 @@ function HomePage(attrs: { title: string }, context: Context) {
 
   // 获取每日训练次数数据（已经在SQL中限制了每个动作的最大计数为每日训练目标次数）
   let dailyTrainCounts = select_daily_train_count.all({
-    patient_id,
+    service_user_id,
   })
 
   type DailyCount = { date: string; count: number; time: number }
@@ -449,7 +451,7 @@ function HomePage(attrs: { title: string }, context: Context) {
   }
 
   // 计算达标周数
-  let compliantWeeksCount = calculateComplianceWeeks(patient_id)
+  let compliantWeeksCount = calculateComplianceWeeks(service_user_id)
   let ComplianceWeeks = (
     <Locale
       en={`${compliantWeeksCount} Weeks`}
@@ -461,17 +463,17 @@ function HomePage(attrs: { title: string }, context: Context) {
   // 计算今日训练状态
   let date_start_time = get_date_start_time()
   let first_train = select_today_first_train.get({
-    patient_id,
+    service_user_id,
     date_start_time,
   })
   let last_train = select_today_last_train.get({
-    patient_id,
+    service_user_id,
     date_start_time,
   })
 
   // 获取今日训练完成情况
   let today_completion_status = select_today_training_completion.all({
-    patient_id,
+    service_user_id,
     date_start_time,
   })
 
@@ -544,7 +546,7 @@ function HomePage(attrs: { title: string }, context: Context) {
             <span>
               <Locale en="Stats" zh_hk="統計" zh_cn="统计" />
             </span>
-            {sz ? null : (
+            {hide_more_stats ? null : (
               <IonButton
                 class="see-all"
                 fill="clear"
@@ -634,7 +636,7 @@ function HomePage(attrs: { title: string }, context: Context) {
               </ion-card-header>
             </Link>
           </div>
-          {sz || isPatient ? null : (
+          {hide_booking ? null : (
             <>
               <h2>
                 <span>

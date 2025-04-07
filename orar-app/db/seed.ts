@@ -6,319 +6,50 @@ import { db } from './db'
 //
 // You can setup the database with initial config and sample data via the db proxy.
 
-let user_id = 0
-let address_id = 0
-let relative_id = 0
 let action_id = 0
 
 type Gender = 'male' | 'female' | 'non-binary' | null
-
-function parseName(args: {
-  fullname: string | null
-  id: number
-  code: string
-}) {
-  let fullname = args.fullname
-  let parts = fullname?.split(' ')
-  let email = parts
-    ? parts.join('').toLowerCase() + '.' + args.code + '@gmail.com'
-    : null
-  let tel = '+852' + (98765432 + args.id)
-  let nickname = null
-  return { fullname, nickname, email, tel }
-}
-
-function seedAddress(user_id: number) {
-  address_id++
-  proxy.address[address_id] = {
-    room: String((user_id % 20) + 1),
-    floor: String(((user_id + 3) % 20) + 1),
-    building: 'Happy House',
-    phase: String(((user_id + 6) % 5) + 1),
-    estate: 'Happy Estate',
-    street_number: String(((user_id + 9) % 10) + 1),
-    street: 'Happy Street',
-    district: 'Hung Hom',
-    region: 'Kowloon',
-    city: 'Hong Kong',
-  }
-  return address_id
-}
-
-function seedClinician(args: {
-  code: string
-  name: string
-  gender: User['gender']
-}) {
-  user_id++
-  let info = parseName({
-    fullname: args.name,
-    id: user_id,
-    code: args.code,
-  })
-  proxy.user[user_id] = {
-    username: 'clinician' + args.code,
-    password_hash: null,
-    email: info.email,
-    tel: info.tel,
-    avatar: null,
-    is_admin: null,
-    nickname: info.nickname,
-    fullname: info.fullname,
-    gender: args.gender,
-    is_muted: false,
-  }
-
-  proxy.clinician[user_id] = {
-    code: args.code,
-    address_id: seedAddress(user_id),
-    organization_name: 'PolyU Orar Clinic',
-  }
-
-  return user_id
-}
-
-function seedPatient(args: {
-  code: string
-  nickname: string
-  gender: Gender
-  birthday: [year: number, month: number, day: number]
-  clinician_id: number
-  relatives: { name: string; relationship: string; gender: Gender }[]
-}) {
-  user_id++
-  let info = parseName({
-    fullname: null,
-    id: user_id,
-    code: args.code,
-  })
-  proxy.user[user_id] = {
-    username: 'patient' + args.code,
-    password_hash: null,
-    email: info.email,
-    tel: info.tel,
-    avatar: null,
-    is_admin: null,
-    nickname: args.nickname,
-    fullname: null,
-    gender: args.gender,
-    is_muted: false,
-  }
-
-  {
-    let row = find(proxy.patient, { code: args.code })
-    if (row && row.id !== user_id) {
-      row.code = args.code + Math.random().toString(36).substring(2, 5)
-    }
-  }
-  proxy.patient[user_id] = {
-    code: args.code,
-    birthday_year: args.birthday[0],
-    birthday_month: args.birthday[1],
-    birthday_day: args.birthday[2],
-    clinician_id: args.clinician_id,
-    address_id: seedAddress(user_id),
-  }
-
-  for (let relative of args.relatives) {
-    relative_id++
-    let info = parseName({
-      fullname: relative.name,
-      id: relative_id,
-      code: args.code + '.' + relative_id,
-    })
-    proxy.relative[relative_id] = {
-      patient_id: user_id,
-      relationship: relative.relationship,
-      nickname: info.nickname,
-      fullname: info.fullname,
-      tel: info.tel,
-      email: info.email,
-    }
-  }
-}
 
 function seedAction(action: Action) {
   action_id++
   proxy.action[action_id] = action
 }
 
-seedClinician({
-  code: '001',
-  name: 'Helena Wong',
-  gender: 'female',
-})
-
-seedClinician({
-  code: '002',
-  name: 'Victor Wang',
-  gender: 'male',
-})
-
-seedClinician({
-  code: '003',
-  name: 'Wong Wing Yee',
-  gender: 'female',
-})
-
-seedClinician({
-  code: '004',
-  name: 'Lee Man Yee',
-  gender: 'female',
-})
-
-seedPatient({
-  code: '001',
-  nickname: '陳伯',
-  gender: 'male',
-  birthday: [1958, 12, 15],
-  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
-  relatives: [
-    { name: 'Chan Man Tim', relationship: 'Brother', gender: 'male' },
-    { name: 'Wong Wing Sum', relationship: 'Carer', gender: 'female' },
-  ],
-})
-
-seedPatient({
-  code: '002',
-  nickname: '黃婆婆',
-  gender: 'female',
-  birthday: [1960, 1, 16],
-  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
-  relatives: [
-    { name: 'Wong Wing Sum', relationship: 'Sister', gender: 'female' },
-  ],
-})
-
-seedPatient({
-  code: '003',
-  nickname: '李婆婆',
-  gender: 'female',
-  birthday: [1976, 6, 13],
-  clinician_id: find(proxy.clinician, { code: '001' })!.id!,
-  relatives: [
-    { name: 'Lee Man Wai', relationship: 'Brother', gender: 'male' },
-    { name: 'Wong Wai Man', relationship: 'Husband', gender: 'male' },
-  ],
-})
-
-function seedTrialUser(args: {
-  code: string
-  surname: string
-  gender: Gender
-}) {
-  seedPatient({
-    code: args.code,
-    nickname: args.surname + (args.gender == 'male' ? '伯' : '婆婆'),
-    gender: args.gender,
-    clinician_id: find(proxy.clinician, { code: '002' })!.id!,
-    birthday: [1980, 1, 1],
-    relatives: [],
-  })
-}
-
-/* 2024-12-03 */
-seedTrialUser({ code: '134', surname: '邱', gender: 'male' })
-seedTrialUser({ code: '135', surname: '黃', gender: 'male' })
-seedTrialUser({ code: '139', surname: '周', gender: 'male' })
-seedTrialUser({ code: '142', surname: '周', gender: 'male' })
-
-/* 2024-12-04 */
-seedTrialUser({ code: '092', surname: '陳', gender: 'male' })
-seedTrialUser({ code: '128', surname: '周', gender: 'male' })
-seedTrialUser({ code: '077', surname: '李', gender: 'male' })
-
-/* 2024-12-05 */
-seedTrialUser({ code: '132', surname: '黃', gender: 'male' })
-seedTrialUser({ code: '120', surname: '黃', gender: 'male' })
-seedTrialUser({ code: '099', surname: '林', gender: 'male' })
-seedTrialUser({ code: '137', surname: '嚴', gender: 'male' })
-seedTrialUser({ code: '035', surname: '趙', gender: 'male' })
-
-/* 2024-12-06 */
-seedTrialUser({ code: '122', surname: '吳', gender: 'male' })
-seedTrialUser({ code: '125', surname: '陳', gender: 'male' })
-seedTrialUser({ code: '124', surname: '陳', gender: 'male' })
-seedTrialUser({ code: '131', surname: '關', gender: 'male' })
-
-let surnames = ['陳', '黃', '李', '周', '邱', '吳', '林', '嚴', '趙', '關']
-let genders: Gender[] = ['male', 'female']
-
-function seedClinicianInfo() {
-  let gender = genders[user_id % 2]
-  let surname = surnames[user_id % surnames.length]
-  let nickname = surname + (gender == 'male' ? '先生' : '姑娘')
-  return { nickname, gender }
-}
-
-function seedPatientInfo() {
-  let gender = genders[user_id % 2]
-  let surname = surnames[user_id % surnames.length]
-  let nickname = surname + (gender == 'male' ? '伯' : '婆婆')
-  return { nickname, gender }
-}
-
-function seedClinicianTrial() {
-  // clinician_code: 510, 520, 530, ... 630 (only multiples of 10)
-  // patient_code: 511, 512, 513, ... 639 (excluding the multiplies of 10)
-  for (let clinician_code = 510; clinician_code <= 630; clinician_code += 10) {
-    let clinician = seedClinicianInfo()
-    let clinician_id = seedClinician({
-      code: clinician_code.toString(),
-      name: clinician.nickname,
-      gender: clinician.gender,
-    })
-    for (
-      let patient_code = clinician_code + 1;
-      patient_code < clinician_code + 10;
-      patient_code++
-    ) {
-      let patient = seedPatientInfo()
-      let year = 2024 - ((user_id * 5 + 4) % 50) - 30
-      let month = ((user_id * 6 + 7) % 12) + 1
-      let day = ((user_id * 8 + 11) % 28) + 1
-      seedPatient({
-        code: patient_code.toString(),
-        nickname: patient.nickname,
-        gender: patient.gender,
-        birthday: [year, month, day],
-        clinician_id,
-        relatives: [],
-      })
-    }
-  }
-}
-seedClinicianTrial()
-
 function seedITCReview() {
+  let user_id = seedRow(
+    proxy.user,
+    { username: 'clinician1001' },
+    {
+      password_hash: null,
+      email: 'chau1001@orar.com.hk',
+      tel: null,
+      avatar: null,
+      is_admin: null,
+      nickname: '周姑娘',
+      fullname: '周好善',
+      gender: 'female',
+      is_muted: false,
+    },
+  )
+  let address_id = seedRow(
+    proxy.address,
+    {
+      building: 'Orar Clinic',
+    },
+    {
+      room: '08',
+      floor: '8',
+      phase: '1',
+      estate: 'Healthy Estate',
+      street_number: '1001',
+      street: 'Healthy Street',
+      district: 'Hung Hom',
+      region: 'Kowloon',
+      city: 'Hong Kong',
+    },
+  )
   let clinician_id = user_id
-  user_id = clinician_id
-  proxy.user[user_id] = {
-    username: 'clinician1001',
-    password_hash: null,
-    email: 'chau1001@orar.com.hk',
-    tel: null,
-    avatar: null,
-    is_admin: null,
-    nickname: '周姑娘',
-    fullname: '周好善',
-    gender: 'female',
-    is_muted: false,
-  }
-  address_id++
-  proxy.address[address_id] = {
-    room: '08',
-    floor: '8',
-    building: 'Orar Clinic',
-    phase: '1',
-    estate: 'Healthy Estate',
-    street_number: '1001',
-    street: 'Healthy Street',
-    district: 'Hung Hom',
-    region: 'Kowloon',
-    city: 'Hong Kong',
-  }
-  proxy.clinician[user_id] = {
+  proxy.clinician[clinician_id] = {
     code: '1001',
     address_id,
     organization_name: 'Orar Clinic',
@@ -343,14 +74,20 @@ function seedITCReview() {
       gender: input.gender,
       is_muted: false,
     }
-    proxy.patient[user_id] = {
-      code: user_id.toString(),
-      birthday_year: input.birthday[0] || null,
-      birthday_month: input.birthday[1] || null,
-      birthday_day: input.birthday[2] || null,
-      clinician_id,
-      address_id: null,
-    }
+    seedRow(
+      proxy.service_user,
+      {
+        user_id,
+        clinician_id,
+      },
+      {
+        code: user_id.toString(),
+        birthday_year: input.birthday[0] || null,
+        birthday_month: input.birthday[1] || null,
+        birthday_day: input.birthday[2] || null,
+        address_id: null,
+      },
+    )
   }
 
   seedPatient({
@@ -688,34 +425,3 @@ seedAction({
   score_deviation: null,
   formula_version: null,
 })
-
-// for (let action of proxy.action) {
-//   for (let patient of proxy.patient) {
-//     seedRow(
-//       proxy.training_plan,
-//       { action_id: action.id!, patient_id: patient.id! },
-//       {
-//         days_per_week: 5,
-//         times_per_day: 3,
-//       },
-//     )
-//   }
-// }
-
-function trainingProgress(args: { patient_id: number }) {
-  let score = 0.5
-  for (let action of proxy.action) {
-    seedRow(proxy.action_perform, {
-      action_id: action.id!,
-      patient_id: args.patient_id,
-      is_training: true,
-      is_diagnosis: false,
-      submit_time: 1715664000000,
-      score,
-    })
-  }
-}
-
-// trainingProgress({
-//   patient_id: find(proxy.patient, { code: '001' })!.id!,
-// })

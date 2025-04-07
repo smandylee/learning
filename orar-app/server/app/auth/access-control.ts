@@ -1,24 +1,31 @@
 import { proxy } from '../../../db/proxy.js'
 import { Context } from '../context.js'
-import { getAuthUserId, getAuthUserRole } from './user.js'
+import { getAuthRows } from './user.js'
 
 export function canAccessServiceUser(
-  options: { patient_id: number },
+  target: { service_user_id: number },
   context: Context,
 ): boolean {
-  let { patient_id } = options
-  let patient = proxy.patient[patient_id]
-  let clinician_id = patient?.clinician_id
-  let auth_user_id = getAuthUserId(context)
-  let role = getAuthUserRole(context)
+  let target_service_user = proxy.service_user[target.service_user_id]
+  let auth = getAuthRows(context)
 
   // check if the patient is viewing their own profile
-  if (role == 'patient' && auth_user_id == patient_id) {
+  if (auth.patient?.id == target.service_user_id) {
     return true
   }
 
   // check if the clinician is viewing their own patient
-  if (role == 'clinician' && auth_user_id == clinician_id) {
+  if (auth.clinician?.id == target_service_user.clinician_id) {
+    return true
+  }
+
+  // check if general public is viewing their own profile
+  if (auth.general_public?.id == target.service_user_id) {
+    return true
+  }
+
+  // check if admin is viewing general public profile
+  if (auth.admin && !target_service_user.clinician_id) {
     return true
   }
 
