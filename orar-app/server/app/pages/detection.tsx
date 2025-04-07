@@ -25,7 +25,13 @@ import {
 import { Locale } from '../components/locale.js'
 import { formatDailyProgress, progressText } from '../format/progress.js'
 import { env } from '../../env.js'
-import { getTrainingPlan } from '../store/training.js'
+import {
+  default_target_score_SD,
+  easy_target_score_SD,
+  getTrainingPlan,
+  hard_target_score_SD,
+  medium_target_score_SD,
+} from '../store/training.js'
 import { StartWebcamArgs } from '../../../client/webcam.js'
 import { IonButton } from '../components/ion-button.js'
 import { EarlyTerminate, MessageException } from '../../exception.js'
@@ -51,12 +57,6 @@ import {
 import { profileUrl } from './app-profile.js'
 
 let dev = env.NODE_ENV == 'development'
-
-let defaultTargetScoreSD = +0.0
-
-let easyTargetScoreSD = -1.0
-let mediumTargetScoreSD = +0.0
-let hardTargetScoreSD = +1.0
 
 let webcamPlugin = loadClientPlugin({
   // FIXME the file is 3.60MB, takes some time to load on mobile device
@@ -407,24 +407,24 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
   let targetScore = train_plan
     ? train_plan.target_score
-    : reverseStandardScore({ standardScore: defaultTargetScoreSD, action })
+    : reverseStandardScore({ standardScore: default_target_score_SD, action })
 
   switch (difficulty) {
     case 'easy':
       targetScore = reverseStandardScore({
-        standardScore: easyTargetScoreSD,
+        standardScore: easy_target_score_SD,
         action,
       })
       break
     case 'medium':
       targetScore = reverseStandardScore({
-        standardScore: mediumTargetScoreSD,
+        standardScore: medium_target_score_SD,
         action,
       })
       break
     case 'hard':
       targetScore = reverseStandardScore({
-        standardScore: hardTargetScoreSD,
+        standardScore: hard_target_score_SD,
         action,
       })
       break

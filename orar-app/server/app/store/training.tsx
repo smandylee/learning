@@ -13,6 +13,12 @@ let general_public_training_plan = {
   target_score: 0,
 }
 
+export let default_target_score_SD = +0.0
+
+export let easy_target_score_SD = -1.5
+export let medium_target_score_SD = +0.0
+export let hard_target_score_SD = +1.5
+
 let patient_training_plan = {
   days_per_week: 4,
   times_per_day: 20,
