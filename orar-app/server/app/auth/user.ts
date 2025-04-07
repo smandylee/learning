@@ -81,7 +81,7 @@ export function getAuthUserRole(context: Context): AuthUserRole {
   let service_user = find(proxy.service_user, { user_id, clinician_id })
   if (service_user && clinician_id) return 'patient'
   if (service_user && !clinician_id) return 'general_public'
-  console.log('Invalid auth user role', { user_id, clinician_id })
+  console.error('Invalid auth user role', { user_id, clinician_id })
   // throw new Error('Invalid auth user role')
   return 'guest'
 }
