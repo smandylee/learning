@@ -346,7 +346,7 @@ function ServiceUserProfile(
           </ion-item>
         ) : null}
       </ion-list>
-      {env.MODE === 'SZ-demo' ? null : (
+      {role != 'clinician' ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
             <Locale en="Assessment Report" zh_hk="評估報告" zh_cn="评估报告" />
