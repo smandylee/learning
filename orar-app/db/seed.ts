@@ -10,6 +10,28 @@ let action_id = 0
 
 type Gender = 'male' | 'female' | 'non-binary' | null
 
+function seedAdmin(input: { username: string }) {
+  let user = find(proxy.user, { username: input.username })
+  if (user) {
+    if (!user.is_admin) {
+      user.is_admin = true
+    }
+    return
+  }
+  proxy.user.push({
+    username: input.username,
+    password_hash: null,
+    email: null,
+    tel: null,
+    avatar: null,
+    is_admin: true,
+    nickname: null,
+    fullname: null,
+    gender: null,
+    is_muted: false,
+  })
+}
+
 function seedAction(action: Action) {
   action_id++
   proxy.action[action_id] = action
@@ -122,13 +144,15 @@ seedITCReview()
 
 function clearExtraUser() {
   db.exec(/* sql */ `
-    update patient set code = null where length(code) <> 3
+    update service_user set code = null where length(code) <> 3
   `)
   db.exec(/* sql */ `
     update clinician set code = null where length(code) <> 3
   `)
 }
 clearExtraUser()
+
+seedAdmin({ username: 'admin' })
 
 // TODO take reference on the 88 actions in orar-recorder
 

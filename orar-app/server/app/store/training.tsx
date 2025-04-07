@@ -10,6 +10,7 @@ let target_score_rate = 0.7
 let general_public_training_plan = {
   days_per_week: 4,
   times_per_day: 10,
+  target_score: 0,
 }
 
 export type ActiveTrainingPlan = {
@@ -27,6 +28,12 @@ export function getTrainingPlan(args: {
   let days_per_week = train_plan?.days_per_week || default_days_per_week
   let times_per_day = train_plan?.times_per_day || default_times_per_day
   let target_score = train_plan?.target_score || null
+
+  let is_general_public =
+    proxy.service_user[args.service_user_id]?.clinician_id == null
+  if (is_general_public) {
+    return general_public_training_plan
+  }
 
   if (target_score == null) {
     let diagnose_score = getDiagnosisScore(args)

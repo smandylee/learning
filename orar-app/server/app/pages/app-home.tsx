@@ -400,6 +400,12 @@ function HomePage(attrs: { title: string }, context: Context) {
     return <Redirect href="/patient-list" />
   }
 
+  if (role == 'admin') {
+    return <Redirect href="/admin/code" />
+  }
+
+  console.log('auth:', auth)
+
   if (!auth.service_user) {
     throw 'This page is only available for service users.'
   }

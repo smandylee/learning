@@ -65,10 +65,10 @@ let admin_tabs = (
   <IonTabBar
     tabs={[
       {
-        tab: 'verify',
+        tab: 'admin-code',
         icon: 'shield-checkmark',
         label: <Locale en="Verification Code" zh_hk="驗證碼" zh_cn="验证码" />,
-        href: '/app/verify',
+        href: '/admin/code',
       },
       {
         tab: 'profile',
