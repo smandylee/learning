@@ -20,7 +20,12 @@ import { Router } from 'url-router.ts'
 import { apiEndpointTitle, config, title } from '../config.js'
 import { Redirect } from './components/router.js'
 import type express from 'express'
-import type { Context, DynamicContext, ExpressContext } from './context'
+import type {
+  Context,
+  DynamicContext,
+  ExpressContext,
+  WsContext,
+} from './context'
 import { o } from './jsx/jsx.js'
 import type { Node } from './jsx/types'
 import UserAgents from './pages/user-agents.js'
@@ -40,6 +45,7 @@ import { EarlyTerminate, HttpError, MessageException } from '../exception.js'
 import { renderError, showError } from './components/error.js'
 import { evalAttrsLocale } from './components/locale.js'
 import { describe } from 'node:test'
+import { ServerMessage } from '../../client/types.js'
 
 let titles: Record<string, string> = {}
 
@@ -235,6 +241,35 @@ export function apiRoute(options: {
         }
         res.status(statusCode)
         res.json({ error: String(error) })
+      }
+      throw EarlyTerminate
+    },
+  }
+}
+
+export function wsRoute(options: {
+  description: string
+  api: (context: WsContext) => Promise<ServerMessage> | ServerMessage
+}): PageRoute {
+  return {
+    title: apiEndpointTitle,
+    description: options.description,
+    streaming: false,
+    async resolve(context: Context) {
+      if (context.type != 'ws') {
+        throw new Error('this endpoint only support ws')
+      }
+      try {
+        let message = await options.api(context)
+        context.ws.send(message)
+      } catch (error) {
+        if (error == EarlyTerminate) {
+          /* no need to do anything */
+        } else if (error instanceof MessageException) {
+          context.ws.send(error.message)
+        } else {
+          context.ws.send(showError(error))
+        }
       }
       throw EarlyTerminate
     },

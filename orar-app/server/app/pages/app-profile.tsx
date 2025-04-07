@@ -1,13 +1,19 @@
 import { o } from '../jsx/jsx.js'
 import { count, filter } from 'better-sqlite3-proxy'
-import { Routes } from '../routes.js'
+import { Routes, wsRoute } from '../routes.js'
 import { apiEndpointTitle, title } from '../../config.js'
 import Style from '../components/style.js'
-import { Context, DynamicContext, ExpressContext } from '../context.js'
+import {
+  Context,
+  DynamicContext,
+  ExpressContext,
+  WsContext,
+} from '../context.js'
 import { mapArray } from '../components/fragment.js'
 import { IonBackButton } from '../components/ion-back-button.js'
 import { Link, Redirect } from '../components/router.js'
 import {
+  AuthRows,
   eraseAuthIdsFromCookie,
   getAuthRows,
   getAuthUserRole,
@@ -35,12 +41,20 @@ import {
 import { canAccessServiceUser } from '../auth/access-control.js'
 import { LanguageRadioGroup } from '../components/language-radio-group.js'
 import { vitalSignHistoryUrl } from './vital-sign-history.js'
+import { EarlyTerminate } from '../../exception.js'
+import { ServerMessage } from '../../../client/types.js'
+import { Script } from '../components/script.js'
+import { loadClientPlugin } from '../../client-plugin.js'
 
 let dev = env.MODE === 'dev'
 
 let skip_patient_fullname = true
 let skip_patient_address = true
 let skip_patient_relative = true
+
+let sweetAlertPlugin = loadClientPlugin({
+  entryFile: 'dist/client/sweetalert.js',
+})
 
 let style = Style(/* css */ `
 #AppProfile {
@@ -62,6 +76,19 @@ let style = Style(/* css */ `
 }
 `)
 
+let script = Script(/* js */ `
+document.body.addEventListener('ionChange', event => {
+  let form = event.target.closest('form')
+  let url = event.target.dataset.url
+  let name = event.target.name
+  let value = event.target.value
+  console.log({ form, url, name, value })
+  if (form && url && name && value) {
+    emit(url, value)
+  }
+})
+`)
+
 function Page(attrs: { title: string }, context: Context) {
   return (
     <>
@@ -71,6 +98,8 @@ function Page(attrs: { title: string }, context: Context) {
         <Main />
       </ion-content>
       <Footer />
+      {sweetAlertPlugin.node}
+      {script}
     </>
   )
 }
@@ -144,7 +173,7 @@ function ServiceUserProfile(
     is_training: true,
   })
   return (
-    <>
+    <form id="profileForm">
       <div
         style="
         display: flex;
@@ -185,10 +214,21 @@ function ServiceUserProfile(
           )}
         </ion-list-header>
         <ion-item>
-          <b>
-            <Locale en="Nickname" zh_hk="稱呼" zh_cn="称呼" />
-          </b>
-          : {getUserNickname(user, context)}
+          <ion-input
+            label={
+              Locale(
+                {
+                  en: 'Nickname',
+                  zh_hk: '稱呼',
+                  zh_cn: '称呼',
+                },
+                context,
+              ) + ': '
+            }
+            type="text"
+            value={getUserNickname(user, context)}
+            data-url={toRouteUrl(routes, '/app/profile/update-nickname')}
+          ></ion-input>
         </ion-item>
         {skip_patient_fullname ? null : (
           <ion-item>
@@ -199,10 +239,26 @@ function ServiceUserProfile(
           </ion-item>
         )}
         <ion-item>
-          <b>
-            <Locale en="Gender" zh_hk="性別" zh_cn="性别" />
-          </b>
-          : {translateGender(user.gender, context)}
+          <ion-select
+            name="gender"
+            label={Locale(
+              { en: 'Gender', zh_hk: '性別', zh_cn: '性别' },
+              context,
+            )}
+            value={user.gender}
+            id="genderSelect"
+            data-url={toRouteUrl(routes, '/app/profile/update-gender')}
+          >
+            <ion-select-option value="male">
+              {translateGender('male', context)}
+            </ion-select-option>
+            <ion-select-option value="female">
+              {translateGender('female', context)}
+            </ion-select-option>
+            <ion-select-option value="non-binary">
+              {translateGender('non-binary', context)}
+            </ion-select-option>
+          </ion-select>
         </ion-item>
         <ion-item>
           <b>
@@ -426,7 +482,7 @@ function ServiceUserProfile(
           </div>
         </>
       ) : null}
-    </>
+    </form>
   )
 }
 
@@ -722,6 +778,56 @@ function Logout(attrs: {}, context: ExpressContext) {
   return <Redirect href="/" />
 }
 
+// TODO implement permission checking for clinician and patient
+function updateProfile(
+  context: WsContext,
+  update: (auth: AuthRows, value: unknown) => ServerMessage,
+): ServerMessage {
+  let auth = getAuthRows(context)
+  let value = context.args?.[0] || null
+  let service_user_id = +context.args?.[1]! || null
+
+  if (auth.general_public) {
+    return update(auth, value)
+  }
+
+  throw 'not implemented'
+}
+
+function updateNickname(context: WsContext): ServerMessage {
+  // TODO  the password
+  return updateProfile(context, (auth, value) => {
+    auth.general_public!.user!.nickname = value as string
+    let message = Locale(
+      {
+        en: 'Updated nickname',
+        zh_hk: '已更新稱呼',
+        zh_cn: '已更新称呼',
+      },
+      context,
+    )
+    return ['eval', `showToast(${JSON.stringify(message)},'info')`]
+  })
+}
+
+function updateGender(context: WsContext): ServerMessage {
+  return updateProfile(context, (auth, value) => {
+    auth.general_public!.user!.gender = value as
+      | 'male'
+      | 'female'
+      | 'non-binary'
+    let message = Locale(
+      {
+        en: 'Updated gender',
+        zh_hk: '已更新性別',
+        zh_cn: '已更新性别',
+      },
+      context,
+    )
+    return ['eval', `showToast(${JSON.stringify(message)},'info')`]
+  })
+}
+
 let routes = {
   '/app/profile': {
     resolve(context) {
@@ -747,6 +853,14 @@ let routes = {
       }
     },
   },
+  '/app/profile/update-nickname': wsRoute({
+    description: 'update service user nickname',
+    api: updateNickname,
+  }),
+  '/app/profile/update-gender': wsRoute({
+    description: 'update service user gender',
+    api: updateGender,
+  }),
   '/logout': {
     title: apiEndpointTitle,
     description: 'logout user session',

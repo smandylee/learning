@@ -42,14 +42,16 @@ export function getAuthIds(context: Context): {
   return { user_id, clinician_id }
 }
 
-export function getAuthRows(context: Context): {
+export type AuthRows = {
   user: User | null
   admin: User | null
   clinician: Clinician | null
   service_user: ServiceUser | null
   patient: ServiceUser | null
   general_public: ServiceUser | null
-} {
+}
+
+export function getAuthRows(context: Context): AuthRows {
   let { user_id, clinician_id } = getAuthIds(context)
 
   let user = user_id ? proxy.user[user_id!] : null
