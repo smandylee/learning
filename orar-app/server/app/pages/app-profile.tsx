@@ -397,7 +397,7 @@ function ServiceUserProfile(
         </ion-list>
       )}
 
-      {role == 'patient' ? (
+      {role == 'patient' || role == 'general_public' ? (
         <>
           <h2 class="ion-margin-horizontal">
             <Locale
