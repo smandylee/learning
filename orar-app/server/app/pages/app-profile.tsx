@@ -172,8 +172,17 @@ function ServiceUserProfile(
       </div>
       <ion-list inset mode="ios">
         <ion-list-header>
-          <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" /> •{' '}
-          {service_user.code}
+          {role == 'general_public' ? (
+            <>
+              <Locale en="General Public" zh_hk="公眾人士" zh_cn="公众人士" /> •{' '}
+              {service_user_id}
+            </>
+          ) : (
+            <>
+              <Locale en="Service User" zh_hk="服務使用者" zh_cn="服务使用者" />{' '}
+              • {service_user.code}
+            </>
+          )}
         </ion-list-header>
         <ion-item>
           <b>
