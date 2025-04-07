@@ -1,7 +1,5 @@
 import { o } from '../jsx/jsx.js'
 import Style from './style.js'
-import { DynamicContext } from '../context.js'
-import { formatActionDesc } from '../format/action.js'
 
 let style = Style(/* css */ `
 #tongueGameContainer {
@@ -21,18 +19,6 @@ let style = Style(/* css */ `
   z-index: 9;
 }
 `)
-
-export function formatTongueGameDesc(args: { context: DynamicContext }) {
-  return formatActionDesc({
-    type: 'training',
-    action: {
-      desc_en: 'Please pull out the tongue towards the food on screen',
-      desc_zh_hk: '請伸出舌頭，向螢幕上的食物方向移動，並持續 [n] 秒。',
-      desc_zh_cn: '请伸出舌头，向屏幕上的食物方向移动，并持续 [n] 秒。',
-    },
-    context: args.context,
-  })
-}
 
 export let tongueGameContainer = (
   <>

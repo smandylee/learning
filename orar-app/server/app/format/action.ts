@@ -29,16 +29,22 @@ export function formatActionName(action: Action, context: DynamicContext) {
 
 export function formatActionDesc(args: {
   type: DetectionType
-  action: Pick<Action, 'desc_en' | 'desc_zh_hk' | 'desc_zh_cn'>
+  action: Action
   context: DynamicContext
 }) {
-  let { action, context } = args
+  let { type, action, context } = args
   let desc = Locale(
-    {
-      en: action.desc_en!,
-      zh_hk: action.desc_zh_hk!,
-      zh_cn: action.desc_zh_cn!,
-    },
+    type == 'training'
+      ? {
+          en: action.game_desc_en!,
+          zh_hk: action.game_desc_zh_hk!,
+          zh_cn: action.game_desc_zh_cn!,
+        }
+      : {
+          en: action.desc_en!,
+          zh_hk: action.desc_zh_hk!,
+          zh_cn: action.desc_zh_cn!,
+        },
     context,
   )
   let duration_seconds = getActionDurationSeconds(args)

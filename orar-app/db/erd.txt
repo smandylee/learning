@@ -182,6 +182,9 @@ name_zh_cn text NULL
 desc_en text NULL
 desc_zh_hk text NULL
 desc_zh_cn text NULL
+game_desc_en text NULL
+game_desc_zh_hk text NULL
+game_desc_zh_cn text NULL
 is_oral_motor boolean NULL
 is_speech boolean NULL
 is_diagnosis boolean NULL

@@ -44,10 +44,7 @@ import {
   hasActiveFormula,
 } from '../../../client/action-analyser.js'
 import { ChartScript } from '../components/chart.js'
-import {
-  formatTongueGameDesc,
-  tongueGameContainer,
-} from '../components/tongue-game.js'
+import { tongueGameContainer } from '../components/tongue-game.js'
 
 let dev = env.NODE_ENV == 'development'
 
@@ -726,11 +723,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
             margin-bottom: 0.5rem;
           "
         >
-          {/* TODO better organize the code, maybe put game desc in database */}
-          {type == 'training' &&
-          action.name_en?.toLowerCase().includes('tongue')
-            ? formatTongueGameDesc({ context })
-            : formatActionDesc({ type, action, context })}
+          {formatActionDesc({ type, action, context })}
         </p>
 
         <div

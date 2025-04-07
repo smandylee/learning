@@ -138,9 +138,23 @@ function seedPatient(args: {
   }
 }
 
-function seedAction(action: Action) {
+function seedAction(
+  action: Omit<
+    Action,
+    'game_desc_en' | 'game_desc_zh_hk' | 'game_desc_zh_cn'
+  > & {
+    game_desc_en?: string
+    game_desc_zh_hk?: string
+    game_desc_zh_cn?: string
+  },
+) {
   action_id++
-  proxy.action[action_id] = action
+  proxy.action[action_id] = {
+    ...action,
+    game_desc_en: action.game_desc_en || null,
+    game_desc_zh_hk: action.game_desc_zh_hk || null,
+    game_desc_zh_cn: action.game_desc_zh_cn || null,
+  }
 }
 
 seedClinician({
@@ -404,6 +418,10 @@ seedAction({
     'Please open your mouth as wide as possible and hold this position for [n] seconds.',
   desc_zh_hk: '請盡量張開你的嘴巴，並維持此動作 [n] 秒。',
   desc_zh_cn: '请尽量张开你的嘴巴，并维持此动作 [n] 秒。',
+  game_desc_en:
+    'Please keep facing the camera and open your mouth as wide as possible. Hold this position for [n] seconds to eat the apple',
+  game_desc_zh_hk: '請保持面向鏡頭，盡量張開口，維持 [n] 秒以吃掉蘋果',
+  game_desc_zh_cn: '请保持面向镜头，尽量张开口，维持 [n] 秒以吃掉苹果',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -458,6 +476,10 @@ seedAction({
     'Please pull your lips outwards as much as possible and hold this position for [n] seconds.',
   desc_zh_hk: '請盡量展開嘴唇，想像發出「伊」音時的口型，並維持此動作 [n] 秒。',
   desc_zh_cn: '请尽量展开嘴唇，想像发出「伊」音时的口型，并维持此动作 [n] 秒。',
+  game_desc_en:
+    'Please keep facing the camera and show your teeth. Hold this position while the toothbrush cleans your teeth for [n] seconds',
+  game_desc_zh_hk: '請保持面向鏡頭，咧起牙齒，讓牙刷幫你刷牙 [n] 秒',
+  game_desc_zh_cn: '请保持面向镜头，咧起牙齿，让牙刷帮你刷牙 [n] 秒',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -528,7 +550,13 @@ seedAction({
   desc_en:
     'Please lift your tongue up as much as possible and hold this position for [n] seconds.',
   desc_zh_hk: '請將舌頭向上伸出，盡量伸向鼻子位置，並維持此動作 [n] 秒。',
-  desc_zh_cn: '请将舌头向上伸出，尽量伸向鼻子位置，并维持此动作 [n] 秒。',
+  desc_zh_cn: '请将舌头向上伸出，尽量伸向鼻子位置，並維持此動作 [n] 秒。',
+  game_desc_en:
+    'Please keep facing the camera with your head centered and still. When the food appears above your lips, try to reach it with your tongue and hold for [n] seconds',
+  game_desc_zh_hk:
+    '請保持面向鏡頭，頭部保持正中及盡量不移動，將舌頭盡量伸去食物的所在位置，這次食物會出現在嘴唇上方。維持 [n] 秒',
+  game_desc_zh_cn:
+    '请保持面向镜头，头部保持正中及尽量不移动，将舌头尽量伸去食物的所在位置，这次食物会出现在嘴唇上方。维持 [n] 秒',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -546,7 +574,13 @@ seedAction({
   desc_en:
     'Please push your tongue down as much as possible and hold this position for [n] seconds.',
   desc_zh_hk: '請將舌頭向下伸出，盡量伸向下巴位置，並維持此動作 [n] 秒。',
-  desc_zh_cn: '请将舌头向下伸出，尽量伸向下巴位置，并维持此动作 [n] 秒。',
+  desc_zh_cn: '请将舌头向下压，尽量压向下巴位置，並維持此動作 [n] 秒。',
+  game_desc_en:
+    'Please keep facing the camera with your head centered and still. When the food appears below your lips, try to reach it with your tongue and hold for [n] seconds',
+  game_desc_zh_hk:
+    '請保持面向鏡頭，頭部保持正中及盡量不移動，將舌頭盡量伸去食物的所在位置，這次食物會出現在嘴唇下方。維持 [n] 秒',
+  game_desc_zh_cn:
+    '请保持面向镜头，头部保持正中及尽量不移动，将舌头尽量伸去食物的所在位置，这次食物会出现在嘴唇下方。维持 [n] 秒',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -563,8 +597,14 @@ seedAction({
   name_zh_cn: '舌头左移',
   desc_en:
     'Please move your tongue to the left side as much as possible and hold this position for [n] seconds.',
-  desc_zh_hk: '請將舌頭向左伸出，盡量伸向左邊面頰位置，並維持此動作 [n] 秒。',
-  desc_zh_cn: '请将舌头向左伸出，尽量伸向左边面颊位置，并维持此动作 [n] 秒。',
+  desc_zh_hk: '請將舌頭向左伸出，盡量伸向左邊面頰位置，並維持此動作 [n] 次。',
+  desc_zh_cn: '请将舌头向左伸出，尽量伸向左边面颊位置，並維持此動作 [n] 次。',
+  game_desc_en:
+    'Please keep facing the camera with your head centered and still. When the food appears to the left of your lips, try to reach it with your tongue and hold for [n] seconds',
+  game_desc_zh_hk:
+    '請保持面向鏡頭，頭部保持正中及盡量不移動，將舌頭盡量伸去食物的所在位置，這次食物會出現在嘴唇的左面。維持 [n] 秒',
+  game_desc_zh_cn:
+    '请保持面向镜头，头部保持正中及尽量不移动，将舌头尽量伸去食物的所在位置，这次食物会出现在嘴唇的左面。维持 [n] 秒',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -581,8 +621,14 @@ seedAction({
   name_zh_cn: '舌头右移',
   desc_en:
     'Please move your tongue to the right side as much as possible and hold this position for [n] seconds.',
-  desc_zh_hk: '請將舌頭向右伸出，盡量伸向右邊面頰位置，並維持此動作 [n] 秒。',
-  desc_zh_cn: '请将舌头向右伸出，尽量伸向右边面颊位置，并维持此动作 [n] 秒。',
+  desc_zh_hk: '請將舌頭向右伸出，盡量伸向右邊面頰位置，並維持此動作 [n] 次。',
+  desc_zh_cn: '请将舌头向右伸出，尽量伸向右边面颊位置，並維持此動作 [n] 次。',
+  game_desc_en:
+    'Please keep facing the camera with your head centered and still. When the food appears to the right of your lips, try to reach it with your tongue and hold for [n] seconds',
+  game_desc_zh_hk:
+    '請保持面向鏡頭，頭部保持正中及盡量不移動，將舌頭盡量伸去食物的所在位置，這次食物會出現在嘴唇的右面。維持 [n] 秒',
+  game_desc_zh_cn:
+    '请保持面向镜头，头部保持正中及尽量不移动，将舌头尽量伸去食物的所在位置，这次食物会出现在嘴唇的右面。维持 [n] 秒',
   is_oral_motor: true,
   is_speech: false,
   is_diagnosis: true,
@@ -594,7 +640,7 @@ seedAction({
 
 // action_id = 23
 seedAction({
-  name_en: 'Speech /pa/',
+  name_en: 'DDK(pa)',
   name_zh_hk: '講 /pa/',
   name_zh_cn: '讲 /pa/',
   desc_en:
@@ -602,7 +648,7 @@ seedAction({
   desc_zh_hk:
     '請在十秒內以最快速度講 /pa/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   desc_zh_cn:
-    '请在十秒内以最快速度讲 /pa/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+    '請在十秒內以最快速度講 /pa/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   is_oral_motor: false,
   is_speech: true,
   is_diagnosis: true,
@@ -614,7 +660,7 @@ seedAction({
 
 // action_id = 24
 seedAction({
-  name_en: 'Speech /ta/',
+  name_en: 'DDK(ta)',
   name_zh_hk: '講 /ta/',
   name_zh_cn: '讲 /ta/',
   desc_en:
@@ -622,7 +668,7 @@ seedAction({
   desc_zh_hk:
     '請在十秒內以最快速度講 /ta/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   desc_zh_cn:
-    '请在十秒内以最快速度讲 /ta/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+    '請在十秒內以最快速度講 /ta/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   is_oral_motor: false,
   is_speech: true,
   is_diagnosis: true,
@@ -634,7 +680,7 @@ seedAction({
 
 // action_id = 25
 seedAction({
-  name_en: 'Speech /ka/',
+  name_en: 'DDK(ka)',
   name_zh_hk: '講 /ka/',
   name_zh_cn: '讲 /ka/',
   desc_en:
@@ -642,7 +688,7 @@ seedAction({
   desc_zh_hk:
     '請在十秒內以最快速度講 /ka/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   desc_zh_cn:
-    '请在十秒内以最快速度讲 /ka/，需要讲得清楚并且愈快愈好，可以先吸一口气才开讲。',
+    '請在十秒內以最快速度講 /ka/，需要講得清楚並且愈快愈好，可以先吸一口氣才開始。',
   is_oral_motor: false,
   is_speech: true,
   is_diagnosis: true,
@@ -654,9 +700,9 @@ seedAction({
 
 // action_id = 27
 seedAction({
-  name_en: 'Maintain /a/',
-  name_zh_hk: '維持講 /a/',
-  name_zh_cn: '维持讲 /a/',
+  name_en: 'DDK(ah)',
+  name_zh_hk: '講 /ah/',
+  name_zh_cn: '讲 /ah/',
   desc_en:
     'Please maintain /a/ as much as possible, and speak it clearly and as quickly as possible, and you can start by taking a breath first.',
   desc_zh_hk:

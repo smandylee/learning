@@ -167,6 +167,9 @@ export type Action = {
   desc_en: null | string
   desc_zh_hk: null | string
   desc_zh_cn: null | string
+  game_desc_en: null | string
+  game_desc_zh_hk: null | string
+  game_desc_zh_cn: null | string
   is_oral_motor: null | boolean
   is_speech: null | boolean
   is_diagnosis: null | boolean
