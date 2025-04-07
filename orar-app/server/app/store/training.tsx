@@ -13,6 +13,11 @@ let general_public_training_plan = {
   target_score: 0,
 }
 
+let patient_training_plan = {
+  days_per_week: 4,
+  times_per_day: 20,
+}
+
 export type ActiveTrainingPlan = {
   days_per_week: number
   times_per_day: number
@@ -103,8 +108,8 @@ export function autoSetTrainingPlan(input: {
   let action = proxy.action[input.action_id]
 
   // TODO set training count based on the SD score and maybe also how other existing plan are like
-  let days_per_week = 5
-  let times_per_day = 3
+  let days_per_week = patient_training_plan.days_per_week
+  let times_per_day = patient_training_plan.times_per_day
 
   let target_score = suggestTargetScore({
     diagnose_score: input.diagnose_score,
