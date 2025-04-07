@@ -144,6 +144,10 @@ birthday_month integer NULL
 birthday_day integer NULL
 address_id integer NULL FK >- address.id
 clinician_id integer NULL FK -0< clinician.id
+has_stroke boolean NULL
+has_high_blood_pressure boolean NULL
+has_high_blood_sugar boolean NULL
+has_high_blood_fat boolean NULL
 
 
 diagnosis_report

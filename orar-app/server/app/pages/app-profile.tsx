@@ -45,6 +45,7 @@ import { EarlyTerminate } from '../../exception.js'
 import { ServerMessage } from '../../../client/types.js'
 import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
+import { Input } from '../components/input.js'
 
 let dev = env.MODE === 'dev'
 
@@ -77,16 +78,19 @@ let style = Style(/* css */ `
 `)
 
 let script = Script(/* js */ `
-document.body.addEventListener('ionChange', event => {
-  let form = event.target.closest('form')
-  let url = event.target.dataset.url
-  let name = event.target.name
-  let value = event.target.value
-  console.log({ form, url, name, value })
-  if (form && url && name && value) {
-    emit(url, value)
-  }
-})
+if (!window.addedProfileChangeListener) {
+  window.addedProfileChangeListener = true
+  document.body.addEventListener('ionChange', event => {
+    let form = event.target.closest('form')
+    if (!form || form.id != 'profileForm') return
+    let url = event.target.dataset.url
+    let name = event.target.name
+    let value = event.target.value
+    if (url && name) {
+      emit(url, value)
+    }
+  })
+}
 `)
 
 function Page(attrs: { title: string }, context: Context) {
@@ -213,25 +217,12 @@ function ServiceUserProfile(
             </>
           )}
         </ion-list-header>
-        <ion-item>
-          <ion-input
-            label={
-              Locale(
-                {
-                  en: 'Nickname',
-                  zh_hk: '稱呼',
-                  zh_cn: '称呼',
-                },
-                context,
-              ) + ': '
-            }
-            type="text"
-            value={getUserNickname(user, context)}
-            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
-              params: { field: 'nickname' },
-            })}
-          ></ion-input>
-        </ion-item>
+        <InputField
+          field="nickname"
+          value={getUserNickname(user, context)}
+          type="text"
+          label={{ en: 'Nickname', zh_hk: '稱呼', zh_cn: '称呼' }}
+        />
         {skip_patient_fullname ? null : (
           <ion-item>
             <b>
@@ -240,30 +231,19 @@ function ServiceUserProfile(
             : {user.fullname}
           </ion-item>
         )}
-        <ion-item>
-          <ion-select
-            name="gender"
-            label={
-              Locale({ en: 'Gender', zh_hk: '性別', zh_cn: '性别' }, context) +
-              ': '
-            }
-            value={user.gender}
-            id="genderSelect"
-            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
-              params: { field: 'gender' },
-            })}
-          >
-            <ion-select-option value="male">
-              {translateGender('male', context)}
-            </ion-select-option>
-            <ion-select-option value="female">
-              {translateGender('female', context)}
-            </ion-select-option>
-            <ion-select-option value="non-binary">
-              {translateGender('non-binary', context)}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
+        <SelectField
+          label={{ en: 'Gender', zh_hk: '性別', zh_cn: '性别' }}
+          value={user.gender}
+          field="gender"
+          options={[
+            { label: translateGender('male', context), value: 'male' },
+            { label: translateGender('female', context), value: 'female' },
+            {
+              label: translateGender('non-binary', context),
+              value: 'non-binary',
+            },
+          ]}
+        />
         <ion-item hidden>
           <b>
             <Locale en="Date of Birth" zh_hk="出生日期" zh_cn="出生日期" />
@@ -275,54 +255,24 @@ function ServiceUserProfile(
           </ion-button>
         </ion-item>
         {/* TODO improve the date picker for iPhone, it doesn't has numeric keyboard */}
-        <ion-item>
-          <ion-input
-            label={
-              Locale(
-                { en: 'Year of Birth', zh_hk: '出生年份', zh_cn: '出生年份' },
-                context,
-              ) + ': '
-            }
-            type="number"
-            name="birthday_year"
-            value={service_user.birthday_year}
-            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
-              params: { field: 'birthday_year' },
-            })}
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-input
-            label={
-              Locale(
-                { en: 'Month of Birth', zh_hk: '出生月份', zh_cn: '出生月份' },
-                context,
-              ) + ': '
-            }
-            type="number"
-            name="birthday_month"
-            value={service_user.birthday_month}
-            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
-              params: { field: 'birthday_month' },
-            })}
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-input
-            label={
-              Locale(
-                { en: 'Day of Birth', zh_hk: '出生日期', zh_cn: '出生日期' },
-                context,
-              ) + ': '
-            }
-            type="number"
-            name="birthday_day"
-            value={service_user.birthday_day}
-            data-url={toRouteUrl(routes, '/app/profile/update/:field', {
-              params: { field: 'birthday_day' },
-            })}
-          ></ion-input>
-        </ion-item>
+        <InputField
+          type="number"
+          label={{ en: 'Year of Birth', zh_hk: '出生年份', zh_cn: '出生年份' }}
+          value={service_user.birthday_year}
+          field="birthday_year"
+        />
+        <InputField
+          type="number"
+          label={{ en: 'Month of Birth', zh_hk: '出生月份', zh_cn: '出生月份' }}
+          value={service_user.birthday_month}
+          field="birthday_month"
+        />
+        <InputField
+          type="number"
+          label={{ en: 'Day of Birth', zh_hk: '出生日期', zh_cn: '出生日期' }}
+          value={service_user.birthday_day}
+          field="birthday_day"
+        />
         {!skip_patient_address && address ? (
           <ion-item>
             <div>
@@ -346,6 +296,57 @@ function ServiceUserProfile(
           </ion-item>
         ) : null}
       </ion-list>
+
+      <ion-list inset mode="ios">
+        <ion-list-header>
+          <Locale
+            en="Simplified Medical History"
+            zh_hk="簡短病歷"
+            zh_cn="简短病历"
+          />
+        </ion-list-header>
+
+        {/* Stroke */}
+        <YesNoField
+          label={{
+            en: 'Do you have stroke?',
+            zh_hk: '你是否患有中風？',
+            zh_cn: '你是否患有中风？',
+          }}
+          value={service_user.has_stroke}
+          field="has_stroke"
+        />
+
+        {/* 三高: 高血壓、高血糖及高血脂 */}
+        <YesNoField
+          label={{
+            en: 'Do you have high blood pressure?',
+            zh_hk: '你是否患有高血壓？',
+            zh_cn: '你是否患有高血压？',
+          }}
+          value={service_user.has_high_blood_pressure}
+          field="has_high_blood_pressure"
+        />
+        <YesNoField
+          label={{
+            en: 'Do you have high blood sugar?',
+            zh_hk: '你是否患有高血糖？',
+            zh_cn: '你是否患有高血糖？',
+          }}
+          value={service_user.has_high_blood_sugar}
+          field="has_high_blood_sugar"
+        />
+        <YesNoField
+          label={{
+            en: 'Do you have high blood fat?',
+            zh_hk: '你是否患有高血脂？',
+            zh_cn: '你是否患有高血脂？',
+          }}
+          value={service_user.has_high_blood_fat}
+          field="has_high_blood_fat"
+        />
+      </ion-list>
+
       {role != 'clinician' ? null : (
         <ion-list inset mode="ios">
           <ion-list-header>
@@ -539,6 +540,93 @@ function ServiceUserProfile(
         </>
       ) : null}
     </form>
+  )
+}
+
+function InputField(
+  attrs: {
+    type: 'text' | 'number'
+    label: LocaleVariants<string>
+    value: string | number | null
+    field: string
+  },
+  context: DynamicContext,
+) {
+  return (
+    <ion-item>
+      <ion-input
+        label={Locale(attrs.label, context) + ': '}
+        type={attrs.type}
+        value={attrs.value}
+        data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+          params: { field: attrs.field },
+        })}
+      ></ion-input>
+    </ion-item>
+  )
+}
+
+function SelectField(
+  attrs: {
+    label: LocaleVariants<string>
+    value: string | number | null
+    field: string
+    options: { label: string | null; value: string }[]
+  },
+  context: DynamicContext,
+) {
+  return (
+    <ion-item>
+      <ion-select
+        label={Locale(attrs.label, context) + ': '}
+        value={attrs.value}
+        data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+          params: { field: attrs.field },
+        })}
+      >
+        {mapArray(attrs.options!, option => (
+          <ion-select-option value={option.value}>
+            {option.label}
+          </ion-select-option>
+        ))}
+      </ion-select>
+    </ion-item>
+  )
+}
+
+function YesNoField(
+  attrs: {
+    label: LocaleVariants<string>
+    value: boolean | null
+    field: string
+  },
+  context: DynamicContext,
+) {
+  let value = attrs.value == null ? null : attrs.value ? 'yes' : 'no'
+  return (
+    <ion-item-group>
+      <ion-item-divider class="ion-margin-top">
+        <ion-label>{Locale(attrs.label, context)}</ion-label>
+      </ion-item-divider>
+      <ion-radio-group
+        value={value}
+        name={attrs.field}
+        data-url={toRouteUrl(routes, '/app/profile/update/:field', {
+          params: { field: attrs.field },
+        })}
+      >
+        <ion-item>
+          <ion-radio value="no">
+            <Locale en="No" zh_hk="否" zh_cn="否" />
+          </ion-radio>
+        </ion-item>
+        <ion-item>
+          <ion-radio value="yes">
+            <Locale en="Yes" zh_hk="是" zh_cn="是" />
+          </ion-radio>
+        </ion-item>
+      </ion-radio-group>
+    </ion-item-group>
   )
 }
 
@@ -841,6 +929,20 @@ function updateProfile(context: WsContext): ServerMessage {
   let value = context.args?.[0]
   let service_user_id = +context.args?.[1]! || null
 
+  function toString() {
+    return (value as string) || null
+  }
+
+  function toNumber() {
+    return +value! || null
+  }
+
+  function toBoolean() {
+    if (value == 'yes') return true
+    if (value == 'no') return false
+    return null
+  }
+
   let label: LocaleVariants<string>
 
   if (auth.general_public) {
@@ -848,7 +950,7 @@ function updateProfile(context: WsContext): ServerMessage {
     let service_user = auth.service_user!
     switch (field) {
       case 'nickname':
-        user.nickname = (value as string) || null
+        user.nickname = toString()
         label = {
           en: 'nickname',
           zh_hk: '稱呼',
@@ -856,7 +958,7 @@ function updateProfile(context: WsContext): ServerMessage {
         }
         break
       case 'gender':
-        user.gender = (value as 'male' | 'female' | 'non-binary') || null
+        user.gender = toString() as 'male' | 'female' | 'non-binary'
         label = {
           en: 'gender',
           zh_hk: '性別',
@@ -864,7 +966,7 @@ function updateProfile(context: WsContext): ServerMessage {
         }
         break
       case 'birthday_year':
-        service_user.birthday_year = +value! || null
+        service_user.birthday_year = toNumber()
         label = {
           en: 'birthday_year',
           zh_hk: '出生年份',
@@ -872,7 +974,7 @@ function updateProfile(context: WsContext): ServerMessage {
         }
         break
       case 'birthday_month':
-        service_user.birthday_month = +value! || null
+        service_user.birthday_month = toNumber()
         label = {
           en: 'birthday_month',
           zh_hk: '出生月份',
@@ -880,11 +982,43 @@ function updateProfile(context: WsContext): ServerMessage {
         }
         break
       case 'birthday_day':
-        service_user.birthday_day = +value! || null
+        service_user.birthday_day = toNumber()
         label = {
           en: 'birthday_day',
           zh_hk: '出生日期',
           zh_cn: '出生日期',
+        }
+        break
+      case 'has_stroke':
+        service_user.has_stroke = toBoolean()
+        label = {
+          en: 'stroke record',
+          zh_hk: '中風記錄',
+          zh_cn: '中风记录',
+        }
+        break
+      case 'has_high_blood_pressure':
+        service_user.has_high_blood_pressure = toBoolean()
+        label = {
+          en: 'high blood pressure record',
+          zh_hk: '高血壓記錄',
+          zh_cn: '高血压记录',
+        }
+        break
+      case 'has_high_blood_sugar':
+        service_user.has_high_blood_sugar = toBoolean()
+        label = {
+          en: 'high blood sugar record',
+          zh_hk: '高血糖記錄',
+          zh_cn: '高血糖记录',
+        }
+        break
+      case 'has_high_blood_fat':
+        service_user.has_high_blood_fat = toBoolean()
+        label = {
+          en: 'high blood fat record',
+          zh_hk: '高血脂記錄',
+          zh_cn: '高血脂记录',
         }
         break
       default:

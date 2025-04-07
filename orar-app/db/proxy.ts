@@ -122,6 +122,7 @@ export type ServiceUser = {
   id?: null | number
   user_id: number
   user?: User
+  code: null | string
   birthday_year: null | number
   birthday_month: null | number
   birthday_day: null | number
@@ -129,7 +130,10 @@ export type ServiceUser = {
   address?: Address
   clinician_id: null | number
   clinician?: Clinician
-  code: null | string
+  has_stroke: null | boolean
+  has_high_blood_pressure: null | boolean
+  has_high_blood_sugar: null | boolean
+  has_high_blood_fat: null | boolean
 }
 
 export type DiagnosisReport = {
