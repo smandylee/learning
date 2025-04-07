@@ -1,7 +1,7 @@
 import { o } from '../jsx/jsx.js'
 import { filter, find, notNull } from 'better-sqlite3-proxy'
 import { Routes } from '../routes.js'
-import { apiEndpointTitle, title } from '../../config.js'
+import { apiEndpointTitle, config, title } from '../../config.js'
 import Style from '../components/style.js'
 import { Context, DynamicContext, WsContext } from '../context.js'
 import { mapArray } from '../components/fragment.js'
@@ -970,6 +970,16 @@ function Main(
             context,
           )
           if (!chartData) return null
+          if (chartData.stats.count == 0)
+            return (
+              <p>
+                <Locale
+                  en="No data yet, let's start training!"
+                  zh_hk="暫時沒有數據，開始訓練吧！"
+                  zh_cn="暫時沒有數據，開始訓練吧！"
+                />
+              </p>
+            )
           return (
             <>
               <Chart
@@ -1080,7 +1090,7 @@ function Main(
         </ion-list>
       ) : null}
       {/* 显示生命体征数据 */}
-      {type === 'training' ? (
+      {!config.skip_vital_sign && type === 'training' ? (
         /* FIXME is the data-radar-chart really used? */
         <ion-card data-radar-chart={service_user_id} class="ion-padding">
           <div class="vital-signs-data">

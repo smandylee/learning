@@ -1,6 +1,6 @@
 import { o } from '../jsx/jsx.js'
 import { Routes } from '../routes.js'
-import { title } from '../../config.js'
+import { config, title } from '../../config.js'
 import Style from '../components/style.js'
 import { DynamicContext } from '../context.js'
 import { appIonTabBar } from '../components/app-tab-bar.js'
@@ -167,7 +167,7 @@ function saveVitalSigns() {
     }
     
     if (actionListUrl) {
-      window.location.href = actionListUrl;
+      goto(actionListUrl)
     }
     return;
   }
@@ -457,12 +457,30 @@ function TrainingPage(
           </>
         )}
         <div class="ion-text-center">
+          <IonButton
+            url={actionListUrlStr}
+            size="large"
+            color="primary"
+            disabled={planned_times_count == 0}
+            hidden={!config.skip_vital_sign}
+          >
+            {done_times_count > 0 ? (
+              <Locale
+                en="Continue Training"
+                zh_hk="繼續訓練"
+                zh_cn="继续训练"
+              />
+            ) : (
+              <Locale en="Start Training" zh_hk="開始訓練" zh_cn="开始训练" />
+            )}
+          </IonButton>
           <ion-button
             id="start-training-button"
             data-url={actionListUrlStr}
             size="large"
             color="primary"
             disabled={planned_times_count == 0}
+            hidden={config.skip_vital_sign}
           >
             {done_times_count > 0 ? (
               <Locale
