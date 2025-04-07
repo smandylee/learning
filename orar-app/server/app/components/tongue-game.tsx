@@ -11,6 +11,7 @@ let style = Style(/* css */ `
   height: 100%;
   pointer-events: none;
   _background-color: #ff000055;
+  overflow: hidden;
 }
 #tongueGameContainer .tongue-target {
   position: absolute;
