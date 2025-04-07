@@ -1,7 +1,7 @@
 import { o } from '../jsx/jsx.js'
 import { count, filter } from 'better-sqlite3-proxy'
 import { Routes, wsRoute } from '../routes.js'
-import { apiEndpointTitle, title } from '../../config.js'
+import { apiEndpointTitle, config, title } from '../../config.js'
 import Style from '../components/style.js'
 import {
   Context,
@@ -441,7 +441,7 @@ function ServiceUserProfile(
       </ion-list>
 
       {/* 身体指标部分 */}
-      <ion-list inset mode="ios">
+      <ion-list inset mode="ios" hidden={config.skip_vital_sign}>
         <ion-list-header>
           <Locale en="Vital Signs" zh_hk="身體指標" zh_cn="身体指标" />
           <IonButton
