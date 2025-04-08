@@ -404,12 +404,26 @@ function HomePage(attrs: { title: string }, context: Context) {
     return <Redirect href="/admin/code" />
   }
 
-  console.log('auth:', auth)
-
   if (!auth.service_user) {
     throw 'This page is only available for service users.'
   }
   let service_user_id = auth.service_user.id!
+  let service_user = auth.service_user
+  let user = auth.user!
+
+  let is_new_profile =
+    !user.nickname &&
+    !user.gender &&
+    !service_user.birthday_year &&
+    !service_user.birthday_month &&
+    !service_user.birthday_day &&
+    service_user.has_stroke == null &&
+    service_user.has_high_blood_pressure == null &&
+    service_user.has_high_blood_sugar == null &&
+    service_user.has_high_blood_fat == null
+  if (is_new_profile) {
+    return <Redirect href="/app/profile" />
+  }
 
   // TODO support historical version of training plan
   // 获取病人所有的训练计划
