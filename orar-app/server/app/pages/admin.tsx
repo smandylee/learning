@@ -77,7 +77,7 @@ function Main(attrs: {}, context: Context) {
   return (
     <>
       <p>{ids.length} records in last 15 minutes</p>
-      <ion-list mode="ios" inset>
+      <ion-list mode="ios" inset style="margin-left: 0; margin-right: 0">
         {mapArray(ids, id => {
           let row = proxy.verification_code[id]
           let email = row.email
@@ -88,26 +88,37 @@ function Main(attrs: {}, context: Context) {
           return (
             <ion-item>
               <ion-label>
-                {email ? (
-                  <>
-                    <ion-icon name="mail-outline"></ion-icon> {email} •{' '}
-                  </>
-                ) : null}
-                {tel ? (
-                  <>
-                    <ion-icon name="call-outline"></ion-icon> {tel} •{' '}
-                  </>
-                ) : null}
-                <ion-icon name="time-outline"></ion-icon> {row.passcode}
+                <ion-buttons>
+                  {email ? (
+                    <>
+                      <ion-button>{email}</ion-button>
+                      {' • '}
+                    </>
+                  ) : null}
+                  {tel ? (
+                    <>
+                      <ion-button
+                        size="large"
+                        onclick={`window.open('tel:${row.tel}')`}
+                      >
+                        {tel}
+                      </ion-button>
+                      {' • '}
+                    </>
+                  ) : null}
+                  <ion-button size="large">{row.passcode}</ion-button>
+                </ion-buttons>
               </ion-label>
-              <ion-label slot="end">
-                {toLocaleDateTimeString(row.request_time, context, {
-                  hour12: false,
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                })}
-              </ion-label>
+              <div>
+                <ion-label>
+                  {toLocaleDateTimeString(row.request_time, context, {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
+                </ion-label>
+              </div>
             </ion-item>
           )
         })}
