@@ -29,7 +29,7 @@ import { actionListUrl } from './action-list.js'
 import { getUserNickname } from '../format/nickname.js'
 import { env } from '../../env.js'
 import { diagnoseListUrl } from './diagnose-list.js'
-import { formatTelWithRegion } from '../components/tel.js'
+import { formatTel, formatTelWithRegion } from '../components/tel.js'
 import DateTimeText from '../components/datetime.js'
 import { IonItem } from '../components/ion-item.js'
 import { trainProgressUrl } from './app-train.js'
@@ -217,6 +217,12 @@ function ServiceUserProfile(
             </>
           )}
         </ion-list-header>
+        <ion-item>
+          <ion-label>
+            <Locale en="Phone Number" zh_hk="電話號碼" zh_cn="电话号码" />:{' '}
+            {formatTel(user.tel)}
+          </ion-label>
+        </ion-item>
         <InputField
           field="nickname"
           value={getUserNickname(user, context)}
