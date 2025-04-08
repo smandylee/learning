@@ -933,32 +933,9 @@ tasks.push({
       name: 'FBL Demo Preparation',
       deadline: '2024-04-01',
       steps: [
-        {
-          name: 'Demo Accounts Setup',
-          steps: [
-            { name: 'create clinician role account' },
-            { name: 'create 2-3 demo patient accounts' },
-            { name: 'add sample diagnosis data' },
-            { name: 'add sample training data' },
-            { name: 'use fixed verification code for demo accounts' },
-          ],
-        },
         { name: 'hide unfinished functions' },
         { name: 'remove game elements from diagnosis mode' },
         { name: 'prepare diagnosis report UI' },
-      ],
-    },
-    {
-      name: 'Training Plan Updates',
-      steps: [
-        {
-          name: 'auto set training plan',
-          desc: 'based on diagnosis record',
-          steps: [
-            { name: 'use 70% of diagnosis score as default target score' },
-            { name: 'allow clinician to adjust target score' },
-          ],
-        },
       ],
     },
     {
@@ -967,7 +944,12 @@ tasks.push({
         {
           name: 'add vital signs input',
           desc: 'optional input before/after training',
-          steps: [{ name: 'add to training progress page' }, { name: 'support multiple training actions' }],
+          steps: [
+            { name: 'add to training progress page', status: 'done' },
+            { name: 'support multiple training actions', status: 'done' },
+            { name: 'simplify the modal and style' },
+            { name: 'reuse the modal in app-train page and action-list page' },
+          ],
         },
       ],
     },
@@ -995,7 +977,6 @@ tasks.push({
 tasks.push({
   name: 'Database Schema Update',
   steps: [
-    { name: 'support general public' },
     { name: 'support multi-version diagnosis', desc: 'instead of currently only one final version' },
     { name: 'support multi-version training plan' },
   ],
@@ -1003,15 +984,7 @@ tasks.push({
 
 tasks.push({
   name: 'soft launch prepare',
-  steps: [
-    { name: 'skip vital sign modal' },
-    { name: 'hide vital sign from profile page' },
-    { name: 'general public each day do 10 times' },
-    { name: 'make demo video recording phone playing game' },
-    { name: 'hide diagnosis report from both general public and patient', desc: 'in profile page' },
-    { name: 'in profile page, show general public / service user' },
-    { name: 'take less sample to avoid app crash' },
-  ],
+  steps: [{ name: 'make demo video recording phone playing game' }],
 })
 
 tasks.push({
