@@ -16,8 +16,8 @@ let epoch = fixEpoch()
 export let config = {
   production,
   development,
-  site_name: 'Orar App',
-  short_site_name: 'Orar',
+  site_name: '口康健 Orar App',
+  short_site_name: '口康健 Orar',
   site_description: 'Self-Aid Speech Rehabilitation and Early Screening',
   setup_robots_txt: false,
   epoch,

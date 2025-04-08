@@ -27,6 +27,7 @@ import { randomUUID } from 'crypto'
 import { sendSMS } from '../../sms.js'
 import { to_full_hk_mobile_phone } from '@beenotung/tslib/validate.js'
 import { formatTel } from '../components/tel.js'
+import { Locale } from '../components/locale.js'
 
 let log = debugLog('app:verification-code')
 log.enabled = true
@@ -291,11 +292,14 @@ export async function sendVerificationCode(
   }
 
   async function sendBySMS(tel: string): Promise<void> {
-    let text = verificationCodeSMS({
-      passcode,
-      uuid,
-      include_link: input.include_link || false,
-    })
+    let text = verificationCodeSMS(
+      {
+        passcode,
+        uuid,
+        include_link: input.include_link || false,
+      },
+      context,
+    )
     let res = await sendSMS({
       from: config.site_name,
       to: tel,
@@ -388,11 +392,14 @@ If you did not request to authenticate on ${site_name}, it is safe to ignore thi
   return { html, text }
 }
 
-export function verificationCodeSMS(attrs: {
-  uuid: string
-  passcode: string
-  include_link: boolean
-}): string {
+export function verificationCodeSMS(
+  attrs: {
+    uuid: string
+    passcode: string
+    include_link: boolean
+  },
+  context: Context,
+): string {
   let url = attrs.include_link
     ? env.ORIGIN +
       '/verify/sms/result?' +
@@ -401,11 +408,27 @@ export function verificationCodeSMS(attrs: {
         uuid: attrs.uuid,
       })
     : null
-  let text = `${attrs.passcode} is your verification code.`
+  let text = Locale(
+    {
+      en: `${attrs.passcode} is your verification code.`,
+      zh_hk: `${attrs.passcode} 是你的驗證碼。`,
+      zh_cn: `${attrs.passcode} 是你的驗證碼。`,
+    },
+    context,
+  )
   if (url) {
     text += '\n\n' + url
   }
-  text += `\n\nIf you did not request to authenticate on ${config.site_name}, it is safe to ignore this message.`
+  text +=
+    '\n\n' +
+    Locale(
+      {
+        en: `If you did not request to authenticate on ${config.site_name}, it is safe to ignore this message.`,
+        zh_hk: `如果沒有要求在 ${config.site_name} 進行認證，可以忽略這個訊息。`,
+        zh_cn: `如果沒有要求在 ${config.site_name} 進行認證，可以忽略這個訊息。`,
+      },
+      context,
+    )
   return text
 }
 
