@@ -122,6 +122,10 @@ function seedITCReview() {
         birthday_month: input.birthday[1] || null,
         birthday_day: input.birthday[2] || null,
         address_id: null,
+        has_stroke: false,
+        has_high_blood_pressure: false,
+        has_high_blood_sugar: false,
+        has_high_blood_fat: false,
       },
     )
   }
