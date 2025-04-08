@@ -301,7 +301,7 @@ export async function sendVerificationCode(
       context,
     )
     let res = await sendSMS({
-      from: config.site_name,
+      from: config.sms_sender,
       to: tel,
       text,
     })

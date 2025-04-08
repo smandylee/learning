@@ -539,7 +539,7 @@ async function requestVerificationCode(
     isFound,
     uuid,
     // TODO remove passcode after demo mode
-    passcode,
+    // passcode,
   }
 }
 
