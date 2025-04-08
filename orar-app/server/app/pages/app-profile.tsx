@@ -46,6 +46,7 @@ import { ServerMessage } from '../../../client/types.js'
 import { Script } from '../components/script.js'
 import { loadClientPlugin } from '../../client-plugin.js'
 import { Input } from '../components/input.js'
+import Admin from './admin.js'
 
 let dev = env.MODE === 'dev'
 
@@ -876,6 +877,9 @@ function Main(attrs: {}, context: DynamicContext) {
     )
   }
   let role = getAuthUserRole(context)
+  if (role == 'admin') {
+    return <AdminProfile user_id={auth.user!.id!} />
+  }
   let params = new URLSearchParams(context.routerMatch?.search)
   let service_user_id = +params.get('service_user')!
   if (service_user_id && role === 'clinician') {
