@@ -106,7 +106,9 @@ function Main(attrs: {}, context: Context) {
                       {' • '}
                     </>
                   ) : null}
-                  <ion-button size="large">{row.passcode}</ion-button>
+                  <ion-button size="large">
+                    {formatCode(row.passcode)}
+                  </ion-button>
                 </ion-buttons>
               </ion-label>
               <div>
@@ -125,6 +127,10 @@ function Main(attrs: {}, context: Context) {
       </ion-list>
     </>
   )
+}
+
+function formatCode(code: string) {
+  return code.slice(0, 3) + '-' + code.slice(3)
 }
 
 let routes = {
