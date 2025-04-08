@@ -1094,7 +1094,13 @@ async function loopWebcam(args: LoopWebcamArgs) {
     // store into buffer
     let currentTimeMs = performance.now()
     let timestamp = currentTimeMs - startTimeMs
-    {
+    // patch: take less sample to reduce memory usage
+    let min_sample_interval = 50 // 50ms interval is 20FPS
+    if (
+      all_timestamps.length == 0 ||
+      timestamp - all_timestamps[all_timestamps.length - 1] >
+        min_sample_interval
+    ) {
       all_timestamps.push(timestamp)
       let faceLandmarks = faceLandmarkResult.faceLandmarks[0]
       for (let i = 0; i < 478; i++) {
