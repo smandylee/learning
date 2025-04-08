@@ -127,7 +127,9 @@ function Home(attrs: {}, context: Context) {
   let role = getAuthUserRole(context)
   if (role === 'clinician') {
     return <Redirect href="/patient-list" />
-  } else if (role === 'patient') {
+  } else if (role === 'patient' || role == 'general_public') {
+    return <Redirect href="/app/home" />
+  } else if (role == 'admin') {
     return <Redirect href="/app/home" />
   } else {
     return <HomePage />
