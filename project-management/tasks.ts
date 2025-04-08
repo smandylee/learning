@@ -751,31 +751,6 @@ tasks.push({
             { name: 'show demo action', status: 'done' },
           ],
         },
-        {
-          name: 'General Public View',
-          desc: 'No need to keep record, only show result on website',
-          steps: [
-            { name: 'show training game' },
-            {
-              name: 'ask gender, age, make them optional',
-              desc: 'set the target score based on gender and age',
-            },
-            { name: 'ask medical history', desc: 'like the demographic form' },
-            {
-              name: 'show result after game',
-              desc: 'do not display historical score',
-            },
-            {
-              name: 'store game stats',
-              desc: ['include device id, age, gender, timestamp, action id, score, time used'],
-            },
-            {
-              name: 'difficulty levels',
-              desc: 'lower priority',
-              steps: [{ name: 'Easy (-1.5 SD)' }, { name: 'Medium (0 SD)' }, { name: 'Hard (1.5 SD)' }],
-            },
-          ],
-        },
       ],
     },
     {
@@ -814,37 +789,7 @@ tasks.push({
       ],
       steps: [
         {
-          name: 'collect demographic data',
-          desc: ['all fields optional'],
-          steps: [
-            { name: 'name field' },
-            { name: 'gender field' },
-            { name: 'birthday field with year selector (roller or number input)' },
-            { name: 'optional phone number' },
-            {
-              name: 'medical history section',
-              desc: ['all fields optional', 'skip liquid field'],
-              steps: [
-                { name: 'stroke history' },
-                { name: 'diabetes history' },
-                { name: 'high blood fat history' },
-                { name: 'high blood pressure history' },
-              ],
-            },
-          ],
-        },
-        {
-          name: 'verify code (sms or code)',
-          desc: [
-            'allow 5 minutes expire',
-            'send sms before filling demographic form',
-            'sms for elderly',
-            'email for clinician',
-          ],
-        },
-        {
-          name: 'allow helper manually skip sms verify',
-          desc: 'helper call the phone number',
+          name: 'make phone number optional for signup',
         },
       ],
     },
@@ -865,31 +810,10 @@ tasks.push({
               name: 'tongue movement mechanics',
               desc: 'apply to all tongue games',
               steps: [
-                { name: 'no need to hold position' },
-                {
-                  name: "don't require action reset by moving tongue back to center, start next target directly with non-overlapping random position",
-                },
-                { name: 'add 5 second timeout, next target will be easier' },
-                { name: 'randomize position toward easier direction' },
-                { name: 'use perpendicular distance for diagnosis mode' },
-                { name: 'use Euler distance (circle) for training mode' },
-                { name: 'set default 20 times training' },
-              ],
-            },
-            {
-              name: 'tongue left/right improvements',
-              steps: [
-                { name: 'add doughnut shape' },
-                { name: 'add cake shape' },
-                { name: 'use different shapes instead of just colors' },
-              ],
-            },
-            {
-              name: 'tongue up/down improvements',
-              steps: [
-                { name: 'add cotton candy shape' },
-                { name: 'add stick candy shape' },
-                { name: 'use different shapes instead of just colors' },
+                { name: 'add 5 second timeout, next target will be easier', status: 'todo' },
+                { name: 'use perpendicular distance for diagnosis mode', status: 'done' },
+                { name: 'use Euler distance (circle) for training mode', status: 'done' },
+                { name: 'set default 20 times training', desc: 'to confirm with winsy' },
               ],
             },
           ],
@@ -932,11 +856,7 @@ tasks.push({
     {
       name: 'FBL Demo Preparation',
       deadline: '2024-04-01',
-      steps: [
-        { name: 'hide unfinished functions' },
-        { name: 'remove game elements from diagnosis mode' },
-        { name: 'prepare diagnosis report UI' },
-      ],
+      steps: [{ name: 'prepare diagnosis report UI' }],
     },
     {
       name: 'Vital Signs Tracking',
@@ -983,13 +903,16 @@ tasks.push({
 })
 
 tasks.push({
-  name: 'soft launch prepare',
-  steps: [{ name: 'make demo video recording phone playing game' }],
-})
-
-tasks.push({
-  name: 'facial asymmetry',
-  desc: 'for doctor review',
+  name: 'prepare for doctor review',
+  steps: [
+    { name: 'add ddk and MPT task in both assessment and training' },
+    { name: 'develop measurement for facial asymmetry (more important) and lip protrusion (less important)' },
+    { name: 'revise the game for jaw opening (eat more food if jaw open wider)', desc: 'lower priority' },
+    { name: 'simplified the flow for accessing training', desc: 'click less button' },
+    {
+      name: "create logo for ORAR app so that when people download the app and save on the home screen we'll have an icon",
+    },
+  ],
 })
 
 async function main() {}
