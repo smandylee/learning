@@ -9,3 +9,8 @@ ultralytics>=8.3.51
 # onnxruntime>=1.20.1
 # tensorflowjs>=4.22.0
 albumentations>=1.4.24
+
+# pip install torch==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+#torch==2.6.0+cpu
+#torchvision==0.21.0+cpu
+#tensorflow==cpu-2.19.0
