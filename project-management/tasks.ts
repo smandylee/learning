@@ -975,6 +975,8 @@ tasks.push({
     {
       name: "create logo for ORAR app so that when people download the app and save on the home screen we'll have an icon",
     },
+    { name: 'register as PWA, and request add to home screen' },
+    { name: 'add in-app guide on how to add the webapp to home screen' },
   ],
 })
 
