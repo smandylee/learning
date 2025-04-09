@@ -903,6 +903,69 @@ tasks.push({
 })
 
 tasks.push({
+  name: 'follow up technical issues observed in soft launch',
+  steps: [
+    {
+      name: 'one participant can do the training game, but failed to upload result (technical error)',
+      steps: [
+        { name: 'reproduce the issue in development environment' },
+        { name: 'add error logging for failed uploads', desc: 'store the error into db' },
+        { name: 'investigate network connectivity issues' },
+      ],
+    },
+    {
+      name: 'some devices cannot display the image of game element (used webp image format)',
+      steps: [{ name: 'convert all webp images to jpeg format' }, { name: 'update the links in the code' }],
+    },
+    {
+      name: 'the game is not started until the participant put out the tongue, this is unclear to some participants',
+      steps: [
+        { name: 'add clear visual instructions before game starts' },
+        { name: 'make sure the demo button is visible' },
+        { name: 'improve in-app instruction text' },
+      ],
+    },
+    {
+      name: 'some devices rejected the permission for the orar app to use camera and microphone, the participants need technical support to setup',
+      steps: [
+        { name: 'add permission setup guide in app' },
+        {
+          name: 'show device-specific instructions for common devices',
+          desc: 'support common browsers, not just chrome',
+        },
+        { name: 'add troubleshooting steps for permission issues' },
+      ],
+    },
+    {
+      name: 'some participants used low-end device, the app crash in the middle of training game',
+      steps: [
+        {
+          name: 'reduce live camera resolution for better performance',
+          desc: "detect the device spec, don't use low resolution if possible",
+        },
+        { name: 'implement graceful degradation for low-end devices' },
+      ],
+    },
+    {
+      name: "one participant forgot her own phone number, couldn't signup in designed flow",
+      steps: [
+        { name: 'make phone number optional for general public signup' },
+        { name: 'add alternative signup methods' },
+        { name: 'update signup flow UI to indicate optional fields' },
+      ],
+    },
+    {
+      name: 'some participants were wearing mask when starting the training game, the training session ends too quickly after they get ready',
+      steps: [
+        { name: 'detect mask and show hint' },
+        { name: 'delay countdown start until user is ready' },
+        { name: 'add visual indicator for "ready" state' },
+      ],
+    },
+  ],
+})
+
+tasks.push({
   name: 'prepare for doctor review',
   steps: [
     { name: 'add ddk and MPT task in both assessment and training' },
