@@ -915,7 +915,12 @@ tasks.push({
     },
     {
       name: 'some devices cannot display the image of game element (used webp image format)',
-      steps: [{ name: 'convert all webp images to jpeg format' }, { name: 'update the links in the code' }],
+      desc: 'the reported image is already using png, not webp',
+      steps: [
+        { name: 'convert all webp images to jpeg format' },
+        { name: 'update the links in the code' },
+        { name: 'add fallback, if failed to load image, then use simple circle via canvas drawing' },
+      ],
     },
     {
       name: 'the game is not started until the participant put out the tongue, this is unclear to some participants',
