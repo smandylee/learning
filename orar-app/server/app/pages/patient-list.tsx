@@ -732,6 +732,10 @@ function Submit(attrs: {}, context: DynamicContext) {
       birthday_day: null,
       clinician_id,
       address_id: null,
+      has_stroke: null,
+      has_high_blood_pressure: null,
+      has_high_blood_sugar: null,
+      has_high_blood_fat: null,
     })
     /* TODO highlight the patient in list */
     return (
@@ -960,6 +964,10 @@ function ImportPatients(attrs: {}, context: DynamicContext) {
           birthday_day,
           clinician_id,
           address_id: null,
+          has_stroke: null,
+          has_high_blood_pressure: null,
+          has_high_blood_sugar: null,
+          has_high_blood_fat: null,
         })
 
         // 记录成功导入的服務使用者信息
@@ -1269,6 +1277,10 @@ function attachRoutes(app: Router) {
             birthday_day,
             clinician_id,
             address_id: null,
+            has_stroke: null,
+            has_high_blood_pressure: null,
+            has_high_blood_sugar: null,
+            has_high_blood_fat: null,
           })
 
           // 记录成功导入的服務使用者信息

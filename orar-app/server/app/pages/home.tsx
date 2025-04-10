@@ -673,6 +673,10 @@ function onboardServiceUser(input: {
     birthday_day: null,
     address_id: null,
     code: null,
+    has_stroke: null,
+    has_high_blood_pressure: null,
+    has_high_blood_sugar: null,
+    has_high_blood_fat: null,
   })
 }
 
