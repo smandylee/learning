@@ -234,6 +234,9 @@ let detectors = {
 }
 
 export function detectFaceRegion(region) {
+  if (region === 'none') {
+    return null
+  }
   let detect = detectors[region]
   if (typeof detect !== 'function') {
     throw new Error(`unknown region: "${region}"`)
