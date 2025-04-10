@@ -29,19 +29,19 @@ export let tongueGameContainer = (
       <img
         class="tongue-target"
         id="tongue_rice"
-        src="/assets/tongue-game/rice.webp"
+        src="/assets/tongue-game/rice.png"
         width="40"
       />
       <img
         class="tongue-target"
         id="tongue_cake"
-        src="/assets/tongue-game/cake.webp"
+        src="/assets/tongue-game/cake.png"
         width="55"
       />
       <img
         class="tongue-target"
         id="tongue_donut"
-        src="/assets/tongue-game/donut.webp"
+        src="/assets/tongue-game/donut.png"
         width="40"
       />
 
@@ -49,19 +49,19 @@ export let tongueGameContainer = (
       <img
         class="tongue-target"
         id="tongue_candy"
-        src="/assets/tongue-game/candy.webp"
+        src="/assets/tongue-game/candy.png"
         width="40"
       />
       <img
         class="tongue-target"
         id="tongue_marshmallow"
-        src="/assets/tongue-game/marshmallow.webp"
+        src="/assets/tongue-game/marshmallow.png"
         width="40"
       />
       <img
         class="tongue-target"
         id="tongue_lollipop"
-        src="/assets/tongue-game/lollipop.webp"
+        src="/assets/tongue-game/lollipop.png"
         width="60"
       />
 
