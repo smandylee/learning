@@ -123,30 +123,16 @@
               canvas.height,
             )
           }
+          bounding_box.cropImage = cropImage
 
           cropImage(left, top, width, height)
 
-          function remove_all() {
+          bounding_box.onclick = event => {
             bounding_box.remove()
             canvas.remove()
           }
-
-          bounding_box.remove_all = remove_all
-
-          bounding_box.onclick = event => {
-            let box_rect = bounding_box.getBoundingClientRect()
-            let image_rect = image.getBoundingClientRect()
-            let left = box_rect.left - image_rect.left
-            let top = box_rect.top - image_rect.top
-            let width = event.clientX - box_rect.left
-            let height = event.clientY - box_rect.top
-
-            bounding_box.style.width = `${width}px`
-            bounding_box.style.height = `${height}px`
-
-            cropImage(left, top, width, height)
-
-            bounding_box.onclick = remove_all
+          bounding_box.onmouseenter = () => {
+            cursor_canvas.hidden = true
           }
           dom.preview_canvas_container.appendChild(canvas)
           dom.image_container.appendChild(bounding_box)
@@ -254,16 +240,14 @@
         async function autoBoundBox() {
           if (!detectBoundingBox) {
             // reuse boxes from last round
-            let boxes = document.querySelectorAll('.bounding-box')
-            for (let box of boxes) {
-              let bounding_box = createBoundingBox(
-                box.style.left.replace('px', ''),
-                box.style.top.replace('px', ''),
-                box.style.width.replace('px', ''),
-                box.style.height.replace('px', ''),
+            let bounding_boxes = document.querySelectorAll('.bounding-box')
+            for (let bounding_box of bounding_boxes) {
+              bounding_box.cropImage(
+                bounding_box.style.left.replace('px', ''),
+                bounding_box.style.top.replace('px', ''),
+                bounding_box.style.width.replace('px', ''),
+                bounding_box.style.height.replace('px', ''),
               )
-              bounding_box.onclick = bounding_box.remove_all
-              box.remove()
             }
             return
           }
