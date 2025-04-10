@@ -15,6 +15,10 @@
       .image-container .bounding-box {
         position: absolute;
       }
+      .image-container #cursor-canvas {
+        position: absolute;
+        pointer-events: none;
+      }
       .image-container canvas {
         border: 1px solid #000;
         max-width: 100%;
@@ -42,6 +46,7 @@
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
+        <canvas id="cursor-canvas" hidden></canvas>
         <div class="preview-canvas-container"></div>
       </div>
     </div>
@@ -68,8 +73,11 @@
           submit_with_button: querySelector('#submit-with-button'),
           image_container: querySelector('.image-container'),
           image: querySelector('#image'),
+          cursor_canvas: querySelector('#cursor-canvas'),
           preview_canvas_container: querySelector('.preview-canvas-container'),
         }
+        let cursor_canvas = dom.cursor_canvas
+        let cursor_context = cursor_canvas.getContext('2d')
 
         let detectBoundingBox
 
@@ -145,13 +153,54 @@
           dom.image_container.appendChild(bounding_box)
           return bounding_box
         }
-        dom.image.onclick = event => {
+
+        function first_click(event) {
           let rect = dom.image.getBoundingClientRect()
           let left = event.clientX - rect.left
           let top = event.clientY - rect.top
           let width = rect.width - left
           let height = rect.height - top
-          createBoundingBox(left, top, width, height)
+          dom.image.onclick = event => {
+            let right = event.clientX - rect.left
+            let bottom = event.clientY - rect.top
+            if (right < left) {
+              ;[right, left] = [left, right]
+            }
+            if (bottom < top) {
+              ;[bottom, top] = [top, bottom]
+            }
+            let width = right - left
+            let height = bottom - top
+            createBoundingBox(left, top, width, height)
+            dom.image.onclick = first_click
+            cursor_canvas.hidden = true
+          }
+        }
+        dom.image.onclick = first_click
+
+        dom.image.onmousemove = event => {
+          let rect = dom.image.getBoundingClientRect()
+
+          let x = event.clientX - rect.left
+          let y = event.clientY - rect.top
+          let width = rect.width
+          let height = rect.height
+
+          cursor_canvas.hidden = false
+          cursor_canvas.width = width
+          cursor_canvas.height = height
+
+          cursor_context.clearRect(0, 0, width, height)
+
+          cursor_context.strokeStyle =
+            dom.image.onclick == first_click ? '#00ff00' : '#ff0000'
+          cursor_context.lineWidth = 3
+          cursor_context.beginPath()
+          cursor_context.moveTo(x, 0)
+          cursor_context.lineTo(x, height)
+          cursor_context.moveTo(0, y)
+          cursor_context.lineTo(width, y)
+          cursor_context.stroke()
         }
 
         async function loadData() {
