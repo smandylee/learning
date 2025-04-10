@@ -75,9 +75,13 @@
 
         dom.reset_button.onclick = resetBoxes
 
-        function resetBoxes() {
+        function resetBoxes(options) {
           document.body
-            .querySelectorAll('.bounding-box,.prefix-canvas-container canvas')
+            .querySelectorAll(
+              options?.canvas_only
+                ? '.prefix-canvas-container canvas'
+                : '.bounding-box,.prefix-canvas-container canvas',
+            )
             .forEach(e => e.remove())
         }
 
@@ -115,6 +119,13 @@
 
           cropImage(left, top, width, height)
 
+          function remove_all() {
+            bounding_box.remove()
+            canvas.remove()
+          }
+
+          bounding_box.remove_all = remove_all
+
           bounding_box.onclick = event => {
             let box_rect = bounding_box.getBoundingClientRect()
             let image_rect = image.getBoundingClientRect()
@@ -128,10 +139,7 @@
 
             cropImage(left, top, width, height)
 
-            bounding_box.onclick = () => {
-              bounding_box.remove()
-              canvas.remove()
-            }
+            bounding_box.onclick = remove_all
           }
           dom.prefix_canvas_container.appendChild(canvas)
           dom.image_container.appendChild(bounding_box)
@@ -196,7 +204,21 @@
         loadData().catch(showError)
 
         async function autoBoundBox() {
-          if (!detectBoundingBox) return
+          if (!detectBoundingBox) {
+            // reuse boxes from last round
+            let boxes = document.querySelectorAll('.bounding-box')
+            for (let box of boxes) {
+              let bounding_box = createBoundingBox(
+                box.style.left.replace('px', ''),
+                box.style.top.replace('px', ''),
+                box.style.width.replace('px', ''),
+                box.style.height.replace('px', ''),
+              )
+              bounding_box.onclick = bounding_box.remove_all
+              box.remove()
+            }
+            return
+          }
           let result = await detectBoundingBox(dom.image)
           if (!result) return
 
@@ -281,6 +303,8 @@
             }
             if (detectBoundingBox) {
               resetBoxes()
+            } else {
+              resetBoxes({ canvas_only: true })
             }
             await loadData()
           } catch (error) {
