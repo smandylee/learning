@@ -923,6 +923,9 @@ tasks.push({
         { name: 'add clear visual instructions before game starts' },
         { name: 'make sure the demo button is visible' },
         { name: 'improve in-app instruction text' },
+        {
+          name: 'change it to show the target when the face is detected, and start the count down when the tongue is detected',
+        },
       ],
     },
     {
