@@ -20,7 +20,7 @@
         max-width: 100%;
         max-height: 100%;
       }
-      .prefix-canvas-container {
+      .preview-canvas-container {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
@@ -42,7 +42,7 @@
       </div>
       <div class="image-container">
         <img id="image" alt="Image to be annotated" />
-        <div class="prefix-canvas-container"></div>
+        <div class="preview-canvas-container"></div>
       </div>
     </div>
     <script type="module">
@@ -68,7 +68,7 @@
           submit_with_button: querySelector('#submit-with-button'),
           image_container: querySelector('.image-container'),
           image: querySelector('#image'),
-          prefix_canvas_container: querySelector('.prefix-canvas-container'),
+          preview_canvas_container: querySelector('.preview-canvas-container'),
         }
 
         let detectBoundingBox
@@ -79,8 +79,8 @@
           document.body
             .querySelectorAll(
               options?.canvas_only
-                ? '.prefix-canvas-container canvas'
-                : '.bounding-box,.prefix-canvas-container canvas',
+                ? '.preview-canvas-container canvas'
+                : '.bounding-box,.preview-canvas-container canvas',
             )
             .forEach(e => e.remove())
         }
@@ -141,7 +141,7 @@
 
             bounding_box.onclick = remove_all
           }
-          dom.prefix_canvas_container.appendChild(canvas)
+          dom.preview_canvas_container.appendChild(canvas)
           dom.image_container.appendChild(bounding_box)
           return bounding_box
         }
