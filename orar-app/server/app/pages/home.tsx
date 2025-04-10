@@ -31,8 +31,7 @@ import { comparePassword } from '../../hash.js'
 import { env } from '../../env.js'
 import { hasActiveFormula } from '../../../client/action-analyser.js'
 
-let soft_launch = false
-soft_launch = true
+let soft_launch = env.MODE === 'soft-launch'
 
 let clinician_onboard_title = (
   <Locale en="Clinician OnBoarding" zh_hk="治療師登入" zh_cn="治疗师登录" />
@@ -541,7 +540,7 @@ async function requestVerificationCode(
     isFound,
     uuid,
     // TODO remove passcode after demo mode
-    // passcode,
+    passcode: env.MODE == 'UAT' ? passcode : '',
   }
 }
 
