@@ -208,6 +208,8 @@ flip_idx: ${toString(flip_idx)}
         bounding_box_id: bounding_box.id!,
       })
       keypoints.sort((a, b) => a.index - b.index)
+
+      /* check if the number of keypoints is correct */
       if (
         !bounding_box.no_keypoint &&
         object_class &&
@@ -223,6 +225,24 @@ flip_idx: ${toString(flip_idx)}
         throw new Error(
           `keypoints length mismatch, expected ${object_class.keypoints.length}, got ${keypoints.length}`,
         )
+      }
+
+      /**
+       * rescale the keypoints
+       * - format in database: relative to the bounding box
+       * - format to be exported: relative to the entire image
+       */
+      if (env.AUTO_BOUND) {
+        // the image is cropped with bounding box, so no need to rescale the keypoints
+      } else {
+        // the entire image is exported, so the keypoints should be rescaled
+        let box_left = bounding_box.x - bounding_box.width / 2
+        let box_top = bounding_box.y - bounding_box.height / 2
+        keypoints = keypoints.map(point => ({
+          x: box_left + point.x * bounding_box.width,
+          y: box_top + point.y * bounding_box.height,
+          index: point.index,
+        }))
       }
 
       /**
@@ -248,32 +268,7 @@ flip_idx: ${toString(flip_idx)}
       // object detection or keypoint pose format
       let label_content = renderLabel(bounding_box)
 
-      function adjustKeypointRelativeToBoundingBox(bounding_box: BoundingBox) {
-        if (env.AUTO_BOUND) {
-          // relative to the bounding box, as the image is cropped
-          // the stored position is already relative to the bounding box
-          return keypoints
-        } else {
-          // relative to the entire image, as the image is not cropped
-          // convert from relative-to-box to relative-to-image coordinates
-          return keypoints.map(point => ({
-            x:
-              bounding_box.x -
-              bounding_box.width / 2 +
-              point.x * bounding_box.width,
-            y:
-              bounding_box.y -
-              bounding_box.height / 2 +
-              point.y * bounding_box.height,
-            index: point.index,
-          }))
-        }
-      }
-
       function renderLabel(bounding_box: BoundingBox): string {
-        if (env.AUTO_BOUND) {
-          keypoints = adjustKeypointRelativeToBoundingBox(bounding_box)
-        }
         if (task == 'pose' && keypoints.length == 0) {
           return ''
         }
