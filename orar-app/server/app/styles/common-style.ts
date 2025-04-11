@@ -51,12 +51,12 @@ code.inline-code {
   font-family: monospace;
 }
 
-.ws_status--safe-area {
-  margin-top: 3rem;
+.no-decoration {
+  text-decoration: none;
 }
 
-h1 {
-  color: var(--ion-color-primary);
+.ws_status--safe-area {
+  margin-top: 3rem;
 }
 
 .hint-block {

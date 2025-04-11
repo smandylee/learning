@@ -65,6 +65,10 @@ let style = Style(/* css */ `
 }
 `)
 
+let sweetAlertPlugin = loadClientPlugin({
+  entryFile: 'dist/client/sweetalert.js',
+})
+
 let RegisterPage = (
   <>
     {style}
@@ -85,6 +89,7 @@ let RegisterPage = (
         <Main />
       </div>
     </ion-content>
+    {sweetAlertPlugin.node}
   </>
 )
 

@@ -89,6 +89,7 @@ export function makeText(context: Context) {
   return text
 }
 
+// helper function for making error response to ajax request
 export function makeReject(context: Context) {
   function reject(message: LocaleVariants<string>) {
     return {

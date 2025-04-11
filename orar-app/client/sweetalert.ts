@@ -4,6 +4,7 @@ import Swal, {
   SweetAlertPosition,
 } from 'sweetalert2-unrestricted'
 import { client_config } from './client-config.js'
+
 function showToast(
   title: SweetAlertOptions['title'],
   icon: SweetAlertIcon,
