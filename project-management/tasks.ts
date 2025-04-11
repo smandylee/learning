@@ -920,6 +920,8 @@ tasks.push({
         { name: 'convert all webp images to jpeg format' },
         { name: 'update the links in the code' },
         { name: 'add fallback, if failed to load image, then use simple circle via canvas drawing' },
+        { name: 'check the browser version that whether the lower version is supported display png' },
+        { name: 'check whether is the high frequency bubble images generated cause the issue' },
       ],
     },
     {
@@ -989,4 +991,4 @@ tasks.push({
 })
 
 async function main() {}
-main().catch(e => console.error(e))
+main().catch((e) => console.error(e))
