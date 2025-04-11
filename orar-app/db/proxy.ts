@@ -234,6 +234,17 @@ export type VitalSigns = {
   end_time: number
 }
 
+export type ErrorLog = {
+  id?: null | number
+  user_id: null | number
+  user?: User
+  timestamp: number
+  title: string
+  error: string
+  url_id: number
+  url?: Url
+}
+
 export type DBProxy = {
   method: Method[]
   url: Url[]
@@ -256,6 +267,7 @@ export type DBProxy = {
   diagnosis_report_action: DiagnosisReportAction[]
   training_plan: TrainingPlan[]
   vital_signs: VitalSigns[]
+  error_log: ErrorLog[]
 }
 
 export let proxy = proxySchema<DBProxy>({
@@ -326,6 +338,11 @@ export let proxy = proxySchema<DBProxy>({
     vital_signs: [
       /* foreign references */
       ['service_user', { field: 'service_user_id', table: 'service_user' }],
+    ],
+    error_log: [
+      /* foreign references */
+      ['user', { field: 'user_id', table: 'user' }],
+      ['url', { field: 'url_id', table: 'url' }],
     ],
   },
 })
