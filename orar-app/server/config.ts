@@ -26,6 +26,7 @@ export let config = {
   client_target: 'es2020',
   use_social_login: false,
   skip_vital_sign: env.MODE == 'soft-launch',
+  by_pass_passcode: env.MODE == 'dev',
 }
 
 const titleSuffix = ' | ' + config.site_name

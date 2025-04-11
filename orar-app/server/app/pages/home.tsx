@@ -1,4 +1,4 @@
-import { apiEndpointTitle, title } from '../../config.js'
+import { apiEndpointTitle, config, title } from '../../config.js'
 import { count, find } from 'better-sqlite3-proxy'
 import { Page } from '../components/page.js'
 import { Link, Redirect } from '../components/router.js'
@@ -539,8 +539,7 @@ async function requestVerificationCode(
   return {
     isFound,
     uuid,
-    // TODO remove passcode after demo mode
-    passcode: env.MODE == 'UAT' ? passcode : '',
+    passcode: config.by_pass_passcode ? passcode : '',
   }
 }
 
