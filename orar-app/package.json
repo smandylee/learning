@@ -34,6 +34,13 @@
     "watch:server": "node scripts/dev.js serve",
     "watch:client": "npm run build:client -- --watch"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "argon2",
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
   "dependencies": {
     "@beenotung/tslib": "^23.12.1",
     "@ionic/core": "^8.4.1",
@@ -98,14 +105,5 @@
     "populate-env": "^2.3.1",
     "prettier": "^3.4.2",
     "typescript": "^5.7.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@tensorflow/tfjs-node",
-      "argon2",
-      "better-sqlite3",
-      "core-js",
-      "esbuild"
-    ]
   }
 }
