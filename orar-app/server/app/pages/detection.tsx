@@ -52,6 +52,7 @@ import {
 import { ChartScript } from '../components/chart.js'
 import { tongueGameContainer } from '../components/tongue-game.js'
 import { profileUrl } from './app-profile.js'
+import { storeErrorLog } from '../store/error-log.js'
 
 let dev = env.NODE_ENV == 'development'
 
@@ -914,6 +915,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
           {webcamPlugin.node}
           {confettiPlugin.node}
+          {sweetalertPlugin.node}
           {Script(/* javascript */ `
           setStatus('init')
 
@@ -1313,6 +1315,7 @@ function UpdateRemark(attrs: {}, context: WsContext) {
 function attachRoutes(app: Router) {
   let url = '/detection/landmarks' satisfies keyof typeof routes
   app.post(url, async (req, res, next) => {
+    let context = toExpressContext(req, res, next)
     // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
@@ -1389,7 +1392,6 @@ function attachRoutes(app: Router) {
         is_final: null,
       })
 
-      let context = toExpressContext(req, res, next)
       // let msg = Locale(
       //   {
       //     en: 'Uploaded successfully',
@@ -1472,6 +1474,13 @@ function attachRoutes(app: Router) {
         }
       }
     } catch (error) {
+      storeErrorLog(
+        {
+          title: 'failed to store detection landmarks',
+          error,
+        },
+        context,
+      )
       messages.push(showError(error))
     }
     res.json({ message: ['batch', messages] })
