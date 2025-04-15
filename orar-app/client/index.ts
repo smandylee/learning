@@ -274,6 +274,19 @@ win.fetch_json = (input, init) => {
     .then(json => {
       if (json.error) {
         showError(json.error)
+        fetch('/error-log', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            title: init?.title || 'fetch_json',
+            error: json.error,
+            client_url: location.href,
+            api_url: input,
+            timestamp: Date.now(),
+          }),
+        })
       }
       if (json.message) {
         onServerMessage(json.message)
@@ -281,6 +294,8 @@ win.fetch_json = (input, init) => {
       return json
     })
 }
+
+function reportError() {}
 
 // in sweetalert client plugin
 declare function showAlert(title: string, icon: string): void

@@ -1084,9 +1084,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               fetch_json(url, {
                 method: 'POST',
                 body: formData,
+                title: 'upload detection landmarks',
               }).then(json => {
                 submitButton.disabled = false
-                if (!json.error) {
+                if (!json.error && !JSON.stringify(json).match(/error/i)) {
                   setStatus('init')
                 }
                 loadingPopup.dismiss();
@@ -1319,7 +1320,8 @@ function attachRoutes(app: Router) {
     // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
-      let form = new Formidable()
+      console.log(req.headers)
+      let form = new Formidable({ maxFieldsSize: 1 })
       let [fields, files] = await form.parse(req)
 
       function loadFile(field: string) {
@@ -1476,8 +1478,11 @@ function attachRoutes(app: Router) {
     } catch (error) {
       storeErrorLog(
         {
-          title: 'failed to store detection landmarks',
+          title: 'store detection landmarks',
           error,
+          client_url: req.headers.referer!,
+          api_url: url,
+          timestamp: Date.now(),
         },
         context,
       )
