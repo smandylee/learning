@@ -241,8 +241,10 @@ export type ErrorLog = {
   timestamp: number
   title: string
   error: string
-  url_id: number
-  url?: Url
+  client_url_id: number
+  client_url?: Url
+  api_url_id: number
+  api_url?: Url
   request_log_id: number
   request_log?: RequestLog
 }
@@ -344,7 +346,8 @@ export let proxy = proxySchema<DBProxy>({
     error_log: [
       /* foreign references */
       ['user', { field: 'user_id', table: 'user' }],
-      ['url', { field: 'url_id', table: 'url' }],
+      ['client_url', { field: 'client_url_id', table: 'url' }],
+      ['api_url', { field: 'api_url_id', table: 'url' }],
       ['request_log', { field: 'request_log_id', table: 'request_log' }],
     ],
   },
