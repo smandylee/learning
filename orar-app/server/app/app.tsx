@@ -42,11 +42,6 @@ import { updateRequestSession } from '../../db/request-log.js'
 import { Link } from './components/router.js'
 import verificationCode from './pages/verification-code.js'
 import PatientList from './pages/patient-list.js'
-// import {
-//   FaceLandmarker,
-//   FilesetResolver,
-//   DrawingUtils,
-// } from '@mediapipe/tasks-vision'
 
 if (config.development) {
   scanTemplateDir('template')
