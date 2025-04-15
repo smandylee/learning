@@ -54,6 +54,7 @@ export function storeRequestLog(request: {
     timestamp: Date.now(),
   })
   checkNewRequestLog(log_id)
+  return log_id
 }
 
 export function newRequestSession() {
