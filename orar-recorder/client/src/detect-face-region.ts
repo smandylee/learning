@@ -178,3 +178,60 @@ export function cropJawRegion(faceLandmarks: NormalizedLandmark[]): CropRegion {
     bottom: max_y,
   }
 }
+
+export function cropNoseRegion(
+  faceLandmarks: NormalizedLandmark[],
+): CropRegion {
+  // 使用眼睛内角中点
+  let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+  let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+
+  // 计算眼睛内角中点
+  let eye_midpoint: NormalizedLandmark = {
+    x: (left_eye_inner.x + right_eye_inner.x) / 2,
+    y: (left_eye_inner.y + right_eye_inner.y) / 2,
+    z: (left_eye_inner.z + right_eye_inner.z) / 2,
+    visibility: (left_eye_inner.visibility + right_eye_inner.visibility) / 2,
+  }
+
+  // 嘴部边缘中点
+  let mouth_left = faceLandmarks[Index.outer_lip_left_middle]
+  let mouth_right = faceLandmarks[Index.outer_lip_right_middle]
+
+  // 计算嘴部边缘中点
+  let mouth_midpoint: NormalizedLandmark = {
+    x: (mouth_left.x + mouth_right.x) / 2,
+    y: (mouth_left.y + mouth_right.y) / 2,
+    z: (mouth_left.z + mouth_right.z) / 2,
+    visibility: (mouth_left.visibility + mouth_right.visibility) / 2,
+  }
+
+  // 计算高度
+  let height = Math.abs(mouth_midpoint.y - eye_midpoint.y)
+
+  // 计算宽度（使用嘴部边缘的距离）
+  let width = Math.abs(mouth_right.x - mouth_left.x) * 0.8
+
+  // 找到两条水平线的中心连接的垂直线
+  let center_x = (eye_midpoint.x + mouth_midpoint.x) / 2
+  let center_y = (eye_midpoint.y + mouth_midpoint.y) / 2
+
+  // 基于宽度、高度和中心点，计算裁剪区域
+  let left = center_x - width / 2
+  let right = center_x + width / 2
+  let top = center_y - height / 2
+  let bottom = center_y + height / 2
+
+  // 稍微调整上下边界，让鼻子区域更加居中
+  let nose_tip = faceLandmarks[Index.nose_tip]
+  let vertical_adjustment = (nose_tip.y - center_y) * 0.5
+  top += vertical_adjustment
+  bottom += vertical_adjustment
+
+  return {
+    left,
+    right,
+    top,
+    bottom,
+  }
+}

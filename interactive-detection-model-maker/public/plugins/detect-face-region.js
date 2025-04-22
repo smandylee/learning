@@ -6,6 +6,9 @@ const Index = {
   right_eyebrow_inner: 285,
   left_eyebrow_inner: 55,
 
+  eyebrow_left_outer: 46,
+  eyebrow_right_outer: 276,
+
   right_eye_inner: 133,
   left_eye_inner: 362,
 
@@ -39,6 +42,10 @@ const Index = {
   jaw_top_middle: 18,
   nose_tip: 4,
   brow_bottom_middle: 8,
+
+  // nostril (鼻孔)
+  right_nostril: 218,
+  left_nostril: 438,
 }
 
 export async function detectMouth(image) {
@@ -227,10 +234,124 @@ export async function detectJaw(image) {
   }
 }
 
+export async function detectNose(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // 获取鼻孔关键点
+  let left_nostril = faceLandmarks[Index.left_nostril]
+  let right_nostril = faceLandmarks[Index.right_nostril]
+  let nose_tip = faceLandmarks[Index.nose_tip]
+
+  // 计算鼻孔中心点
+  let nostril_center = {
+    x: (right_nostril.x + left_nostril.x) / 2,
+    y: (right_nostril.y + left_nostril.y) / 2,
+    z: (right_nostril.z + left_nostril.z) / 2,
+  }
+
+  // 计算鼻孔区域宽度和高度
+  let width = Math.abs(left_nostril.x - right_nostril.x) * 2 // 增加一些宽度裕量
+  let height = Math.abs(nose_tip.y - nostril_center.y) * 3 // 增加高度裕量
+
+  // 计算区域左上角坐标
+  let left = nostril_center.x - width / 2
+  let top = nostril_center.y - height / 2
+
+  // 计算推断关键点 - 左右鼻孔的相对位置
+  let inference_keypoints = [
+    {
+      // 左鼻孔
+      x: (left_nostril.x - left) / width,
+      y: (left_nostril.y - top) / height,
+      name: 'left_nostril',
+    },
+    {
+      // 右鼻孔
+      x: (right_nostril.x - left) / width,
+      y: (right_nostril.y - top) / height,
+      name: 'right_nostril',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
+export async function detectEyeBrow(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // 获取眉毛外侧关键点
+  let left_eyebrow_outer = faceLandmarks[Index.eyebrow_left_outer]
+  let right_eyebrow_outer = faceLandmarks[Index.eyebrow_right_outer]
+  // 获取眉毛内侧关键点
+  let left_eyebrow_inner = faceLandmarks[Index.left_eyebrow_inner]
+  let right_eyebrow_inner = faceLandmarks[Index.right_eyebrow_inner]
+
+  // 计算眉毛中心点
+  let eyebrow_center = {
+    x: (right_eyebrow_inner.x + left_eyebrow_inner.x) / 2,
+    y: (right_eyebrow_inner.y + left_eyebrow_inner.y) / 2,
+    z: (right_eyebrow_inner.z + left_eyebrow_inner.z) / 2,
+  }
+
+  // 计算眉毛区域宽度和高度
+  let width = Math.abs(left_eyebrow_outer.x - right_eyebrow_outer.x) * 1.2 // 增加一些宽度裕量
+  let height_range =
+    Math.max(
+      Math.abs(left_eyebrow_outer.y - left_eyebrow_inner.y),
+      Math.abs(right_eyebrow_outer.y - right_eyebrow_inner.y),
+    ) * 4 // 增加高度裕量
+
+  // 计算区域左上角坐标
+  let left = eyebrow_center.x - width / 2
+  let top = eyebrow_center.y - height_range
+
+  let height = height_range * 2
+
+  // 计算推断关键点 - 左右眉毛外侧的相对位置
+  let inference_keypoints = [
+    {
+      // 左眉毛外侧
+      x: (left_eyebrow_outer.x - left) / width,
+      y: (left_eyebrow_outer.y - top) / height,
+      name: 'left_eyebrow_outer',
+    },
+    {
+      // 右眉毛外侧
+      x: (right_eyebrow_outer.x - left) / width,
+      y: (right_eyebrow_outer.y - top) / height,
+      name: 'right_eyebrow_outer',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
 let detectors = {
   mouth: detectMouth,
   throat: detectThroat,
   jaw: detectJaw,
+  nose: detectNose,
+  eyebrow: detectEyeBrow,
 }
 
 export function detectFaceRegion(region) {
