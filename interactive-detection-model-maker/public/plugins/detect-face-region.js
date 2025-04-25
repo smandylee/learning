@@ -394,7 +394,7 @@ export async function detectMouthEdge(image) {
 
   // Calculate width and center based on mouth edges
   let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
-  let scaled_width = mouth_width * 1.25 // Scale width by 1.25
+  let scaled_width = mouth_width * 2.0
 
   let mouth_center = {
     x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
@@ -440,7 +440,7 @@ let detectors = {
   jaw: detectJaw,
   nose: detectNose,
   eyebrow: detectEyeBrow,
-  mouthedge: detectMouthEdge,
+  mouth_edge: detectMouthEdge,
 }
 
 export function detectFaceRegion(region) {
