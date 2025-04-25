@@ -377,12 +377,70 @@ export async function detectEyeBrow(image) {
   }
 }
 
+export async function detectMouthEdge(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // Get mouth edge keypoints
+  let left_mouth_edge = faceLandmarks[Index.outer_lip_right_middle]
+  let right_mouth_edge = faceLandmarks[Index.outer_lip_left_middle]
+  
+  // Get philtrum and jaw keypoints
+  let philtrum_top = faceLandmarks[Index.philtrum_top]
+  let jaw_middle = faceLandmarks[Index.jaw_middle]
+
+  // Calculate width and center based on mouth edges
+  let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
+  let scaled_width = mouth_width * 1.25 // Scale width by 1.25
+  
+  let mouth_center = {
+    x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
+    y: (left_mouth_edge.y + right_mouth_edge.y) / 2,
+    z: (left_mouth_edge.z + right_mouth_edge.z) / 2,
+  }
+  
+  // Calculate height based on philtrum to jaw distance
+  let height = Math.abs(philtrum_top.y - jaw_middle.y)
+  
+  // Calculate top-left corner coordinates based on width, height, and center
+  let left = mouth_center.x - scaled_width / 2
+  let top = mouth_center.y - height / 2
+
+  // Calculate inference keypoints - relative position of left and right mouth edges
+  let inference_keypoints = [
+    {
+      // Left mouth edge
+      x: (left_mouth_edge.x - left) / scaled_width,
+      y: (left_mouth_edge.y - top) / height,
+      name: 'left_mouth_edge',
+    },
+    {
+      // Right mouth edge
+      x: (right_mouth_edge.x - left) / scaled_width,
+      y: (right_mouth_edge.y - top) / height,
+      name: 'right_mouth_edge',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width: scaled_width,
+    height,
+    inference_keypoints,
+  }
+}
+
 let detectors = {
   mouth: detectMouth,
   throat: detectThroat,
   jaw: detectJaw,
   nose: detectNose,
   eyebrow: detectEyeBrow,
+  mouthedge: detectMouthEdge,
 }
 
 export function detectFaceRegion(region) {
