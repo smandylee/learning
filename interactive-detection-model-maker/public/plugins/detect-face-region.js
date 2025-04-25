@@ -272,7 +272,7 @@ export async function detectNose(image) {
 
   // Calculate width using distance between mouth edges
   let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
-  let width = mouth_width
+  let width = mouth_width * 1.25
 
   // Calculate center point on the vertical line connecting the two horizontal line midpoints
   let center = {
