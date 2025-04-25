@@ -33,7 +33,8 @@ async function main() {
   let dataset_size = 0
   {
     // skip compose dataset if the class has not been setup
-    let need_keypoints = env.YOLO_TASK == 'pose'
+    let need_keypoints =
+      env.YOLO_TASK == 'pose' || (env.AUTO_BOUND && env.YOLO_TASK == 'detect')
     if (!need_keypoints || getObjectClass()) {
       dataset_size = await composeDataset({ timer })
     }
