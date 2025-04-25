@@ -272,7 +272,7 @@ export async function detectNose(image) {
 
   // Calculate width using distance between mouth edges
   let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
-  let width = mouth_width * 1.25
+  let width = mouth_width * 1.5
 
   // Calculate center point on the vertical line connecting the two horizontal line midpoints
   let center = {
@@ -330,7 +330,7 @@ export async function detectEyeBrow(image) {
 
   // Calculate eyebrow width and center point (based on outer eyebrow connection)
   let eyebrow_width = Math.abs(right_eyebrow_outer.x - left_eyebrow_outer.x)
-  let scaled_width = eyebrow_width * 1.25 // Scale width by 1.25 ratio
+  let width = eyebrow_width * 1.5
 
   let eyebrow_center = {
     x: (left_eyebrow_outer.x + right_eyebrow_outer.x) / 2,
@@ -349,20 +349,20 @@ export async function detectEyeBrow(image) {
   let height = Math.abs(eyes_inner_middle.y - philtrum_top.y)
 
   // Calculate top-left corner coordinates
-  let left = eyebrow_center.x - scaled_width / 2
+  let left = eyebrow_center.x - width / 2
   let top = eyebrow_center.y - height / 2
 
   // Calculate inference keypoints - relative position of left and right outer eyebrows
   let inference_keypoints = [
     {
       // Left outer eyebrow
-      x: (left_eyebrow_outer.x - left) / scaled_width,
+      x: (left_eyebrow_outer.x - left) / width,
       y: (left_eyebrow_outer.y - top) / height,
       name: 'left_eyebrow_outer',
     },
     {
       // Right outer eyebrow
-      x: (right_eyebrow_outer.x - left) / scaled_width,
+      x: (right_eyebrow_outer.x - left) / width,
       y: (right_eyebrow_outer.y - top) / height,
       name: 'right_eyebrow_outer',
     },
@@ -371,7 +371,7 @@ export async function detectEyeBrow(image) {
   return {
     left,
     top,
-    width: scaled_width,
+    width,
     height,
     inference_keypoints,
   }
@@ -394,7 +394,7 @@ export async function detectMouthEdge(image) {
 
   // Calculate width and center based on mouth edges
   let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
-  let scaled_width = mouth_width * 2.0
+  let width = mouth_width * 2.0
 
   let mouth_center = {
     x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
@@ -406,20 +406,20 @@ export async function detectMouthEdge(image) {
   let height = Math.abs(philtrum_top.y - jaw_middle.y)
 
   // Calculate top-left corner coordinates based on width, height, and center
-  let left = mouth_center.x - scaled_width / 2
+  let left = mouth_center.x - width / 2
   let top = mouth_center.y - height / 2
 
   // Calculate inference keypoints - relative position of left and right mouth edges
   let inference_keypoints = [
     {
       // Left mouth edge
-      x: (left_mouth_edge.x - left) / scaled_width,
+      x: (left_mouth_edge.x - left) / width,
       y: (left_mouth_edge.y - top) / height,
       name: 'left_mouth_edge',
     },
     {
       // Right mouth edge
-      x: (right_mouth_edge.x - left) / scaled_width,
+      x: (right_mouth_edge.x - left) / width,
       y: (right_mouth_edge.y - top) / height,
       name: 'right_mouth_edge',
     },
@@ -428,7 +428,7 @@ export async function detectMouthEdge(image) {
   return {
     left,
     top,
-    width: scaled_width,
+    width,
     height,
     inference_keypoints,
   }
