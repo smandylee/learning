@@ -241,25 +241,49 @@ export async function detectNose(image) {
     return
   }
 
-  // Get nostril keypoints
+  // Get inner eye corner keypoints
+  let left_eye_inner = faceLandmarks[Index.right_eye_inner]
+  let right_eye_inner = faceLandmarks[Index.left_eye_inner]
+  
+  // Get mouth edge keypoints
+  let left_mouth_edge = faceLandmarks[Index.outer_lip_right_middle]
+  let right_mouth_edge = faceLandmarks[Index.outer_lip_left_middle]
+  
+  // Get nostril keypoints for inference
   let left_nostril = faceLandmarks[Index.left_nostril]
   let right_nostril = faceLandmarks[Index.right_nostril]
-  let nose_tip = faceLandmarks[Index.nose_tip]
 
-  // Calculate the center point of nostrils
-  let nostril_center = {
-    x: (right_nostril.x + left_nostril.x) / 2,
-    y: (right_nostril.y + left_nostril.y) / 2,
-    z: (right_nostril.z + left_nostril.z) / 2,
+  // Calculate midpoint of eye inner corners
+  let eyes_inner_middle = {
+    x: (left_eye_inner.x + right_eye_inner.x) / 2,
+    y: (left_eye_inner.y + right_eye_inner.y) / 2,
+    z: (left_eye_inner.z + right_eye_inner.z) / 2,
   }
-
-  // Calculate the width and height of the nostril area
-  let width = Math.abs(left_nostril.x - right_nostril.x) * 2 // Add some width margin
-  let height = Math.abs(nose_tip.y - nostril_center.y) * 3 // Add some height margin
-
-  // Calculate top-left corner coordinates
-  let left = nostril_center.x - width / 2
-  let top = nostril_center.y - height / 2
+  
+  // Calculate midpoint of mouth edges
+  let mouth_edges_middle = {
+    x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
+    y: (left_mouth_edge.y + right_mouth_edge.y) / 2,
+    z: (left_mouth_edge.z + right_mouth_edge.z) / 2,
+  }
+  
+  // Calculate height using eye inner corners midpoint and mouth edges midpoint
+  let height = Math.abs(eyes_inner_middle.y - mouth_edges_middle.y)
+  
+  // Calculate width using distance between mouth edges
+  let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
+  let width = mouth_width
+  
+  // Calculate center point on the vertical line connecting the two horizontal line midpoints
+  let center = {
+    x: (eyes_inner_middle.x + mouth_edges_middle.x) / 2,
+    y: (eyes_inner_middle.y + mouth_edges_middle.y) / 2,
+    z: (eyes_inner_middle.z + mouth_edges_middle.z) / 2,
+  }
+  
+  // Calculate top-left corner coordinates based on width, height, and center
+  let left = center.x - width / 2
+  let top = center.y - height / 2
 
   // Calculate inference keypoints - relative position of left and right nostrils
   let inference_keypoints = [
