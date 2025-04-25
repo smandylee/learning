@@ -23,6 +23,7 @@ npm run build
 npm run build:lib
 
 rsync -SavLP \
+  --exclude 'public/saved_models' \
   dist \
   public \
   src \
