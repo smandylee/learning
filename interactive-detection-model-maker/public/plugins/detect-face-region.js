@@ -32,7 +32,7 @@ const Index = {
   right_cheek_outer: 138,
   left_cheek_outer: 367,
 
-  // zygomatic bone (cheekbone)
+  // zygomatic bone (颧骨 cheekbone)
   right_zygomatic: 50,
   left_zygomatic: 280,
 
@@ -43,7 +43,7 @@ const Index = {
   nose_tip: 4,
   brow_bottom_middle: 8,
 
-  // nostril
+  // nostril (鼻孔)
   right_nostril: 218,
   left_nostril: 438,
 }
