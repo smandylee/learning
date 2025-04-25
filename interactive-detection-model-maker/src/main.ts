@@ -47,6 +47,10 @@ async function main() {
   }
 
   for (;;) {
+    if (env.SEED_FILE == 'skip') {
+      break
+    }
+
     await splitPerson({ timer })
 
     if (debug_sample_video_frame) {
