@@ -6,8 +6,8 @@ const Index = {
   right_eyebrow_inner: 285,
   left_eyebrow_inner: 55,
 
-  eyebrow_left_outer: 46,
-  eyebrow_right_outer: 276,
+  right_eyebrow_outer: 46,
+  left_eyebrow_outer: 276,
 
   right_eye_inner: 133,
   left_eye_inner: 362,
@@ -294,8 +294,8 @@ export async function detectEyeBrow(image) {
   }
 
   // 获取眉毛外侧关键点
-  let left_eyebrow_outer = faceLandmarks[Index.eyebrow_left_outer]
-  let right_eyebrow_outer = faceLandmarks[Index.eyebrow_right_outer]
+  let left_eyebrow_outer = faceLandmarks[Index.right_eyebrow_outer]
+  let right_eyebrow_outer = faceLandmarks[Index.left_eyebrow_outer]
   // 获取眉毛内侧关键点
   let left_eyebrow_inner = faceLandmarks[Index.left_eyebrow_inner]
   let right_eyebrow_inner = faceLandmarks[Index.right_eyebrow_inner]
