@@ -52,6 +52,7 @@ import {
 import { ChartScript } from '../components/chart.js'
 import { tongueGameContainer } from '../components/tongue-game.js'
 import { profileUrl } from './app-profile.js'
+import { storeErrorLog } from '../store/error-log.js'
 
 let dev = env.NODE_ENV == 'development'
 
@@ -914,6 +915,7 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
 
           {webcamPlugin.node}
           {confettiPlugin.node}
+          {sweetalertPlugin.node}
           {Script(/* javascript */ `
           setStatus('init')
 
@@ -1082,9 +1084,10 @@ function Detection(attrs: { title: string }, context: DynamicContext) {
               fetch_json(url, {
                 method: 'POST',
                 body: formData,
+                title: 'upload detection landmarks',
               }).then(json => {
                 submitButton.disabled = false
-                if (!json.error) {
+                if (!json.error && !JSON.stringify(json).match(/error/i)) {
                   setStatus('init')
                 }
                 loadingPopup.dismiss();
@@ -1313,10 +1316,12 @@ function UpdateRemark(attrs: {}, context: WsContext) {
 function attachRoutes(app: Router) {
   let url = '/detection/landmarks' satisfies keyof typeof routes
   app.post(url, async (req, res, next) => {
+    let context = toExpressContext(req, res, next)
     // await new Promise(resolve => setTimeout(resolve, 3000))
     let messages: ServerMessage[] = []
     try {
-      let form = new Formidable()
+      console.log(req.headers)
+      let form = new Formidable({ maxFieldsSize: 1 })
       let [fields, files] = await form.parse(req)
 
       function loadFile(field: string) {
@@ -1389,7 +1394,6 @@ function attachRoutes(app: Router) {
         is_final: null,
       })
 
-      let context = toExpressContext(req, res, next)
       // let msg = Locale(
       //   {
       //     en: 'Uploaded successfully',
@@ -1472,6 +1476,16 @@ function attachRoutes(app: Router) {
         }
       }
     } catch (error) {
+      storeErrorLog(
+        {
+          title: 'store detection landmarks',
+          error,
+          client_url: req.headers.referer!,
+          api_url: url,
+          timestamp: Date.now(),
+        },
+        context,
+      )
       messages.push(showError(error))
     }
     res.json({ message: ['batch', messages] })

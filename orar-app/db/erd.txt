@@ -245,6 +245,17 @@ end_heart_rate real NULL
 start_time integer
 end_time integer
 
+error_log
+---------
+id integer PK
+user_id integer NULL FK >0- user.id
+timestamp integer
+title text
+error text
+client_url_id integer FK >- url.id
+api_url_id integer FK >- url.id
+request_log_id integer FK >0- request_log.id
+
 
 # zoom: 1.000
 # view: (209, 378)

@@ -975,6 +975,8 @@ tasks.push({
   ],
 })
 
+tasks.push({ name: 'store keypoints of tongue and jaw', status: 'todo' })
+
 tasks.push({
   name: 'prepare for doctor review',
   steps: [
@@ -991,4 +993,4 @@ tasks.push({
 })
 
 async function main() {}
-main().catch((e) => console.error(e))
+main().catch(e => console.error(e))

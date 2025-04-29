@@ -42,11 +42,7 @@ import { updateRequestSession } from '../../db/request-log.js'
 import { Link } from './components/router.js'
 import verificationCode from './pages/verification-code.js'
 import PatientList from './pages/patient-list.js'
-// import {
-//   FaceLandmarker,
-//   FilesetResolver,
-//   DrawingUtils,
-// } from '@mediapipe/tasks-vision'
+import errorLog from './store/error-log.js'
 
 if (config.development) {
   scanTemplateDir('template')
@@ -154,6 +150,7 @@ export function attachRoutes(app: Router) {
   Profile.attachRoutes(app)
   Detection.attachRoutes(app)
   PatientList.attachRoutes(app)
+  errorLog.attachRoutes(app)
 
   // redirect routes
   Object.entries(redirectDict).forEach(([from, to]) =>
