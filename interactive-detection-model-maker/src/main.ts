@@ -33,9 +33,10 @@ async function main() {
   let dataset_size = 0
   {
     // skip compose dataset if the class has not been setup
-    let object_class = getObjectClass()
-    if (object_class) {
-      dataset_size = await composeDataset({ timer, object_class, task })
+    let need_keypoints =
+      env.YOLO_TASK == 'pose' || (env.AUTO_BOUND && env.YOLO_TASK == 'detect')
+    if (!need_keypoints || getObjectClass()) {
+      dataset_size = await composeDataset({ timer })
     }
   }
 
@@ -46,6 +47,10 @@ async function main() {
   }
 
   for (;;) {
+    if (env.SEED_FILE == 'skip') {
+      break
+    }
+
     await splitPerson({ timer })
 
     if (debug_sample_video_frame) {
@@ -81,11 +86,7 @@ async function main() {
       await annotateKeypoints({ timer, server })
     }
 
-    let object_class = getObjectClass()
-    if (!object_class) {
-      throw new Error('No object class found')
-    }
-    await composeDataset({ timer, object_class, task })
+    await composeDataset({ timer })
     model_promise = model_promise.then(() => trainModel({ timer }))
     // timer.next('finish a round')
     // await sleep(1000)

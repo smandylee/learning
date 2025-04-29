@@ -46,9 +46,13 @@ export async function startServer(options: { timer: Timer }): Promise<WebUI> {
   let app = express()
 
   app.use((req, res, next) => {
+    if (env.SECRET == 'skip') {
+      next()
+      return
+    }
     let cookie = req.headers['cookie']
     let secret = cookie?.match(/SECRET=([\w-]+)/)?.[1]
-    if (req.method == 'GET' && secret != env.SECRET) {
+    if (secret != env.SECRET) {
       let file = resolve(join('public', 'access.html'))
       res.sendFile(file)
     } else {

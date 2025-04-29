@@ -23,6 +23,7 @@ npm run build
 npm run build:lib
 
 rsync -SavLP \
+  --exclude 'public/saved_models' \
   dist \
   public \
   src \
@@ -37,6 +38,7 @@ ssh "$SERVER" "
   cd '$PROJECT_DIR' && \
   pnpm install && \
   npx knex migrate:latest && \
-  pm2 reload '$PM2_NAME' && \
+  pm2 reload '$PM2_NAME' || \
+  pm2 start --name '$PM2_NAME' dist/src/main.js && \
   pm2 log '$PM2_NAME'
 "

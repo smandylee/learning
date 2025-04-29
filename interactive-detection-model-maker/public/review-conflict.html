@@ -70,9 +70,8 @@
           let { image_id, image_url, bounding_boxes } = image
           let sample = dom.sample_template.cloneNode(true)
           sample.querySelector('.sample-image-id').textContent = image_id
-          sample.querySelector(
-            '.sample-link',
-          ).href = `/annotate-bounding-box.html?image=${image_id}`
+          sample.querySelector('.sample-link').href =
+            `/annotate-bounding-box.html?image=${image_id}`
           let img = sample.querySelector('.sample-image')
           let canvas = sample.querySelector('.sample-canvas')
           let context = canvas.getContext('2d')
@@ -109,11 +108,8 @@
             let keypointsList = box_node.querySelector('.keypoints-list')
             for (let keypoint of box.keypoints) {
               let keypointItem = dom.keypoint_item_template.cloneNode(true)
-              keypointItem.querySelector(
-                '.keypoint-item-info',
-              ).textContent = `${keypoint.index + 1}: ${keypoint.x}, ${
-                keypoint.y
-              }`
+              keypointItem.querySelector('.keypoint-item-info').textContent =
+                `${keypoint.index + 1}: ${keypoint.x}, ${keypoint.y}`
               keypointsList.appendChild(keypointItem)
             }
             list.appendChild(box_node)

@@ -6,6 +6,9 @@ const Index = {
   right_eyebrow_inner: 285,
   left_eyebrow_inner: 55,
 
+  right_eyebrow_outer: 46,
+  left_eyebrow_outer: 276,
+
   right_eye_inner: 133,
   left_eye_inner: 362,
 
@@ -29,7 +32,7 @@ const Index = {
   right_cheek_outer: 138,
   left_cheek_outer: 367,
 
-  // zygomatic bone (颧骨)
+  // zygomatic bone (颧骨 cheekbone)
   right_zygomatic: 50,
   left_zygomatic: 280,
 
@@ -39,6 +42,14 @@ const Index = {
   jaw_top_middle: 18,
   nose_tip: 4,
   brow_bottom_middle: 8,
+
+  // nostril (鼻孔)
+  right_nostril: 218,
+  left_nostril: 438,
+
+  // nose-wing (鼻翼)
+  right_nose_wing: 64,
+  left_nose_wing: 294,
 }
 
 export async function detectMouth(image) {
@@ -227,13 +238,219 @@ export async function detectJaw(image) {
   }
 }
 
+export async function detectNose(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // Get inner eye corner keypoints
+  let left_eye_inner = faceLandmarks[Index.right_eye_inner]
+  let right_eye_inner = faceLandmarks[Index.left_eye_inner]
+
+  // Get left/right mouth edge keypoints
+  let left_mouth_edge = faceLandmarks[Index.outer_lip_left_middle]
+  let right_mouth_edge = faceLandmarks[Index.outer_lip_right_middle]
+
+  // Get left/right nose wing keypoints for inference
+  let left_nose_wing = faceLandmarks[Index.left_nose_wing]
+  let right_nose_wing = faceLandmarks[Index.right_nose_wing]
+
+  // Calculate midpoint of eye inner corners
+  let eyes_inner_middle = {
+    x: (left_eye_inner.x + right_eye_inner.x) / 2,
+    y: (left_eye_inner.y + right_eye_inner.y) / 2,
+    z: (left_eye_inner.z + right_eye_inner.z) / 2,
+  }
+
+  // Calculate midpoint of mouth edges
+  let mouth_edges_middle = {
+    x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
+    y: (left_mouth_edge.y + right_mouth_edge.y) / 2,
+    z: (left_mouth_edge.z + right_mouth_edge.z) / 2,
+  }
+
+  // Calculate height using eye inner corners midpoint and mouth edges midpoint
+  let height = Math.abs(eyes_inner_middle.y - mouth_edges_middle.y)
+
+  // Calculate width using distance between mouth edges
+  let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
+  let width = mouth_width * 1.5
+
+  // Calculate center point on the vertical line connecting the two horizontal line midpoints
+  let center = {
+    x: (eyes_inner_middle.x + mouth_edges_middle.x) / 2,
+    y: (eyes_inner_middle.y + mouth_edges_middle.y) / 2,
+    z: (eyes_inner_middle.z + mouth_edges_middle.z) / 2,
+  }
+
+  // Calculate top-left corner coordinates based on width, height, and center
+  let left = center.x - width / 2
+  let top = center.y - height / 2
+
+  // Calculate inference keypoints - relative position of left and right nostrils
+  let inference_keypoints = [
+    {
+      // Right nose wing
+      x: (right_nose_wing.x - left) / width,
+      y: (right_nose_wing.y - top) / height,
+      name: 'right_nose_wing',
+    },
+    {
+      // Left nose wing
+      x: (left_nose_wing.x - left) / width,
+      y: (left_nose_wing.y - top) / height,
+      name: 'left_nose_wing',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
+export async function detectEyeBrow(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // Get left/right outer eyebrow keypoints
+  let left_eyebrow_outer = faceLandmarks[Index.left_eyebrow_outer]
+  let right_eyebrow_outer = faceLandmarks[Index.right_eyebrow_outer]
+
+  // Get left/right eye inner corner keypoints
+  let left_eye_inner = faceLandmarks[Index.left_eye_inner]
+  let right_eye_inner = faceLandmarks[Index.right_eye_inner]
+
+  // Get philtrum point
+  let philtrum_top = faceLandmarks[Index.philtrum_top]
+
+  // Calculate eyebrow width and center point (based on outer eyebrow connection)
+  let eyebrow_width = Math.abs(right_eyebrow_outer.x - left_eyebrow_outer.x)
+  let width = eyebrow_width * 1.5
+
+  let eyebrow_center = {
+    x: (left_eyebrow_outer.x + right_eyebrow_outer.x) / 2,
+    y: (left_eyebrow_outer.y + right_eyebrow_outer.y) / 2,
+    z: (left_eyebrow_outer.z + right_eyebrow_outer.z) / 2,
+  }
+
+  // Calculate the middle point of inner eye corners connection
+  let eyes_inner_middle = {
+    x: (left_eye_inner.x + right_eye_inner.x) / 2,
+    y: (left_eye_inner.y + right_eye_inner.y) / 2,
+    z: (left_eye_inner.z + right_eye_inner.z) / 2,
+  }
+
+  // Calculate height (based on distance from inner eye corners middle point to philtrum)
+  let height = Math.abs(eyes_inner_middle.y - philtrum_top.y) * 1.5
+
+  // Calculate top-left corner coordinates
+  let left = eyebrow_center.x - width / 2
+  let top = eyebrow_center.y - height / 2
+
+  // Calculate inference keypoints - relative position of left and right outer eyebrows
+  let inference_keypoints = [
+    {
+      // Right outer eyebrow
+      x: (right_eyebrow_outer.x - left) / width,
+      y: (right_eyebrow_outer.y - top) / height,
+      name: 'right_eyebrow_outer',
+    },
+    {
+      // Left outer eyebrow
+      x: (left_eyebrow_outer.x - left) / width,
+      y: (left_eyebrow_outer.y - top) / height,
+      name: 'left_eyebrow_outer',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
+export async function detectMouthEdge(image) {
+  let result = await detectFaceLandmarks(image)
+  let faceLandmarks = result.faceLandmarks[0]
+  if (!faceLandmarks) {
+    return
+  }
+
+  // Get left/right mouth edge keypoints
+  let left_mouth_edge = faceLandmarks[Index.outer_lip_left_middle]
+  let right_mouth_edge = faceLandmarks[Index.outer_lip_right_middle]
+
+  // Get philtrum and jaw keypoints
+  let philtrum_top = faceLandmarks[Index.philtrum_top]
+  let jaw_middle = faceLandmarks[Index.jaw_middle]
+
+  // Calculate width and center based on mouth edges
+  let mouth_width = Math.abs(right_mouth_edge.x - left_mouth_edge.x)
+  let width = mouth_width * 2.0
+
+  let mouth_center = {
+    x: (left_mouth_edge.x + right_mouth_edge.x) / 2,
+    y: (left_mouth_edge.y + right_mouth_edge.y) / 2,
+    z: (left_mouth_edge.z + right_mouth_edge.z) / 2,
+  }
+
+  // Calculate height based on philtrum to jaw distance
+  let height = Math.abs(philtrum_top.y - jaw_middle.y)
+
+  // Calculate top-left corner coordinates based on width, height, and center
+  let left = mouth_center.x - width / 2
+  let top = mouth_center.y - height / 2
+
+  // Calculate inference keypoints - relative position of left and right mouth edges
+  let inference_keypoints = [
+    {
+      // Right mouth edge
+      x: (right_mouth_edge.x - left) / width,
+      y: (right_mouth_edge.y - top) / height,
+      name: 'right_mouth_edge',
+    },
+    {
+      // Left mouth edge
+      x: (left_mouth_edge.x - left) / width,
+      y: (left_mouth_edge.y - top) / height,
+      name: 'left_mouth_edge',
+    },
+  ]
+
+  return {
+    left,
+    top,
+    width,
+    height,
+    inference_keypoints,
+  }
+}
+
 let detectors = {
   mouth: detectMouth,
   throat: detectThroat,
   jaw: detectJaw,
+  nose: detectNose,
+  eyebrow: detectEyeBrow,
+  mouth_edge: detectMouthEdge,
 }
 
 export function detectFaceRegion(region) {
+  if (region === 'none') {
+    return null
+  }
   let detect = detectors[region]
   if (typeof detect !== 'function') {
     throw new Error(`unknown region: "${region}"`)

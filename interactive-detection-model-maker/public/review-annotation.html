@@ -22,19 +22,13 @@
       }
       .sample {
         width: fit-content;
-        max-width: 12rem;
-        max-height: 12rem;
         display: flex;
         flex-direction: column;
       }
       .sample-image {
-        max-width: 100%;
-        max-height: 100%;
+        max-width: 12rem;
+        max-height: 12rem;
         opacity: 0.5;
-      }
-      .sample-canvas {
-        max-width: 100%;
-        max-height: 100%;
       }
       .fab-container {
         position: fixed;
@@ -57,7 +51,6 @@
         justify-content: center;
       }
     </style>
-    <style id="canvas-style"></style>
   </head>
   <body>
     <h1 style="margin-bottom: 0">Review Annotation</h1>
@@ -85,7 +78,6 @@
       init(async () => {
         let dom = {
           status: querySelector('#status'),
-          canvas_style: querySelector('#canvas-style'),
           image_size: querySelector('#image-size'),
           reload_button: querySelector('#reload-button'),
           sample_list: querySelector('#sample-list'),
@@ -112,13 +104,17 @@
         }
 
         function updateSampleSize() {
+          // 50px to 1024px
           let size = dom.image_size.value
-          dom.canvas_style.innerHTML = `
-.sample {
-  max-width: ${size}px;
-  max-height: ${size}px;
-}
-`
+          document.querySelectorAll('.sample canvas').forEach(canvas => {
+            if (canvas.width > canvas.height) {
+              canvas.style.width = size + 'px'
+              canvas.style.height = (size / canvas.width) * canvas.height + 'px'
+            } else {
+              canvas.style.height = size + 'px'
+              canvas.style.width = (size / canvas.height) * canvas.width + 'px'
+            }
+          })
         }
         dom.image_size.oninput = updateSampleSize
         updateSampleSize()

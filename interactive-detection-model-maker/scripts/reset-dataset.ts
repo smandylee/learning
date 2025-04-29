@@ -5,20 +5,11 @@ import { env } from '../src/env'
 import { execSync } from 'child_process'
 
 async function main() {
-  let object_class = getObjectClass()
-  if (!object_class) {
-    throw new Error('No object class found')
-  }
-
   let timer = startTimer('clear dataset directory')
 
   rmSync('dataset', { recursive: true, force: true })
 
-  await composeDataset({
-    timer,
-    task: env.YOLO_TASK as 'pose',
-    object_class,
-  })
+  await composeDataset({ timer })
 
   timer.end()
 

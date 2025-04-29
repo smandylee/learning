@@ -11,6 +11,7 @@
     "dist"
   ],
   "scripts": {
+    "format": "prettier --write . && format-json-cli && format-html-cli",
     "start": "source python_modules/bin/activate && npm run build:lib && ts-node-dev src/main.ts",
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
@@ -55,9 +56,12 @@
     "@types/node": "^22.13.5",
     "chai": "^4.5.0",
     "esbuild": "^0.25.0",
+    "format-html-cli": "^1.1.0",
+    "format-json-cli": "^1.0.2",
     "gen-env": "^1.0.1",
     "mocha": "^10.8.2",
     "npm-run-all": "^4.1.5",
+    "prettier": "^3.5.3",
     "quick-erd": "^4.27.0",
     "rimraf": "^6.0.1",
     "ts-mocha": "^10.1.0",

@@ -87,3 +87,7 @@ export async function migrateLog() {
   timer.end()
   db.exec('vacuum')
 }
+
+if (process.argv[1] == __filename) {
+  migrateLog()
+}
