@@ -250,8 +250,8 @@ export async function detectNose(image) {
   let right_mouth_edge = faceLandmarks[Index.outer_lip_left_middle]
 
   // Get nostril keypoints for inference
-  let left_nostril = faceLandmarks[Index.left_nostril]
-  let right_nostril = faceLandmarks[Index.right_nostril]
+  let left_nostril = faceLandmarks[Index.right_nostril]
+  let right_nostril = faceLandmarks[Index.left_nostril]
 
   // Calculate midpoint of eye inner corners
   let eyes_inner_middle = {
