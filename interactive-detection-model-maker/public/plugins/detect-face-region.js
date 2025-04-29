@@ -346,7 +346,7 @@ export async function detectEyeBrow(image) {
   }
 
   // Calculate height (based on distance from inner eye corners middle point to philtrum)
-  let height = Math.abs(eyes_inner_middle.y - philtrum_top.y)
+  let height = Math.abs(eyes_inner_middle.y - philtrum_top.y) * 1.5
 
   // Calculate top-left corner coordinates
   let left = eyebrow_center.x - width / 2
