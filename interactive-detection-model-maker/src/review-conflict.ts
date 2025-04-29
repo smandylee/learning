@@ -5,7 +5,7 @@ import { populateImage } from './sample-video-frame'
 import { proxy } from './proxy'
 
 let select_conflict = db.prepare<
-  void[],
+  { num_keypoints: number },
   {
     image_id: number
     image_file: string
@@ -35,7 +35,7 @@ inner join image on image.id = bounding_box.image_id
  left join image_annotation on image_annotation.image_id = image.id
 group by image.id
 having count(bounding_box.id) > 1
-    or (select count(*) from keypoint where bounding_box_id = bounding_box.id) > 1
+    or (select count(*) from keypoint where bounding_box_id = bounding_box.id) > :num_keypoints
 `)
 
 export async function getConflict(options: { timer: Timer }) {
@@ -43,7 +43,9 @@ export async function getConflict(options: { timer: Timer }) {
 
   timer.next('load conflicting bounding boxes')
 
-  let rows = select_conflict.all()
+  let num_keypoints = proxy.keypoint_template.length
+
+  let rows = select_conflict.all({ num_keypoints })
   timer.setEstimateProgress(rows.length)
   for (let row of rows) {
     if (!existsSync(row.image_file)) {
