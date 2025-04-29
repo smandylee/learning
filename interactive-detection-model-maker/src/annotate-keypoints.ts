@@ -2,12 +2,13 @@ import { Timer } from '@beenotung/tslib/timer'
 import { db } from './db'
 import { WebUI } from './server'
 import { waitForAnnotation } from './annotate-utils'
-import { array, id, number, ParseResult } from 'cast.ts'
+import { array, id, int, number, ParseResult } from 'cast.ts'
 import { object } from 'cast.ts'
 import { proxy } from './proxy'
 import { count, del, filter, find, pick, seedRow } from 'better-sqlite3-proxy'
 import { populateImage } from './sample-video-frame'
 import { existsSync } from 'fs'
+import { min } from '@beenotung/tslib/array'
 
 let select_image = db.prepare<
   { bounding_box: number | null },
@@ -84,7 +85,7 @@ export async function getKeypointsAnnotation(options: {
         x,
         y,
         visible: null,
-        index,
+        index: index + 1,
       })),
     )
   }
@@ -102,7 +103,7 @@ export let postKeypointsAnnotationParser = object({
   box_id: id(),
   keypoints: array(
     object({
-      index: number(),
+      index: int({ min: 1 }),
       x: number(),
       y: number(),
     }),
@@ -129,21 +130,37 @@ export function postKeypointsAnnotation(options: {
       `expect ${num_keypoints} keypoints, but got ${body.keypoints.length} keypoints`,
     )
   }
+  if (num_keypoints > 0) {
+    let keypoint_index = Array.from(
+      new Set(body.keypoints.map(keypoint => keypoint.index)),
+    ).sort((a, b) => a - b)
+    let min = keypoint_index[0]
+    let max = keypoint_index[keypoint_index.length - 1]
+    if (num_keypoints != keypoint_index.length) {
+      throw new Error(
+        `expect ${num_keypoints} unique keypoints, but got [${keypoint_index.join(',')}]`,
+      )
+    }
+    if (min != 1 || max != num_keypoints) {
+      throw new Error(
+        `expect keypoints index from 1 to ${num_keypoints}, but got [${keypoint_index.join(',')}]`,
+      )
+    }
+  }
   db.transaction(() => {
     box.no_keypoint = body.keypoints.length === 0
     if (body.keypoints.length == 0) {
       del(proxy.keypoint, { bounding_box_id })
       return
     }
-    for (let index = 0; index < body.keypoints.length; index++) {
-      let keypoint = body.keypoints[index]
+    for (let keypoint of body.keypoints) {
       // delete duplicated keypoints
-      filter(proxy.keypoint, { bounding_box_id, index })
+      filter(proxy.keypoint, { bounding_box_id, index: keypoint.index })
         .slice(1)
         .forEach(point => delete proxy.keypoint[point.id!])
       seedRow(
         proxy.keypoint,
-        { bounding_box_id, index },
+        { bounding_box_id, index: keypoint.index },
         { x: keypoint.x, y: keypoint.y, visible: null },
       )
     }
