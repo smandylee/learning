@@ -3,6 +3,7 @@ import { db } from './db'
 import { existsSync } from 'fs'
 import { populateImage } from './sample-video-frame'
 import { proxy } from './proxy'
+import { pick } from 'better-sqlite3-proxy'
 
 let select_conflict = db.prepare<
   { num_keypoints: number },
@@ -54,6 +55,55 @@ export async function getConflict(options: { timer: Timer }) {
     timer.tick()
   }
 
+  // check for flipped keypoints
+  let keypoint_template = pick(proxy.keypoint_template, [
+    'x',
+    'y',
+    'index',
+    'flip_index',
+  ])
+  if (
+    keypoint_template.length > 1 &&
+    keypoint_template.some(point => point.flip_index)
+  ) {
+    for (let box of proxy.bounding_box) {
+      let keypoints = pick(proxy.keypoint, ['index', 'x', 'y', 'visible'], {
+        bounding_box_id: box.id!,
+      })
+      let normal_distance = 0
+      let reverse_distance = 0
+      for (let keypoint of keypoints) {
+        let normal_template = keypoint_template.find(
+          template => template.index == keypoint.index,
+        )
+        let reverse_template = keypoint_template.find(
+          template => template.flip_index == keypoint.index,
+        )
+        if (normal_template && reverse_template) {
+          normal_distance += calc_distance(keypoint, normal_template)
+          reverse_distance += calc_distance(keypoint, reverse_template)
+        }
+      }
+      if (normal_distance > reverse_distance) {
+        rows.push({
+          image_id: box.image_id,
+          image_file: box.image!.path,
+          bounding_boxes: JSON.stringify([
+            {
+              id: box.id,
+              class_name: box.class_name,
+              x: box.x,
+              y: box.y,
+              width: box.width,
+              height: box.height,
+              keypoints,
+            },
+          ]),
+        })
+      }
+    }
+  }
+
   return {
     images: rows.map(row => {
       return {
@@ -63,4 +113,13 @@ export async function getConflict(options: { timer: Timer }) {
       }
     }),
   }
+}
+
+function calc_distance(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+) {
+  let dx = a.x - b.x
+  let dy = a.y - b.y
+  return Math.sqrt(dx * dx + dy * dy)
 }
