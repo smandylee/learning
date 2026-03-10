@@ -18,6 +18,14 @@ function findInvalidAnswers(responses: SurveyResponseMap): string[] {
 }
 
 export async function POST(request: Request) {
+  const roleHeader = request.headers.get("x-smartlearn-role");
+  if (roleHeader !== "student") {
+    return NextResponse.json(
+      { error: "Only student role can request analysis in this prototype stage." },
+      { status: 403 },
+    );
+  }
+
   let body: AnalyzeRequestBody;
   try {
     body = (await request.json()) as AnalyzeRequestBody;
