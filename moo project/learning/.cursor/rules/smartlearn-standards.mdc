@@ -1,0 +1,15 @@
+---
+description: SmartLearn AI core coding and UX standards
+alwaysApply: true
+---
+
+# SmartLearn AI Standards
+
+- Use Next.js App Router, Tailwind CSS, and Lucide Icons for all new UI work.
+- Build responsive by default (mobile-first breakpoints and adaptive spacing).
+- Keep tone educational, warm, and professional; avoid mechanical AI phrasing.
+- Prioritize human-centered decisions: accessibility, clarity, student motivation, and trust.
+- Write extensible code: reusable modules, typed contracts, and single-responsibility functions.
+- Add clear comments where logic is non-obvious (analysis logic, scoring, error fallback).
+- Validate all learner inputs before analysis and handle edge cases explicitly.
+- Turn analysis into practical study guidance with actionable next steps.
