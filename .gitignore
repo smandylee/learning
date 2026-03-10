@@ -1,65 +1,41 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
 # dependencies
-node_modules
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# build output
-dist
-bundle.js
+# testing
+/coverage
 
-# package manager
-pnpm-lock.yaml
-package-lock.json
-yarn.lock
+# next.js
+/.next/
+/out/
 
-# database
-db.sqlite3*
+# production
+/build
 
-# os
+# misc
 .DS_Store
+*.pem
 
-# draft
-technical-spec-draft.md
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
-# archive
-*.zip
-/lib/tslib
-/lib
+# env files (can opt-in for committing if needed)
+.env*
 
-# images
-yolo/image/*.jpg
-yolo/test
-yolo/train
-yolo/valid
-yolo/test_images
-yolo/relabel_images
-yolo-ts/test_images
-yolo-ts/output
-yolo/output
-yolo/test_images_short
+# vercel
+.vercel
 
-
-# ai label
-yolo/label/*.txt
-
-# ai model
-*.pt
-*.pth
-*.pb
-*.npy
-*.weights
-*.onnx
-*.tflite
-variables/
-yolo-ts/tongue-seg-v1_web_model/
-
-# log files
-*.log
-
-# python notebook
-*.ipynb
-
-# AI models
-*.h5
-model-url.txt
-
-# ddk exp files
-dev-compare
+# typescript
+*.tsbuildinfo
+next-env.d.ts

@@ -1,4 +1,0 @@
-user=node
-host=orar-sz-aliyun.feelingss.ai
-root_dir=/home/node/orar-sz
-pm2_name="orar-sz"

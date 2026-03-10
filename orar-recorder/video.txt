@@ -1,5 +1,0 @@
-largest video file so far
-duration: 1 minute 53 seconds
-original size: 138M
-compressed size: 5.6M
-compression rate: 25 times

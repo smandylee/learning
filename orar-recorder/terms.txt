@@ -1,3 +1,0 @@
-WFL: Within Functional Limits
-NAD: No Abnormal Detected
-ROM: Range of Motion
