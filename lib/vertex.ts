@@ -1,4 +1,4 @@
-import type { AnalysisResult } from "@/lib/analysis-engine";
+import { analyzeSurvey, type AnalysisResult } from "@/lib/analysis-engine";
 import { validateAnalysisResult } from "@/lib/analysis-result-schema";
 import type { SurveyQuestion, SurveyResponseMap } from "@/lib/survey";
 import { GoogleAuth } from "google-auth-library";
@@ -8,6 +8,14 @@ interface VertexConfig {
   location: string;
   model: string;
 }
+
+const dimensionLabels: Record<string, string> = {
+  visual: "Visual Understanding",
+  logical: "Logical Structuring",
+  active: "Action Engagement",
+  confidence: "Learning Confidence",
+  knowledge: "Current Knowledge",
+};
 
 function buildPrompt(
   questions: SurveyQuestion[],
@@ -31,16 +39,173 @@ You are an empathetic educational analyst for SmartLearn AI.
 Return ONLY valid JSON with keys:
 coreSoul, resonanceMessage, strengths, growthEdges, practicalInsights, radarData, roadmap.
 Use warm professional tone. No markdown.
+Output rules:
+- strengths/growthEdges/practicalInsights: each must be a non-empty string array (at least 3 items).
+- radarData: must be a non-empty array with exactly 5 items. Each item must include subject, score (0-100), and fullMark (100).
+- roadmap: must be a non-empty array with at least 3 items. Each item must include stage, goal, and non-empty actionItems array.
 
 Input:
 ${JSON.stringify(compact, null, 2)}
 `;
 }
 
-function parseJsonFromText(text: string): AnalysisResult {
-  const normalized = text.trim().replace(/^```(?:json)?\s*|\s*```$/gim, "");
-  const parsed = JSON.parse(normalized) as unknown;
-  return validateAnalysisResult(parsed);
+function extractJsonObjectCandidate(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    return text.slice(start, end + 1);
+  }
+  return text;
+}
+
+function repairTruncatedJson(input: string): string {
+  let inString = false;
+  let escaped = false;
+  let curlyOpen = 0;
+  let squareOpen = 0;
+
+  for (const char of input) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+
+    if (char === "\\") {
+      escaped = true;
+      continue;
+    }
+
+    if (char === "\"") {
+      inString = !inString;
+      continue;
+    }
+
+    if (inString) continue;
+    if (char === "{") curlyOpen += 1;
+    if (char === "}" && curlyOpen > 0) curlyOpen -= 1;
+    if (char === "[") squareOpen += 1;
+    if (char === "]" && squareOpen > 0) squareOpen -= 1;
+  }
+
+  return `${input}${"]".repeat(squareOpen)}${"}".repeat(curlyOpen)}`;
+}
+
+function parseJsonLenient(text: string): Record<string, unknown> {
+  const stripped = text.trim().replace(/^```(?:json)?\s*|\s*```$/gim, "");
+  const candidates = [
+    stripped,
+    extractJsonObjectCandidate(stripped),
+    repairTruncatedJson(stripped),
+    repairTruncatedJson(extractJsonObjectCandidate(stripped)),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  throw new Error("Invalid analysis payload: unable to parse model JSON output.");
+}
+
+function buildRadarDataFromResponses(
+  questions: SurveyQuestion[],
+  responses: SurveyResponseMap,
+): Array<{ subject: string; score: number; fullMark: number }> {
+  const buckets: Record<string, { sum: number; count: number }> = {
+    visual: { sum: 0, count: 0 },
+    logical: { sum: 0, count: 0 },
+    active: { sum: 0, count: 0 },
+    confidence: { sum: 0, count: 0 },
+    knowledge: { sum: 0, count: 0 },
+  };
+
+  for (const question of questions) {
+    const selectedOptionId = responses[question.id];
+    if (!selectedOptionId) continue;
+    const selectedOption = question.options.find(
+      (option) => option.id === selectedOptionId,
+    );
+    if (!selectedOption) continue;
+    buckets[question.dimension].sum += selectedOption.score;
+    buckets[question.dimension].count += 1;
+  }
+
+  return Object.entries(buckets).map(([dimension, metric]) => ({
+    subject: dimensionLabels[dimension] ?? dimension,
+    score:
+      metric.count === 0
+        ? 0
+        : Math.max(0, Math.min(100, Math.round((metric.sum / metric.count) * 20))),
+    fullMark: 100,
+  }));
+}
+
+function normalizeModelPayload(
+  payload: Record<string, unknown>,
+  questions: SurveyQuestion[],
+  responses: SurveyResponseMap,
+): Record<string, unknown> {
+  const normalized = { ...payload };
+
+  if (!Array.isArray(normalized.radarData) || normalized.radarData.length === 0) {
+    normalized.radarData = buildRadarDataFromResponses(questions, responses);
+  }
+
+  if (!Array.isArray(normalized.roadmap) || normalized.roadmap.length === 0) {
+    normalized.roadmap = [
+      {
+        stage: "Stage 1: Foundation Alignment (Weeks 1-2)",
+        goal: "Build a stable learning rhythm and lower start-up friction.",
+        actionItems: [
+          "Start each session with a 20-minute focused block.",
+          "Use one quick check-in question before and after each study session.",
+        ],
+      },
+      {
+        stage: "Stage 2: Applied Expansion (Weeks 3-5)",
+        goal: "Improve transfer from concepts to applied problems.",
+        actionItems: [
+          "Practice 2-3 applied tasks per week and log common mistakes.",
+          "Summarize one key concept per day in your own words.",
+        ],
+      },
+      {
+        stage: "Stage 3: Self-Directed Mastery (Week 6+)",
+        goal: "Sustain progress with independent planning and feedback loops.",
+        actionItems: [
+          "Set a weekly target and review it every weekend.",
+          "Keep one evidence note of growth after each completed task.",
+        ],
+      },
+    ];
+  }
+
+  return normalized;
+}
+
+function parseJsonFromText(
+  text: string,
+  questions: SurveyQuestion[],
+  responses: SurveyResponseMap,
+): AnalysisResult {
+  try {
+    const parsed = parseJsonLenient(text);
+    const hydrated = normalizeModelPayload(
+      parsed,
+      questions,
+      responses,
+    );
+    return validateAnalysisResult(hydrated);
+  } catch {
+    // Keep user flow stable even when model emits malformed JSON.
+    return analyzeSurvey(questions, responses);
+  }
 }
 
 class VertexHttpError extends Error {
@@ -106,7 +271,6 @@ export async function runVertexAnalysis(
 ): Promise<AnalysisResult> {
   const config: VertexConfig = {
     projectId: process.env.VERTEX_PROJECT_ID ?? "",
-    // Uses moon-bot defaults for Gemini preview routing.
     location: process.env.VERTEX_LOCATION ?? "global",
     model: process.env.VERTEX_MODEL ?? "gemini-3-flash-preview",
   };
@@ -115,7 +279,11 @@ export async function runVertexAnalysis(
     throw new Error("Vertex configuration is missing: VERTEX_PROJECT_ID");
   }
 
-  const endpoint = `https://${config.location}-aiplatform.googleapis.com/v1/projects/${config.projectId}/locations/${config.location}/publishers/google/models/${config.model}:generateContent`;
+  const host =
+    config.location === "global"
+      ? "aiplatform.googleapis.com"
+      : `${config.location}-aiplatform.googleapis.com`;
+  const endpoint = `https://${host}/v1/projects/${config.projectId}/locations/${config.location}/publishers/google/models/${config.model}:generateContent`;
   const prompt = buildPrompt(questions, responses);
   const accessToken = await getVertexAccessToken();
   const timeoutMs = Math.max(1000, Number(process.env.VERTEX_TIMEOUT_MS ?? "12000"));
@@ -139,8 +307,69 @@ export async function runVertexAnalysis(
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.5,
-            maxOutputTokens: 1024,
+            maxOutputTokens: 1400,
             responseMimeType: "application/json",
+            responseSchema: {
+              type: "object",
+              required: [
+                "coreSoul",
+                "resonanceMessage",
+                "strengths",
+                "growthEdges",
+                "practicalInsights",
+                "radarData",
+                "roadmap",
+              ],
+              properties: {
+                coreSoul: { type: "string" },
+                resonanceMessage: { type: "string" },
+                strengths: {
+                  type: "array",
+                  items: { type: "string" },
+                  minItems: 1,
+                },
+                growthEdges: {
+                  type: "array",
+                  items: { type: "string" },
+                  minItems: 1,
+                },
+                practicalInsights: {
+                  type: "array",
+                  items: { type: "string" },
+                  minItems: 1,
+                },
+                radarData: {
+                  type: "array",
+                  minItems: 1,
+                  items: {
+                    type: "object",
+                    required: ["subject", "score", "fullMark"],
+                    properties: {
+                      subject: { type: "string" },
+                      score: { type: "number" },
+                      fullMark: { type: "number" },
+                    },
+                  },
+                },
+                roadmap: {
+                  type: "array",
+                  minItems: 1,
+                  items: {
+                    type: "object",
+                    required: ["stage", "goal", "actionItems"],
+                    properties: {
+                      stage: { type: "string" },
+                      goal: { type: "string" },
+                      actionItems: {
+                        type: "array",
+                        minItems: 1,
+                        items: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         }),
         signal: controller.signal,
@@ -193,10 +422,15 @@ export async function runVertexAnalysis(
     }>;
   };
 
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  const text = parts
+    .map((part) => (typeof part.text === "string" ? part.text : ""))
+    .join("")
+    .trim();
+
   if (!text) {
-    throw new Error("Failed to parse Vertex response.");
+    return analyzeSurvey(questions, responses);
   }
 
-  return parseJsonFromText(text);
+  return parseJsonFromText(text, questions, responses);
 }

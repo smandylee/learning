@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { getRole } from "@/lib/role-session";
 import type { Role } from "@/lib/roles";
@@ -12,16 +12,31 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
-  const resolvedRole = getRole();
+  const [resolvedRole, setResolvedRole] = useState<Role | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setResolvedRole(getRole());
+    setIsHydrated(true);
+  }, []);
 
   const hasAccess = useMemo(() => {
+    if (!isHydrated) return false;
     if (!resolvedRole) return false;
     return allowedRoles.includes(resolvedRole);
-  }, [allowedRoles, resolvedRole]);
+  }, [allowedRoles, isHydrated, resolvedRole]);
 
   const handleGoHome = () => {
     router.push("/");
   };
+
+  if (!isHydrated) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <p className="text-sm text-slate-600">Checking your role...</p>
+      </section>
+    );
+  }
 
   if (!hasAccess) {
     return (
