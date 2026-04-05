@@ -28,3 +28,47 @@ body {
 * {
   box-sizing: border-box;
 }
+
+.rpg-bg {
+  background:
+    linear-gradient(rgba(2, 6, 23, 0.7), rgba(2, 6, 23, 0.7)),
+    url("/api/assets/library-bg"),
+    radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.22), transparent 32%),
+    radial-gradient(circle at 85% 0%, rgba(167, 139, 250, 0.22), transparent 36%),
+    radial-gradient(circle at 50% 120%, rgba(14, 165, 233, 0.1), transparent 40%),
+    linear-gradient(160deg, #050816 0%, #0b1023 50%, #090f1a 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-position: center, center, center, center, center, center;
+  background-size: cover, cover, auto, auto, auto, auto;
+}
+
+.rpg-grid-overlay {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.rpg-panel {
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.9) 0%,
+    rgba(15, 23, 42, 0.75) 100%
+  );
+  box-shadow: 0 20px 45px rgba(2, 6, 23, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.rpg-panel-soft {
+  border: 1px solid rgba(71, 85, 105, 0.6);
+  background: rgba(2, 6, 23, 0.55);
+}
+
+.rpg-title-glow {
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.rpg-chip {
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  background: rgba(6, 182, 212, 0.15);
+}

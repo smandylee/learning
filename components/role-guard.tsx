@@ -8,9 +8,16 @@ import type { Role } from "@/lib/roles";
 interface RoleGuardProps {
   allowedRoles: Role[];
   children: ReactNode;
+  redirectOnDenied?: boolean;
+  redirectTo?: string;
 }
 
-export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
+export function RoleGuard({
+  allowedRoles,
+  children,
+  redirectOnDenied = false,
+  redirectTo = "/login",
+}: RoleGuardProps) {
   const router = useRouter();
   const [resolvedRole, setResolvedRole] = useState<Role | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -19,6 +26,13 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     setResolvedRole(getRole());
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!redirectOnDenied) return;
+    if (!isHydrated) return;
+    if (resolvedRole && allowedRoles.includes(resolvedRole)) return;
+    router.replace(redirectTo);
+  }, [allowedRoles, isHydrated, redirectOnDenied, redirectTo, resolvedRole, router]);
 
   const hasAccess = useMemo(() => {
     if (!isHydrated) return false;
@@ -39,6 +53,14 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }
 
   if (!hasAccess) {
+    if (redirectOnDenied) {
+      return (
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-sm text-slate-600">Redirecting to role selector...</p>
+        </section>
+      );
+    }
+
     return (
       <section className="rounded-xl border border-rose-200 bg-rose-50 p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-rose-800">Access restricted</h2>

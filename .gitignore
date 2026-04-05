@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# GCP key (never commit)
+gcp-key.json
+
 # vercel
 .vercel
 
