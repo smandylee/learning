@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Press_Start_2P } from "next/font/google";
 import { authenticate, getDemoLoginHints, setCurrentUser } from "@/lib/auth-session";
 import { roleRouteMap } from "@/lib/roles";
+
+const retroPixel = Press_Start_2P({ subsets: ["latin"], weight: "400" });
 
 export function LoginForm() {
   const router = useRouter();
@@ -31,15 +34,11 @@ export function LoginForm() {
 
   return (
     <section className="rpg-panel w-full rounded-2xl p-6 sm:p-8">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-cyan-200">
-          The Kingdom of Lexicon
-        </p>
-        <h1 className="rpg-title-glow text-2xl font-bold text-white sm:text-3xl">
-          Enter the Guild Gate
-        </h1>
-        <p className="text-sm text-slate-300">
-          Students join as Adventurers, and instructors join as Guild Masters to run learning missions.
+      <div className="flex justify-center">
+        <p
+          className={`${retroPixel.className} rpg-title-glow text-center text-5xl uppercase tracking-[0.16em] text-cyan-200 sm:text-6xl`}
+        >
+          QUESTY
         </p>
       </div>
 
